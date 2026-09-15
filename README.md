@@ -1,56 +1,123 @@
-# Welcome to your Expo app 👋
+### 📖 Guía de Onboarding Estricta: Cuidados App Mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Bienvenidos al proyecto. Esta aplicación utiliza un stack profesional moderno (React Native, Expo, NativeWind v4 y WatermelonDB). Dado que usamos bases de datos locales con código nativo (C++), Expo Go no es compatible. Debemos compilar la aplicación localmente.
 
-## Get started
+Sigue estos pasos exactamente en este orden para no romper el entorno.
 
-1. Install dependencies
+### 🛠️ Fase 1: Requisitos Previos (Instalación de Software)
 
-   ```bash
-   npm install
-   ```
+Antes de tocar el código, asegúrate de tener instalado lo siguiente:
 
-2. Start the app
+Node.js (LTS): Descarga e instala la versión recomendada (LTS) desde nodejs.org. Esto incluye npm.
 
-   ```bash
-   npx expo start
-   ```
+Git: Descarga e instala Git desde git-scm.com.
 
-In the output, you'll find options to open the app in a
+Android Studio: Obligatorio para compilar la app.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+Descárgalo desde developer.android.com/studio.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+Al instalarlo, asegúrate de marcar las casillas para instalar Android SDK, Android SDK Platform y Android Virtual Device (AVD).
 
-## Get a fresh project
+### 📥 Fase 2: Clonar e Instalar
 
-When you're ready, run:
+Abre tu terminal (PowerShell en Windows o Terminal en Mac) y ejecuta los siguientes comandos línea por línea:
 
 ```bash
-npm run reset-project
+
+# 1. Clona el repositorio (te pedirá tus credenciales de GitHub)
+
+git clone https://github.com/TU-USUARIO/cuidados-app-mobile.git
+
+# 2. Entra en la carpeta del proyecto
+
+cd cuidados-app-mobile
+
+# 3. Instala las dependencias EXACTAS del proyecto (NO uses 'npm install')
+
+npm ci
+
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+(Nota: Usamos npm ci --legacy-peer-deps para garantizar que todos usamos las mismas versiones exactas de las librerías y evitar conflictos con Expo y Babel).
 
-### Other setup steps
+### 📱 Fase 3: Arrancar la Aplicación
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+Tienes dos opciones para ver la aplicación: usar un emulador en tu pantalla o conectarla por cable a tu móvil físico.
 
-## Learn more
+Opción A: Usar el Emulador (Recomendado para PC potentes)
+Abre Android Studio.
 
-To learn more about developing your project with Expo, look at the following resources:
+Ve a Tools > Device Manager (Administrador de dispositivos).
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Haz clic en Create Device, elige un modelo (ej. Pixel 7) y descarga la imagen del sistema recomendada.
 
-## Join the community
+Dale al botón de Play (▶) para encender el emulador.
 
-Join our community of developers creating universal apps.
+Una vez el emulador esté encendido en tu pantalla, vuelve a la terminal de tu proyecto y ejecuta:
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- **Si usas Android / Windows:** `npm run android`
+- **Si usas Mac / iPhone:** `npm run ios`
+
+(Este comando descargará las herramientas nativas, compilará el código C++ de la base de datos e instalará la app en el emulador).
+
+Opción B: Usar tu Móvil Físico (Android)
+En tu móvil, ve a Ajustes > Acerca del teléfono y pulsa 7 veces sobre "Número de compilación" para activar las Opciones para desarrolladores.
+
+Ve a Ajustes > Opciones para desarrolladores y activa la Depuración por USB.
+
+Conecta tu móvil al ordenador con un cable USB (si te sale un aviso en el móvil pidiendo permisos, acéptalo).
+
+En la terminal de tu proyecto, ejecuta:
+
+- **Si usas Android / Windows:** `npm run android`
+- **Si usas Mac / iPhone:** `npm run ios`
+
+(La app se compilará en tu ordenador y se instalará automáticamente como una app real en tu teléfono).
+
+### 🌿 Fase 4: Flujo de Trabajo (Prohibido tocar Main)
+
+La rama main está bloqueada por seguridad. Todo el código debe pasar por validación automática (CI/CD) antes de unirse.
+
+Empieza a trabajar: Crea siempre una rama nueva para tu tarea.
+
+```bash
+git checkout -b feature/nombre-de-tu-tarea
+```
+
+Guarda tu trabajo: Añade tus archivos y haz commit.
+
+```bash
+git add .
+git commit -m "feat: descripción de lo que has hecho"
+```
+
+(Nota: Al hacer commit, la terminal se pausará un momento para formatear el código y revisar errores. Si hay errores graves, el commit será rechazado. Arrégalos y vuelve a intentarlo).
+
+Sube tu código:
+
+```bash
+git push origin feature/nombre-de-tu-tarea
+```
+
+Fusión: Ve a GitHub, abre un Pull Request y espera a que las GitHub Actions (los checks automáticos) se pongan en verde. Si fallan, corrige los errores en tu rama local, vuelve a hacer commit y push.
+
+### 🧹 Comandos Útiles para el Día a Día
+
+Para arrancar el servidor de desarrollo normalmente (más rápido):
+
+```bash
+npm run start
+```
+
+Si la aplicación hace cosas raras con los estilos (Tailwind), has instalado librerías nuevas o el emulador se queda pillado, reinicia limpiando la caché:
+
+```bash
+npm run start:clear
+```
+
+Antes de subir código, puedes asegurarte de que todo está perfecto ejecutando:
+
+```bash
+npm run format     # Para alinear y embellecer el código
+npm run typecheck  # Para buscar errores de TypeScript
+```
