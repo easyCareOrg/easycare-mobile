@@ -52,3 +52,14 @@ Thumbs.db
 claude/
 AGENTS.md
 CLAUDE.md
+
+# IDE
+.vscode/
+.idea/
+.cursor/
+.cursorrules
+.cursorignore
+.cursorignorerules
+.cursorignorerulesrules
+.cursorignorerulesrulesrules
+.cursorignorerulesrulesrulesrules
