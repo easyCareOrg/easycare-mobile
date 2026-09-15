@@ -1,5 +1,3 @@
-<img width="1920" height="911" alt="image" src="https://github.com/user-attachments/assets/078f86f4-be9b-4c20-b45e-b71f72d240c0" />### 📖 Guía de Onboarding Estricta: Cuidados App Mobile
-
 Bienvenidos al proyecto. Esta aplicación utiliza un stack profesional moderno (React Native, Expo, NativeWind v4 y WatermelonDB). Dado que usamos bases de datos locales con código nativo (C++), Expo Go no es compatible. Debemos compilar la aplicación localmente.
 
 Sigue estos pasos exactamente en este orden para no romper el entorno.
