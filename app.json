@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "cuidados-app",
-    "slug": "cuidados-app",
+    "name": "Kedeia",
+    "slug": "kedeia",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "cuidadosapp",
+    "scheme": "kedeia",
     "userInterfaceStyle": "automatic",
     "ios": {
       "icon": "./assets/expo.icon"
@@ -18,7 +18,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.jbdev23.cuidadosapp"
+      "package": "com.jbdev23.kedeia"
     },
     "web": {
       "output": "static",
@@ -39,19 +39,14 @@
         {
           "android": {
             "packagingOptions": {
-              "pickFirst": [
-                "**/libc++_shared.so"
-              ]
+              "pickFirst": ["**/libc++_shared.so"]
             }
           },
           "ios": {
             "extraPods": [
               {
                 "name": "simdjson",
-                "configurations": [
-                  "Debug",
-                  "Release"
-                ],
+                "configurations": ["Debug", "Release"],
                 "path": "../node_modules/@nozbe/simdjson",
                 "modular_headers": true
               }
