@@ -1,3 +1,5 @@
+### 📖 Guía de Onboarding Estricta: Kedeia Mobile
+
 Bienvenidos al proyecto. Esta aplicación utiliza un stack profesional moderno (React Native, Expo, NativeWind v4 y WatermelonDB). Dado que usamos bases de datos locales con código nativo (C++), Expo Go no es compatible. Debemos compilar la aplicación localmente.
 
 Sigue estos pasos exactamente en este orden para no romper el entorno.
@@ -24,11 +26,11 @@ Abre tu terminal (PowerShell en Windows o Terminal en Mac) y ejecuta los siguien
 
 # 1. Clona el repositorio (te pedirá tus credenciales de GitHub)
 
-git clone https://github.com/JBDev23/cuidados-app-mobile.git
+git clone https://github.com/JBDev23/kedeia-mobile.git
 
 # 2. Entra en la carpeta del proyecto
 
-cd cuidados-app-mobile
+cd kedeia-mobile
 
 # 3. Instala las dependencias EXACTAS del proyecto (NO uses 'npm install')
 
@@ -37,6 +39,24 @@ npm ci
 ```
 
 (Nota: Usamos npm ci --legacy-peer-deps para garantizar que todos usamos las mismas versiones exactas de las librerías y evitar conflictos con Expo y Babel).
+
+### ⚠️ IMPORTANTE (Solo para usuarios de Windows): Habilitar Rutas Largas (Long Paths)
+
+React Native y Node generan árboles de carpetas muy profundos que superan el límite histórico de Windows. Si no activas las rutas largas, la compilación fallará o no podrás clonar el repositorio completo.
+
+Abre PowerShell como Administrador (búscalo en el menú inicio, clic derecho > Ejecutar como administrador).
+
+Pega y ejecuta este comando para decirle a Windows que acepte rutas largas:
+
+```PowerShell
+New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
+```
+
+Luego, dile a Git que también las acepte ejecutando:
+
+```Bash
+git config --system core.longpaths true
+```
 
 ### 📱 Fase 3: Arrancar la Aplicación
 
