@@ -7,9 +7,6 @@
     "icon": "./assets/images/icon.png",
     "scheme": "kedeia",
     "userInterfaceStyle": "automatic",
-    "ios": {
-      "icon": "./assets/expo.icon"
-    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -18,7 +15,16 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.jbdev23.kedeia"
+      "package": "com.jbdev23.kedeia",
+      "usesCleartextTraffic": true
+    },
+    "ios": {
+      "icon": "./assets/expo.icon",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
+      }
     },
     "web": {
       "output": "static",
@@ -38,15 +44,21 @@
         "expo-build-properties",
         {
           "android": {
+            "usesCleartextTraffic": true,
             "packagingOptions": {
-              "pickFirst": ["**/libc++_shared.so"]
+              "pickFirst": [
+                "**/libc++_shared.so"
+              ]
             }
           },
           "ios": {
             "extraPods": [
               {
                 "name": "simdjson",
-                "configurations": ["Debug", "Release"],
+                "configurations": [
+                  "Debug",
+                  "Release"
+                ],
                 "path": "../node_modules/@nozbe/simdjson",
                 "modular_headers": true
               }
@@ -54,7 +66,8 @@
           }
         }
       ],
-      "@lovesworking/watermelondb-expo-plugin-sdk-52-plus"
+      "@lovesworking/watermelondb-expo-plugin-sdk-52-plus",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,
