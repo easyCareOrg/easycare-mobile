@@ -1,15 +1,12 @@
 import { View, Text } from 'react-native';
 import { useAuth } from '@/auth/AuthContext';
+import TasksPage from '@/pages/TasksPage';
 
 export default function ActividadesScreen() {
   const { user } = useAuth();
 
   if (user?.role === 'FAMILY_COORDINATOR') {
-    return (
-      <View className="flex-1 items-center justify-center bg-slate-100">
-        <Text className="text-xl font-bold">Actividades - Coordinador</Text>
-      </View>
-    );
+    return <TasksPage />;
   }
 
   if (user?.role === 'CAREGIVER') {
