@@ -1,8 +1,7 @@
-import { mockFamilyCoordinator } from '@/api/mocks/dailyTasks';
+import { apiGet } from '@/api/client';
 import type { FamilyCoordinatorResponse } from '@/api/types';
 
-/** GET /api/elderly/family-coordinator */
-export async function getFamilyCoordinator(): Promise<FamilyCoordinatorResponse> {
-  // TODO(api): return apiGet<FamilyCoordinatorResponse>('/api/elderly/family-coordinator');
-  return mockFamilyCoordinator;
+/** Logged-in family coordinator and the elderly person under their care. */
+export function getFamilyCoordinator(): Promise<FamilyCoordinatorResponse> {
+  return apiGet<FamilyCoordinatorResponse>('/api/elderly/family-coordinator');
 }
