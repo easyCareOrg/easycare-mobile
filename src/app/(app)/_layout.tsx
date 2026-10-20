@@ -31,6 +31,7 @@ export default function AppLayout() {
       <Tabs.Screen
         name="logbook"
         options={{
+          headerShown: false,
           title: 'Bitácora',
           tabBarIcon: ({ color, size }) => <BookOpen color={color} size={size} />,
         }}
