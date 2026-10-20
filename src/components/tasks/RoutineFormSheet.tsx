@@ -9,9 +9,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { ChevronDown, Clock, X } from 'lucide-react-native';
+import { ChevronDown, X } from 'lucide-react-native';
 import type { DailyTask, RoutineDraft, RoutineRecurrence } from '@/api';
 import { DEFAULT_ROUTINE_TIME, RECURRENCE_LABELS, RECURRENCE_OPTIONS } from '@/constants/routines';
+import { TimePickerField } from '@/components/tasks/TimePickerField';
 import { formatTime, isValidTime } from '@/utils/time';
 
 interface RoutineFormSheetProps {
@@ -102,20 +103,12 @@ export function RoutineFormSheet({
             <View className="mt-4 flex-row gap-3">
               <View className="flex-1">
                 <Text className="mb-1.5 text-sm font-bold text-slate-600">Horario</Text>
-                <View className="flex-row items-center justify-between rounded-xl border border-slate-200 px-3">
-                  <TextInput
-                    className="flex-1 py-3 text-base text-slate-900"
-                    keyboardType="numbers-and-punctuation"
-                    maxLength={5}
-                    onChangeText={(scheduledTime) =>
-                      setDraft((current) => ({ ...current, scheduledTime }))
-                    }
-                    placeholder="HH:mm"
-                    placeholderTextColor="#94a3b8"
-                    value={draft.scheduledTime}
-                  />
-                  <Clock color="#0f172a" size={16} />
-                </View>
+                <TimePickerField
+                  onChange={(scheduledTime) =>
+                    setDraft((current) => ({ ...current, scheduledTime }))
+                  }
+                  value={draft.scheduledTime}
+                />
               </View>
 
               <View className="flex-1">

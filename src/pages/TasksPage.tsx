@@ -64,7 +64,8 @@ export default function TasksPage() {
 
   function deleteTask(task: DailyTask) {
     confirmDelete(task.routineTitle ?? 'Actividad', () => {
-      void removeTask(task);
+      // The hook already exposes the failure through `error`.
+      removeTask(task).catch(() => undefined);
     });
   }
 

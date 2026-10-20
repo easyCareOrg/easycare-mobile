@@ -97,3 +97,19 @@ export async function apiGet<T>(url: string, config?: AxiosRequestConfig): Promi
   const response = await apiClient.get<ApiResponse<T>>(url, config);
   return response.data.data;
 }
+
+/** PUT against an ApiResponse-wrapped endpoint; returns the inner payload. */
+export async function apiPut<T>(
+  url: string,
+  body?: unknown,
+  config?: AxiosRequestConfig,
+): Promise<T> {
+  const response = await apiClient.put<ApiResponse<T>>(url, body, config);
+  return response.data.data;
+}
+
+/** DELETE against an ApiResponse-wrapped endpoint; returns the inner payload (usually none). */
+export async function apiDelete<T = void>(url: string, config?: AxiosRequestConfig): Promise<T> {
+  const response = await apiClient.delete<ApiResponse<T>>(url, config);
+  return response.data.data;
+}
