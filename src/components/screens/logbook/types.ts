@@ -77,11 +77,43 @@ export interface TurnoverItem {
   excerpt: string;
 }
 
+export type IncidentSeverityKey = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+export type IncidentTypeKey = 'FALL' | 'BEHAVIORAL_CHANGE' | 'MEDICAL_SITUATION' | 'OTHER';
+
+export interface IncidentTypeDef {
+  key: IncidentTypeKey;
+  label: string;
+}
+
+export const INCIDENT_TYPES: IncidentTypeDef[] = [
+  { key: 'FALL', label: 'Caída' },
+  { key: 'BEHAVIORAL_CHANGE', label: 'Cambio de conducta' },
+  { key: 'MEDICAL_SITUATION', label: 'Situación médica' },
+  { key: 'OTHER', label: 'Otra' },
+];
+
+export interface IncidentSeverityDef {
+  key: IncidentSeverityKey;
+  label: string;
+}
+
+export const INCIDENT_SEVERITIES: IncidentSeverityDef[] = [
+  { key: 'LOW', label: 'Leve' },
+  { key: 'MEDIUM', label: 'Moderada' },
+  { key: 'HIGH', label: 'Grave' },
+  { key: 'CRITICAL', label: 'Urgente' },
+];
+
 export interface IncidentItem {
   id: string;
-  type: string;
-  severity: 'LEVE' | 'MODERADA' | 'GRAVE';
+  type: IncidentTypeKey;
+  typeLabel: string;
+  severity: IncidentSeverityKey;
+  severityLabel: string;
   userName: string;
-  dateStr: string;
+  time: string;
+  dateStr?: string;
   description: string;
+  requiresMedicalAttention: boolean;
+  occurredAt?: Date;
 }

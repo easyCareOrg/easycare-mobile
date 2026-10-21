@@ -1,11 +1,11 @@
-import { Modal, View, Text, Pressable, TouchableWithoutFeedback } from 'react-native';
+import { View, Text, Pressable, TouchableWithoutFeedback, StyleSheet } from 'react-native';
 import { X, ChevronRight, Activity, AlertTriangle, Mic } from 'lucide-react-native';
 
 interface NewEntryModalProps {
   visible: boolean;
   onClose: () => void;
   onSelectVitalSign: () => void;
-  onSelectIncident?: () => void;
+  onSelectIncident: () => void;
   onSelectTurnover?: () => void;
 }
 
@@ -16,82 +16,196 @@ export default function NewEntryModal({
   onSelectIncident,
   onSelectTurnover,
 }: NewEntryModalProps) {
+  if (!visible) {
+    return null;
+  }
+
   return (
-    <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose}>
+    <View style={styles.overlay}>
+      {/* Backdrop */}
       <TouchableWithoutFeedback onPress={onClose}>
-        <View className="flex-1 justify-end bg-black/40">
-          <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
-            <View className="rounded-t-3xl bg-white px-5 pb-8 pt-3 shadow-2xl">
-              {/* Sheet handle bar */}
-              <View className="mb-4 h-1 w-12 self-center rounded-full bg-slate-300" />
-
-              {/* Title row */}
-              <View className="mb-5 flex-row items-center justify-between">
-                <Text className="text-xl font-bold text-slate-900">Nueva entrada</Text>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Cerrar modal"
-                  className="rounded-xl bg-slate-100 p-2 active:bg-slate-200"
-                  onPress={onClose}
-                >
-                  <X size={18} color="#64748b" />
-                </Pressable>
-              </View>
-
-              {/* Option 1: Registrar constante vital */}
-              <Pressable
-                className="mb-3 flex-row items-center rounded-2xl border border-sky-100 bg-sky-50 p-4 active:bg-sky-100"
-                onPress={() => {
-                  onClose();
-                  onSelectVitalSign();
-                }}
-              >
-                <View className="h-10 w-10 items-center justify-center rounded-xl bg-sky-100">
-                  <Activity size={20} color="#0284c7" strokeWidth={2.4} />
-                </View>
-                <Text className="ml-3 flex-1 text-base font-semibold text-slate-800">
-                  Registrar constante vital
-                </Text>
-                <ChevronRight size={20} color="#0284c7" />
-              </Pressable>
-
-              {/* Option 2: Reportar incidencia */}
-              <Pressable
-                className="mb-3 flex-row items-center rounded-2xl border border-rose-100 bg-rose-50 p-4 active:bg-rose-100"
-                onPress={() => {
-                  onClose();
-                  onSelectIncident?.();
-                }}
-              >
-                <View className="h-10 w-10 items-center justify-center rounded-xl bg-rose-100">
-                  <AlertTriangle size={20} color="#f43f5e" />
-                </View>
-                <Text className="ml-3 flex-1 text-base font-semibold text-slate-800">
-                  Reportar incidencia
-                </Text>
-                <ChevronRight size={20} color="#f43f5e" />
-              </Pressable>
-
-              {/* Option 3: Traspaso de turno */}
-              <Pressable
-                className="mb-2 flex-row items-center rounded-2xl border border-purple-100 bg-purple-50 p-4 active:bg-purple-100"
-                onPress={() => {
-                  onClose();
-                  onSelectTurnover?.();
-                }}
-              >
-                <View className="h-10 w-10 items-center justify-center rounded-xl bg-purple-100">
-                  <Mic size={20} color="#8b5cf6" />
-                </View>
-                <Text className="ml-3 flex-1 text-base font-semibold text-slate-800">
-                  Traspaso de turno (audio)
-                </Text>
-                <ChevronRight size={20} color="#8b5cf6" />
-              </Pressable>
-            </View>
-          </TouchableWithoutFeedback>
-        </View>
+        <View style={styles.backdrop} />
       </TouchableWithoutFeedback>
-    </Modal>
+
+      {/* Sheet content */}
+      <View style={styles.sheet}>
+        {/* Sheet handle bar */}
+        <View style={styles.handle} />
+
+        {/* Title row */}
+        <View style={styles.headerRow}>
+          <Text style={styles.title}>Nueva entrada</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar modal"
+            style={styles.closeButton}
+            onPress={onClose}
+          >
+            <X size={18} color="#64748b" />
+          </Pressable>
+        </View>
+
+        {/* Option 1: Registrar constante vital */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Registrar constante vital"
+          style={styles.optionVital}
+          onPress={() => {
+            onClose();
+            onSelectVitalSign();
+          }}
+        >
+          <View style={styles.iconContainerVital}>
+            <Activity size={20} color="#0284c7" strokeWidth={2.4} />
+          </View>
+          <Text style={styles.optionText}>Registrar constante vital</Text>
+          <ChevronRight size={20} color="#0284c7" />
+        </Pressable>
+
+        {/* Option 2: Reportar incidencia */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Reportar incidencia"
+          style={styles.optionIncident}
+          onPress={() => {
+            onClose();
+            onSelectIncident();
+          }}
+        >
+          <View style={styles.iconContainerIncident}>
+            <AlertTriangle size={20} color="#f43f5e" />
+          </View>
+          <Text style={styles.optionText}>Reportar incidencia</Text>
+          <ChevronRight size={20} color="#f43f5e" />
+        </Pressable>
+
+        {/* Option 3: Traspaso de turno */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Traspaso de turno (audio)"
+          style={styles.optionTurnover}
+          onPress={() => {
+            onClose();
+            onSelectTurnover?.();
+          }}
+        >
+          <View style={styles.iconContainerTurnover}>
+            <Mic size={20} color="#8b5cf6" />
+          </View>
+          <Text style={styles.optionText}>Traspaso de turno (audio)</Text>
+          <ChevronRight size={20} color="#8b5cf6" />
+        </Pressable>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  overlay: {
+    ...StyleSheet.absoluteFill,
+    zIndex: 998,
+    justifyContent: 'flex-end',
+  },
+  backdrop: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
+  },
+  sheet: {
+    backgroundColor: '#ffffff',
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 36,
+    elevation: 24,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: -4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+  },
+  handle: {
+    width: 48,
+    height: 4,
+    backgroundColor: '#cbd5e1',
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 16,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 20,
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#0f172a',
+  },
+  closeButton: {
+    backgroundColor: '#f1f5f9',
+    borderRadius: 12,
+    padding: 8,
+  },
+  optionVital: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#e0f2fe',
+    backgroundColor: '#f0f9ff',
+    padding: 16,
+    marginBottom: 12,
+  },
+  iconContainerVital: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#e0f2fe',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionIncident: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#ffe4e6',
+    backgroundColor: '#fff1f2',
+    padding: 16,
+    marginBottom: 12,
+  },
+  iconContainerIncident: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#ffe4e6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionTurnover: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#f3e8ff',
+    backgroundColor: '#faf5ff',
+    padding: 16,
+    marginBottom: 8,
+  },
+  iconContainerTurnover: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#f3e8ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionText: {
+    flex: 1,
+    marginLeft: 14,
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1e293b',
+  },
+});
