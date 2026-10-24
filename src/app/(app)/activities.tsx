@@ -1,6 +1,5 @@
 import { View, Text } from 'react-native';
 import { useAuth } from '@/auth/AuthContext';
-import { DevToolsPanel } from '@/dev/DevToolsPanel';
 import CaregiverTasksPage from '@/pages/CaregiverTasksPage';
 import TasksPage from '@/pages/TasksPage';
 
@@ -8,21 +7,11 @@ export default function ActividadesScreen() {
   const { user } = useAuth();
 
   if (user?.role === 'FAMILY_COORDINATOR') {
-    return (
-      <View className="flex-1">
-        <DevToolsPanel />
-        <TasksPage />
-      </View>
-    );
+    return <TasksPage />;
   }
 
   if (user?.role === 'CAREGIVER') {
-    return (
-      <View className="flex-1">
-        <DevToolsPanel />
-        <CaregiverTasksPage />
-      </View>
-    );
+    return <CaregiverTasksPage />;
   }
 
   return (
