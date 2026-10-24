@@ -12,7 +12,6 @@ import { setAuthTokenGetter, setUnauthorizedHandler } from '@/api/client';
 import type { AuthResponse, AuthUser, LoginRequest, RegisterRequest } from '@/api/types';
 import { clearSession, getAccessToken, getStoredUser, saveSession } from '@/auth/storage';
 import { runSyncSafe } from '@/services/syncService';
-import { database } from '@/database';
 
 type AuthContextValue = {
   user: AuthUser | null;
@@ -41,17 +40,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // The local database is never wiped: the next login finds what was there.
+  // Screens filter routines/tasks by the signed-in user's elderly people.
   const logout = useCallback(async () => {
     await clearSession();
     setAccessToken(null);
     setUser(null);
-    try {
-      await database.write(async () => {
-        await database.unsafeResetDatabase();
-      });
-    } catch (err) {
-      console.warn('Failed to reset database on logout', err);
-    }
   }, []);
 
   const applySession = useCallback(async (response: AuthResponse) => {
