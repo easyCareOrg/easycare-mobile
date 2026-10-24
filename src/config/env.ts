@@ -1,10 +1,38 @@
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
 
 /**
- * Defaults by platform when EXPO_PUBLIC_API_URL is not set.
- * - Android emulator reaches the host via 10.0.2.2
- * - iOS simulator can use localhost
- * - Physical devices must set EXPO_PUBLIC_API_URL to your LAN IP
+ * Obtiene dinámicamente la IP del ordenador que ejecuta el servidor de desarrollo (Metro).
+ * Expo conoce esta dirección porque es la que usa el móvil para comunicarse con el PC.
+ */
+function getDevServerIp(): string | null {
+  // 1. Expo expone la dirección 'IP:puerto' de Metro en hostUri
+  const hostUri = Constants.expoConfig?.hostUri;
+  if (hostUri) {
+    const ip = hostUri.split(':')[0];
+    if (ip && ip !== 'localhost' && ip !== '127.0.0.1') {
+      return ip;
+    }
+  }
+
+  // 2. Alternativa compatible con Development Builds y Expo Go
+  const debuggerHost =
+    Constants.expoGoConfig?.debuggerHost ??
+    (Constants as { manifest?: { debuggerHost?: string } }).manifest?.debuggerHost;
+  if (debuggerHost) {
+    const ip = debuggerHost.split(':')[0];
+    if (ip && ip !== 'localhost' && ip !== '127.0.0.1') {
+      return ip;
+    }
+  }
+
+  return null;
+}
+
+/**
+ * URL base por defecto según la plataforma si no se detecta la IP del dev server:
+ * - Emulador Android: 10.0.2.2:8090
+ * - iOS / Web: localhost:8090
  */
 const PLATFORM_DEFAULT_API_URL =
   Platform.select({
@@ -14,20 +42,28 @@ const PLATFORM_DEFAULT_API_URL =
   }) ?? 'http://localhost:8090';
 
 function resolveApiUrl(): string {
+  // 1. Prioridad máxima: variable de entorno explícita (p. ej. en producción o staging)
   const fromEnv = process.env.EXPO_PUBLIC_API_URL?.trim();
-  const url = (fromEnv && fromEnv.length > 0 ? fromEnv : PLATFORM_DEFAULT_API_URL).replace(
-    /\/+$/,
-    '',
-  );
-
-  if (__DEV__ && !fromEnv) {
-    console.warn(
-      `[env] EXPO_PUBLIC_API_URL not set. Using platform default: ${url}. ` +
-        'Copy .env.example to .env for an explicit value.',
-    );
+  if (fromEnv && fromEnv.length > 0) {
+    return fromEnv.replace(/\/+$/, '');
   }
 
-  return url;
+  // 2. En desarrollo: auto-detección dinámica de la IP de la máquina de Metro
+  if (__DEV__) {
+    const devServerIp = getDevServerIp();
+    if (devServerIp) {
+      const autoUrl = `http://${devServerIp}:8090`;
+      console.log(`[env] IP detectada automáticamente para backend: ${autoUrl}`);
+      return autoUrl;
+    }
+  }
+
+  // 3. Fallback por plataforma si no se pudo auto-detectar
+  const fallbackUrl = PLATFORM_DEFAULT_API_URL.replace(/\/+$/, '');
+  if (__DEV__) {
+    console.warn(`[env] Usando URL por defecto de plataforma: ${fallbackUrl}`);
+  }
+  return fallbackUrl;
 }
 
 export const env = {
