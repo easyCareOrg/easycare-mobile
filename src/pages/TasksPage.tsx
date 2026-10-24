@@ -1,73 +1,97 @@
 import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Info, Plus } from 'lucide-react-native';
-import type { DailyTask, RoutineDraft } from '@/api';
 import { RoutineFormSheet } from '@/components/tasks/RoutineFormSheet';
 import { RoutineTaskCard } from '@/components/tasks/RoutineTaskCard';
 import { TasksProgress } from '@/components/tasks/TasksProgress';
-import { useDailyTasks } from '@/hooks/useDailyTasks';
+import { describeRule } from '@/constants/routines';
+import type { Routine } from '@/database/models';
+import {
+  createRoutine,
+  deleteRoutine,
+  updateRoutine,
+  type RoutineInput,
+} from '@/database/repositories/routines';
+import { useRoutines } from '@/hooks/useRoutines';
+import { useTodayTasks } from '@/hooks/useTodayTasks';
 
-/** Hoja abierta: crear (`task` ausente) o editar la rutina de una tarjeta. */
-type SheetState = { task?: DailyTask } | null;
+/** Hoja abierta: crear (`routine` ausente) o editar una rutina. */
+type SheetState = { routine?: Routine } | null;
 
 function confirmDelete(title: string, onConfirm: () => void) {
-  const message = `¿Quieres eliminar «${title}»?`;
+  const message = `¿Quieres eliminar «${title}»? El historial se conserva.`;
   if (Platform.OS === 'web') {
     if (window.confirm(message)) {
       onConfirm();
     }
     return;
   }
-  Alert.alert('Eliminar actividad', message, [
+  Alert.alert('Eliminar rutina', message, [
     { text: 'Cancelar', style: 'cancel' },
     { text: 'Eliminar', style: 'destructive', onPress: onConfirm },
   ]);
 }
 
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
 export default function TasksPage() {
-  const { tasks, completedCount, isLoading, error, addRoutine, editRoutine, removeTask } =
-    useDailyTasks();
+  // The coordinator's device deletes routines whose last day has passed.
+  const todayTasks = useTodayTasks({ deleteExpiredRoutines: true });
+  const { routines, elderlyId, isLoading: isLoadingRoutines } = useRoutines();
   const [sheet, setSheet] = useState<SheetState>(null);
   const [isSaving, setSaving] = useState(false);
   const [sheetError, setSheetError] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
-  const today = new Date().toLocaleDateString('es-ES', {
+  const { today } = todayTasks;
+  const todayLabel = new Date().toLocaleDateString('es-ES', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   });
 
-  function openSheet(task?: DailyTask) {
+  function openSheet(routine?: Routine) {
     setSheetError(null);
-    setSheet({ task });
+    setSheet({ routine });
   }
 
-  async function submitRoutine(draft: RoutineDraft) {
+  async function submitRoutine(draft: RoutineInput) {
     if (!sheet) {
       return;
     }
     setSaving(true);
     setSheetError(null);
     try {
-      if (sheet.task) {
-        await editRoutine(sheet.task, draft);
+      if (sheet.routine) {
+        await updateRoutine(sheet.routine, draft, today);
       } else {
-        await addRoutine(draft);
+        if (!elderlyId) {
+          throw new Error('No se ha podido identificar a la persona mayor.');
+        }
+        await createRoutine(elderlyId, draft, today);
       }
       setSheet(null);
     } catch (submitError) {
-      setSheetError(submitError instanceof Error ? submitError.message : 'No se pudo guardar');
+      setSheetError(errorMessage(submitError, 'No se pudo guardar'));
     } finally {
       setSaving(false);
     }
   }
 
-  function deleteTask(task: DailyTask) {
-    confirmDelete(task.routineTitle ?? 'Actividad', () => {
-      // The hook already exposes the failure through `error`.
-      removeTask(task).catch(() => undefined);
+  /** Soft delete; pending tasks after today are retired, the history is kept. */
+  function removeRoutine(routine: Routine) {
+    confirmDelete(routine.title, () => {
+      setActionError(null);
+      deleteRoutine(routine, today).catch((deleteError: unknown) =>
+        setActionError(errorMessage(deleteError, 'No se pudo eliminar la rutina')),
+      );
     });
   }
+
+  const error = actionError ?? todayTasks.error;
+  const canCreate = !todayTasks.isLoading && elderlyId !== null;
 
   return (
     <View className="flex-1 bg-slate-50">
@@ -75,10 +99,13 @@ export default function TasksPage() {
         <View className="flex-row items-start justify-between">
           <View className="flex-1">
             <Text className="text-2xl font-extrabold text-slate-900">Actividades del día</Text>
-            <Text className="mt-1 text-base text-slate-500">{today}</Text>
+            <Text className="mt-1 text-base text-slate-500">{todayLabel}</Text>
           </View>
           <Pressable
-            className="flex-row items-center gap-2 rounded-xl bg-teal-700 px-4 py-3 active:bg-teal-800"
+            className={`flex-row items-center gap-2 rounded-xl px-4 py-3 ${
+              canCreate ? 'bg-teal-700 active:bg-teal-800' : 'bg-slate-300'
+            }`}
+            disabled={!canCreate}
             onPress={() => openSheet()}
           >
             <Plus color="#ffffff" size={18} strokeWidth={2.5} />
@@ -97,15 +124,53 @@ export default function TasksPage() {
           <Text className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</Text>
         ) : null}
 
-        <TasksProgress completed={completedCount} total={tasks.length} />
+        {!todayTasks.isLoading && !todayTasks.hasElderly ? (
+          <Text className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700">
+            No hay ninguna persona mayor asociada a tu cuenta en este dispositivo.
+          </Text>
+        ) : null}
 
-        {isLoading ? (
+        <Text className="mt-2 text-xl font-extrabold text-slate-900">Tareas de hoy</Text>
+
+        <TasksProgress completed={todayTasks.completedCount} total={todayTasks.tasks.length} />
+
+        {todayTasks.isLoading ? (
           <Text className="py-10 text-center text-slate-500">Cargando actividades…</Text>
-        ) : tasks.length === 0 ? (
+        ) : todayTasks.tasks.length === 0 ? (
           <Text className="py-10 text-center text-slate-500">Hoy no hay actividades.</Text>
         ) : (
-          tasks.map((task) => (
-            <RoutineTaskCard key={task.id} task={task} onEdit={openSheet} onDelete={deleteTask} />
+          // Read-only: routines are managed in the "Rutinas" section below.
+          todayTasks.tasks.map(({ task, routine, title, description, scheduledTime }) => (
+            <RoutineTaskCard
+              key={task.id}
+              completedAt={task.completedAt}
+              description={description}
+              notes={task.notes}
+              recurrenceLabel={routine ? describeRule(routine.rule, today) : null}
+              scheduledTime={scheduledTime}
+              status={task.status}
+              title={title}
+            />
+          ))
+        )}
+
+        <Text className="mt-4 text-xl font-extrabold text-slate-900">Rutinas</Text>
+
+        {isLoadingRoutines ? (
+          <Text className="py-6 text-center text-slate-500">Cargando rutinas…</Text>
+        ) : routines.length === 0 ? (
+          <Text className="py-6 text-center text-slate-500">Todavía no hay rutinas.</Text>
+        ) : (
+          routines.map((routine) => (
+            <RoutineTaskCard
+              key={routine.id}
+              description={routine.description}
+              onDelete={() => removeRoutine(routine)}
+              onEdit={() => openSheet(routine)}
+              recurrenceLabel={describeRule(routine.rule, today)}
+              scheduledTime={routine.scheduledTime}
+              title={routine.title}
+            />
           ))
         )}
       </ScrollView>
@@ -118,7 +183,7 @@ export default function TasksPage() {
           onSubmit={(draft) => {
             void submitRoutine(draft);
           }}
-          task={sheet.task}
+          routine={sheet.routine}
         />
       ) : null}
     </View>

@@ -10,45 +10,73 @@ import {
   View,
 } from 'react-native';
 import { ChevronDown, X } from 'lucide-react-native';
-import type { DailyTask, RoutineDraft, RoutineRecurrence } from '@/api';
+import { RecurrenceFields } from '@/components/tasks/RecurrenceFields';
 import { DEFAULT_ROUTINE_TIME, RECURRENCE_LABELS, RECURRENCE_OPTIONS } from '@/constants/routines';
 import { TimePickerField } from '@/components/tasks/TimePickerField';
+import type { Routine } from '@/database/models';
+import type { RoutineInput } from '@/database/repositories/routines';
+import {
+  defaultRule,
+  normalizeRule,
+  todayIso,
+  validateNotPast,
+  validateRule,
+  type RoutineRecurrence,
+} from '@/domain/recurrence';
 import { formatTime, isValidTime } from '@/utils/time';
 
 interface RoutineFormSheetProps {
-  /** Tarea a editar; sin ella el formulario crea una rutina nueva. */
-  task?: DailyTask | null;
+  /** Rutina a editar; sin ella el formulario crea una rutina nueva. */
+  routine?: Routine | null;
   isSaving: boolean;
   errorMessage: string | null;
-  onSubmit: (draft: RoutineDraft) => void;
+  onSubmit: (draft: RoutineInput) => void;
   onClose: () => void;
 }
 
-function initialDraft(task?: DailyTask | null): RoutineDraft {
+function initialDraft(routine?: Routine | null): RoutineInput {
   return {
-    title: task?.routineTitle ?? '',
-    description: task?.routineDescription ?? '',
-    scheduledTime: task?.scheduledTime ? formatTime(task.scheduledTime) : DEFAULT_ROUTINE_TIME,
-    recurrence: task?.recurrence ?? 'DAILY',
+    title: routine?.title ?? '',
+    description: routine?.description ?? '',
+    scheduledTime: routine?.scheduledTime
+      ? formatTime(routine.scheduledTime)
+      : DEFAULT_ROUTINE_TIME,
+    rule: routine ? routine.rule : defaultRule(todayIso()),
   };
 }
 
 /** Se monta al abrir y se desmonta al cerrar, así el estado siempre parte de los datos de la tarjeta. */
 export function RoutineFormSheet({
-  task,
+  routine,
   isSaving,
   errorMessage,
   onSubmit,
   onClose,
 }: RoutineFormSheetProps) {
-  const isEditing = Boolean(task);
-  const [draft, setDraft] = useState<RoutineDraft>(() => initialDraft(task));
+  const isEditing = Boolean(routine);
+  const [draft, setDraft] = useState<RoutineInput>(() => initialDraft(routine));
+  // Rule as saved, so past dates that already existed are not rejected.
+  const [originalRule] = useState(() => routine?.rule ?? null);
+  const [today] = useState(todayIso);
   const [isFrequencyOpen, setFrequencyOpen] = useState(false);
+  const [isDescriptionTouched, setDescriptionTouched] = useState(false);
 
-  const canSubmit = !isSaving && draft.title.trim().length > 0 && isValidTime(draft.scheduledTime);
+  const ruleError =
+    validateRule(draft.rule) ?? validateNotPast(normalizeRule(draft.rule), originalRule, today);
+  const isDescriptionMissing = draft.description.trim().length === 0;
+  const canSubmit =
+    !isSaving &&
+    draft.title.trim().length > 0 &&
+    !isDescriptionMissing &&
+    isValidTime(draft.scheduledTime) &&
+    ruleError === null;
 
   function selectRecurrence(recurrence: RoutineRecurrence) {
-    setDraft((current) => ({ ...current, recurrence }));
+    // Fields of the previous type are kept while editing and cleared on save.
+    setDraft((current) => ({
+      ...current,
+      rule: { ...current.rule, recurrence, startDate: current.rule.startDate ?? today },
+    }));
     setFrequencyOpen(false);
   }
 
@@ -88,17 +116,21 @@ export function RoutineFormSheet({
               value={draft.title}
             />
 
-            <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">Descripción</Text>
+            <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">Descripción *</Text>
             <TextInput
               className="h-24 rounded-xl border border-slate-200 px-3 py-3 text-base text-slate-900"
               maxLength={1000}
               multiline
+              onBlur={() => setDescriptionTouched(true)}
               onChangeText={(description) => setDraft((current) => ({ ...current, description }))}
               placeholder="Instrucciones para el cuidador..."
               placeholderTextColor="#94a3b8"
               textAlignVertical="top"
               value={draft.description}
             />
+            {isDescriptionTouched && isDescriptionMissing ? (
+              <Text className="mt-1.5 text-sm text-red-700">La descripción es obligatoria.</Text>
+            ) : null}
 
             <View className="mt-4 flex-row gap-3">
               <View className="flex-1">
@@ -118,7 +150,7 @@ export function RoutineFormSheet({
                   onPress={() => setFrequencyOpen((open) => !open)}
                 >
                   <Text className="text-base text-slate-900">
-                    {RECURRENCE_LABELS[draft.recurrence]}
+                    {RECURRENCE_LABELS[draft.rule.recurrence]}
                   </Text>
                   <ChevronDown color="#0f172a" size={16} />
                 </Pressable>
@@ -131,7 +163,7 @@ export function RoutineFormSheet({
                   <Pressable
                     key={option}
                     className={`px-3 py-3 active:bg-slate-100 ${
-                      option === draft.recurrence ? 'bg-teal-50' : 'bg-white'
+                      option === draft.rule.recurrence ? 'bg-teal-50' : 'bg-white'
                     }`}
                     onPress={() => selectRecurrence(option)}
                   >
@@ -140,6 +172,15 @@ export function RoutineFormSheet({
                 ))}
               </View>
             ) : null}
+
+            <RecurrenceFields
+              key={draft.rule.recurrence}
+              onChange={(rule) => setDraft((current) => ({ ...current, rule }))}
+              rule={draft.rule}
+              today={today}
+            />
+
+            {ruleError ? <Text className="mt-3 text-sm text-red-700">{ruleError}</Text> : null}
 
             {errorMessage ? (
               <Text className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">

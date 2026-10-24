@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const schema = appSchema({
-  version: 1,
+  version: 2,
   tables: [
     tableSchema({
       name: 'users',
@@ -45,6 +45,13 @@ export const schema = appSchema({
         { name: 'description', type: 'string', isOptional: true },
         { name: 'recurrence', type: 'string' },
         { name: 'scheduled_time', type: 'string', isOptional: true },
+        // Recurrence data; see src/domain/recurrence.ts. Fields that do not apply stay null.
+        { name: 'specific_dates', type: 'string', isOptional: true },
+        { name: 'week_days', type: 'string', isOptional: true },
+        { name: 'month_day', type: 'number', isOptional: true },
+        { name: 'is_end_of_month', type: 'boolean', isOptional: true },
+        { name: 'start_date', type: 'string', isOptional: true },
+        { name: 'end_date', type: 'string', isOptional: true },
         { name: 'created_at', type: 'number' },
         { name: 'updated_at', type: 'number' },
       ],
@@ -55,6 +62,8 @@ export const schema = appSchema({
         { name: 'elderly_id', type: 'string', isIndexed: true },
         { name: 'routine_id', type: 'string', isOptional: true, isIndexed: true },
         { name: 'caregiver_id', type: 'string', isOptional: true, isIndexed: true },
+        // Copy of the routine title, so the history survives if the routine is deleted.
+        { name: 'title', type: 'string', isOptional: true },
         { name: 'scheduled_date', type: 'string' },
         { name: 'status', type: 'string' },
         { name: 'completed_at', type: 'number', isOptional: true },
