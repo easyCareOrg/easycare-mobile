@@ -15,8 +15,6 @@ import { database } from '@/database';
 import type { VitalSign } from '@/database/models/VitalSign';
 import type { Incident } from '@/database/models/Incident';
 import type { Elderly } from '@/database/models/Elderly';
-import { runSyncSafe } from '@/services/syncService';
-import { setAuthTokenGetter } from '@/api/client';
 import {
   VITAL_SIGN_TYPES,
   INCIDENT_TYPES,
@@ -59,7 +57,7 @@ type FeedEntry =
   | { kind: 'incident'; id: string; timestamp: number; data: IncidentItem };
 
 export default function BitacoraScreen() {
-  const { user, accessToken } = useAuth();
+  const { user } = useAuth();
   const [vitalSigns, setVitalSigns] = useState<VitalSignItem[]>([]);
   const [incidents, setIncidents] = useState<IncidentItem[]>([]);
   const [isVitalsLoading, setIsVitalsLoading] = useState(true);
@@ -162,13 +160,6 @@ export default function BitacoraScreen() {
     };
   }, [mapIncidentRecordToItem]);
 
-  // Keep Axios auth token getter in sync with active session
-  useEffect(() => {
-    if (accessToken) {
-      setAuthTokenGetter(() => accessToken);
-    }
-  }, [accessToken]);
-
   // Combined chronologically sorted feed
   const feedItems = useMemo<FeedEntry[]>(() => {
     const list: FeedEntry[] = [];
@@ -237,11 +228,6 @@ export default function BitacoraScreen() {
       });
 
       setToastMessage('Constante registrada con éxito');
-
-      if (accessToken) {
-        setAuthTokenGetter(() => accessToken);
-      }
-      void runSyncSafe();
     } catch (err) {
       console.error('[BitacoraScreen] WatermelonDB write failed:', err);
       setToastMessage('Error al guardar la constante');
@@ -289,11 +275,6 @@ export default function BitacoraScreen() {
       });
 
       setToastMessage('Incidencia registrada con éxito');
-
-      if (accessToken) {
-        setAuthTokenGetter(() => accessToken);
-      }
-      void runSyncSafe();
     } catch (err) {
       console.error('[BitacoraScreen] WatermelonDB write incident failed:', err);
       setToastMessage('Error al guardar la incidencia');
