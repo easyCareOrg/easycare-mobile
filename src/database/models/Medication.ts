@@ -4,6 +4,7 @@ import { date, field, readonly } from '@nozbe/watermelondb/decorators';
 export class Medication extends Model {
   static table = 'medications';
 
+  @field('elderly_id') declare elderlyId: string;
   @field('name') declare name: string;
   @field('active_ingredient') declare activeIngredient: string | null;
   @field('format') declare format: string;
