@@ -1,5 +1,6 @@
 import { Database } from '@nozbe/watermelondb';
 import SQLiteAdapter from '@nozbe/watermelondb/adapters/sqlite';
+import migrations from './migrations';
 import schema from './schema';
 import {
   CaregiverAssignment,
@@ -18,6 +19,7 @@ import {
 
 const adapter = new SQLiteAdapter({
   schema,
+  migrations,
   jsi: true,
   onSetUpError: (error) => {
     console.error('[database] Failed to set up WatermelonDB', error);
