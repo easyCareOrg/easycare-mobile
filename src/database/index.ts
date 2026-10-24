@@ -1,5 +1,7 @@
 import { Database } from '@nozbe/watermelondb';
 import SQLiteAdapter from '@nozbe/watermelondb/adapters/sqlite';
+import { setGenerator } from '@nozbe/watermelondb/utils/common/randomId';
+import * as Crypto from 'expo-crypto';
 import migrations from './migrations';
 import schema from './schema';
 import {
@@ -16,6 +18,8 @@ import {
   User,
   VitalSign,
 } from './models';
+
+setGenerator(() => Crypto.randomUUID());
 
 const adapter = new SQLiteAdapter({
   schema,

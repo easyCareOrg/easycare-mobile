@@ -1,10 +1,14 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, ScrollView, Pressable, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Plus, Activity } from 'lucide-react-native';
+import { Plus, Activity, Calendar as CalendarIcon, Filter } from 'lucide-react-native';
 import { Q } from '@nozbe/watermelondb';
 import { useAuth } from '@/auth/AuthContext';
 import LogbookHeader from '@/components/screens/logbook/LogbookHeader';
+import LogbookDateSelector from '@/components/screens/logbook/LogbookDateSelector';
+import LogbookCalendarModal from '@/components/screens/logbook/LogbookCalendarModal';
+import LogbookCategoryTabs from '@/components/screens/logbook/LogbookCategoryTabs';
+import VitalSignFilterChips from '@/components/screens/logbook/VitalSignFilterChips';
 import VitalSignCard from '@/components/screens/logbook/VitalSignCard';
 import VitalSignModal from '@/components/screens/logbook/VitalSignModal';
 import IncidentCard from '@/components/screens/logbook/IncidentCard';
@@ -24,18 +28,8 @@ import {
   type IncidentItem,
   type IncidentSeverityKey,
   type IncidentTypeKey,
+  type LogbookCategoryTab,
 } from '@/components/screens/logbook/types';
-
-function generateUuid(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return crypto.randomUUID();
-  }
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === 'x' ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
-}
 
 function formatDisplayTime(date: Date): string {
   try {
@@ -52,6 +46,22 @@ function formatDisplayTime(date: Date): string {
   }
 }
 
+function isSameCalendarDay(d1?: Date, d2?: Date): boolean {
+  if (!d1 || !d2) return false;
+  return (
+    d1.getFullYear() === d2.getFullYear() &&
+    d1.getMonth() === d2.getMonth() &&
+    d1.getDate() === d2.getDate()
+  );
+}
+
+function toDateKey(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 type FeedEntry =
   | { kind: 'vital_sign'; id: string; timestamp: number; data: VitalSignItem }
   | { kind: 'incident'; id: string; timestamp: number; data: IncidentItem };
@@ -63,6 +73,12 @@ export default function BitacoraScreen() {
   const [isVitalsLoading, setIsVitalsLoading] = useState(true);
   const [isIncidentsLoading, setIsIncidentsLoading] = useState(true);
 
+  // Date and category filter states
+  const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
+  const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [activeCategoryTab, setActiveCategoryTab] = useState<LogbookCategoryTab>('ALL');
+  const [selectedVitalTypes, setSelectedVitalTypes] = useState<VitalSignTypeKey[]>([]);
+
   // Modals state
   const [isNewEntryModalOpen, setIsNewEntryModalOpen] = useState(false);
   const [isVitalSignModalOpen, setIsVitalSignModalOpen] = useState(false);
@@ -70,7 +86,8 @@ export default function BitacoraScreen() {
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const authorName = user?.firstName ? user.firstName : 'Cuidador';
+  const authorName =
+    user?.firstName ?? (user?.role === 'FAMILY_COORDINATOR' ? 'Familiar' : 'Cuidador');
 
   // Helper to map a WatermelonDB VitalSign record into UI VitalSignItem
   const mapVitalRecordToItem = useCallback(
@@ -93,6 +110,7 @@ export default function BitacoraScreen() {
         unit: record.unit,
         userName: authorName,
         time: formatDisplayTime(measuredDate),
+        measuredAt: measuredDate,
       };
     },
     [authorName],
@@ -160,30 +178,87 @@ export default function BitacoraScreen() {
     };
   }, [mapIncidentRecordToItem]);
 
-  // Combined chronologically sorted feed
+  // Filter chips handlers
+  const handleToggleVitalType = useCallback((type: VitalSignTypeKey) => {
+    setSelectedVitalTypes((prev) => {
+      if (prev.includes(type)) {
+        return prev.filter((t) => t !== type);
+      }
+      return [...prev, type];
+    });
+  }, []);
+
+  const handleSelectAllVitalTypes = useCallback(() => {
+    setSelectedVitalTypes([]);
+  }, []);
+
+  // Set of dates that have entries (for calendar dots)
+  const datesWithEntries = useMemo(() => {
+    const set = new Set<string>();
+    vitalSigns.forEach((v) => {
+      if (v.measuredAt) set.add(toDateKey(v.measuredAt));
+    });
+    incidents.forEach((i) => {
+      if (i.occurredAt) set.add(toDateKey(i.occurredAt));
+    });
+    return set;
+  }, [vitalSigns, incidents]);
+
+  // Entries for the currently selected day
+  const dayVitalSigns = useMemo(() => {
+    return vitalSigns.filter((v) => isSameCalendarDay(v.measuredAt, selectedDate));
+  }, [vitalSigns, selectedDate]);
+
+  const dayIncidents = useMemo(() => {
+    return incidents.filter((i) => isSameCalendarDay(i.occurredAt, selectedDate));
+  }, [incidents, selectedDate]);
+
+  // Counts for Category Tabs (for the selected day)
+  const tabCounts = useMemo(() => {
+    return {
+      all: dayVitalSigns.length + dayIncidents.length,
+      vitals: dayVitalSigns.length,
+      incidents: dayIncidents.length,
+    };
+  }, [dayVitalSigns, dayIncidents]);
+
+  // Filter day vital signs by selected types (or all if empty)
+  const filteredDayVitals = useMemo(() => {
+    if (selectedVitalTypes.length === 0) {
+      return dayVitalSigns;
+    }
+    return dayVitalSigns.filter((v) => selectedVitalTypes.includes(v.type));
+  }, [dayVitalSigns, selectedVitalTypes]);
+
+  // Combined chronologically sorted feed according to active tab
   const feedItems = useMemo<FeedEntry[]>(() => {
     const list: FeedEntry[] = [];
 
-    vitalSigns.forEach((item) => {
-      list.push({
-        kind: 'vital_sign',
-        id: `vital-${item.id}`,
-        timestamp: 0,
-        data: item,
+    if (activeCategoryTab === 'ALL' || activeCategoryTab === 'VITALS') {
+      filteredDayVitals.forEach((item) => {
+        list.push({
+          kind: 'vital_sign',
+          id: `vital-${item.id}`,
+          timestamp: item.measuredAt ? item.measuredAt.getTime() : 0,
+          data: item,
+        });
       });
-    });
+    }
 
-    incidents.forEach((item) => {
-      list.push({
-        kind: 'incident',
-        id: `incident-${item.id}`,
-        timestamp: item.occurredAt ? item.occurredAt.getTime() : 0,
-        data: item,
+    if (activeCategoryTab === 'ALL' || activeCategoryTab === 'INCIDENTS') {
+      dayIncidents.forEach((item) => {
+        list.push({
+          kind: 'incident',
+          id: `incident-${item.id}`,
+          timestamp: item.occurredAt ? item.occurredAt.getTime() : 0,
+          data: item,
+        });
       });
-    });
+    }
 
-    return list;
-  }, [vitalSigns, incidents]);
+    // Sort newest first
+    return list.sort((a, b) => b.timestamp - a.timestamp);
+  }, [activeCategoryTab, filteredDayVitals, dayIncidents]);
 
   // Save Vital Sign handler
   const handleSaveVitalSign = async (payload: {
@@ -212,11 +287,9 @@ export default function BitacoraScreen() {
 
     try {
       const collection = database.get<VitalSign>('vital_signs');
-      const newId = generateUuid();
 
       await database.write(async () => {
         await collection.create((record) => {
-          record._raw.id = newId;
           record.elderlyId = targetElderlyId;
           record.caregiverId = caregiverId;
           record.type = payload.type;
@@ -227,6 +300,8 @@ export default function BitacoraScreen() {
         });
       });
 
+      // Jump to today if registered today so the user immediately sees it
+      setSelectedDate(new Date());
       setToastMessage('Constante registrada con éxito');
     } catch (err) {
       console.error('[BitacoraScreen] WatermelonDB write failed:', err);
@@ -259,11 +334,9 @@ export default function BitacoraScreen() {
 
     try {
       const collection = database.get<Incident>('incidents');
-      const newId = generateUuid();
 
       await database.write(async () => {
         await collection.create((record) => {
-          record._raw.id = newId;
           record.elderlyId = targetElderlyId;
           record.caregiverId = caregiverId;
           record.type = payload.type;
@@ -274,6 +347,8 @@ export default function BitacoraScreen() {
         });
       });
 
+      // Jump to today if registered today so the user immediately sees it
+      setSelectedDate(new Date());
       setToastMessage('Incidencia registrada con éxito');
     } catch (err) {
       console.error('[BitacoraScreen] WatermelonDB write incident failed:', err);
@@ -282,6 +357,48 @@ export default function BitacoraScreen() {
   };
 
   const isLoading = isVitalsLoading || isIncidentsLoading;
+
+  const hasFilterActive = selectedVitalTypes.length > 0;
+  const isVitalsEmptyDueToFilter =
+    hasFilterActive && dayVitalSigns.length > 0 && filteredDayVitals.length === 0;
+
+  const emptyStateDetails = useMemo(() => {
+    if (isVitalsEmptyDueToFilter) {
+      return {
+        icon: <Filter size={30} color="#0d9488" strokeWidth={2.2} />,
+        title: 'Sin constantes de este tipo',
+        subtitle: 'Prueba a seleccionar otro tipo de constante o pulsa en "Todas".',
+        showReset: true,
+      };
+    }
+
+    if (activeCategoryTab === 'VITALS') {
+      return {
+        icon: <Activity size={30} color="#0d9488" strokeWidth={2.2} />,
+        title: 'No hay constantes para este día',
+        subtitle: 'No se han registrado constantes en esta fecha. Pulsa "+" para añadir una.',
+        showReset: false,
+      };
+    }
+
+    if (activeCategoryTab === 'INCIDENTS') {
+      return {
+        icon: <Activity size={30} color="#0d9488" strokeWidth={2.2} />,
+        title: 'No hay incidencias para este día',
+        subtitle:
+          'No se han reportado incidencias en esta fecha. Pulsa "+" si necesitas registrar una.',
+        showReset: false,
+      };
+    }
+
+    return {
+      icon: <CalendarIcon size={30} color="#0d9488" strokeWidth={2.2} />,
+      title: 'No hay entradas para este día',
+      subtitle:
+        'No hay registros en la fecha seleccionada. Pulsa "+" para añadir uno o cambia de día.',
+      showReset: false,
+    };
+  }, [isVitalsEmptyDueToFilter, activeCategoryTab]);
 
   if (!user) {
     return (
@@ -303,16 +420,40 @@ export default function BitacoraScreen() {
         onDismiss={() => setToastMessage(null)}
       />
 
-      <View className="flex-1 px-5 pt-4">
+      <View className="flex-1 px-5 pt-3">
         {/* Title and subtitle */}
-        <View className="mb-4">
+        <View className="mb-3">
           <Text className="text-2xl font-bold tracking-tight text-slate-900">Bitácora</Text>
           <Text className="mt-0.5 text-xs text-slate-500">
             Registro de constantes, incidencias y traspasos de turno
           </Text>
         </View>
 
-        {/* Content */}
+        {/* Date Selector Bar */}
+        <LogbookDateSelector
+          selectedDate={selectedDate}
+          onSelectDate={setSelectedDate}
+          onOpenCalendar={() => setIsCalendarOpen(true)}
+        />
+
+        {/* Category Tabs: Todo | Constantes | Incidencias */}
+        <LogbookCategoryTabs
+          activeTab={activeCategoryTab}
+          onChangeTab={setActiveCategoryTab}
+          counts={tabCounts}
+        />
+
+        {/* Chips en 2 filas fijas para constantes (en pestaña Constantes o en Todo si hay constantes) */}
+        {(activeCategoryTab === 'VITALS' ||
+          (activeCategoryTab === 'ALL' && dayVitalSigns.length > 0)) && (
+          <VitalSignFilterChips
+            selectedTypes={selectedVitalTypes}
+            onToggleType={handleToggleVitalType}
+            onSelectAll={handleSelectAllVitalTypes}
+          />
+        )}
+
+        {/* Content list / Loading / Empty states */}
         {isLoading ? (
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator size="large" color="#0d9488" />
@@ -323,19 +464,23 @@ export default function BitacoraScreen() {
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: 110 }}
           >
-            {/* Empty state if no vitals and no incidents */}
             {feedItems.length === 0 ? (
-              <View className="items-center justify-center px-6 py-10">
+              <View className="items-center justify-center px-6 py-12">
                 <View className="mb-4 h-16 w-16 items-center justify-center rounded-2xl bg-teal-50">
-                  <Activity size={32} color="#0d9488" strokeWidth={2.2} />
+                  {emptyStateDetails.icon}
                 </View>
                 <Text className="text-center text-base font-bold text-slate-800">
-                  No hay entradas registradas
+                  {emptyStateDetails.title}
                 </Text>
-                <Text className="mt-1 text-center text-xs leading-5 text-slate-400">
-                  Pulsa el botón "+" en la esquina inferior derecha para registrar una constante o
-                  incidencia.
+                <Text className="mt-1.5 text-center text-xs leading-5 text-slate-400">
+                  {emptyStateDetails.subtitle}
                 </Text>
+
+                {emptyStateDetails.showReset && (
+                  <Pressable onPress={handleSelectAllVitalTypes} style={styles.resetButton}>
+                    <Text style={styles.resetButtonText}>Ver todas las constantes</Text>
+                  </Pressable>
+                )}
               </View>
             ) : (
               feedItems.map((entry) => {
@@ -353,13 +498,22 @@ export default function BitacoraScreen() {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Nueva entrada en bitácora"
-        className="absolute bottom-6 right-6 h-14 w-14 items-center justify-center rounded-full bg-teal-700 shadow-xl shadow-teal-900 active:bg-teal-800"
+        style={styles.fab}
         onPress={() => setIsNewEntryModalOpen(true)}
       >
         <Plus size={28} color="white" />
       </Pressable>
 
-      {/* Modal: Selector de tipo de entrada (mockup de acceso) */}
+      {/* Modal: Calendario para saltar a cualquier fecha */}
+      <LogbookCalendarModal
+        visible={isCalendarOpen}
+        selectedDate={selectedDate}
+        onSelectDate={setSelectedDate}
+        onClose={() => setIsCalendarOpen(false)}
+        datesWithEntries={datesWithEntries}
+      />
+
+      {/* Modal: Selector de tipo de entrada */}
       <NewEntryModal
         visible={isNewEntryModalOpen}
         onClose={() => setIsNewEntryModalOpen(false)}
@@ -386,3 +540,38 @@ export default function BitacoraScreen() {
     </SafeAreaView>
   );
 }
+
+const styles = StyleSheet.create({
+  resetButton: {
+    marginTop: 16,
+    borderRadius: 12,
+    backgroundColor: '#0f766e',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+  },
+  resetButtonText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#ffffff',
+  },
+  fab: {
+    position: 'absolute',
+    bottom: 24,
+    right: 24,
+    height: 56,
+    width: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 28,
+    backgroundColor: '#0f766e',
+    elevation: 6,
+    shadowColor: '#042f2e',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    zIndex: 50,
+  },
+  buttonPressed: {
+    opacity: 0.8,
+  },
+});

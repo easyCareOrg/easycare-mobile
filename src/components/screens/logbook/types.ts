@@ -66,7 +66,10 @@ export interface VitalSignItem {
   userName: string;
   time: string;
   dateStr?: string;
+  measuredAt?: Date;
 }
+
+export type LogbookCategoryTab = 'ALL' | 'VITALS' | 'INCIDENTS';
 
 export interface TurnoverItem {
   id: string;
