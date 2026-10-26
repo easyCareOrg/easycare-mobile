@@ -67,7 +67,8 @@
         }
       ],
       "@lovesworking/watermelondb-expo-plugin-sdk-52-plus",
-      "expo-secure-store"
+      "expo-secure-store",
+      "@react-native-community/datetimepicker"
     ],
     "experiments": {
       "typedRoutes": true,
