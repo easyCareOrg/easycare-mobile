@@ -1,4 +1,12 @@
-export { apiClient, apiGet, apiPost, setAuthTokenGetter, setUnauthorizedHandler } from './client';
+export {
+  apiClient,
+  apiDelete,
+  apiGet,
+  apiPost,
+  apiPut,
+  setAuthTokenGetter,
+  setUnauthorizedHandler,
+} from './client';
 export { ApiError, isApiError } from './errors';
 export { getHealth } from './endpoints/health';
 export { login, register } from './endpoints/auth';
