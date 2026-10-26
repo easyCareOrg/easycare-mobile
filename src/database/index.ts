@@ -1,6 +1,7 @@
 import { Database } from '@nozbe/watermelondb';
 import SQLiteAdapter from '@nozbe/watermelondb/adapters/sqlite';
-import { installIdGenerator } from './ids';
+import { setGenerator } from '@nozbe/watermelondb/utils/common/randomId';
+import * as Crypto from 'expo-crypto';
 import migrations from './migrations';
 import schema from './schema';
 import {
@@ -18,8 +19,7 @@ import {
   VitalSign,
 } from './models';
 
-// Before any record is created: local ids must be UUIDs, as the backend expects.
-installIdGenerator();
+setGenerator(() => Crypto.randomUUID());
 
 const adapter = new SQLiteAdapter({
   schema,
