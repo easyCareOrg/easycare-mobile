@@ -1,11 +1,8 @@
 import { Tabs } from 'expo-router';
 import { Home, Calendar, Users, BookOpen, User } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
-import { useAutoSync } from '@/hooks/useAutoSync';
-
 export default function AppLayout() {
   const { user } = useAuth();
-  useAutoSync(user !== null);
 
   return (
     <Tabs screenOptions={{ headerShown: true, tabBarActiveTintColor: '#2563eb' }}>
