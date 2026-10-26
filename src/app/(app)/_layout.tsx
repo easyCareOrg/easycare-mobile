@@ -22,9 +22,9 @@ export default function AppLayout() {
         }}
       />
       <Tabs.Screen
-        name="mediation"
+        name="medication"
         options={{
-          title: 'Mediación',
+          title: 'Medicación',
           tabBarIcon: ({ color, size }) => <Users color={color} size={size} />,
         }}
       />
