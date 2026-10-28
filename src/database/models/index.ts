@@ -8,5 +8,5 @@ export { Prescription } from './Prescription';
 export { MedicationLog } from './MedicationLog';
 export { Incident } from './Incident';
 export { VitalSign } from './VitalSign';
-export { HandoverAudio } from './HandoverAudio';
+export { HandoverAudio, type AudioProcessingStatus, type AudioUrlType } from './HandoverAudio';
 export { LogEntry } from './LogEntry';

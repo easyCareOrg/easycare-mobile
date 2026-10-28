@@ -16,14 +16,19 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.jbdev23.kedeia",
-      "usesCleartextTraffic": true
+      "usesCleartextTraffic": true,
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
     },
     "ios": {
       "icon": "./assets/expo.icon",
       "infoPlist": {
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
-        }
+        },
+        "NSMicrophoneUsageDescription": "Kedeia necesita acceso al micrófono para grabar los traspasos de turno por voz."
       }
     },
     "web": {
@@ -68,7 +73,13 @@
       ],
       "@lovesworking/watermelondb-expo-plugin-sdk-52-plus",
       "expo-secure-store",
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Kedeia necesita acceso al micrófono para grabar los traspasos de turno por voz."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -11,6 +11,7 @@ export { ApiError, isApiError } from './errors';
 export { getHealth } from './endpoints/health';
 export { login, register } from './endpoints/auth';
 export { pullSync, pushSync } from './endpoints/sync';
+export { fetchHandoverAudioPlaybackUrl, uploadHandoverAudio } from './endpoints/handoverAudios';
 export type {
   ApiResponse,
   AuthResponse,
@@ -27,3 +28,8 @@ export type {
   SyncChanges,
   SyncTableChanges,
 } from './endpoints/sync';
+export type {
+  HandoverAudioProcessingStatus,
+  HandoverAudioResponse,
+  HandoverAudioUrlType,
+} from './endpoints/handoverAudios';

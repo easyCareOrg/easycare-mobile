@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const schema = appSchema({
-  version: 3,
+  version: 5,
   tables: [
     tableSchema({
       name: 'users',
@@ -146,6 +146,10 @@ export const schema = appSchema({
         { name: 'elderly_id', type: 'string', isIndexed: true },
         { name: 'caregiver_id', type: 'string', isIndexed: true },
         { name: 'audio_url', type: 'string' },
+        // Device-only cache path for offline playback; never authoritative on the server.
+        { name: 'local_audio_path', type: 'string', isOptional: true },
+        { name: 'url_type', type: 'string' },
+        { name: 'processing_status', type: 'string' },
         { name: 'transcription_text', type: 'string', isOptional: true },
         { name: 'extracted_tags', type: 'string', isOptional: true },
         { name: 'recorded_at', type: 'number' },

@@ -11,6 +11,7 @@ import { login as loginRequest, register as registerRequest } from '@/api/endpoi
 import { setAuthTokenGetter, setUnauthorizedHandler } from '@/api/client';
 import type { AuthResponse, AuthUser, LoginRequest, RegisterRequest } from '@/api/types';
 import { clearSession, getAccessToken, getStoredUser, saveSession } from '@/auth/storage';
+import { drainHandoverAudioUploads } from '@/services/handoverAudioUploadWorker';
 import { runSyncSafe } from '@/services/syncService';
 
 type AuthContextValue = {
@@ -55,7 +56,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await saveSession(response.accessToken, nextUser);
     setAccessToken(response.accessToken);
     setUser(nextUser);
-    void runSyncSafe();
+    void runSyncSafe().then(() => {
+      void drainHandoverAudioUploads();
+    });
   }, []);
 
   const login = useCallback(
@@ -101,7 +104,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setAuthTokenGetter(() => token);
             setAccessToken(token);
             setUser(storedUser);
-            void runSyncSafe();
+            void runSyncSafe().then(() => {
+              void drainHandoverAudioUploads();
+            });
           }
         } finally {
           if (!cancelled) {
