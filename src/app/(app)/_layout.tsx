@@ -1,7 +1,6 @@
 import { Tabs } from 'expo-router';
 import { Home, Calendar, Users, BookOpen, User } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
-
 export default function AppLayout() {
   const { user } = useAuth();
 
