@@ -1,3 +1,4 @@
+import { writeLocal } from '../localWrites';
 import { Q } from '@nozbe/watermelondb';
 import {
   isExpired,
@@ -70,7 +71,7 @@ export async function createRoutine(
   const id = newUuid();
   const title = input.title.trim();
 
-  return database.write(async () => {
+  return writeLocal(async () => {
     const routine = database.get<Routine>('routines').prepareCreate((record) => {
       record._raw.id = id;
       record.elderlyId = elderlyId;
@@ -98,7 +99,7 @@ export async function updateRoutine(
   const rule = normalizeRule(input.rule);
   const title = input.title.trim();
 
-  await database.write(async () => {
+  await writeLocal(async () => {
     const future = await fetchFuturePendingTasks(routine.id, today);
     const needsToday =
       occursOn(rule, today) && (await findRoutinesWithoutTask([routine], today)).length > 0;
@@ -118,7 +119,7 @@ export async function updateRoutine(
  * pending tasks after today are retired; the history is kept.
  */
 export async function deleteRoutine(routine: Routine, today: string = todayIso()): Promise<void> {
-  await database.write(async () => {
+  await writeLocal(async () => {
     const future = await fetchFuturePendingTasks(routine.id, today);
     await database.batch(
       ...future.map((task) => task.prepareMarkAsDeleted()),
@@ -142,7 +143,7 @@ export async function deleteExpiredRoutines(
     return 0;
   }
 
-  return database.write(async () => {
+  return writeLocal(async () => {
     const routines = await database
       .get<Routine>('routines')
       .query(Q.where('elderly_id', Q.oneOf(elderlyIds)))

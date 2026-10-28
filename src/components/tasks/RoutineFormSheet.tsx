@@ -1,3 +1,5 @@
+import { SyncStatusBadge } from '@/components/SyncStatusBadge';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -54,6 +56,7 @@ export function RoutineFormSheet({
   onClose,
 }: RoutineFormSheetProps) {
   const isEditing = Boolean(routine);
+  const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState<RoutineInput>(() => initialDraft(routine));
   // Rule as saved, so past dates that already existed are not rejected.
   const [originalRule] = useState(() => routine?.rule ?? null);
@@ -85,22 +88,29 @@ export function RoutineFormSheet({
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 justify-end bg-black/50"
+        style={{ paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}
       >
         <Pressable className="flex-1" onPress={onClose} />
 
-        <View className="max-h-[92%] rounded-t-3xl bg-white px-5 pb-8 pt-3">
+        <View
+          className="max-h-[92%] rounded-t-3xl bg-white px-5 pb-8 pt-3"
+          style={{ paddingBottom: Math.max(32, insets.bottom) }}
+        >
           <View className="mb-4 h-1.5 w-10 self-center rounded-full bg-slate-200" />
 
           <View className="flex-row items-center justify-between">
-            <Text className="text-lg font-bold text-slate-900">
+            <Text className="mr-2 flex-1 text-lg font-bold text-slate-900" numberOfLines={2}>
               {isEditing ? 'Editar rutina' : 'Nueva rutina'}
             </Text>
-            <Pressable
-              className="h-10 w-10 items-center justify-center rounded-xl bg-slate-100"
-              onPress={onClose}
-            >
-              <X color="#334155" size={18} />
-            </Pressable>
+            <View className="shrink-0 flex-row items-center gap-1">
+              <SyncStatusBadge variant="compact" />
+              <Pressable
+                className="h-10 w-10 items-center justify-center rounded-xl bg-slate-100"
+                onPress={onClose}
+              >
+                <X color="#334155" size={18} />
+              </Pressable>
+            </View>
           </View>
 
           <ScrollView keyboardShouldPersistTaps="handled">

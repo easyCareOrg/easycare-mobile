@@ -1,6 +1,7 @@
 import { Q } from '@nozbe/watermelondb';
 import { encodeReason, logStatusFor, validateReason, type DoseOutcome } from '@/domain/emar';
 import { database } from '../index';
+import { writeLocal } from '../localWrites';
 import { medicationLogId } from '../ids';
 import type { MedicationLog, Prescription } from '../models';
 
@@ -40,7 +41,7 @@ export async function recordDose(input: DoseRecord): Promise<MedicationLog> {
 
   const id = medicationLogId(input.prescription.id, input.scheduledTime);
 
-  return database.write(async () => {
+  return writeLocal(async () => {
     const collection = database.get<MedicationLog>('medication_logs');
     const [existing]: { status: string; administered_at: number | null }[] = await collection
       .query(
