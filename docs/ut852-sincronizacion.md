@@ -97,6 +97,27 @@ restaura el hook useAutoSync retirado por el equipo; la UT usa el coordinador gl
 
 ## Verificación
 
+### Estado comprobado el 28/10/2026
+
+- Mobile: 25 pruebas, TypeScript y ESLint de los archivos modificados superados;
+  los 13 grupos de comprobaciones de recurrencia también pasan.
+- Backend: Spotless y Maven verify superados con 36 pruebas contra PostgreSQL 17
+  aislado. Una prueba adicional verifica que un segundo pull sin cambios devuelve
+  listas vacías, sin desplazar las marcas UTC al ejecutar en Windows.
+- Android temporal con la cuenta sintética de cuidador: login y sincronización,
+  eMAR, guardado de una toma sin red, contador de un pendiente, logout cancelado,
+  reinicio de la app conservando el pendiente y envío automático al recuperar red.
+  PostgreSQL pasa de cero a un registro para esa toma, sin duplicados. Este recorrido
+  usó el móvil 2f5c0af y el backend f6f81ec; la normalización posterior del eco del
+  servidor en f09823c está cubierta por la prueba de protocolo nueva.
+- Sigue pendiente completar el recorrido de ambos roles en dos dispositivos,
+  todas las pantallas y los escenarios de sesión caducada y descarte confirmado
+  sobre el runtime nativo. La segunda instancia Android no pudo arrancar por
+  falta de memoria disponible en el host. Las pruebas automáticas de sesión pasan,
+  pero no sustituyen ese recorrido.
+- Los cambios están publicados solo en feature/sincronizacion-offline-online en
+  ambos repositorios. No se ha abierto ni fusionado una PR ni enviado cambios a main.
+
 - Mobile: `npm test`, `npm run typecheck`, ESLint sobre los archivos modificados y
   `node scripts/check-recurrence.mjs`.
 - Backend: Java 21, `mvnw spotless:check verify`, con PostgreSQL real en una base de
