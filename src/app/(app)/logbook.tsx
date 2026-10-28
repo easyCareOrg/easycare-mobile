@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, ScrollView, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { Plus, Activity, Calendar as CalendarIcon, Filter } from 'lucide-react-native';
 import { Q } from '@nozbe/watermelondb';
 import { useAuth } from '@/auth/AuthContext';
@@ -445,7 +446,7 @@ export default function BitacoraScreen() {
   }
 
   return (
-    <SafeAreaView edges={['left', 'right']} className="flex-1 bg-slate-50">
+    <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-slate-50">
       {/* Top Header Bar */}
       <LogbookHeader />
 
@@ -459,7 +460,12 @@ export default function BitacoraScreen() {
       <View className="flex-1 px-5 pt-3">
         {/* Title and subtitle */}
         <View className="mb-3">
-          <Text className="text-2xl font-bold tracking-tight text-slate-900">Bitácora</Text>
+          <View className="flex-row items-center gap-3">
+            <Text className="flex-1 text-2xl font-bold tracking-tight text-slate-900">
+              Bitácora
+            </Text>
+            <SyncStatusBadge />
+          </View>
           <Text className="mt-0.5 text-xs text-slate-500">
             Registro de constantes, incidencias y traspasos de turno
           </Text>
