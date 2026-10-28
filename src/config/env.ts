@@ -1,5 +1,6 @@
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
+import * as Device from 'expo-device';
 
 /**
  * Obtiene dinámicamente la IP del ordenador que ejecuta el servidor de desarrollo (Metro).
@@ -29,41 +30,64 @@ function getDevServerIp(): string | null {
   return null;
 }
 
-/**
- * URL base por defecto según la plataforma si no se detecta la IP del dev server:
- * - Emulador Android: 10.0.2.2:8090
- * - iOS / Web: localhost:8090
- */
-const PLATFORM_DEFAULT_API_URL =
-  Platform.select({
-    android: 'http://10.0.2.2:8090',
-    ios: 'http://localhost:8090',
-    default: 'http://localhost:8090',
-  }) ?? 'http://localhost:8090';
-
 function resolveApiUrl(): string {
-  // 1. Prioridad máxima: variable de entorno explícita (p. ej. en producción o staging)
   const fromEnv = process.env.EXPO_PUBLIC_API_URL?.trim();
-  if (fromEnv && fromEnv.length > 0) {
+
+  // 1. Servidor remoto / producción (HTTPS o dominio externo)
+  if (
+    fromEnv &&
+    !fromEnv.includes('localhost') &&
+    !fromEnv.includes('10.0.2.2') &&
+    !fromEnv.includes('127.0.0.1') &&
+    fromEnv.startsWith('https://')
+  ) {
     return fromEnv.replace(/\/+$/, '');
   }
 
-  // 2. En desarrollo: auto-detección dinámica de la IP de la máquina de Metro
+  // 2. EMULADOR / SIMULADOR (Device.isDevice === false)
+  if (!Device.isDevice) {
+    const emulatorUrl =
+      Platform.select({
+        android: 'http://10.0.2.2:8090',
+        ios: 'http://localhost:8090',
+        default: 'http://localhost:8090',
+      }) ?? 'http://localhost:8090';
+
+    if (__DEV__) {
+      console.log(`[env] Emulador detectado. Usando backend: ${emulatorUrl}`);
+    }
+    return emulatorUrl;
+  }
+
+  // 3. DISPOSITIVO FÍSICO (Device.isDevice === true)
+  // 3a. En desarrollo con Metro activo: auto-detecta la IP del PC en tiempo real
   if (__DEV__) {
     const devServerIp = getDevServerIp();
     if (devServerIp) {
       const autoUrl = `http://${devServerIp}:8090`;
-      console.log(`[env] IP detectada automáticamente para backend: ${autoUrl}`);
+      console.log(`[env] Dispositivo físico con Metro. IP detectada dinámicamente: ${autoUrl}`);
       return autoUrl;
     }
   }
 
-  // 3. Fallback por plataforma si no se pudo auto-detectar
-  const fallbackUrl = PLATFORM_DEFAULT_API_URL.replace(/\/+$/, '');
-  if (__DEV__) {
-    console.warn(`[env] Usando URL por defecto de plataforma: ${fallbackUrl}`);
+  // 3b. Build instalada (APK standalone sin Metro) o fallo de auto-detección:
+  // Usa la IP LAN configurada en .env si es apta para móvil físico
+  if (
+    fromEnv &&
+    fromEnv.length > 0 &&
+    !fromEnv.includes('10.0.2.2') &&
+    !fromEnv.includes('localhost') &&
+    !fromEnv.includes('127.0.0.1')
+  ) {
+    return fromEnv.replace(/\/+$/, '');
   }
-  return fallbackUrl;
+
+  // 3c. Fallback por defecto si no hay Metro y en .env venía 10.0.2.2 o estaba vacío
+  const fallbackLanUrl = (fromEnv || 'http://192.168.1.131:8090').replace(/\/+$/, '');
+  if (__DEV__) {
+    console.warn(`[env] Dispositivo físico sin Metro. Usando IP LAN fallback: ${fallbackLanUrl}`);
+  }
+  return fallbackLanUrl;
 }
 
 export const env = {

@@ -23,8 +23,16 @@ export function setAuthTokenGetter(getter: AuthTokenGetter): void {
   getAccessToken = getter;
 }
 
+export function getCurrentAccessToken(): string | null | Promise<string | null> {
+  return getAccessToken();
+}
+
 export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
   onUnauthorized = handler;
+}
+
+export function notifyUnauthorized(): void {
+  onUnauthorized?.();
 }
 
 function createApiClient(): AxiosInstance {

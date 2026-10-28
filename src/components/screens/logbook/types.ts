@@ -1,3 +1,5 @@
+import type { AudioProcessingStatus, AudioUrlType } from '@/database/models/HandoverAudio';
+
 export type VitalSignTypeKey =
   'BLOOD_PRESSURE' | 'OXYGEN_SATURATION' | 'HEART_RATE' | 'GLUCOSE' | 'TEMPERATURE';
 
@@ -76,8 +78,14 @@ export interface TurnoverItem {
   userName: string;
   dateStr: string;
   time: string;
+  audioUrl: string;
+  /** Device file cache for offline playback after upload (this phone only). */
+  localAudioPath: string | null;
+  urlType: AudioUrlType;
+  processingStatus: AudioProcessingStatus;
   tags: string[];
-  excerpt: string;
+  excerpt: string | null;
+  recordedAt?: Date;
 }
 
 export type IncidentSeverityKey = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
