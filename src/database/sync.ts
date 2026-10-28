@@ -1,77 +1,34 @@
 import { Q } from '@nozbe/watermelondb';
 import { synchronize } from '@nozbe/watermelondb/sync';
 import { pullSync, pushSync, type SyncChanges } from '@/api/endpoints/sync';
+import { isApiError } from '@/api/errors';
 import { database } from './index';
 
 const SQL_CHUNK_SIZE = 500;
 const LOCAL_ONLY_HANDOVER_FIELD = 'local_audio_path';
 
 /**
- * Sanitiza los cambios recibidos del servidor en el pull:
- * 1. Si un registro viene como "created" pero en local está marcado como 'deleted',
- *    se descarta para que el push posterior aplique la baja en el servidor.
- * 2. Si un registro viene como "created" pero ya existe en la base de datos local
- *    (p. ej. tareas diarias con ID determinista generadas antes del sync, o registros
- *    preexistentes tras un re-login), se mueve a "updated". Esto evita el error de
- *    diagnóstico de WatermelonDB ("Server wants client to create record X, but it
- *    already exists locally") y permite que WatermelonDB lo actualice y fusione limpiamente.
+ * El pull va antes que el push, así que un registro que acabamos de borrar en local (y aún no
+ * hemos subido) vuelve del servidor como "created". Watermelon lo recrearía y la baja se perdería;
+ * se descarta para que el push posterior la aplique en el servidor.
  */
-async function sanitizeRemoteChanges(changes: SyncChanges): Promise<SyncChanges> {
+async function dropCreatedPendingDelete(changes: SyncChanges): Promise<SyncChanges> {
   const result: SyncChanges = {};
 
   for (const [table, tableChanges] of Object.entries(changes)) {
+    if (!Object.hasOwn(database.schema.tables, table))
+      throw new Error('Tabla de sincronización no válida.');
     const created = tableChanges.created ?? [];
     if (created.length === 0) {
       result[table] = tableChanges;
       continue;
     }
 
-    const ids = created.map((record) => String(record.id));
-    const localStatusById = new Map<string, string>();
-
-    for (let start = 0; start < ids.length; start += SQL_CHUNK_SIZE) {
-      const chunk = ids.slice(start, start + SQL_CHUNK_SIZE);
-      const rows: { id: string; _status: string }[] = await database
-        .get(table)
-        .query(
-          Q.unsafeSqlQuery(
-            `SELECT id, _status FROM ${table} WHERE id IN (${chunk.map(() => '?').join(', ')})`,
-            chunk,
-          ),
-        )
-        .unsafeFetchRaw();
-      rows.forEach((row) => localStatusById.set(row.id, row._status));
-    }
-
-    const trulyCreated: Record<string, unknown>[] = [];
-    const movedToUpdated: Record<string, unknown>[] = [];
-
-    for (const record of created) {
-      const localStatus = localStatusById.get(String(record.id));
-      if (localStatus === 'deleted') {
-        // Pending local delete: drop so push can apply it to the server
-        continue;
-      }
-      if (localStatus !== undefined) {
-        // Already exists locally: treat as update to avoid Watermelon diagnostic error
-        movedToUpdated.push(record);
-      } else {
-        trulyCreated.push(record);
-      }
-    }
-
-    const updatedMap = new Map<string, Record<string, unknown>>();
-    for (const record of tableChanges.updated ?? []) {
-      updatedMap.set(String(record.id), record);
-    }
-    for (const record of movedToUpdated) {
-      updatedMap.set(String(record.id), record);
-    }
+    const deletedLocally = new Set(await database.adapter.getDeletedRecords(table));
 
     result[table] = {
       ...tableChanges,
-      created: trulyCreated,
-      updated: Array.from(updatedMap.values()),
+      created: created.filter((record) => !deletedLocally.has(String(record.id))),
     };
   }
 
@@ -165,29 +122,91 @@ let syncInFlight: Promise<void> | null = null;
  * Runs WatermelonDB synchronize() against the Spring pull/push endpoints.
  * Concurrent calls are coalesced into a single in-flight sync.
  */
-export async function syncDatabase(): Promise<void> {
+export async function syncDatabase(signal?: AbortSignal): Promise<void> {
   if (syncInFlight) {
     return syncInFlight;
   }
 
   syncInFlight = (async () => {
-    await synchronize({
-      database,
-      pullChanges: async ({ lastPulledAt }) => {
-        const response = await pullSync(lastPulledAt ?? null);
-        const sanitized = await sanitizeRemoteChanges(response.changes);
-        return {
-          changes: await preserveLocalAudioPaths(sanitized),
-          timestamp: response.timestamp,
-        };
-      },
-      pushChanges: async ({ changes, lastPulledAt }) => {
-        await pushSync(
-          stripLocalOnlyHandoverFields(changes as SyncChanges) as Parameters<typeof pushSync>[0],
-          lastPulledAt ?? null,
-        );
-      },
-    });
+    const remoteDeletes = new Map<string, Set<string>>();
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        await synchronize({
+          database,
+          sendCreatedAsUpdated: true,
+          pullChanges: async ({ lastPulledAt }) => {
+            if (signal?.aborted) throw new Error('Sincronización cancelada.');
+            const response = await pullSync(lastPulledAt ?? null, signal);
+            // A deleted server row may predate our cursor. A 409 supplies its authorized tombstone.
+            for (const [table, ids] of remoteDeletes) {
+              const changes = response.changes[table] ?? { created: [], updated: [], deleted: [] };
+              response.changes[table] = {
+                created: changes.created.filter((record) => !ids.has(String(record.id))),
+                updated: changes.updated.filter((record) => !ids.has(String(record.id))),
+                deleted: [...new Set([...changes.deleted, ...ids])],
+              };
+            }
+            const guarded = await dropCreatedPendingDelete(response.changes);
+            // Server timestamps can echo our acknowledged creations on the next pull.
+            // WatermelonDB's upsert mode accepts that echo without duplicate-create errors.
+            const upserts = Object.fromEntries(
+              Object.entries(guarded).map(([table, changes]) => [
+                table,
+                {
+                  created: [],
+                  updated: [...changes.created, ...changes.updated],
+                  deleted: changes.deleted,
+                },
+              ]),
+            );
+            return {
+              changes: await preserveLocalAudioPaths(upserts),
+              timestamp: response.timestamp,
+            };
+          },
+          pushChanges: async ({ changes, lastPulledAt }) => {
+            await pushSync(
+              stripLocalOnlyHandoverFields(changes as SyncChanges) as Parameters<
+                typeof pushSync
+              >[0],
+              lastPulledAt ?? null,
+              signal,
+            );
+          },
+        });
+        return;
+      } catch (error) {
+        const details = isApiError(error)
+          ? (error.details as { conflicts?: unknown } | undefined)
+          : undefined;
+        if (
+          attempt !== 0 ||
+          !isApiError(error) ||
+          error.status !== 409 ||
+          !Array.isArray(details?.conflicts) ||
+          signal?.aborted
+        )
+          throw error;
+        for (const conflict of details.conflicts) {
+          if (typeof conflict !== 'object' || conflict === null) continue;
+          const { table, id, deleted } = conflict as {
+            table?: unknown;
+            id?: unknown;
+            deleted?: unknown;
+          };
+          if (
+            deleted === true &&
+            typeof table === 'string' &&
+            Object.hasOwn(database.schema.tables, table) &&
+            typeof id === 'string'
+          ) {
+            const ids = remoteDeletes.get(table) ?? new Set<string>();
+            ids.add(id);
+            remoteDeletes.set(table, ids);
+          }
+        }
+      }
+    }
   })().finally(() => {
     syncInFlight = null;
   });

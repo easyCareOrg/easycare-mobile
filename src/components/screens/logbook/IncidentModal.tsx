@@ -1,3 +1,4 @@
+import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { useState } from 'react';
 import {
   View,
@@ -85,15 +86,20 @@ export default function IncidentModal({ visible, onClose, onSave }: IncidentModa
 
         {/* Title row */}
         <View style={styles.headerRow}>
-          <Text style={styles.title}>Reportar incidencia</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar modal"
-            style={styles.closeButton}
-            onPress={handleClose}
-          >
-            <X size={18} color="#64748b" />
-          </Pressable>
+          <Text style={[styles.title, { flex: 1, marginRight: 8 }]} numberOfLines={2}>
+            Reportar incidencia
+          </Text>
+          <View className="shrink-0 flex-row items-center gap-1">
+            <SyncStatusBadge variant="compact" />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar modal"
+              style={styles.closeButton}
+              onPress={handleClose}
+            >
+              <X size={18} color="#64748b" />
+            </Pressable>
+          </View>
         </View>
 
         <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>

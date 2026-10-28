@@ -1,3 +1,4 @@
+import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import React, { useState, useMemo } from 'react';
 import { View, Text, Pressable, TouchableWithoutFeedback, StyleSheet } from 'react-native';
 import { ChevronLeft, ChevronRight, X, Calendar as CalendarIcon } from 'lucide-react-native';
@@ -146,18 +147,23 @@ function LogbookCalendarModalDialog({
       <View style={styles.card}>
         {/* Header */}
         <View className="mb-4 flex-row items-center justify-between border-b border-slate-100 pb-3">
-          <View className="flex-row items-center space-x-2">
+          <View className="mr-1 flex-1 flex-row items-center space-x-2">
             <View className="mr-2 h-9 w-9 items-center justify-center rounded-xl bg-teal-50">
               <CalendarIcon size={18} color="#0d9488" strokeWidth={2.2} />
             </View>
-            <Text className="text-lg font-bold text-slate-800">Seleccionar fecha</Text>
+            <Text className="flex-1 text-lg font-bold text-slate-800" numberOfLines={2}>
+              Seleccionar fecha
+            </Text>
           </View>
-          <Pressable
-            onPress={onClose}
-            className="h-8 w-8 items-center justify-center rounded-full bg-slate-100 active:bg-slate-200"
-          >
-            <X size={16} color="#64748b" />
-          </Pressable>
+          <View className="shrink-0 flex-row items-center gap-1">
+            <SyncStatusBadge variant="compact" />
+            <Pressable
+              onPress={onClose}
+              className="h-8 w-8 items-center justify-center rounded-full bg-slate-100 active:bg-slate-200"
+            >
+              <X size={16} color="#64748b" />
+            </Pressable>
+          </View>
         </View>
 
         {/* Month Navigation */}

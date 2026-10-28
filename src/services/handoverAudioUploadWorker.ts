@@ -2,9 +2,11 @@ import { Q } from '@nozbe/watermelondb';
 import { File } from 'expo-file-system';
 import { uploadHandoverAudio } from '@/api/endpoints/handoverAudios';
 import { database } from '@/database';
+import { writeLocal } from '@/database/localWrites';
 import type { HandoverAudio } from '@/database/models/HandoverAudio';
 import { isOnline } from '@/services/connectivity';
-import { runSync, runSyncSafe } from '@/services/syncService';
+import { applyServerHandoverAudioUpdate } from '@/services/handoverAudioRealtime';
+import { runSync } from '@/services/syncService';
 
 let drainInFlight: Promise<void> | null = null;
 let redrainRequested = false;
@@ -80,20 +82,7 @@ async function uploadOne(record: HandoverAudio): Promise<void> {
 
     const response = await uploadHandoverAudio(record.id, localUri);
 
-    await database.write(async () => {
-      await record.update((r) => {
-        // Keep the device file for offline playback on this phone.
-        r.localAudioPath = localUri;
-        r.audioUrl = response.audioUrl;
-        r.urlType = response.urlType;
-        r.processingStatus = response.processingStatus;
-        if (response.transcriptionText != null) {
-          r.transcriptionText = response.transcriptionText;
-        }
-      });
-    });
-
-    await runSyncSafe();
+    await applyServerHandoverAudioUpdate(response, { localAudioPath: localUri });
   } catch (error) {
     console.warn('[handoverUploadWorker] Upload failed for', record.id, error);
     try {
@@ -120,7 +109,7 @@ async function setProcessingStatus(
   record: HandoverAudio,
   status: 'UPLOADING' | 'ERROR',
 ): Promise<void> {
-  await database.write(async () => {
+  await writeLocal(async () => {
     await record.update((r) => {
       r.processingStatus = status;
     });

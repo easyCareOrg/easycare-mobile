@@ -18,10 +18,19 @@ export type PushSyncRequest = {
   lastPulledAt: number | null;
 };
 
-export function pullSync(lastPulledAt: number | null): Promise<PullSyncResponse> {
-  return apiPost<PullSyncResponse>('/api/sync/pull', { lastPulledAt });
+export function pullSync(
+  lastPulledAt: number | null,
+  signal?: AbortSignal,
+): Promise<PullSyncResponse> {
+  return apiPost<PullSyncResponse>('/api/sync/pull', { lastPulledAt }, { signal });
 }
 
-export async function pushSync(changes: SyncChanges, lastPulledAt: number | null): Promise<void> {
-  await apiPost<null>('/api/sync/push', { changes, lastPulledAt } satisfies PushSyncRequest);
+export async function pushSync(
+  changes: SyncChanges,
+  lastPulledAt: number | null,
+  signal?: AbortSignal,
+): Promise<void> {
+  await apiPost<null>('/api/sync/push', { changes, lastPulledAt } satisfies PushSyncRequest, {
+    signal,
+  });
 }
