@@ -4,6 +4,7 @@ import { DatabaseProvider } from '@nozbe/watermelondb/react';
 import { Slot, SplashScreen, useRouter, useSegments } from 'expo-router';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { database } from '@/database';
+import { SyncProvider } from '@/sync/SyncProvider';
 import '../global.css';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -11,12 +12,12 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 });
 
 function RootNavigator() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, phase, screensHidden } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
   useEffect(() => {
-    if (isLoading) {
+    if (isLoading || phase === 'closing') {
       return;
     }
 
@@ -32,9 +33,18 @@ function RootNavigator() {
     if (isAuthenticated && inAuthGroup) {
       router.replace('/');
     }
-  }, [isAuthenticated, isLoading, segments, router]);
+  }, [isAuthenticated, isLoading, phase, segments, router]);
 
-  if (isLoading) {
+  useEffect(() => {
+    if (phase !== 'authenticated') screensHidden();
+  }, [phase, screensHidden]);
+
+  if (
+    isLoading ||
+    phase === 'closing' ||
+    (!isAuthenticated && segments[0] !== '(auth)') ||
+    (isAuthenticated && segments[0] === '(auth)')
+  ) {
     return (
       <View className="flex-1 items-center justify-center bg-slate-100">
         <ActivityIndicator size="large" color="#2563eb" />
@@ -49,7 +59,9 @@ export default function RootLayout() {
   return (
     <DatabaseProvider database={database}>
       <AuthProvider>
-        <RootNavigator />
+        <SyncProvider>
+          <RootNavigator />
+        </SyncProvider>
       </AuthProvider>
     </DatabaseProvider>
   );
