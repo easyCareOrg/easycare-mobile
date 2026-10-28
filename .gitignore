@@ -63,3 +63,8 @@ CLAUDE.md
 .cursorignorerulesrules
 .cursorignorerulesrulesrules
 .cursorignorerulesrulesrulesrules
+
+# Ignorar archivos de pnpm si se usa npm
+pnpm-lock.yaml
+pnpm-workspace.yaml
+.pnpm-store/

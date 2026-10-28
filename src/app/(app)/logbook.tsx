@@ -14,11 +14,21 @@ import VitalSignModal from '@/components/screens/logbook/VitalSignModal';
 import IncidentCard from '@/components/screens/logbook/IncidentCard';
 import IncidentModal from '@/components/screens/logbook/IncidentModal';
 import NewEntryModal from '@/components/screens/logbook/NewEntryModal';
+import TurnoverCard from '@/components/screens/logbook/TurnoverCard';
+import TurnoverRecordModal, {
+  type TurnoverSavePayload,
+} from '@/components/screens/logbook/TurnoverRecordModal';
 import SuccessToast from '@/components/screens/logbook/SuccessToast';
 import { database } from '@/database';
 import type { VitalSign } from '@/database/models/VitalSign';
 import type { Incident } from '@/database/models/Incident';
 import type { Elderly } from '@/database/models/Elderly';
+import type {
+  HandoverAudio,
+  AudioProcessingStatus,
+  AudioUrlType,
+} from '@/database/models/HandoverAudio';
+import { drainHandoverAudioUploads } from '@/services/handoverAudioUploadWorker';
 import {
   VITAL_SIGN_TYPES,
   INCIDENT_TYPES,
@@ -28,6 +38,7 @@ import {
   type IncidentItem,
   type IncidentSeverityKey,
   type IncidentTypeKey,
+  type TurnoverItem,
   type LogbookCategoryTab,
 } from '@/components/screens/logbook/types';
 
@@ -62,16 +73,39 @@ function toDateKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+function parseExtractedTags(raw: string | null): string[] {
+  if (!raw) return [];
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  if (trimmed.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        return parsed.map((t) => String(t).trim()).filter(Boolean);
+      }
+    } catch {
+      // Fallback to comma-separated parsing
+    }
+  }
+  return trimmed
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+}
+
 type FeedEntry =
   | { kind: 'vital_sign'; id: string; timestamp: number; data: VitalSignItem }
-  | { kind: 'incident'; id: string; timestamp: number; data: IncidentItem };
+  | { kind: 'incident'; id: string; timestamp: number; data: IncidentItem }
+  | { kind: 'turnover'; id: string; timestamp: number; data: TurnoverItem };
 
 export default function BitacoraScreen() {
   const { user } = useAuth();
   const [vitalSigns, setVitalSigns] = useState<VitalSignItem[]>([]);
   const [incidents, setIncidents] = useState<IncidentItem[]>([]);
+  const [turnovers, setTurnovers] = useState<TurnoverItem[]>([]);
   const [isVitalsLoading, setIsVitalsLoading] = useState(true);
   const [isIncidentsLoading, setIsIncidentsLoading] = useState(true);
+  const [isTurnoversLoading, setIsTurnoversLoading] = useState(true);
 
   // Date and category filter states
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
@@ -83,6 +117,7 @@ export default function BitacoraScreen() {
   const [isNewEntryModalOpen, setIsNewEntryModalOpen] = useState(false);
   const [isVitalSignModalOpen, setIsVitalSignModalOpen] = useState(false);
   const [isIncidentModalOpen, setIsIncidentModalOpen] = useState(false);
+  const [isTurnoverModalOpen, setIsTurnoverModalOpen] = useState(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -140,6 +175,38 @@ export default function BitacoraScreen() {
     [authorName],
   );
 
+  // Helper to map a WatermelonDB HandoverAudio record into UI TurnoverItem
+  const mapTurnoverRecordToItem = useCallback(
+    (record: HandoverAudio): TurnoverItem => {
+      const recordedDate = record.recordedAt ? new Date(record.recordedAt) : new Date();
+      const inferredUrlType: AudioUrlType =
+        record.urlType === 'LOCAL' || record.urlType === 'REMOTE'
+          ? record.urlType
+          : record.audioUrl?.startsWith('file://')
+            ? 'LOCAL'
+            : 'REMOTE';
+
+      const inferredStatus: AudioProcessingStatus =
+        record.processingStatus ||
+        (record.transcriptionText || inferredUrlType === 'REMOTE' ? 'COMPLETED' : 'PENDING');
+
+      return {
+        id: record.id,
+        userName: authorName,
+        dateStr: toDateKey(recordedDate),
+        time: formatDisplayTime(recordedDate),
+        audioUrl: record.audioUrl,
+        localAudioPath: record.localAudioPath ?? null,
+        urlType: inferredUrlType,
+        processingStatus: inferredStatus,
+        tags: parseExtractedTags(record.extractedTags),
+        excerpt: record.transcriptionText,
+        recordedAt: recordedDate,
+      };
+    },
+    [authorName],
+  );
+
   // Subscribe reactively to WatermelonDB vital_signs collection
   useEffect(() => {
     const query = database.get<VitalSign>('vital_signs').query(Q.sortBy('measured_at', Q.desc));
@@ -178,6 +245,27 @@ export default function BitacoraScreen() {
     };
   }, [mapIncidentRecordToItem]);
 
+  // Subscribe reactively to WatermelonDB handover_audios collection
+  useEffect(() => {
+    const query = database
+      .get<HandoverAudio>('handover_audios')
+      .query(Q.sortBy('recorded_at', Q.desc));
+    const subscription = query.observe().subscribe({
+      next: (records) => {
+        setTurnovers(records.map(mapTurnoverRecordToItem));
+        setIsTurnoversLoading(false);
+      },
+      error: (err) => {
+        console.warn('[logbook] Error observing handover audios:', err);
+        setIsTurnoversLoading(false);
+      },
+    });
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [mapTurnoverRecordToItem]);
+
   // Filter chips handlers
   const handleToggleVitalType = useCallback((type: VitalSignTypeKey) => {
     setSelectedVitalTypes((prev) => {
@@ -201,8 +289,11 @@ export default function BitacoraScreen() {
     incidents.forEach((i) => {
       if (i.occurredAt) set.add(toDateKey(i.occurredAt));
     });
+    turnovers.forEach((t) => {
+      if (t.recordedAt) set.add(toDateKey(t.recordedAt));
+    });
     return set;
-  }, [vitalSigns, incidents]);
+  }, [vitalSigns, incidents, turnovers]);
 
   // Entries for the currently selected day
   const dayVitalSigns = useMemo(() => {
@@ -213,14 +304,18 @@ export default function BitacoraScreen() {
     return incidents.filter((i) => isSameCalendarDay(i.occurredAt, selectedDate));
   }, [incidents, selectedDate]);
 
+  const dayTurnovers = useMemo(() => {
+    return turnovers.filter((t) => isSameCalendarDay(t.recordedAt, selectedDate));
+  }, [turnovers, selectedDate]);
+
   // Counts for Category Tabs (for the selected day)
   const tabCounts = useMemo(() => {
     return {
-      all: dayVitalSigns.length + dayIncidents.length,
+      all: dayVitalSigns.length + dayIncidents.length + dayTurnovers.length,
       vitals: dayVitalSigns.length,
       incidents: dayIncidents.length,
     };
-  }, [dayVitalSigns, dayIncidents]);
+  }, [dayVitalSigns, dayIncidents, dayTurnovers]);
 
   // Filter day vital signs by selected types (or all if empty)
   const filteredDayVitals = useMemo(() => {
@@ -256,9 +351,20 @@ export default function BitacoraScreen() {
       });
     }
 
+    if (activeCategoryTab === 'ALL') {
+      dayTurnovers.forEach((item) => {
+        list.push({
+          kind: 'turnover',
+          id: `turnover-${item.id}`,
+          timestamp: item.recordedAt ? item.recordedAt.getTime() : 0,
+          data: item,
+        });
+      });
+    }
+
     // Sort newest first
     return list.sort((a, b) => b.timestamp - a.timestamp);
-  }, [activeCategoryTab, filteredDayVitals, dayIncidents]);
+  }, [activeCategoryTab, filteredDayVitals, dayIncidents, dayTurnovers]);
 
   // Save Vital Sign handler
   const handleSaveVitalSign = async (payload: {
@@ -356,7 +462,52 @@ export default function BitacoraScreen() {
     }
   };
 
-  const isLoading = isVitalsLoading || isIncidentsLoading;
+  // Save Handover Audio handler (local storage + PENDING status)
+  const handleSaveTurnover = async (payload: TurnoverSavePayload) => {
+    let targetElderlyId: string | null = null;
+    try {
+      const elderlies = await database.get<Elderly>('elderlies').query().fetch();
+      if (elderlies.length > 0) {
+        targetElderlyId = elderlies[0].id;
+      }
+    } catch (err) {
+      console.warn('[BitacoraScreen] Error loading elderlies:', err);
+    }
+
+    if (!targetElderlyId) {
+      targetElderlyId = 'e1de411e-0000-4000-8000-000000000001';
+    }
+
+    const caregiverId = user?.userId ?? '603a64e1-578f-4e8a-bb04-83c36c98b290';
+
+    try {
+      const collection = database.get<HandoverAudio>('handover_audios');
+
+      await database.write(async () => {
+        await collection.create((record) => {
+          record.elderlyId = targetElderlyId;
+          record.caregiverId = caregiverId;
+          record.audioUrl = payload.audioUri;
+          record.localAudioPath = payload.audioUri;
+          record.urlType = 'LOCAL';
+          record.processingStatus = 'PENDING';
+          record.transcriptionText = null;
+          record.extractedTags = null;
+          record.recordedAt = new Date();
+        });
+      });
+
+      void drainHandoverAudioUploads();
+
+      setSelectedDate(new Date());
+      setToastMessage('Traspaso de turno guardado en el dispositivo');
+    } catch (err) {
+      console.error('[BitacoraScreen] WatermelonDB write handover_audio failed:', err);
+      setToastMessage('Error al guardar el traspaso de turno');
+    }
+  };
+
+  const isLoading = isVitalsLoading || isIncidentsLoading || isTurnoversLoading;
 
   const hasFilterActive = selectedVitalTypes.length > 0;
   const isVitalsEmptyDueToFilter =
@@ -487,6 +638,9 @@ export default function BitacoraScreen() {
                 if (entry.kind === 'vital_sign') {
                   return <VitalSignCard key={entry.id} item={entry.data} />;
                 }
+                if (entry.kind === 'turnover') {
+                  return <TurnoverCard key={entry.id} item={entry.data} />;
+                }
                 return <IncidentCard key={entry.id} item={entry.data} />;
               })
             )}
@@ -520,7 +674,7 @@ export default function BitacoraScreen() {
         onSelectVitalSign={() => setIsVitalSignModalOpen(true)}
         onSelectIncident={() => setIsIncidentModalOpen(true)}
         onSelectTurnover={() => {
-          setToastMessage('Función de traspaso de turno próximamente');
+          setIsTurnoverModalOpen(true);
         }}
       />
 
@@ -536,6 +690,13 @@ export default function BitacoraScreen() {
         visible={isIncidentModalOpen}
         onClose={() => setIsIncidentModalOpen(false)}
         onSave={handleSaveIncident}
+      />
+
+      {/* Recording modal: Traspaso de turno (real audio recording + local file persistence) */}
+      <TurnoverRecordModal
+        visible={isTurnoverModalOpen}
+        onClose={() => setIsTurnoverModalOpen(false)}
+        onSave={handleSaveTurnover}
       />
     </SafeAreaView>
   );
