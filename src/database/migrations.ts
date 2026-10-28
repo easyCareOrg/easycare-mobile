@@ -15,6 +15,41 @@ import {
 export default schemaMigrations({
   migrations: [
     {
+      // Offline playback cache for handover audios recorded on this device.
+      toVersion: 5,
+      steps: [
+        addColumns({
+          table: 'handover_audios',
+          columns: [{ name: 'local_audio_path', type: 'string', isOptional: true }],
+        }),
+        // Existing still-local rows already point at the device file via audio_url.
+        unsafeExecuteSql(
+          'UPDATE handover_audios SET local_audio_path = audio_url ' +
+            "WHERE (local_audio_path IS NULL OR local_audio_path = '') " +
+            "AND audio_url LIKE 'file://%';",
+        ),
+      ],
+    },
+    {
+      // Handover audio lifecycle status and URL type (local vs remote).
+      toVersion: 4,
+      steps: [
+        addColumns({
+          table: 'handover_audios',
+          columns: [
+            { name: 'url_type', type: 'string' },
+            { name: 'processing_status', type: 'string' },
+          ],
+        }),
+        unsafeExecuteSql(
+          "UPDATE handover_audios SET processing_status = 'COMPLETED' WHERE processing_status IS NULL OR processing_status = '';",
+        ),
+        unsafeExecuteSql(
+          "UPDATE handover_audios SET url_type = CASE WHEN audio_url LIKE 'file://%' THEN 'LOCAL' ELSE 'REMOTE' END WHERE url_type IS NULL OR url_type = '';",
+        ),
+      ],
+    },
+    {
       // Routine recurrence and the task title copy.
       toVersion: 3,
       steps: [

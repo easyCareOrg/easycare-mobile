@@ -1,7 +1,11 @@
+import { Q } from '@nozbe/watermelondb';
 import { synchronize } from '@nozbe/watermelondb/sync';
 import { pullSync, pushSync, type SyncChanges } from '@/api/endpoints/sync';
 import { isApiError } from '@/api/errors';
 import { database } from './index';
+
+const SQL_CHUNK_SIZE = 500;
+const LOCAL_ONLY_HANDOVER_FIELD = 'local_audio_path';
 
 /**
  * El pull va antes que el push, así que un registro que acabamos de borrar en local (y aún no
@@ -29,6 +33,87 @@ async function dropCreatedPendingDelete(changes: SyncChanges): Promise<SyncChang
   }
 
   return result;
+}
+
+/** Device-only field: never send local file paths to the server. */
+function stripLocalOnlyHandoverFields(changes: SyncChanges): SyncChanges {
+  const tableChanges = changes.handover_audios;
+  if (!tableChanges) {
+    return changes;
+  }
+
+  const strip = (records: Record<string, unknown>[] | undefined) =>
+    (records ?? []).map((record) => {
+      const next = { ...record };
+      delete next[LOCAL_ONLY_HANDOVER_FIELD];
+      return next;
+    });
+
+  return {
+    ...changes,
+    handover_audios: {
+      ...tableChanges,
+      created: strip(tableChanges.created as Record<string, unknown>[] | undefined),
+      updated: strip(tableChanges.updated as Record<string, unknown>[] | undefined),
+      deleted: tableChanges.deleted,
+    },
+  };
+}
+
+/**
+ * Pull payloads omit local_audio_path. Re-inject the device cache path so Watermelon
+ * updates do not wipe offline playback files.
+ */
+async function preserveLocalAudioPaths(changes: SyncChanges): Promise<SyncChanges> {
+  const tableChanges = changes.handover_audios;
+  if (!tableChanges) {
+    return changes;
+  }
+
+  const updated = (tableChanges.updated ?? []) as Record<string, unknown>[];
+  const created = (tableChanges.created ?? []) as Record<string, unknown>[];
+  const ids = [...updated, ...created].map((record) => String(record.id));
+  if (ids.length === 0) {
+    return changes;
+  }
+
+  const localPathById = new Map<string, string>();
+  for (let start = 0; start < ids.length; start += SQL_CHUNK_SIZE) {
+    const chunk = ids.slice(start, start + SQL_CHUNK_SIZE);
+    const rows: { id: string; local_audio_path: string | null }[] = await database
+      .get('handover_audios')
+      .query(
+        Q.unsafeSqlQuery(
+          `SELECT id, local_audio_path FROM handover_audios WHERE id IN (${chunk.map(() => '?').join(', ')})`,
+          chunk,
+        ),
+      )
+      .unsafeFetchRaw();
+    rows.forEach((row) => {
+      if (row.local_audio_path) {
+        localPathById.set(row.id, row.local_audio_path);
+      }
+    });
+  }
+
+  const inject = (records: Record<string, unknown>[]) =>
+    records.map((record) => {
+      const localPath = localPathById.get(String(record.id));
+      if (!localPath) {
+        return record;
+      }
+      return { ...record, [LOCAL_ONLY_HANDOVER_FIELD]: localPath };
+    });
+
+  return {
+    ...changes,
+    handover_audios: {
+      ...tableChanges,
+      created: inject(created),
+      updated: inject(updated),
+      deleted: tableChanges.deleted,
+    },
+  };
 }
 
 let syncInFlight: Promise<void> | null = null;
@@ -75,12 +160,18 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
               ]),
             );
             return {
-              changes: upserts,
+              changes: await preserveLocalAudioPaths(upserts),
               timestamp: response.timestamp,
             };
           },
           pushChanges: async ({ changes, lastPulledAt }) => {
-            await pushSync(changes as Parameters<typeof pushSync>[0], lastPulledAt ?? null, signal);
+            await pushSync(
+              stripLocalOnlyHandoverFields(changes as SyncChanges) as Parameters<
+                typeof pushSync
+              >[0],
+              lastPulledAt ?? null,
+              signal,
+            );
           },
         });
         return;
