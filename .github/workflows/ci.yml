@@ -29,3 +29,6 @@ jobs:
 
       - name: 🟦 Run TypeScript check
         run: npx tsc --noEmit
+
+      - name: Offline synchronization and session tests
+        run: npm test

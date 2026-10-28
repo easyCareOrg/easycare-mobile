@@ -32,6 +32,17 @@ export function dailyTaskId(routineId: string, date: string): string {
   return uuidv5(`${routineId}:${date}`, DAILY_TASK_NAMESPACE);
 }
 
+/** Fixed namespace for deterministic medication log ids. Never change it. */
+const MEDICATION_LOG_NAMESPACE = 'b3d4a1f2-7c5e-4e8b-9f1a-5d2c8e6b4a17';
+
+/**
+ * Same prescription and scheduled time always give the same id, so a dose recorded on two devices
+ * (or retried) is a single record and never breaks the backend's unique constraint.
+ */
+export function medicationLogId(prescriptionId: string, scheduledTime: number): string {
+  return uuidv5(`${prescriptionId}:${scheduledTime}`, MEDICATION_LOG_NAMESPACE);
+}
+
 /** Makes WatermelonDB use UUID v4 for every record created locally. Call before creating records. */
 export function installIdGenerator(): void {
   setGenerator(newUuid);

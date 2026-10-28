@@ -53,6 +53,24 @@ const STATUS_BADGE: Record<
   },
 };
 
+function getPendingTranscriptionMessage(status: AudioProcessingStatus): string {
+  switch (status) {
+    case 'ERROR':
+      return 'No se pudo procesar la transcripción del audio.';
+    case 'PROCESSING':
+      return 'Transcribiendo el audio en el servidor...';
+    case 'UPLOADED':
+      return 'Audio subido al servidor. En cola para transcripción...';
+    case 'UPLOADING':
+      return 'Subiendo audio al servidor...';
+    case 'COMPLETED':
+      return 'Transcripción completada.';
+    case 'PENDING':
+    default:
+      return 'Audio guardado localmente. La transcripción estará disponible tras procesarse en el servidor.';
+  }
+}
+
 function localCacheExists(uri: string | null | undefined): boolean {
   if (!uri || !uri.startsWith('file://')) {
     return false;
@@ -222,9 +240,7 @@ export default function TurnoverCard({ item }: TurnoverCardProps) {
         </>
       ) : (
         <Text className="mt-2 text-xs italic leading-5 text-slate-500">
-          {item.processingStatus === 'ERROR'
-            ? 'No se pudo procesar la transcripción del audio.'
-            : 'Audio guardado localmente. La transcripción estará disponible tras procesarse en el servidor.'}
+          {getPendingTranscriptionMessage(item.processingStatus)}
         </Text>
       )}
     </View>

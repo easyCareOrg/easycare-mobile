@@ -1,3 +1,4 @@
+import { writeLocal } from '../localWrites';
 import { Q } from '@nozbe/watermelondb';
 import { occursOn } from '@/domain/recurrence';
 import { database } from '../index';
@@ -86,7 +87,7 @@ export async function ensureTasksForDate(elderlyIds: string[], date: string): Pr
     return 0;
   }
 
-  return database.write(async () => {
+  return writeLocal(async () => {
     const routines = await database
       .get<Routine>('routines')
       .query(Q.where('elderly_id', Q.oneOf(elderlyIds)))
