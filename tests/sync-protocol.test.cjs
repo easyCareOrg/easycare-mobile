@@ -64,6 +64,37 @@ test('production sync preserves a pending local delete even if pull returns it a
   assert.equal(await countPendingChanges(f.database), 0);
 });
 
+test('a server echo of an acknowledged local creation is applied without duplicate diagnostics', async (t) => {
+  const logger = require('@nozbe/watermelondb/utils/common/logger').default;
+  const previousError = logger.error;
+  const diagnostics = [];
+  logger.error = (error) => diagnostics.push(error.message);
+  t.after(() => {
+    logger.error = previousError;
+  });
+  const id = randomUUID();
+  const raw = remote(id);
+  let echo = null;
+  const f = fixture({
+    pullSync: async () => ({ changes: echo ? changes([echo]) : {}, timestamp: Date.now() }),
+    pushSync: async () => {
+      echo = { ...raw, notes: 'Confirmado por el servidor', updated_at: 2000 };
+    },
+  });
+  await f.database.write(() =>
+    f.database.get('log_entries').create((record) => {
+      record._raw.id = id;
+      record.notes = 'Creado offline';
+    }),
+  );
+  await f.sync();
+  await f.sync();
+  assert.equal(await f.database.get('log_entries').query().fetchCount(), 1);
+  assert.equal((await f.database.get('log_entries').find(id)).notes, 'Confirmado por el servidor');
+  assert.equal(await countPendingChanges(f.database), 0);
+  assert.deepEqual(diagnostics, []);
+});
+
 test('409 retries a fresh pull and server deletion wins even if tombstone predates cursor', async () => {
   const id = randomUUID();
   let pulls = 0;

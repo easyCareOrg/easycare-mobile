@@ -79,6 +79,9 @@ y no se recrea una fila borrada.
 La protección de borrados locales que ya tenía `main` se mantiene en
 `dropCreatedPendingDelete`, consultando los tombstones con la API del adaptador.
 Las eliminaciones JPA también actualizan `updated_at` para aparecer en el pull incremental.
+El adaptador móvil aplica el pull en el modo upsert soportado por WatermelonDB, después
+de proteger los borrados locales. Así el eco de una creación propia ya confirmada no
+genera un diagnóstico falso de duplicado; el formato de los endpoints se conserva.
 
 `SyncBackfill` se ejecuta después del esquema y el seeder. Completa los campos antiguos
 vacíos sin sobrescribir reglas configuradas y actualiza sus marcas de modificación.
