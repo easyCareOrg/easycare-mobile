@@ -48,6 +48,7 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
       try {
         await synchronize({
           database,
+          sendCreatedAsUpdated: true,
           pullChanges: async ({ lastPulledAt }) => {
             if (signal?.aborted) throw new Error('Sincronización cancelada.');
             const response = await pullSync(lastPulledAt ?? null, signal);
@@ -60,8 +61,21 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
                 deleted: [...new Set([...changes.deleted, ...ids])],
               };
             }
+            const guarded = await dropCreatedPendingDelete(response.changes);
+            // Server timestamps can echo our acknowledged creations on the next pull.
+            // WatermelonDB's upsert mode accepts that echo without duplicate-create errors.
+            const upserts = Object.fromEntries(
+              Object.entries(guarded).map(([table, changes]) => [
+                table,
+                {
+                  created: [],
+                  updated: [...changes.created, ...changes.updated],
+                  deleted: changes.deleted,
+                },
+              ]),
+            );
             return {
-              changes: await dropCreatedPendingDelete(response.changes),
+              changes: upserts,
               timestamp: response.timestamp,
             };
           },
