@@ -16,6 +16,10 @@ import IncidentModal from '@/components/screens/logbook/IncidentModal';
 import NewEntryModal from '@/components/screens/logbook/NewEntryModal';
 import SuccessToast from '@/components/screens/logbook/SuccessToast';
 import { database } from '@/database';
+import { writeLocal } from '@/database/localWrites';
+import { fetchElderlyIds } from '@/database/scope';
+import { useElderlyScopeKey, idsFromScopeKey } from '@/hooks/useElderlyIds';
+import { SelectField } from '@/components/screens/medication/SelectField';
 import type { VitalSign } from '@/database/models/VitalSign';
 import type { Incident } from '@/database/models/Incident';
 import type { Elderly } from '@/database/models/Elderly';
@@ -68,8 +72,50 @@ type FeedEntry =
 
 export default function BitacoraScreen() {
   const { user } = useAuth();
-  const [vitalSigns, setVitalSigns] = useState<VitalSignItem[]>([]);
-  const [incidents, setIncidents] = useState<IncidentItem[]>([]);
+  const scopeKey = useElderlyScopeKey();
+  const elderlyIds = useMemo(() => idsFromScopeKey(scopeKey), [scopeKey]);
+  const [selectedElderly, setSelectedElderly] = useState<string | null>(null);
+  const [entryElderlyId, setEntryElderlyId] = useState<string | null>(null);
+  const selectedElderlyId =
+    selectedElderly && elderlyIds.includes(selectedElderly)
+      ? selectedElderly
+      : elderlyIds.length === 1
+        ? elderlyIds[0]
+        : null;
+  const viewKey = scopeKey === null ? null : scopeKey + ':' + (selectedElderlyId ?? 'all');
+  const viewIds = useMemo(
+    () => (selectedElderlyId ? [selectedElderlyId] : elderlyIds),
+    [selectedElderlyId, elderlyIds],
+  );
+  const [elderlyChoices, setElderlyChoices] = useState<{ key: string | null; records: Elderly[] }>({
+    key: null,
+    records: [],
+  });
+  const choices = elderlyChoices.key === scopeKey ? elderlyChoices.records : [];
+  useEffect(() => {
+    const subscription = database
+      .get<Elderly>('elderlies')
+      .query(Q.where('id', Q.oneOf(elderlyIds)))
+      .observeWithColumns(['first_name', 'last_name'])
+      .subscribe((records) => setElderlyChoices({ key: scopeKey, records }));
+    return () => subscription.unsubscribe();
+  }, [scopeKey, elderlyIds]);
+  const [loadedVitals, setLoadedVitals] = useState<{
+    key: string | null;
+    records: VitalSignItem[];
+  }>({ key: null, records: [] });
+  const vitalSigns = useMemo(
+    () => (loadedVitals.key === viewKey ? loadedVitals.records : []),
+    [loadedVitals, viewKey],
+  );
+  const [loadedIncidents, setLoadedIncidents] = useState<{
+    key: string | null;
+    records: IncidentItem[];
+  }>({ key: null, records: [] });
+  const incidents = useMemo(
+    () => (loadedIncidents.key === viewKey ? loadedIncidents.records : []),
+    [loadedIncidents, viewKey],
+  );
   const [isVitalsLoading, setIsVitalsLoading] = useState(true);
   const [isIncidentsLoading, setIsIncidentsLoading] = useState(true);
 
@@ -142,10 +188,12 @@ export default function BitacoraScreen() {
 
   // Subscribe reactively to WatermelonDB vital_signs collection
   useEffect(() => {
-    const query = database.get<VitalSign>('vital_signs').query(Q.sortBy('measured_at', Q.desc));
+    const query = database
+      .get<VitalSign>('vital_signs')
+      .query(Q.where('elderly_id', Q.oneOf(viewIds)), Q.sortBy('measured_at', Q.desc));
     const subscription = query.observe().subscribe({
       next: (records) => {
-        setVitalSigns(records.map(mapVitalRecordToItem));
+        setLoadedVitals({ key: viewKey, records: records.map(mapVitalRecordToItem) });
         setIsVitalsLoading(false);
       },
       error: (err) => {
@@ -157,14 +205,16 @@ export default function BitacoraScreen() {
     return () => {
       subscription.unsubscribe();
     };
-  }, [mapVitalRecordToItem]);
+  }, [mapVitalRecordToItem, viewKey, viewIds]);
 
   // Subscribe reactively to WatermelonDB incidents collection
   useEffect(() => {
-    const query = database.get<Incident>('incidents').query(Q.sortBy('occurred_at', Q.desc));
+    const query = database
+      .get<Incident>('incidents')
+      .query(Q.where('elderly_id', Q.oneOf(viewIds)), Q.sortBy('occurred_at', Q.desc));
     const subscription = query.observe().subscribe({
       next: (records) => {
-        setIncidents(records.map(mapIncidentRecordToItem));
+        setLoadedIncidents({ key: viewKey, records: records.map(mapIncidentRecordToItem) });
         setIsIncidentsLoading(false);
       },
       error: (err) => {
@@ -176,7 +226,7 @@ export default function BitacoraScreen() {
     return () => {
       subscription.unsubscribe();
     };
-  }, [mapIncidentRecordToItem]);
+  }, [mapIncidentRecordToItem, viewKey, viewIds]);
 
   // Filter chips handlers
   const handleToggleVitalType = useCallback((type: VitalSignTypeKey) => {
@@ -269,26 +319,19 @@ export default function BitacoraScreen() {
     primaryValue: number;
     secondaryValue: number | null;
   }) => {
-    let targetElderlyId: string | null = null;
-    try {
-      const elderlies = await database.get<Elderly>('elderlies').query().fetch();
-      if (elderlies.length > 0) {
-        targetElderlyId = elderlies[0].id;
-      }
-    } catch (err) {
-      console.warn('[BitacoraScreen] Error loading elderlies:', err);
+    const targetElderlyId = entryElderlyId;
+    if (!user || !targetElderlyId) {
+      setToastMessage('Selecciona un adulto mayor antes de guardar.');
+      return;
     }
-
-    if (!targetElderlyId) {
-      targetElderlyId = 'e1de411e-0000-4000-8000-000000000001';
-    }
-
-    const caregiverId = user?.userId ?? '603a64e1-578f-4e8a-bb04-83c36c98b290';
+    const caregiverId = user.userId;
 
     try {
       const collection = database.get<VitalSign>('vital_signs');
 
-      await database.write(async () => {
+      await writeLocal(async () => {
+        if (!(await fetchElderlyIds(user)).includes(targetElderlyId))
+          throw new Error('Este adulto mayor ya no está disponible en tu cuenta.');
         await collection.create((record) => {
           record.elderlyId = targetElderlyId;
           record.caregiverId = caregiverId;
@@ -316,26 +359,19 @@ export default function BitacoraScreen() {
     description: string;
     requiresMedicalAttention: boolean;
   }) => {
-    let targetElderlyId: string | null = null;
-    try {
-      const elderlies = await database.get<Elderly>('elderlies').query().fetch();
-      if (elderlies.length > 0) {
-        targetElderlyId = elderlies[0].id;
-      }
-    } catch (err) {
-      console.warn('[BitacoraScreen] Error loading elderlies:', err);
+    const targetElderlyId = entryElderlyId;
+    if (!user || !targetElderlyId) {
+      setToastMessage('Selecciona un adulto mayor antes de guardar.');
+      return;
     }
-
-    if (!targetElderlyId) {
-      targetElderlyId = 'e1de411e-0000-4000-8000-000000000001';
-    }
-
-    const caregiverId = user?.userId ?? '603a64e1-578f-4e8a-bb04-83c36c98b290';
+    const caregiverId = user.userId;
 
     try {
       const collection = database.get<Incident>('incidents');
 
-      await database.write(async () => {
+      await writeLocal(async () => {
+        if (!(await fetchElderlyIds(user)).includes(targetElderlyId))
+          throw new Error('Este adulto mayor ya no está disponible en tu cuenta.');
         await collection.create((record) => {
           record.elderlyId = targetElderlyId;
           record.caregiverId = caregiverId;
@@ -409,7 +445,7 @@ export default function BitacoraScreen() {
   }
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-slate-50">
+    <SafeAreaView edges={['left', 'right']} className="flex-1 bg-slate-50">
       {/* Top Header Bar */}
       <LogbookHeader />
 
@@ -429,6 +465,16 @@ export default function BitacoraScreen() {
           </Text>
         </View>
 
+        <SelectField
+          label="Adulto mayor"
+          value={selectedElderlyId}
+          placeholder="Selecciona a quién pertenece el registro"
+          options={choices.map((elderly) => ({
+            value: elderly.id,
+            label: elderly.firstName + ' ' + elderly.lastName,
+          }))}
+          onChange={setSelectedElderly}
+        />
         {/* Date Selector Bar */}
         <LogbookDateSelector
           selectedDate={selectedDate}
@@ -499,7 +545,14 @@ export default function BitacoraScreen() {
         accessibilityRole="button"
         accessibilityLabel="Nueva entrada en bitácora"
         style={styles.fab}
-        onPress={() => setIsNewEntryModalOpen(true)}
+        onPress={() => {
+          if (!selectedElderlyId) {
+            setToastMessage('Selecciona un adulto mayor para añadir una entrada.');
+            return;
+          }
+          setEntryElderlyId(selectedElderlyId);
+          setIsNewEntryModalOpen(true);
+        }}
       >
         <Plus size={28} color="white" />
       </Pressable>

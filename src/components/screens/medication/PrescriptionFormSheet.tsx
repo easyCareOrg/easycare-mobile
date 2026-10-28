@@ -1,3 +1,5 @@
+import { SyncStatusBanner } from '@/components/SyncStatusBanner';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -128,6 +130,9 @@ export function PrescriptionFormSheet({
 
   return (
     <Modal animationType="slide" transparent visible onRequestClose={onClose}>
+      <SafeAreaView edges={['top']} className="bg-slate-100">
+        <SyncStatusBanner />
+      </SafeAreaView>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 justify-end bg-black/50"

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { SyncStatusBanner } from '@/components/SyncStatusBanner';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -42,6 +43,7 @@ export function DoseRecordSheet({ dose, isSaving, errorMessage, onSubmit, onClos
 
   return (
     <Modal animationType="slide" transparent visible onRequestClose={onClose}>
+      <SyncStatusBanner />
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 justify-end bg-black/50"
