@@ -13,9 +13,17 @@ la reautenticación, incluidas operaciones que esperaban turno desde otra sesió
 ## Indicador y automatismos
 
 `SyncProvider` escucha la red, el estado de la app y los cambios de las tablas.
-`SyncManager` mantiene un estado compartido y un único envío en curso. El indicador
-aparece encima de las pestañas para ambos roles, también en los formularios nativos.
-Se mantienen la cabecera propia de bitácora y sus pantallas existentes.
+`SyncManager` mantiene un estado compartido y un único envío en curso. `SyncStatusBadge`
+muestra una pastilla en la cabecera de ambos roles; en Bitácora va junto al título,
+conservando su cabecera de marca y usuario. Los formularios usan la variante compacta.
+La pastilla mide al menos 32 dp y su área táctil al menos 44 dp. En pantallas estrechas
+o con texto ampliado se muestran el icono y el contador, con la descripción accesible completa.
+
+Verde «En línea» exige un éxito confirmado y cero pendientes. Los pendientes se
+muestran en ámbar; sin red o sin servidor se usa la nube tachada en rojo. Al pulsar
+se abre un panel con conexión, sincronización, pendientes, último éxito y error.
+Abrirlo no inicia peticiones. «Reintentar» usa la función existente y se deshabilita
+durante un envío. Cerrar el panel conserva el formulario y su borrador.
 
 - Contador de registros creados, modificados y borrados pendientes, incluidos los
   tombstones que no aparecen en las consultas normales.
@@ -99,7 +107,7 @@ restaura el hook useAutoSync retirado por el equipo; la UT usa el coordinador gl
 
 ### Estado comprobado el 28/10/2026
 
-- Mobile: 25 pruebas, TypeScript y ESLint de los archivos modificados superados;
+- Mobile: 31 pruebas (25 de sincronización/sesión y 6 de presentación), TypeScript y ESLint de los archivos modificados superados;
   los 13 grupos de comprobaciones de recurrencia también pasan.
 - Backend: Spotless y Maven verify superados con 36 pruebas contra PostgreSQL 17
   aislado. Una prueba adicional verifica que un segundo pull sin cambios devuelve
@@ -115,8 +123,15 @@ restaura el hook useAutoSync retirado por el equipo; la UT usa el coordinador gl
   sobre el runtime nativo. La segunda instancia Android no pudo arrancar por
   falta de memoria disponible en el host. Las pruebas automáticas de sesión pasan,
   pero no sustituyen ese recorrido.
-- Los cambios están publicados solo en feature/sincronizacion-offline-online en
-  ambos repositorios. No se ha abierto ni fusionado una PR ni enviado cambios a main.
+- Ajuste visual compacto comprobado en Android para las cinco pestañas de ambos
+  roles, formularios de rutina, medicamento, pauta, toma, constante e incidencia,
+  selector de entrada y calendario. El detalle conserva un borrador sin guardar;
+  se ha revisado sin red y a 320 dp con texto al 140 %. Esta revisión de presentación
+  no completa la validación funcional pendiente de la UT.
+- La implementación funcional anterior está publicada solo en
+  feature/sincronizacion-offline-online en ambos repositorios. El ajuste visual
+  compacto queda local, sin commit ni publicación. No se ha abierto ni fusionado
+  una PR ni enviado cambios a main.
 
 - Mobile: `npm test`, `npm run typecheck`, ESLint sobre los archivos modificados y
   `node scripts/check-recurrence.mjs`.

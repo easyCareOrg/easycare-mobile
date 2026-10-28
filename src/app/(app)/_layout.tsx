@@ -1,19 +1,18 @@
 import { Tabs } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { Home, Calendar, Users, BookOpen, User } from 'lucide-react-native';
-import { View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { SyncStatusBanner } from '@/components/SyncStatusBanner';
+import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 
 export default function AppLayout() {
   return (
-    <View className="flex-1">
-      <SafeAreaView edges={['top']} className="bg-slate-100">
-        <SyncStatusBanner />
-      </SafeAreaView>
+    <>
+      <StatusBar style="dark" />
       <Tabs
         screenOptions={{
           headerShown: true,
-          headerStatusBarHeight: 0,
+          headerTitleAlign: 'left',
+          headerRight: () => <SyncStatusBadge />,
+          headerRightContainerStyle: { paddingRight: 12 },
           tabBarActiveTintColor: '#2563eb',
         }}
       >
@@ -54,6 +53,6 @@ export default function AppLayout() {
           }}
         />
       </Tabs>
-    </View>
+    </>
   );
 }
