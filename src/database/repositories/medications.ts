@@ -1,3 +1,4 @@
+import { writeLocal } from '../localWrites';
 import { Q } from '@nozbe/watermelondb';
 import {
   hasErrors,
@@ -22,7 +23,7 @@ export async function createMedication(
     throw new Error('Revisa los datos del medicamento.');
   }
 
-  return database.write(async () => {
+  return writeLocal(async () => {
     const collection = database.get<Medication>('medications');
     const [existing] = await collection.query(Q.where('id', id)).fetch();
     if (existing) {
@@ -89,7 +90,7 @@ export async function createPrescription(
 ): Promise<Prescription> {
   const valid = assertValidPrescription(draft);
 
-  return database.write(async () => {
+  return writeLocal(async () => {
     const collection = database.get<Prescription>('prescriptions');
     const [existing] = await collection.query(Q.where('id', id)).fetch();
     if (existing) {
@@ -112,7 +113,7 @@ export async function updatePrescription(
 ): Promise<void> {
   const valid = assertValidPrescription(draft);
 
-  await database.write(async () => {
+  await writeLocal(async () => {
     await assertMedicationOf(prescription.elderlyId, valid.medicationId);
     await prescription.update((record) => applyPrescription(record, draft, valid));
   });
@@ -120,7 +121,7 @@ export async function updatePrescription(
 
 /** Borrado lógico: la baja llega al servidor con la sincronización. */
 export async function deletePrescription(prescription: Prescription): Promise<void> {
-  await database.write(async () => {
+  await writeLocal(async () => {
     await prescription.markAsDeleted();
   });
 }

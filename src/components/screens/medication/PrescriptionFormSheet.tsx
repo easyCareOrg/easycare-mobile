@@ -1,3 +1,5 @@
+import { SyncStatusBadge } from '@/components/SyncStatusBadge';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -81,6 +83,7 @@ export function PrescriptionFormSheet({
   onClose,
 }: PrescriptionFormSheetProps) {
   const isEditing = prescription !== null;
+  const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState<PrescriptionDraft>(() =>
     initialDraft(prescription, initialMedicationId),
   );
@@ -131,24 +134,31 @@ export function PrescriptionFormSheet({
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 justify-end bg-black/50"
+        style={{ paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}
       >
         <Pressable className="flex-1" onPress={onClose} />
 
-        <View className="max-h-[92%] rounded-t-3xl bg-white px-5 pb-8 pt-3">
+        <View
+          className="max-h-[92%] rounded-t-3xl bg-white px-5 pb-8 pt-3"
+          style={{ paddingBottom: Math.max(32, insets.bottom) }}
+        >
           <View className="mb-4 h-1.5 w-10 self-center rounded-full bg-slate-200" />
 
           <View className="flex-row items-center justify-between">
-            <Text className="text-lg font-bold text-slate-900">
+            <Text className="mr-2 flex-1 text-lg font-bold text-slate-900" numberOfLines={2}>
               {isEditing ? 'Editar pauta médica' : 'Nueva pauta médica'}
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cerrar"
-              className="h-12 w-12 items-center justify-center rounded-xl bg-slate-100 active:bg-slate-200"
-              onPress={onClose}
-            >
-              <X color="#334155" size={20} />
-            </Pressable>
+            <View className="shrink-0 flex-row items-center gap-1">
+              <SyncStatusBadge variant="compact" />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar"
+                className="h-12 w-12 items-center justify-center rounded-xl bg-slate-100 active:bg-slate-200"
+                onPress={onClose}
+              >
+                <X color="#334155" size={20} />
+              </Pressable>
+            </View>
           </View>
 
           <ScrollView keyboardShouldPersistTaps="handled">

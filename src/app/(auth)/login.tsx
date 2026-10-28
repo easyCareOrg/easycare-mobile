@@ -13,7 +13,7 @@ import { isApiError } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 
 export default function LoginScreen() {
-  const { login } = useAuth();
+  const { login, message, phase, logout } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +43,18 @@ export default function LoginScreen() {
       <View className="flex-1 justify-center px-6">
         <Text className="text-3xl font-bold text-blue-600">Kedeia</Text>
         <Text className="mt-2 text-base text-slate-500">Inicia sesión para continuar</Text>
+        {message ? (
+          <Text className="mt-3 text-sm text-slate-600" accessibilityLiveRegion="polite">
+            {message}
+          </Text>
+        ) : null}
+        {phase === 'reauthRequired' ? (
+          <Pressable accessibilityRole="button" className="mt-3 py-2" onPress={() => void logout()}>
+            <Text className="text-sm font-semibold text-rose-700">
+              Cerrar sesión y borrar datos locales
+            </Text>
+          </Pressable>
+        ) : null}
 
         <View className="mt-8 gap-4">
           <View>

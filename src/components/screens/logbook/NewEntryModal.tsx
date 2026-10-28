@@ -1,3 +1,4 @@
+import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { View, Text, Pressable, TouchableWithoutFeedback, StyleSheet } from 'react-native';
 import { X, ChevronRight, Activity, AlertTriangle, Mic } from 'lucide-react-native';
 
@@ -34,15 +35,20 @@ export default function NewEntryModal({
 
         {/* Title row */}
         <View style={styles.headerRow}>
-          <Text style={styles.title}>Nueva entrada</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar modal"
-            style={styles.closeButton}
-            onPress={onClose}
-          >
-            <X size={18} color="#64748b" />
-          </Pressable>
+          <Text style={[styles.title, { flex: 1, marginRight: 8 }]} numberOfLines={2}>
+            Nueva entrada
+          </Text>
+          <View className="shrink-0 flex-row items-center gap-1">
+            <SyncStatusBadge variant="compact" />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar modal"
+              style={styles.closeButton}
+              onPress={onClose}
+            >
+              <X size={18} color="#64748b" />
+            </Pressable>
+          </View>
         </View>
 
         {/* Option 1: Registrar constante vital */}
