@@ -1,17 +1,17 @@
 import { View, Text } from 'react-native';
 import { useAuth } from '@/auth/AuthContext';
-import CaregiverTasksPage from '@/pages/CaregiverTasksPage';
-import TasksPage from '@/pages/TasksPage';
+import CaregiverTasksScreen from '@/components/screens/Tasks/CaregiverTasksScreen';
+import FamilyTasksScreen from '@/components/screens/Tasks/FamilyTasksScreen';
 
 export default function ActividadesScreen() {
   const { user } = useAuth();
 
   if (user?.role === 'FAMILY_COORDINATOR') {
-    return <TasksPage />;
+    return <FamilyTasksScreen />;
   }
 
   if (user?.role === 'CAREGIVER') {
-    return <CaregiverTasksPage />;
+    return <CaregiverTasksScreen />;
   }
 
   return (
