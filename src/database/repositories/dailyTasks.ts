@@ -100,3 +100,44 @@ export async function ensureTasksForDate(elderlyIds: string[], date: string): Pr
     return missing.length;
   });
 }
+
+/** La tarea ya no está pendiente: el primer registro se conserva. */
+export class TaskAlreadyResolvedError extends Error {
+  constructor() {
+    super('Esta tarea ya se ha registrado.');
+    this.name = 'TaskAlreadyResolvedError';
+  }
+}
+
+export type TaskOutcome = {
+  outcome: 'COMPLETED' | 'SKIPPED';
+  caregiverId: string;
+  /** Observaciones al completar o motivo al omitir. */
+  note: string;
+};
+
+/**
+ * Marca una tarea PENDING como completada u omitida, en local (la sincronización la sube
+ * después). Es inmutable: si ya no está pendiente se lanza `TaskAlreadyResolvedError`.
+ * La hora de registro es la del momento en que el cuidador confirma.
+ */
+export async function resolveTask(task: DailyTask, input: TaskOutcome): Promise<void> {
+  const note = input.note.trim();
+  if (input.outcome === 'SKIPPED' && note.length === 0) {
+    throw new Error('Indica el motivo de la omisión.');
+  }
+
+  await writeLocal(async () => {
+    // Recarga la tarea dentro de la escritura: puede haber cambiado por una sincronización.
+    const current = await database.get<DailyTask>('daily_tasks').find(task.id);
+    if (current.status !== 'PENDING') {
+      throw new TaskAlreadyResolvedError();
+    }
+    await current.update((record) => {
+      record.status = input.outcome;
+      record.completedAt = new Date();
+      record.caregiverId = input.caregiverId;
+      record.notes = note.length > 0 ? note : null;
+    });
+  });
+}
