@@ -11,7 +11,7 @@ import { useTodayTasks } from '@/hooks/useTodayTasks';
 type SheetState = { task: DailyTask; outcome: TaskSheetOutcome } | null;
 
 /** Today's tasks for the caregiver, sorted by time; pending ones can be completed or skipped. */
-export default function CaregiverTasksPage() {
+export default function CaregiverTasksScreen() {
   const { user } = useAuth();
   const { tasks, completedCount, hasElderly, isLoading, error } = useTodayTasks();
   const [sheet, setSheet] = useState<SheetState>(null);
