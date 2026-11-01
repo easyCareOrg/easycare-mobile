@@ -1,11 +1,43 @@
+import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { useAuth } from '@/auth/AuthContext';
+import { TaskActionSheet, type TaskSheetOutcome } from '@/components/tasks/TaskActionSheet';
 import { RoutineTaskCard } from '@/components/tasks/RoutineTaskCard';
 import { TasksProgress } from '@/components/tasks/TasksProgress';
+import type { DailyTask } from '@/database/models';
+import { resolveTask } from '@/database/repositories/dailyTasks';
 import { useTodayTasks } from '@/hooks/useTodayTasks';
 
-/** Today's tasks for the caregiver, read-only and sorted by time. */
-export default function CaregiverTasksPage() {
+type SheetState = { task: DailyTask; outcome: TaskSheetOutcome } | null;
+
+/** Today's tasks for the caregiver, sorted by time; pending ones can be completed or skipped. */
+export default function CaregiverTasksScreen() {
+  const { user } = useAuth();
   const { tasks, completedCount, hasElderly, isLoading, error } = useTodayTasks();
+  const [sheet, setSheet] = useState<SheetState>(null);
+  const [isSaving, setSaving] = useState(false);
+  const [sheetError, setSheetError] = useState<string | null>(null);
+
+  function openSheet(task: DailyTask, outcome: TaskSheetOutcome) {
+    setSheetError(null);
+    setSheet({ task, outcome });
+  }
+
+  async function submitSheet(note: string) {
+    if (!sheet || !user) {
+      return;
+    }
+    setSaving(true);
+    setSheetError(null);
+    try {
+      await resolveTask(sheet.task, { outcome: sheet.outcome, caregiverId: user.userId, note });
+      setSheet(null);
+    } catch (submitError) {
+      setSheetError(submitError instanceof Error ? submitError.message : 'No se pudo guardar');
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const todayLabel = new Date().toLocaleDateString('es-ES', {
     weekday: 'long',
@@ -44,6 +76,10 @@ export default function CaregiverTasksPage() {
               completedAt={task.completedAt}
               description={description}
               notes={task.notes}
+              onComplete={
+                task.status === 'PENDING' ? () => openSheet(task, 'COMPLETED') : undefined
+              }
+              onSkip={task.status === 'PENDING' ? () => openSheet(task, 'SKIPPED') : undefined}
               scheduledTime={scheduledTime}
               status={task.status}
               title={title}
@@ -51,6 +87,18 @@ export default function CaregiverTasksPage() {
           ))
         )}
       </ScrollView>
+
+      {sheet ? (
+        <TaskActionSheet
+          errorMessage={sheetError}
+          isSaving={isSaving}
+          onClose={() => setSheet(null)}
+          onSubmit={(note) => {
+            void submitSheet(note);
+          }}
+          outcome={sheet.outcome}
+        />
+      ) : null}
     </View>
   );
 }

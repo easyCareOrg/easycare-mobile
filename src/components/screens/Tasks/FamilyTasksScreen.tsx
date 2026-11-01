@@ -36,7 +36,7 @@ function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
-export default function TasksPage() {
+export default function FamilyTasksScreen() {
   // The coordinator's device deletes routines whose last day has passed.
   const todayTasks = useTodayTasks({ deleteExpiredRoutines: true });
   const { routines, elderlyId, isLoading: isLoadingRoutines } = useRoutines();
