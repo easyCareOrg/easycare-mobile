@@ -1,3 +1,4 @@
+import { ui } from '@/constants/theme';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
@@ -199,21 +200,16 @@ export function RoutineFormSheet({
             ) : null}
 
             <View className="mt-5 flex-row gap-3">
-              <Pressable
-                className="flex-1 items-center rounded-xl bg-slate-100 py-3.5 active:bg-slate-200"
-                onPress={onClose}
-              >
-                <Text className="text-base font-bold text-slate-900">Cancelar</Text>
+              <Pressable className={`flex-1 ${ui.secondaryButton}`} onPress={onClose}>
+                <Text className="text-base font-semibold text-slate-900">Cancelar</Text>
               </Pressable>
               <Pressable
-                className={`flex-1 items-center rounded-xl py-3.5 ${
-                  canSubmit ? 'bg-teal-700 active:bg-teal-800' : 'bg-slate-200'
-                }`}
+                className={`flex-1 ${ui.primaryButton}`}
                 disabled={!canSubmit}
                 onPress={() => onSubmit({ ...draft, title: draft.title.trim() })}
               >
                 <Text
-                  className={`text-base font-bold ${canSubmit ? 'text-white' : 'text-slate-500'}`}
+                  className={`text-base font-semibold ${canSubmit ? 'text-white' : 'text-slate-500'}`}
                 >
                   {isSaving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Añadir rutina'}
                 </Text>
