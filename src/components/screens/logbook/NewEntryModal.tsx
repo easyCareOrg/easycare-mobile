@@ -1,5 +1,7 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { nativeUi } from '@/constants/theme';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
-import { View, Text, Pressable, TouchableWithoutFeedback, StyleSheet } from 'react-native';
+import { View, Text, Pressable, TouchableWithoutFeedback, StyleSheet, Modal } from 'react-native';
 import { X, ChevronRight, Activity, AlertTriangle, Mic } from 'lucide-react-native';
 
 interface NewEntryModalProps {
@@ -17,98 +19,106 @@ export default function NewEntryModal({
   onSelectIncident,
   onSelectTurnover,
 }: NewEntryModalProps) {
+  const insets = useSafeAreaInsets();
   if (!visible) {
     return null;
   }
 
   return (
-    <View style={styles.overlay}>
-      {/* Backdrop */}
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.backdrop} />
-      </TouchableWithoutFeedback>
+    <Modal transparent visible animationType="slide" onRequestClose={onClose}>
+      <View
+        style={[
+          styles.overlay,
+          { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right },
+        ]}
+      >
+        {/* Backdrop */}
+        <TouchableWithoutFeedback onPress={onClose}>
+          <View style={styles.backdrop} />
+        </TouchableWithoutFeedback>
 
-      {/* Sheet content */}
-      <View style={styles.sheet}>
-        {/* Sheet handle bar */}
-        <View style={styles.handle} />
+        {/* Sheet content */}
+        <View style={[styles.sheet, { paddingBottom: Math.max(32, insets.bottom) }]}>
+          {/* Sheet handle bar */}
+          <View style={styles.handle} />
 
-        {/* Title row */}
-        <View style={styles.headerRow}>
-          <Text style={[styles.title, { flex: 1, marginRight: 8 }]} numberOfLines={2}>
-            Nueva entrada
-          </Text>
-          <View className="shrink-0 flex-row items-center gap-1">
-            <SyncStatusBadge variant="compact" />
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cerrar modal"
-              style={styles.closeButton}
-              onPress={onClose}
-            >
-              <X size={18} color="#64748b" />
-            </Pressable>
+          {/* Title row */}
+          <View style={styles.headerRow}>
+            <Text style={[styles.title, { flex: 1, marginRight: 8 }]} numberOfLines={2}>
+              Nueva entrada
+            </Text>
+            <View className="shrink-0 flex-row items-center gap-1">
+              <SyncStatusBadge variant="compact" />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar modal"
+                style={styles.closeButton}
+                onPress={onClose}
+              >
+                <X size={18} color="#64748b" />
+              </Pressable>
+            </View>
           </View>
+
+          {/* Option 1: Registrar constante vital */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Registrar constante vital"
+            style={styles.optionVital}
+            onPress={() => {
+              onClose();
+              onSelectVitalSign();
+            }}
+          >
+            <View style={styles.iconContainerVital}>
+              <Activity size={20} color="#0284c7" strokeWidth={2.4} />
+            </View>
+            <Text style={styles.optionText}>Registrar constante vital</Text>
+            <ChevronRight size={20} color="#0284c7" />
+          </Pressable>
+
+          {/* Option 2: Reportar incidencia */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Reportar incidencia"
+            style={styles.optionIncident}
+            onPress={() => {
+              onClose();
+              onSelectIncident();
+            }}
+          >
+            <View style={styles.iconContainerIncident}>
+              <AlertTriangle size={20} color="#f43f5e" />
+            </View>
+            <Text style={styles.optionText}>Reportar incidencia</Text>
+            <ChevronRight size={20} color="#f43f5e" />
+          </Pressable>
+
+          {/* Option 3: Traspaso de turno */}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Traspaso de turno (audio)"
+            style={styles.optionTurnover}
+            onPress={() => {
+              onClose();
+              onSelectTurnover?.();
+            }}
+          >
+            <View style={styles.iconContainerTurnover}>
+              <Mic size={20} color="#8b5cf6" />
+            </View>
+            <Text style={styles.optionText}>Traspaso de turno (audio)</Text>
+            <ChevronRight size={20} color="#8b5cf6" />
+          </Pressable>
         </View>
-
-        {/* Option 1: Registrar constante vital */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Registrar constante vital"
-          style={styles.optionVital}
-          onPress={() => {
-            onClose();
-            onSelectVitalSign();
-          }}
-        >
-          <View style={styles.iconContainerVital}>
-            <Activity size={20} color="#0284c7" strokeWidth={2.4} />
-          </View>
-          <Text style={styles.optionText}>Registrar constante vital</Text>
-          <ChevronRight size={20} color="#0284c7" />
-        </Pressable>
-
-        {/* Option 2: Reportar incidencia */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Reportar incidencia"
-          style={styles.optionIncident}
-          onPress={() => {
-            onClose();
-            onSelectIncident();
-          }}
-        >
-          <View style={styles.iconContainerIncident}>
-            <AlertTriangle size={20} color="#f43f5e" />
-          </View>
-          <Text style={styles.optionText}>Reportar incidencia</Text>
-          <ChevronRight size={20} color="#f43f5e" />
-        </Pressable>
-
-        {/* Option 3: Traspaso de turno */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Traspaso de turno (audio)"
-          style={styles.optionTurnover}
-          onPress={() => {
-            onClose();
-            onSelectTurnover?.();
-          }}
-        >
-          <View style={styles.iconContainerTurnover}>
-            <Mic size={20} color="#8b5cf6" />
-          </View>
-          <Text style={styles.optionText}>Traspaso de turno (audio)</Text>
-          <ChevronRight size={20} color="#8b5cf6" />
-        </Pressable>
       </View>
-    </View>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFill,
+    flex: 1,
     zIndex: 998,
     justifyContent: 'flex-end',
   },
@@ -117,12 +127,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.45)',
   },
   sheet: {
-    backgroundColor: '#ffffff',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 36,
+    ...nativeUi.sheet,
     elevation: 24,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: -4 },
@@ -130,12 +135,7 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
   },
   handle: {
-    width: 48,
-    height: 4,
-    backgroundColor: '#cbd5e1',
-    borderRadius: 2,
-    alignSelf: 'center',
-    marginBottom: 16,
+    ...nativeUi.sheetHandle,
   },
   headerRow: {
     flexDirection: 'row',
@@ -144,14 +144,10 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   title: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#0f172a',
+    ...nativeUi.sheetTitle,
   },
   closeButton: {
-    backgroundColor: '#f1f5f9',
-    borderRadius: 12,
-    padding: 8,
+    ...nativeUi.closeButton,
   },
   optionVital: {
     flexDirection: 'row',
