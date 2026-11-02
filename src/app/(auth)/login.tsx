@@ -1,3 +1,4 @@
+import { ui } from '@/constants/theme';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -37,11 +38,11 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="flex-1 bg-slate-100"
+      className="flex-1 bg-slate-50"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View className="flex-1 justify-center px-6">
-        <Text className="text-3xl font-bold text-blue-600">Kedeia</Text>
+      <View className="w-full max-w-lg flex-1 self-center justify-center px-5 py-6">
+        <Text className="text-3xl font-bold text-teal-700">Kedeia</Text>
         <Text className="mt-2 text-base text-slate-500">Inicia sesión para continuar</Text>
         {message ? (
           <Text className="mt-3 text-sm text-slate-600" accessibilityLiveRegion="polite">
@@ -60,7 +61,7 @@ export default function LoginScreen() {
           <View>
             <Text className="mb-2 text-sm font-medium text-slate-600">Email</Text>
             <TextInput
-              className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-900"
+              className={ui.input}
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
@@ -74,7 +75,7 @@ export default function LoginScreen() {
           <View>
             <Text className="mb-2 text-sm font-medium text-slate-600">Contraseña</Text>
             <TextInput
-              className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-900"
+              className={ui.input}
               secureTextEntry
               autoComplete="password"
               placeholder="••••••••"
@@ -87,7 +88,7 @@ export default function LoginScreen() {
           {error ? <Text className="text-sm text-rose-600">{error}</Text> : null}
 
           <Pressable
-            className="mt-2 items-center rounded-xl bg-blue-600 py-3.5 active:bg-blue-700 disabled:opacity-60"
+            className={`mt-2 ${ui.primaryButton}`}
             disabled={submitting || (!email && !password)}
             onPress={() => {
               void handleSubmit();
@@ -125,7 +126,7 @@ export default function LoginScreen() {
         <View className="mt-6 flex-row justify-center">
           <Text className="text-slate-500">¿No tienes cuenta? </Text>
           <Link href="/register">
-            <Text className="font-semibold text-blue-600">Regístrate</Text>
+            <Text className="font-semibold text-teal-700">Regístrate</Text>
           </Link>
         </View>
       </View>
