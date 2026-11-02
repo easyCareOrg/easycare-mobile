@@ -3,6 +3,8 @@ import { Alert, Platform, Pressable, Text, View } from 'react-native';
 import withObservables from '@nozbe/with-observables';
 import { Q } from '@nozbe/watermelondb';
 import { Plus } from 'lucide-react-native';
+import { ui } from '@/constants/theme';
+import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { database } from '@/database';
 import { newUuid } from '@/database/ids';
 import type { Medication, Prescription } from '@/database/models';
@@ -124,36 +126,34 @@ function MedicationPanel({ elderlyId, medications, children }: Props) {
 
   return (
     <View>
-      <View className="flex-row items-start justify-between gap-3">
-        <View className="flex-1">
-          <Text className="text-2xl font-extrabold text-slate-900">Medicación</Text>
-          <Text className="mt-1 text-base text-slate-500">
-            Medicamentos y pautas de cada adulto mayor.
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Nuevo medicamento"
-          className="min-h-12 flex-row items-center gap-1.5 rounded-xl bg-slate-200 px-4 py-3 active:bg-slate-300"
-          onPress={() => open({ kind: 'medication' })}
-        >
-          <Plus color="#0f172a" size={18} strokeWidth={2.5} />
-          <Text className="font-bold text-slate-900">Med</Text>
-        </Pressable>
-      </View>
+      <ScreenHeading
+        title="Medicación"
+        subtitle="Medicamentos y pautas de cada adulto mayor."
+        action={
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Nuevo medicamento"
+            className={ui.secondaryButton}
+            onPress={() => open({ kind: 'medication' })}
+          >
+            <Plus color="#0f172a" size={18} strokeWidth={2.5} />
+            <Text className="text-base font-semibold text-slate-700">Med</Text>
+          </Pressable>
+        }
+      />
 
       <View className="mt-4">{children}</View>
 
       <Pressable
         accessibilityRole="button"
-        className="min-h-12 flex-row items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-3 active:bg-teal-800"
+        className={ui.primaryButton}
         onPress={() => open({ kind: 'prescription', medicationId: null, prescription: null })}
       >
         <Plus color="#ffffff" size={18} strokeWidth={2.5} />
-        <Text className="font-bold text-white">Nueva pauta</Text>
+        <Text className={ui.buttonText}>Nueva pauta</Text>
       </Pressable>
 
-      <Text className="mb-3 mt-6 text-xl font-extrabold text-slate-900">Pautas médicas</Text>
+      <Text className={`mb-3 mt-6 ${ui.sectionTitle}`}>Pautas médicas</Text>
       {actionError ? (
         <Text className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
           {actionError}

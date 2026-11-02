@@ -31,7 +31,7 @@ export function SelectField({
         accessibilityRole="button"
         accessibilityLabel={`${label}: ${selected?.label ?? placeholder}`}
         accessibilityState={{ expanded: isOpen }}
-        className="min-h-12 flex-row items-center justify-between rounded-xl border border-slate-200 px-3 py-3"
+        className="min-h-12 flex-row items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3"
         onPress={() => setOpen((open) => !open)}
       >
         <Text

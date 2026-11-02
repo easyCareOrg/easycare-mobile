@@ -1,3 +1,5 @@
+import { ui } from '@/constants/theme';
+import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { DoseAlreadyRecordedError, recordDose } from '@/database/repositories/medicationLogs';
@@ -11,6 +13,7 @@ import { DoseRecordSheet } from './DoseRecordSheet';
 
 type Props = {
   caregiverId: string;
+  initialElderlyId?: string;
 };
 
 const SUCCESS_MESSAGES: Record<DoseOutcome, string> = {
@@ -41,9 +44,9 @@ function Stat({ value, label, boxClass, textClass }: StatProps) {
   );
 }
 
-export default function CaregiverMedication({ caregiverId }: Props) {
+export default function CaregiverMedication({ caregiverId, initialElderlyId }: Props) {
   const { elderlies, dosesByElderly, isLoading } = useTodayDoses();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialElderlyId ?? null);
   const [activeDose, setActiveDose] = useState<Dose | null>(null);
   const [isSaving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -110,13 +113,11 @@ export default function CaregiverMedication({ caregiverId }: Props) {
 
   return (
     <View className="flex-1 bg-slate-50">
-      <ScrollView contentContainerClassName="gap-4 px-4 py-6" keyboardShouldPersistTaps="handled">
-        <View>
-          <Text className="text-2xl font-extrabold text-slate-900">Medicación</Text>
-          <Text className="mt-1 text-base text-slate-500">
-            Registro electrónico de administración (eMAR)
-          </Text>
-        </View>
+      <ScrollView contentContainerClassName={ui.content} keyboardShouldPersistTaps="handled">
+        <ScreenHeading
+          title="Medicación"
+          subtitle="Registro electrónico de administración (eMAR)"
+        />
 
         {elderlies.length > 1 ? (
           <View className="flex-row flex-wrap gap-2">

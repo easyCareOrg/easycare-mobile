@@ -1,3 +1,4 @@
+import { ui } from '@/constants/theme';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import withObservables from '@nozbe/with-observables';
@@ -27,7 +28,7 @@ function CoordinatorMedication({ elderlies }: Props) {
 
   return (
     <View className="flex-1 bg-slate-50">
-      <ScrollView contentContainerClassName="px-4 py-6" keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerClassName={ui.content} keyboardShouldPersistTaps="handled">
         <MedicationPanel key={selected.id} elderlyId={selected.id}>
           <Text className="mb-2 text-sm font-bold text-slate-600">Adulto mayor</Text>
           <View className="mb-4 flex-row flex-wrap gap-2">
