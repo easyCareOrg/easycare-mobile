@@ -1,3 +1,4 @@
+import { ui } from '@/constants/theme';
 import { Pressable, Text, View } from 'react-native';
 import { Check, Clock, Info, Minus, Pill, X } from 'lucide-react-native';
 import { FORMAT_LABELS, frequencyLabel, type MedicationFormat } from '@/constants/medication';
@@ -141,10 +142,10 @@ export function DoseCard({ dose, onRegister, onRecordedPress }: Props) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Registrar administración de ${name}`}
-              className="mt-3 min-h-12 items-center justify-center self-start rounded-xl bg-teal-700 px-5 py-3 active:bg-teal-800"
+              className={`mt-3 self-start ${ui.primaryButton}`}
               onPress={() => onRegister(dose)}
             >
-              <Text className="text-base font-bold text-white">Registrar administración</Text>
+              <Text className={ui.buttonText}>Registrar administración</Text>
             </Pressable>
           ) : null}
         </View>
