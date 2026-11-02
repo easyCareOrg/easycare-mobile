@@ -73,7 +73,7 @@ export function useTodayDoses(): TodayDosesState {
       database
         .get<Elderly>('elderlies')
         .query(Q.where('id', Q.oneOf(elderlyIds)), Q.sortBy('first_name', Q.asc))
-        .observeWithColumns(['first_name', 'last_name'])
+        .observeWithColumns(['first_name', 'last_name', 'blood_type', 'allergies'])
         .subscribe((records) => setElderlies({ key: loadKey, records })),
       database
         .get<Prescription>('prescriptions')
