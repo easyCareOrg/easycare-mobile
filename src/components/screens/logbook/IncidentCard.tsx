@@ -47,7 +47,7 @@ export default function IncidentCard({ item }: IncidentCardProps) {
   const timeDisplay = item.dateStr || item.time || '';
 
   return (
-    <View className="mb-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-sm shadow-slate-200">
+    <View className="mb-3 rounded-2xl border border-slate-200 bg-white p-4">
       <View className="flex-row items-center">
         <View className={`mr-3 h-11 w-11 items-center justify-center rounded-xl ${config.iconBg}`}>
           <AlertTriangle size={20} color={config.iconColor} />

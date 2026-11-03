@@ -1,3 +1,4 @@
+import { ui } from '@/constants/theme';
 import { Pressable, Text, View } from 'react-native';
 import { Check, Clock, Pencil, Trash2, X } from 'lucide-react-native';
 import { TASK_STATUS_LABELS } from '@/constants/routines';
@@ -127,21 +128,15 @@ export function RoutineTaskCard({
         ) : null}
 
         {onEdit || onDelete ? (
-          <View className="mt-3 flex-row gap-2">
+          <View className="mt-3 flex-row flex-wrap gap-2">
             {onEdit ? (
-              <Pressable
-                className="flex-row items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 active:bg-slate-200"
-                onPress={onEdit}
-              >
+              <Pressable className={ui.secondaryButton} onPress={onEdit}>
                 <Pencil color="#475569" size={15} />
                 <Text className="text-sm font-bold text-slate-600">Editar</Text>
               </Pressable>
             ) : null}
             {onDelete ? (
-              <Pressable
-                className="flex-row items-center gap-1.5 rounded-lg border border-red-600 bg-red-100 px-3 py-2 active:bg-red-200"
-                onPress={onDelete}
-              >
+              <Pressable className={ui.dangerButton} onPress={onDelete}>
                 <Trash2 color="#dc2626" size={15} />
                 <Text className="text-sm font-bold text-red-600">Eliminar</Text>
               </Pressable>

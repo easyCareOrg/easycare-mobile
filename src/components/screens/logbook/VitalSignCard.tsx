@@ -8,7 +8,7 @@ interface VitalSignCardProps {
 
 export default function VitalSignCard({ item }: VitalSignCardProps) {
   return (
-    <View className="mb-3 flex-row items-center justify-between rounded-2xl border border-slate-100 bg-white p-4 shadow-sm shadow-slate-200">
+    <View className="mb-3 flex-row items-center justify-between rounded-2xl border border-slate-200 bg-white p-4">
       <View className="flex-row items-center">
         {/* ECG pulse icon container */}
         <View className="mr-3.5 h-12 w-12 items-center justify-center rounded-xl bg-teal-50">

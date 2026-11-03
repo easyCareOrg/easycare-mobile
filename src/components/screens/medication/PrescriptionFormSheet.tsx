@@ -1,3 +1,4 @@
+import { ui } from '@/constants/theme';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
@@ -239,21 +240,19 @@ export function PrescriptionFormSheet({
             <View className="mt-5 flex-row gap-3">
               <Pressable
                 accessibilityRole="button"
-                className="min-h-12 flex-1 items-center justify-center rounded-xl bg-slate-100 py-3 active:bg-slate-200"
+                className={`flex-1 ${ui.secondaryButton}`}
                 onPress={onClose}
               >
-                <Text className="text-base font-bold text-slate-900">Cancelar</Text>
+                <Text className="text-base font-semibold text-slate-900">Cancelar</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                className={`min-h-12 flex-1 items-center justify-center rounded-xl py-3 ${
-                  isSaving ? 'bg-slate-200' : 'bg-teal-700 active:bg-teal-800'
-                }`}
+                className={`flex-1 ${ui.primaryButton}`}
                 disabled={isSaving}
                 onPress={submit}
               >
                 <Text
-                  className={`text-base font-bold ${isSaving ? 'text-slate-500' : 'text-white'}`}
+                  className={`text-base font-semibold ${isSaving ? 'text-slate-500' : 'text-white'}`}
                 >
                   {isSaving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Añadir pauta'}
                 </Text>

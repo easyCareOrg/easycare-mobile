@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, ScrollView, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { SyncStatusBadge } from '@/components/SyncStatusBadge';
+import { ScreenHeading } from '@/components/ui/ScreenHeading';
+import { colors } from '@/constants/theme';
 import { Plus, Activity, Calendar as CalendarIcon, Filter } from 'lucide-react-native';
 import { Q } from '@nozbe/watermelondb';
 import { useAuth } from '@/auth/AuthContext';
-import LogbookHeader from '@/components/screens/logbook/LogbookHeader';
 import LogbookDateSelector from '@/components/screens/logbook/LogbookDateSelector';
 import LogbookCalendarModal from '@/components/screens/logbook/LogbookCalendarModal';
 import LogbookCategoryTabs from '@/components/screens/logbook/LogbookCategoryTabs';
@@ -617,10 +617,7 @@ export default function BitacoraScreen() {
   }
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} className="flex-1 bg-slate-50">
-      {/* Top Header Bar */}
-      <LogbookHeader />
-
+    <SafeAreaView edges={['left', 'right']} className="flex-1 bg-slate-50">
       {/* Floating Success Feedback Toast */}
       <SuccessToast
         message={toastMessage ?? ''}
@@ -628,30 +625,27 @@ export default function BitacoraScreen() {
         onDismiss={() => setToastMessage(null)}
       />
 
-      <View className="flex-1 px-5 pt-3">
+      <View className="w-full max-w-3xl flex-1 self-center px-5 pt-6">
         {/* Title and subtitle */}
-        <View className="mb-3">
-          <View className="flex-row items-center gap-3">
-            <Text className="flex-1 text-2xl font-bold tracking-tight text-slate-900">
-              Bitácora
-            </Text>
-            <SyncStatusBadge />
-          </View>
-          <Text className="mt-0.5 text-xs text-slate-500">
-            Registro de constantes, incidencias y traspasos de turno
-          </Text>
+        <View className="mb-4">
+          <ScreenHeading
+            title="Bitácora"
+            subtitle="Registro de constantes, incidencias y traspasos de turno"
+          />
         </View>
 
-        <SelectField
-          label="Adulto mayor"
-          value={selectedElderlyId}
-          placeholder="Selecciona a quién pertenece el registro"
-          options={choices.map((elderly) => ({
-            value: elderly.id,
-            label: elderly.firstName + ' ' + elderly.lastName,
-          }))}
-          onChange={setSelectedElderly}
-        />
+        <View className="mb-4">
+          <SelectField
+            label="Adulto mayor"
+            value={selectedElderlyId}
+            placeholder="Selecciona a quién pertenece el registro"
+            options={choices.map((elderly) => ({
+              value: elderly.id,
+              label: elderly.firstName + ' ' + elderly.lastName,
+            }))}
+            onChange={setSelectedElderly}
+          />
+        </View>
         {/* Date Selector Bar */}
         <LogbookDateSelector
           selectedDate={selectedDate}
@@ -785,7 +779,7 @@ const styles = StyleSheet.create({
   resetButton: {
     marginTop: 16,
     borderRadius: 12,
-    backgroundColor: '#0f766e',
+    backgroundColor: colors.primary,
     paddingHorizontal: 16,
     paddingVertical: 8,
   },
@@ -803,7 +797,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 28,
-    backgroundColor: '#0f766e',
+    backgroundColor: colors.primary,
     elevation: 6,
     shadowColor: '#042f2e',
     shadowOffset: { width: 0, height: 4 },

@@ -1,3 +1,5 @@
+import { ui } from '@/constants/theme';
+import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Info, Plus } from 'lucide-react-native';
@@ -95,27 +97,26 @@ export default function FamilyTasksScreen() {
 
   return (
     <View className="flex-1 bg-slate-50">
-      <ScrollView contentContainerClassName="gap-4 px-4 py-6">
-        <View className="flex-row items-start justify-between">
-          <View className="flex-1">
-            <Text className="text-2xl font-extrabold text-slate-900">Actividades del día</Text>
-            <Text className="mt-1 text-base text-slate-500">{todayLabel}</Text>
-          </View>
-          <Pressable
-            className={`flex-row items-center gap-2 rounded-xl px-4 py-3 ${
-              canCreate ? 'bg-teal-700 active:bg-teal-800' : 'bg-slate-300'
-            }`}
-            disabled={!canCreate}
-            onPress={() => openSheet()}
-          >
-            <Plus color="#ffffff" size={18} strokeWidth={2.5} />
-            <Text className="font-bold text-white">Nueva rutina</Text>
-          </Pressable>
-        </View>
+      <ScrollView contentContainerClassName={ui.content}>
+        <ScreenHeading
+          title="Actividades del día"
+          subtitle={todayLabel}
+          action={
+            <Pressable
+              accessibilityRole="button"
+              className={ui.primaryButton}
+              disabled={!canCreate}
+              onPress={() => openSheet()}
+            >
+              <Plus color="#ffffff" size={18} strokeWidth={2.5} />
+              <Text className={ui.buttonText}>Nueva rutina</Text>
+            </Pressable>
+          }
+        />
 
-        <View className="flex-row items-center gap-3 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
-          <Info color="#1d4ed8" size={16} />
-          <Text className="flex-1 text-sm text-blue-700">
+        <View className="flex-row items-center gap-3 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3">
+          <Info color="#0f766e" size={16} />
+          <Text className="flex-1 text-sm text-teal-800">
             Como coordinador puedes añadir, editar y eliminar rutinas.
           </Text>
         </View>
@@ -130,7 +131,7 @@ export default function FamilyTasksScreen() {
           </Text>
         ) : null}
 
-        <Text className="mt-2 text-xl font-extrabold text-slate-900">Tareas de hoy</Text>
+        <Text className={`mt-2 ${ui.sectionTitle}`}>Tareas de hoy</Text>
 
         <TasksProgress completed={todayTasks.completedCount} total={todayTasks.tasks.length} />
 
@@ -154,7 +155,7 @@ export default function FamilyTasksScreen() {
           ))
         )}
 
-        <Text className="mt-4 text-xl font-extrabold text-slate-900">Rutinas</Text>
+        <Text className={`mt-4 ${ui.sectionTitle}`}>Rutinas</Text>
 
         {isLoadingRoutines ? (
           <Text className="py-6 text-center text-slate-500">Cargando rutinas…</Text>
