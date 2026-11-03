@@ -1,3 +1,4 @@
+import { ui } from '@/constants/theme';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
@@ -86,7 +87,7 @@ export function MedicationFormSheet({
             <Text className="mb-1.5 mt-5 text-sm font-bold text-slate-600">Nombre comercial *</Text>
             <TextInput
               accessibilityLabel="Nombre comercial"
-              className="min-h-12 rounded-xl border border-slate-200 px-3 py-3 text-base text-slate-900"
+              className={ui.input}
               maxLength={150}
               onChangeText={(name) => setDraft((current) => ({ ...current, name }))}
               placeholder="Ej: Paracetamol Cinfa"
@@ -102,7 +103,7 @@ export function MedicationFormSheet({
             </Text>
             <TextInput
               accessibilityLabel="Principio activo"
-              className="min-h-12 rounded-xl border border-slate-200 px-3 py-3 text-base text-slate-900"
+              className={ui.input}
               maxLength={150}
               onChangeText={(activeIngredient) =>
                 setDraft((current) => ({ ...current, activeIngredient }))
@@ -137,32 +138,30 @@ export function MedicationFormSheet({
             <View className="mt-5 gap-3">
               <Pressable
                 accessibilityRole="button"
-                className={`min-h-12 items-center justify-center rounded-xl py-3 ${
-                  isSaving ? 'bg-slate-200' : 'bg-teal-700 active:bg-teal-800'
-                }`}
+                className={ui.primaryButton}
                 disabled={isSaving}
                 onPress={() => submit('saveAndPrescribe')}
               >
                 <Text
-                  className={`text-base font-bold ${isSaving ? 'text-slate-500' : 'text-white'}`}
+                  className={`text-base font-semibold ${isSaving ? 'text-slate-500' : 'text-white'}`}
                 >
                   {isSaving ? 'Guardando…' : 'Añadir y crear pauta →'}
                 </Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                className="min-h-12 items-center justify-center rounded-xl border border-slate-200 py-3 active:bg-slate-50"
+                className={ui.secondaryButton}
                 disabled={isSaving}
                 onPress={() => submit('save')}
               >
-                <Text className="text-base font-bold text-slate-900">Solo añadir</Text>
+                <Text className="text-base font-semibold text-slate-900">Solo añadir</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
-                className="min-h-12 items-center justify-center rounded-xl bg-slate-100 py-3 active:bg-slate-200"
+                className={ui.secondaryButton}
                 onPress={onClose}
               >
-                <Text className="text-base font-bold text-slate-900">Cancelar</Text>
+                <Text className="text-base font-semibold text-slate-900">Cancelar</Text>
               </Pressable>
             </View>
           </ScrollView>

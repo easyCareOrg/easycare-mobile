@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ui } from '@/constants/theme';
+import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { ScrollView, Text, View } from 'react-native';
 import { useAuth } from '@/auth/AuthContext';
 import { TaskActionSheet, type TaskSheetOutcome } from '@/components/tasks/TaskActionSheet';
@@ -47,11 +49,8 @@ export default function CaregiverTasksScreen() {
 
   return (
     <View className="flex-1 bg-slate-50">
-      <ScrollView contentContainerClassName="gap-4 px-4 py-6">
-        <View>
-          <Text className="text-2xl font-extrabold text-slate-900">Actividades del día</Text>
-          <Text className="mt-1 text-base text-slate-500">{todayLabel}</Text>
-        </View>
+      <ScrollView contentContainerClassName={ui.content}>
+        <ScreenHeading title="Actividades del día" subtitle={todayLabel} />
 
         {error ? (
           <Text className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</Text>

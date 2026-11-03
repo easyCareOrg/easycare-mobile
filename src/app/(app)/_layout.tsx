@@ -1,7 +1,8 @@
 import { Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Home, Calendar, Users, BookOpen, User } from 'lucide-react-native';
-import { SyncStatusBadge } from '@/components/SyncStatusBadge';
+import { Home, Calendar, Pill, BookOpen, User } from 'lucide-react-native';
+import { AppHeader } from '@/components/ui/AppHeader';
+import { colors } from '@/constants/theme';
 
 export default function AppLayout() {
   return (
@@ -10,10 +11,12 @@ export default function AppLayout() {
       <Tabs
         screenOptions={{
           headerShown: true,
-          headerTitleAlign: 'left',
-          headerRight: () => <SyncStatusBadge />,
-          headerRightContainerStyle: { paddingRight: 12 },
-          tabBarActiveTintColor: '#2563eb',
+          header: () => <AppHeader />,
+          sceneStyle: { backgroundColor: colors.background },
+          tabBarActiveTintColor: colors.primary,
+          tabBarInactiveTintColor: colors.muted,
+          tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+          tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
         }}
       >
         <Tabs.Screen
@@ -34,13 +37,12 @@ export default function AppLayout() {
           name="medication"
           options={{
             title: 'Medicación',
-            tabBarIcon: ({ color, size }) => <Users color={color} size={size} />,
+            tabBarIcon: ({ color, size }) => <Pill color={color} size={size} />,
           }}
         />
         <Tabs.Screen
           name="logbook"
           options={{
-            headerShown: false,
             title: 'Bitácora',
             tabBarIcon: ({ color, size }) => <BookOpen color={color} size={size} />,
           }}

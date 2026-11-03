@@ -1,3 +1,4 @@
+import { ui } from '@/constants/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
@@ -93,7 +94,7 @@ export function DoseRecordSheet({ dose, isSaving, errorMessage, onSubmit, onClos
               >
                 <Check color={isSaving ? '#64748b' : '#ffffff'} size={20} strokeWidth={3} />
                 <Text
-                  className={`text-base font-bold ${isSaving ? 'text-slate-500' : 'text-white'}`}
+                  className={`text-base font-semibold ${isSaving ? 'text-slate-500' : 'text-white'}`}
                 >
                   {isSaving ? 'Guardando…' : 'Tomado'}
                 </Text>
@@ -106,7 +107,7 @@ export function DoseRecordSheet({ dose, isSaving, errorMessage, onSubmit, onClos
                 onPress={() => submit('OMITTED')}
               >
                 <Minus color="#c2410c" size={20} strokeWidth={3} />
-                <Text className="text-base font-bold text-orange-700">Omitido</Text>
+                <Text className="text-base font-semibold text-orange-700">Omitido</Text>
               </Pressable>
               <Pressable
                 accessibilityRole="button"
@@ -116,7 +117,7 @@ export function DoseRecordSheet({ dose, isSaving, errorMessage, onSubmit, onClos
                 onPress={() => submit('REFUSED')}
               >
                 <X color="#b91c1c" size={20} strokeWidth={3} />
-                <Text className="text-base font-bold text-red-700">Rechazado</Text>
+                <Text className="text-base font-semibold text-red-700">Rechazado</Text>
               </Pressable>
             </View>
 
@@ -151,10 +152,10 @@ export function DoseRecordSheet({ dose, isSaving, errorMessage, onSubmit, onClos
 
             <Pressable
               accessibilityRole="button"
-              className="mt-5 min-h-12 items-center justify-center rounded-xl bg-slate-100 py-3 active:bg-slate-200"
+              className={`mt-5 ${ui.secondaryButton}`}
               onPress={onClose}
             >
-              <Text className="text-base font-bold text-slate-900">Cancelar</Text>
+              <Text className="text-base font-semibold text-slate-900">Cancelar</Text>
             </Pressable>
           </ScrollView>
         </View>

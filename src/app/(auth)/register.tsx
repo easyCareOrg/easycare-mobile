@@ -1,3 +1,4 @@
+import { ui } from '@/constants/theme';
 import { useState } from 'react';
 import {
   ActivityIndicator,
@@ -56,21 +57,21 @@ export default function RegisterScreen() {
 
   return (
     <KeyboardAvoidingView
-      className="flex-1 bg-slate-100"
+      className="flex-1 bg-slate-50"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
-        contentContainerClassName="flex-grow justify-center px-6 py-10"
+        contentContainerClassName="w-full max-w-lg flex-grow self-center justify-center px-5 py-6"
         keyboardShouldPersistTaps="handled"
       >
-        <Text className="text-3xl font-bold text-blue-600">Crear cuenta</Text>
+        <Text className="text-3xl font-bold text-teal-700">Crear cuenta</Text>
         <Text className="mt-2 text-base text-slate-500">Regístrate en Kedeia</Text>
 
         <View className="mt-8 gap-4">
           <View>
             <Text className="mb-2 text-sm font-medium text-slate-600">Nombre</Text>
             <TextInput
-              className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-900"
+              className={ui.input}
               autoComplete="given-name"
               placeholder="Ana"
               placeholderTextColor="#94a3b8"
@@ -82,7 +83,7 @@ export default function RegisterScreen() {
           <View>
             <Text className="mb-2 text-sm font-medium text-slate-600">Apellido</Text>
             <TextInput
-              className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-900"
+              className={ui.input}
               autoComplete="family-name"
               placeholder="García"
               placeholderTextColor="#94a3b8"
@@ -94,7 +95,7 @@ export default function RegisterScreen() {
           <View>
             <Text className="mb-2 text-sm font-medium text-slate-600">Email</Text>
             <TextInput
-              className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-900"
+              className={ui.input}
               autoCapitalize="none"
               autoComplete="email"
               keyboardType="email-address"
@@ -108,7 +109,7 @@ export default function RegisterScreen() {
           <View>
             <Text className="mb-2 text-sm font-medium text-slate-600">Contraseña</Text>
             <TextInput
-              className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-slate-900"
+              className={ui.input}
               secureTextEntry
               autoComplete="new-password"
               placeholder="Mínimo 8 caracteres"
@@ -127,13 +128,13 @@ export default function RegisterScreen() {
                   <Pressable
                     key={option.value}
                     className={`flex-1 items-center rounded-xl border px-3 py-3 ${
-                      selected ? 'border-blue-600 bg-blue-50' : 'border-slate-200 bg-white'
+                      selected ? 'border-teal-700 bg-teal-50' : 'border-slate-200 bg-white'
                     }`}
                     onPress={() => setRole(option.value)}
                   >
                     <Text
                       className={`text-center text-sm font-medium ${
-                        selected ? 'text-blue-700' : 'text-slate-600'
+                        selected ? 'text-teal-800' : 'text-slate-600'
                       }`}
                     >
                       {option.label}
@@ -147,7 +148,7 @@ export default function RegisterScreen() {
           {error ? <Text className="text-sm text-rose-600">{error}</Text> : null}
 
           <Pressable
-            className="mt-2 items-center rounded-xl bg-blue-600 py-3.5 active:bg-blue-700 disabled:opacity-60"
+            className={`mt-2 ${ui.primaryButton}`}
             disabled={submitting || !canSubmit}
             onPress={() => {
               void handleSubmit();
@@ -164,7 +165,7 @@ export default function RegisterScreen() {
         <View className="mt-6 flex-row justify-center">
           <Text className="text-slate-500">¿Ya tienes cuenta? </Text>
           <Link href="/login">
-            <Text className="font-semibold text-blue-600">Inicia sesión</Text>
+            <Text className="font-semibold text-teal-700">Inicia sesión</Text>
           </Link>
         </View>
       </ScrollView>
