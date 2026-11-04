@@ -17,6 +17,7 @@ export type AuthUser = {
 
 export type AuthResponse = {
   accessToken: string;
+  refreshToken?: string | null;
   tokenType: string;
   userId: string;
   email: string;
@@ -36,6 +37,14 @@ export type RegisterRequest = {
   email: string;
   password: string;
   role: Role;
+};
+
+export type RefreshTokenRequest = {
+  refreshToken: string;
+};
+
+export type LogoutRequest = {
+  refreshToken: string | null;
 };
 
 export type HealthStatus = 'UP' | 'DOWN' | 'UNKNOWN';

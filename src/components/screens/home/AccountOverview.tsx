@@ -1,4 +1,4 @@
-import { ScrollView, Text, View, Pressable } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View, Pressable } from 'react-native';
 import { LogOut, UserRound } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
 import { ScreenHeading } from '@/components/ui/ScreenHeading';
@@ -6,7 +6,7 @@ import { colors, ui } from '@/constants/theme';
 
 /** Common account presentation in Home and Profile for both roles. */
 export function AccountOverview({ profile = false }: { profile?: boolean }) {
-  const { user, logout } = useAuth();
+  const { user, logout, isLoggingOut } = useAuth();
   const coordinator = user?.role === 'FAMILY_COORDINATOR';
   const roleLabel = coordinator ? 'Coordinador familiar' : 'Cuidador/a';
 
@@ -42,11 +42,18 @@ export function AccountOverview({ profile = false }: { profile?: boolean }) {
         </View>
         <Pressable
           accessibilityRole="button"
+          disabled={isLoggingOut}
           className={ui.dangerButton}
           onPress={() => void logout()}
         >
-          <LogOut size={18} color="#b91c1c" />
-          <Text className="text-base font-semibold text-red-700">Cerrar sesión</Text>
+          {isLoggingOut ? (
+            <ActivityIndicator size="small" color="#b91c1c" />
+          ) : (
+            <LogOut size={18} color="#b91c1c" />
+          )}
+          <Text className="text-base font-semibold text-red-700">
+            {isLoggingOut ? 'Comprobando cambios…' : 'Cerrar sesión'}
+          </Text>
         </Pressable>
       </ScrollView>
     </View>
