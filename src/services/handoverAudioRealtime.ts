@@ -1,5 +1,5 @@
 import { Q } from '@nozbe/watermelondb';
-import { getCurrentAccessToken, notifyUnauthorized } from '@/api/client';
+import { getCurrentAccessToken, notifyUnauthorized, refreshAccessToken } from '@/api/client';
 import type { HandoverAudioResponse } from '@/api/endpoints/handoverAudios';
 import { env } from '@/config/env';
 import { database } from '@/database';
@@ -252,7 +252,26 @@ class HandoverAudioSseClient {
         this.xhr = null;
         if (xhr.status === 401) {
           this.enabled = false;
-          notifyUnauthorized();
+          void refreshAccessToken()
+            .then((refreshed) => {
+              if (this.connectionId !== currentId) {
+                return;
+              }
+              if (refreshed) {
+                this.enabled = true;
+                this.retryDelay = INITIAL_RETRY_MS;
+                this.ensureConnected();
+              } else {
+                this.enabled = false;
+                notifyUnauthorized();
+              }
+            })
+            .catch(() => {
+              if (this.connectionId === currentId) {
+                this.enabled = true;
+                this.scheduleReconnect();
+              }
+            });
           return;
         }
         this.scheduleReconnect();
