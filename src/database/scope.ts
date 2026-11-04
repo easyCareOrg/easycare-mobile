@@ -1,21 +1,29 @@
 import { Q, type Query } from '@nozbe/watermelondb';
-import type { AuthUser } from '@/api/types';
+import type { AuthUser, Role } from '@/api/types';
 import { database } from './index';
-import type { CaregiverAssignment, Elderly } from './models';
+import type { CareMembership, CaregiverAssignment, Elderly } from './models';
+
+export type ElderlyMembershipScope = {
+  elderlyId: string;
+  roles: Role[];
+};
 
 /**
  * Elderly people the signed-in user may see. The local database is never wiped,
  * so it can hold data from several users: every routine/task query must be
  * filtered by these ids.
  *
+ * Primary source: `care_memberships` with `status = 'ACTIVE'`.
+ * Legacy fallback (only when the user has zero `care_memberships` rows locally,
+ * e.g. offline right after migration v6 before the first pull):
  * - Family coordinator: `elderlies.family_coordinator_id`.
  * - Caregiver: `caregiver_assignments` with status ACTIVE.
  */
-type ScopeQuery =
+type LegacyScopeQuery =
   | { kind: 'coordinator'; query: Query<Elderly> }
   | { kind: 'caregiver'; query: Query<CaregiverAssignment> };
 
-function scopeQuery(user: AuthUser): ScopeQuery {
+function legacyScopeQuery(user: AuthUser): LegacyScopeQuery {
   if (user.role === 'FAMILY_COORDINATOR') {
     return {
       kind: 'coordinator',
@@ -32,30 +40,121 @@ function scopeQuery(user: AuthUser): ScopeQuery {
   };
 }
 
+function userMembershipsQuery(userId: string): Query<CareMembership> {
+  return database
+    .get<CareMembership>('care_memberships')
+    .query(Q.where('user_id', userId), Q.sortBy('created_at', Q.asc));
+}
+
 function uniqueIds(ids: string[]): string[] {
   return [...new Set(ids)];
 }
 
-export async function fetchElderlyIds(user: AuthUser): Promise<string[]> {
-  const scope = scopeQuery(user);
+function activeMembershipsFromRows(
+  rows: CareMembership[],
+  fallbackRole: Role,
+): ElderlyMembershipScope[] {
+  const byElderly = new Map<string, Set<Role>>();
+  for (const row of rows) {
+    if (row.status !== 'ACTIVE') {
+      continue;
+    }
+    const parsed = row.parsedRoles;
+    const roles: Role[] = parsed.length > 0 ? parsed : [fallbackRole];
+    const current = byElderly.get(row.elderlyId) ?? new Set<Role>();
+    for (const role of roles) {
+      current.add(role);
+    }
+    byElderly.set(row.elderlyId, current);
+  }
+  return Array.from(byElderly.entries()).map(([elderlyId, rolesSet]) => ({
+    elderlyId,
+    roles: Array.from(rolesSet),
+  }));
+}
+
+async function fetchLegacyElderlyIds(user: AuthUser): Promise<string[]> {
+  const scope = legacyScopeQuery(user);
   if (scope.kind === 'coordinator') {
     return (await scope.query.fetch()).map((elderly) => elderly.id);
   }
   return uniqueIds((await scope.query.fetch()).map((assignment) => assignment.elderlyId));
 }
 
+export async function fetchElderlyMemberships(user: AuthUser): Promise<ElderlyMembershipScope[]> {
+  const rows = await userMembershipsQuery(user.userId).fetch();
+  if (rows.length > 0) {
+    return activeMembershipsFromRows(rows, user.role);
+  }
+  const legacyIds = await fetchLegacyElderlyIds(user);
+  return legacyIds.map((elderlyId) => ({
+    elderlyId,
+    roles: [user.role],
+  }));
+}
+
+export async function fetchElderlyIds(user: AuthUser): Promise<string[]> {
+  const memberships = await fetchElderlyMemberships(user);
+  return memberships.map((membership) => membership.elderlyId);
+}
+
+/**
+ * Calls `onChange` with the current active memberships and again whenever they change.
+ * Returns the unsubscribe function.
+ */
+export function observeElderlyMemberships(
+  user: AuthUser,
+  onChange: (memberships: ElderlyMembershipScope[]) => void,
+): () => void {
+  let latestMembershipRows: CareMembership[] | null = null;
+  let latestLegacyIds: string[] | null = null;
+
+  const emitIfReady = () => {
+    if (latestMembershipRows === null) {
+      return;
+    }
+    if (latestMembershipRows.length > 0) {
+      onChange(activeMembershipsFromRows(latestMembershipRows, user.role));
+      return;
+    }
+    if (latestLegacyIds !== null) {
+      onChange(
+        latestLegacyIds.map((elderlyId) => ({
+          elderlyId,
+          roles: [user.role],
+        })),
+      );
+    }
+  };
+
+  const membershipSubscription = userMembershipsQuery(user.userId)
+    .observeWithColumns(['user_id', 'elderly_id', 'roles', 'status'])
+    .subscribe((rows) => {
+      latestMembershipRows = rows;
+      emitIfReady();
+    });
+
+  const legacy = legacyScopeQuery(user);
+  const legacySubscription =
+    legacy.kind === 'coordinator'
+      ? legacy.query.observeWithColumns(['family_coordinator_id']).subscribe((elderlies) => {
+          latestLegacyIds = elderlies.map((elderly) => elderly.id);
+          emitIfReady();
+        })
+      : legacy.query.observeWithColumns(['status', 'elderly_id']).subscribe((assignments) => {
+          latestLegacyIds = uniqueIds(assignments.map((assignment) => assignment.elderlyId));
+          emitIfReady();
+        });
+
+  return () => {
+    membershipSubscription.unsubscribe();
+    legacySubscription.unsubscribe();
+  };
+}
+
 /** Calls `onChange` with the current ids and again whenever they change. Returns the unsubscribe function. */
 export function observeElderlyIds(user: AuthUser, onChange: (ids: string[]) => void): () => void {
-  const scope = scopeQuery(user);
-  const subscription =
-    scope.kind === 'coordinator'
-      ? scope.query
-          .observeWithColumns(['family_coordinator_id'])
-          .subscribe((elderlies) => onChange(elderlies.map((elderly) => elderly.id)))
-      : scope.query
-          .observeWithColumns(['status', 'elderly_id'])
-          .subscribe((assignments) =>
-            onChange(uniqueIds(assignments.map((assignment) => assignment.elderlyId))),
-          );
-  return () => subscription.unsubscribe();
+  return observeElderlyMemberships(user, (memberships) => {
+    onChange(memberships.map((membership) => membership.elderlyId));
+  });
 }

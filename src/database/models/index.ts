@@ -1,6 +1,7 @@
 export { User } from './User';
 export { Elderly } from './Elderly';
 export { CaregiverAssignment } from './CaregiverAssignment';
+export { CareMembership, type MembershipStatus } from './CareMembership';
 export { Routine } from './Routine';
 export { DailyTask } from './DailyTask';
 export { Medication } from './Medication';

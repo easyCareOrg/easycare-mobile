@@ -1,5 +1,6 @@
 import {
   addColumns,
+  createTable,
   schemaMigrations,
   unsafeExecuteSql,
 } from '@nozbe/watermelondb/Schema/migrations';
@@ -14,6 +15,24 @@ import {
  */
 export default schemaMigrations({
   migrations: [
+    {
+      // Care circle memberships (multi-role per elderly person).
+      // Populated by server pull; pre-pull offline mode falls back to legacy tables in scope.ts.
+      toVersion: 6,
+      steps: [
+        createTable({
+          name: 'care_memberships',
+          columns: [
+            { name: 'elderly_id', type: 'string', isIndexed: true },
+            { name: 'user_id', type: 'string', isIndexed: true },
+            { name: 'roles', type: 'string' },
+            { name: 'status', type: 'string' },
+            { name: 'created_at', type: 'number' },
+            { name: 'updated_at', type: 'number' },
+          ],
+        }),
+      ],
+    },
     {
       // Offline playback cache for handover audios recorded on this device.
       toVersion: 5,
