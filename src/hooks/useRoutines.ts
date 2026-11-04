@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Q } from '@nozbe/watermelondb';
+import { useOptionalActiveElderly } from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
 import type { Routine } from '@/database/models';
 import { idsFromScopeKey, useElderlyScopeKey } from './useElderlyIds';
@@ -32,8 +33,9 @@ function byTime(a: Routine, b: Routine): number {
 }
 
 /** Routines of the signed-in user's elderly people (live), sorted by time. */
-export function useRoutines(): RoutinesState {
+export function useRoutines(targetElderlyId?: string | null): RoutinesState {
   const scopeKey = useElderlyScopeKey();
+  const activeElderly = useOptionalActiveElderly();
   const [loaded, setLoaded] = useState<{ key: string; records: Routine[] } | null>(null);
 
   useEffect(() => {
@@ -55,9 +57,13 @@ export function useRoutines(): RoutinesState {
   // array: Watermelon may re-emit the same array with updated records.
   const routines = useMemo(() => [...(current?.records ?? [])].sort(byTime), [current]);
 
+  const preferredId = targetElderlyId ?? activeElderly?.activeElderlyId ?? null;
+  const resolvedElderlyId =
+    preferredId && elderlyIds.includes(preferredId) ? preferredId : (elderlyIds[0] ?? null);
+
   return {
     routines: elderlyIds.length > 0 ? routines : [],
-    elderlyId: elderlyIds[0] ?? null,
+    elderlyId: resolvedElderlyId,
     isLoading: scopeKey === null || (elderlyIds.length > 0 && current === null),
   };
 }
