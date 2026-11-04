@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { DatabaseProvider } from '@nozbe/watermelondb/react';
 import { Slot, SplashScreen, useRouter, useSegments } from 'expo-router';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
+import { ActiveElderlyProvider } from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
 import { SyncProvider } from '@/sync/SyncProvider';
 import '../global.css';
@@ -60,7 +61,9 @@ export default function RootLayout() {
     <DatabaseProvider database={database}>
       <AuthProvider>
         <SyncProvider>
-          <RootNavigator />
+          <ActiveElderlyProvider>
+            <RootNavigator />
+          </ActiveElderlyProvider>
         </SyncProvider>
       </AuthProvider>
     </DatabaseProvider>
