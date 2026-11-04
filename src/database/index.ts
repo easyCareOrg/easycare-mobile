@@ -5,6 +5,7 @@ import * as Crypto from 'expo-crypto';
 import migrations from './migrations';
 import schema from './schema';
 import {
+  CareMembership,
   CaregiverAssignment,
   DailyTask,
   Elderly,
@@ -36,6 +37,7 @@ export const database = new Database({
     User,
     Elderly,
     CaregiverAssignment,
+    CareMembership,
     Routine,
     DailyTask,
     Medication,

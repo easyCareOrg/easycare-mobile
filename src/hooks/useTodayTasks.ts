@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Q } from '@nozbe/watermelondb';
+import { useOptionalActiveElderly } from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
 import type { DailyTask, Routine } from '@/database/models';
 import { ensureTasksForDate } from '@/database/repositories/dailyTasks';
@@ -55,26 +56,34 @@ function byTime(a: TodayTask, b: TodayTask): number {
  */
 export function useTodayTasks({
   deleteExpiredRoutines: shouldDeleteExpired = false,
-}: { deleteExpiredRoutines?: boolean } = {}): TodayTasksState {
+  targetElderlyId,
+}: { deleteExpiredRoutines?: boolean; targetElderlyId?: string | null } = {}): TodayTasksState {
   const scopeKey = useElderlyScopeKey();
+  const activeElderly = useOptionalActiveElderly();
   const { today, openCount } = useToday();
   const [tasks, setTasks] = useState<Loaded<DailyTask> | null>(null);
   const [routines, setRoutines] = useState<Loaded<Routine> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const preferredId = targetElderlyId ?? activeElderly?.activeElderlyId ?? null;
+
   // Everything loaded for this scope and day; anything else is stale.
   const loadKey = scopeKey === null ? null : `${scopeKey}|${today}`;
 
   useEffect(() => {
-    const elderlyIds = idsFromScopeKey(scopeKey);
-    if (elderlyIds.length === 0) {
+    const scopeIds = idsFromScopeKey(scopeKey);
+    if (scopeIds.length === 0) {
       return;
     }
+    const orderedIds =
+      preferredId && scopeIds.includes(preferredId)
+        ? [preferredId, ...scopeIds.filter((id) => id !== preferredId)]
+        : scopeIds;
     const removeExpired = shouldDeleteExpired
-      ? deleteExpiredRoutines(elderlyIds, today)
+      ? deleteExpiredRoutines(orderedIds, today)
       : Promise.resolve(0);
     removeExpired
-      .then(() => ensureTasksForDate(elderlyIds, today))
+      .then(() => ensureTasksForDate(orderedIds, today))
       .then(
         () => setError(null),
         (generationError: unknown) => {
@@ -82,7 +91,7 @@ export function useTodayTasks({
           setError('No se pudieron generar las tareas de hoy.');
         },
       );
-  }, [scopeKey, today, openCount, shouldDeleteExpired]);
+  }, [scopeKey, preferredId, today, openCount, shouldDeleteExpired]);
 
   useEffect(() => {
     const elderlyIds = idsFromScopeKey(scopeKey);
