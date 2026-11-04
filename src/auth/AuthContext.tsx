@@ -1,20 +1,41 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useMemo,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { Alert, Platform } from 'react-native';
-import { login as loginRequest, register as registerRequest } from '@/api/endpoints/auth';
-import { setAuthTokenGetter, setUnauthorizedHandler } from '@/api/client';
+import {
+  login as loginRequest,
+  logoutSession,
+  refreshSession,
+  register as registerRequest,
+} from '@/api/endpoints/auth';
+import { setAuthTokenGetter, setAuthTokenRefresher, setUnauthorizedHandler } from '@/api/client';
 import type { LoginRequest, RegisterRequest } from '@/api/types';
-import { clearSession, getAccessToken, getStoredUser, saveSession } from './storage';
-import { SessionManager, type SessionSnapshot, type DiscardReason } from './SessionManager';
+import {
+  clearSession,
+  getAccessToken,
+  getRefreshToken,
+  getStoredUser,
+  saveSession,
+} from './storage';
+import {
+  SessionManager,
+  type SessionSnapshot,
+  type DiscardReason,
+  type LogoutOutcome,
+} from './SessionManager';
+import { LogoutGuardModal, type LogoutGuardState } from '@/components/auth/LogoutGuardModal';
 import { database } from '@/database';
-import { countPendingChanges } from '@/database/pendingChanges';
+import { countPendingChanges, hasPendingChanges } from '@/database/pendingChanges';
 import { setLocalWritesEnabled } from '@/database/localWrites';
+import { syncDatabase } from '@/database/sync';
+import { checkIsOnline } from '@/services/connectivity';
 import { syncManager } from '@/services/syncService';
 
 const OWNER_KEY = 'kedeia.databaseOwner';
@@ -53,18 +74,26 @@ type AuthContextValue = SessionSnapshot & {
   isAuthenticated: boolean;
   login: (payload: LoginRequest) => Promise<void>;
   register: (payload: RegisterRequest) => Promise<void>;
-  logout: () => Promise<void>;
+  logout: () => Promise<LogoutOutcome>;
+  forceLogout: () => Promise<void>;
   screensHidden: () => void;
 };
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [logoutGuard, setLogoutGuard] = useState<LogoutGuardState>({ visible: false });
+  const [isForcingLogout, setIsForcingLogout] = useState(false);
+
   const session = useMemo(
     () =>
       new SessionManager({
         readSession: async () => {
-          const [token, user] = await Promise.all([getAccessToken(), getStoredUser()]);
-          return { token, user };
+          const [token, refreshToken, user] = await Promise.all([
+            getAccessToken(),
+            getRefreshToken(),
+            getStoredUser(),
+          ]);
+          return { token, refreshToken, user };
         },
         saveSession,
         clearSession,
@@ -73,7 +102,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setLocked: (locked) => database.localStorage.set(LOCKED_KEY, locked),
         isLocked: async () => (await database.localStorage.get<boolean>(LOCKED_KEY)) ?? false,
         countPending: () => countPendingChanges(database),
+        hasUnsyncedChanges: () => hasPendingChanges(database),
+        checkOnline: () => checkIsOnline(),
+        synchronize: () => syncDatabase(),
         pause: () => syncManager.pause(),
+        resume: () => syncManager.start(),
+        waitForIdle: () => syncManager.waitForIdle(),
         stopAndWait: async () => {
           syncManager.stop();
           await syncManager.waitForIdle();
@@ -82,6 +116,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         resetDatabase: () => database.write(() => database.unsafeResetDatabase()),
         allowWrites: setLocalWritesEnabled,
         confirmDiscard,
+        refreshTokens: refreshSession,
+        revokeSession: logoutSession,
       }),
     [],
   );
@@ -89,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setAuthTokenGetter(() => session.getSnapshot().accessToken);
+    setAuthTokenRefresher(() => session.refreshSession());
     setUnauthorizedHandler(() => {
       void session
         .invalidate()
@@ -97,10 +134,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     void session.restore();
     return () => {
       setUnauthorizedHandler(null);
+      setAuthTokenRefresher(null);
       setAuthTokenGetter(() => null);
       syncManager.stop();
       setLocalWritesEnabled(false);
     };
+  }, [session]);
+
+  const handleLogout = useCallback(async (): Promise<LogoutOutcome> => {
+    const outcome = await session.logout();
+    if (outcome.status === 'blocked_offline') {
+      setLogoutGuard({ visible: true, reason: 'blocked_offline' });
+    } else if (outcome.status === 'aborted_sync_error') {
+      setLogoutGuard({
+        visible: true,
+        reason: 'aborted_sync_error',
+        errorMessage: outcome.message,
+      });
+    } else {
+      setLogoutGuard({ visible: false });
+    }
+    return outcome;
+  }, [session]);
+
+  const handleForceLogout = useCallback(async (): Promise<void> => {
+    setIsForcingLogout(true);
+    try {
+      await session.forceLogout();
+      setLogoutGuard({ visible: false });
+    } finally {
+      setIsForcingLogout(false);
+    }
   }, [session]);
 
   const value = useMemo(
@@ -113,12 +177,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register: async (payload: RegisterRequest) => {
         await session.signIn(await registerRequest(payload));
       },
-      logout: session.logout,
+      logout: handleLogout,
+      forceLogout: handleForceLogout,
       screensHidden: session.screensHidden,
     }),
-    [snapshot, session],
+    [snapshot, session, handleLogout, handleForceLogout],
   );
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+      <LogoutGuardModal
+        state={logoutGuard}
+        isForcingLogout={isForcingLogout}
+        onClose={() => setLogoutGuard({ visible: false })}
+        onConfirmForceLogout={() => void handleForceLogout()}
+      />
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthContextValue {
