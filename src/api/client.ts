@@ -14,9 +14,15 @@ import { ApiError } from './errors';
  * AuthContext registers itself here so call sites stay unchanged.
  */
 type AuthTokenGetter = () => string | null | Promise<string | null>;
+type AuthTokenRefresher = () => Promise<string | null>;
 type UnauthorizedHandler = () => void;
 
+type RetriableRequestConfig = InternalAxiosRequestConfig & {
+  _retry?: boolean;
+};
+
 let getAccessToken: AuthTokenGetter = () => null;
+let refreshTokenHandler: AuthTokenRefresher | null = null;
 let onUnauthorized: UnauthorizedHandler | null = null;
 
 export function setAuthTokenGetter(getter: AuthTokenGetter): void {
@@ -25,6 +31,17 @@ export function setAuthTokenGetter(getter: AuthTokenGetter): void {
 
 export function getCurrentAccessToken(): string | null | Promise<string | null> {
   return getAccessToken();
+}
+
+export function setAuthTokenRefresher(refresher: AuthTokenRefresher | null): void {
+  refreshTokenHandler = refresher;
+}
+
+export async function refreshAccessToken(): Promise<string | null> {
+  if (!refreshTokenHandler) {
+    return null;
+  }
+  return refreshTokenHandler();
 }
 
 export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
@@ -46,6 +63,11 @@ function createApiClient(): AxiosInstance {
   });
 
   client.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+    const requestUrl = config.url ?? '';
+    if (requestUrl.includes('/api/auth/')) {
+      return config;
+    }
+
     const token = await getAccessToken();
 
     if (token) {
@@ -59,7 +81,7 @@ function createApiClient(): AxiosInstance {
 
   client.interceptors.response.use(
     (response) => response,
-    (error: AxiosError<{ error?: string; message?: string; data?: unknown }>) => {
+    async (error: AxiosError<{ error?: string; message?: string; data?: unknown }>) => {
       if (!error.response) {
         throw new ApiError(
           'No se pudo conectar con el servidor. Revisa que el backend esté en marcha y la URL.',
@@ -69,10 +91,21 @@ function createApiClient(): AxiosInstance {
 
       const { status, data } = error.response;
       const message = data?.message ?? data?.error ?? `Error del servidor (${status})`;
-      const requestUrl = error.config?.url ?? '';
+      const originalRequest = error.config as RetriableRequestConfig | undefined;
+      const requestUrl = originalRequest?.url ?? '';
       const isAuthEndpoint = requestUrl.includes('/api/auth/');
 
       if (status === 401 && !isAuthEndpoint) {
+        if (originalRequest && !originalRequest._retry && refreshTokenHandler) {
+          originalRequest._retry = true;
+          const refreshedToken = await refreshTokenHandler();
+          if (refreshedToken) {
+            const headers = AxiosHeaders.from(originalRequest.headers);
+            headers.set('Authorization', `Bearer ${refreshedToken}`);
+            originalRequest.headers = headers;
+            return client(originalRequest);
+          }
+        }
         onUnauthorized?.();
       }
 
