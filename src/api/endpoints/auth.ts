@@ -1,6 +1,7 @@
 import { apiPost } from '@/api/client';
 import type {
   AuthResponse,
+  GoogleAuthRequest,
   LoginRequest,
   LogoutRequest,
   RefreshTokenRequest,
@@ -15,6 +16,10 @@ export function login(payload: LoginRequest): Promise<AuthResponse> {
 
 export function register(payload: RegisterRequest): Promise<AuthResponse> {
   return apiPost<AuthResponse>('/api/auth/register', payload);
+}
+
+export function loginWithGoogle(payload: GoogleAuthRequest): Promise<AuthResponse> {
+  return apiPost<AuthResponse>('/api/auth/google', payload);
 }
 
 export function refreshSession(refreshToken: string): Promise<AuthResponse> {

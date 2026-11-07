@@ -49,6 +49,7 @@ test('scope falls back to legacy tables when care_memberships is empty and switc
     firstName: 'Coord',
     lastName: 'Test',
     role: 'FAMILY_COORDINATOR',
+    onboardingComplete: true,
   };
   const legacyElderlyId = randomUUID();
   const secondElderlyId = randomUUID();

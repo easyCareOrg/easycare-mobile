@@ -12,7 +12,9 @@ export type AuthUser = {
   email: string;
   firstName: string;
   lastName: string;
-  role: Role;
+  /** Legacy account role; null for new Google users until onboarding. */
+  role: Role | null;
+  onboardingComplete: boolean;
 };
 
 export type AuthResponse = {
@@ -23,7 +25,12 @@ export type AuthResponse = {
   email: string;
   firstName: string;
   lastName: string;
-  role: Role;
+  role: Role | null;
+  onboardingComplete: boolean;
+};
+
+export type GoogleAuthRequest = {
+  idToken: string;
 };
 
 export type LoginRequest = {
@@ -36,7 +43,41 @@ export type RegisterRequest = {
   lastName: string;
   email: string;
   password: string;
-  role: Role;
+  /** Optional legacy field; omit so the user enters multi-path onboarding. */
+  role?: Role | null;
+};
+
+export type CreateCircleRequest = {
+  firstName: string;
+  lastName: string;
+  birthDate?: string | null;
+  bloodType?: string | null;
+  allergies?: string | null;
+  alsoCaregiver: boolean;
+};
+
+export type AcceptInvitationRequest = {
+  code: string;
+};
+
+export type CreateInvitationRequest = {
+  roles: Role[];
+};
+
+export type OnboardingCircleResponse = {
+  elderlyId: string;
+  elderlyFirstName: string;
+  roles: Role[];
+  auth: AuthResponse;
+};
+
+export type InvitationResponse = {
+  id: string;
+  code: string;
+  elderlyId: string;
+  elderlyName: string;
+  roles: Role[];
+  expiresAt: string;
 };
 
 export type RefreshTokenRequest = {

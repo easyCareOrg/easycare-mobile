@@ -14,11 +14,12 @@ import { isApiError } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 
 export default function LoginScreen() {
-  const { login, message, phase, logout } = useAuth();
+  const { login, loginWithGoogle, message, phase, logout } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [googleSubmitting, setGoogleSubmitting] = useState(false);
 
   async function handleSubmit(overrideEmail?: string, overridePassword?: string) {
     setError(null);
@@ -35,6 +36,29 @@ export default function LoginScreen() {
       setSubmitting(false);
     }
   }
+
+  async function handleGoogle() {
+    setError(null);
+    setGoogleSubmitting(true);
+    try {
+      const signedIn = await loginWithGoogle();
+      if (!signedIn) {
+        return;
+      }
+    } catch (err) {
+      setError(
+        isApiError(err)
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : 'No se pudo iniciar sesión con Google',
+      );
+    } finally {
+      setGoogleSubmitting(false);
+    }
+  }
+
+  const busy = submitting || googleSubmitting;
 
   return (
     <KeyboardAvoidingView
@@ -89,7 +113,7 @@ export default function LoginScreen() {
 
           <Pressable
             className={`mt-2 ${ui.primaryButton}`}
-            disabled={submitting || (!email && !password)}
+            disabled={busy || (!email && !password)}
             onPress={() => {
               void handleSubmit();
             }}
@@ -98,6 +122,26 @@ export default function LoginScreen() {
               <ActivityIndicator color="#fff" />
             ) : (
               <Text className="text-base font-semibold text-white">Entrar</Text>
+            )}
+          </Pressable>
+
+          <View className="my-1 flex-row items-center gap-3">
+            <View className="h-px flex-1 bg-slate-200" />
+            <Text className="text-xs font-medium text-slate-400">o</Text>
+            <View className="h-px flex-1 bg-slate-200" />
+          </View>
+
+          <Pressable
+            className={ui.secondaryButton}
+            disabled={busy}
+            onPress={() => {
+              void handleGoogle();
+            }}
+          >
+            {googleSubmitting ? (
+              <ActivityIndicator color="#0f766e" />
+            ) : (
+              <Text className="text-base font-semibold text-teal-800">Continuar con Google</Text>
             )}
           </Pressable>
 

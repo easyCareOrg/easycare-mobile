@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { DatabaseProvider } from '@nozbe/watermelondb/react';
-import { Slot, SplashScreen, useRouter, useSegments } from 'expo-router';
+import { Slot, SplashScreen, useRouter, useSegments, type Href } from 'expo-router';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { ActiveElderlyProvider } from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
@@ -13,7 +13,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 });
 
 function RootNavigator() {
-  const { isAuthenticated, isLoading, phase, screensHidden } = useAuth();
+  const { isAuthenticated, isLoading, phase, screensHidden, user } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
@@ -24,28 +24,40 @@ function RootNavigator() {
 
     void SplashScreen.hideAsync();
 
-    const inAuthGroup = segments[0] === '(auth)';
+    const rootSegment = segments[0] as string | undefined;
+    const inAuthGroup = rootSegment === '(auth)';
+    const inOnboardingGroup = rootSegment === '(onboarding)';
+    const needsOnboarding = Boolean(user && !user.onboardingComplete);
 
     if (!isAuthenticated && !inAuthGroup) {
       router.replace('/login');
       return;
     }
 
-    if (isAuthenticated && inAuthGroup) {
+    if (isAuthenticated && needsOnboarding && !inOnboardingGroup) {
+      router.replace('/onboarding' as Href);
+      return;
+    }
+
+    if (isAuthenticated && !needsOnboarding && (inAuthGroup || inOnboardingGroup)) {
       router.replace('/');
     }
-  }, [isAuthenticated, isLoading, phase, segments, router]);
+  }, [isAuthenticated, isLoading, phase, segments, router, user]);
 
   useEffect(() => {
     if (phase !== 'authenticated') screensHidden();
   }, [phase, screensHidden]);
 
-  if (
-    isLoading ||
-    phase === 'closing' ||
-    (!isAuthenticated && segments[0] !== '(auth)') ||
-    (isAuthenticated && segments[0] === '(auth)')
-  ) {
+  const rootSegment = segments[0] as string | undefined;
+  const inAuthGroup = rootSegment === '(auth)';
+  const inOnboardingGroup = rootSegment === '(onboarding)';
+  const needsOnboarding = Boolean(user && !user.onboardingComplete);
+  const redirecting =
+    (!isAuthenticated && !inAuthGroup) ||
+    (isAuthenticated && needsOnboarding && !inOnboardingGroup) ||
+    (isAuthenticated && !needsOnboarding && (inAuthGroup || inOnboardingGroup));
+
+  if (isLoading || phase === 'closing' || redirecting) {
     return (
       <View className="flex-1 items-center justify-center bg-slate-50">
         <ActivityIndicator size="large" color="#0f766e" />
