@@ -28,7 +28,7 @@ export interface ActiveElderlyContextType {
 const ActiveElderlyContext = createContext<ActiveElderlyContextType | undefined>(undefined);
 
 export function ActiveElderlyProvider({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, phase, isLoggingOut } = useAuth();
   const [loadedState, setLoadedState] = useState<{
     userId: string;
     memberships: ElderlyMembershipScope[];
@@ -39,22 +39,33 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
   } | null>(null);
 
   useEffect(() => {
-    if (!user) {
+    if (!user || phase !== 'authenticated' || isLoggingOut) {
       return undefined;
     }
     return observeElderlyMemberships(user, (memberships) => {
       setLoadedState({ userId: user.userId, memberships });
     });
-  }, [user]);
+  }, [user, phase, isLoggingOut]);
 
   const currentMemberships = useMemo(() => {
-    if (!user || !loadedState || loadedState.userId !== user.userId) {
+    if (
+      !user ||
+      phase !== 'authenticated' ||
+      isLoggingOut ||
+      !loadedState ||
+      loadedState.userId !== user.userId
+    ) {
       return [];
     }
     return loadedState.memberships;
-  }, [user, loadedState]);
+  }, [user, phase, isLoggingOut, loadedState]);
 
-  const isLoading = Boolean(user && (!loadedState || loadedState.userId !== user.userId));
+  const isLoading = Boolean(
+    user &&
+    phase === 'authenticated' &&
+    !isLoggingOut &&
+    (!loadedState || loadedState.userId !== user.userId),
+  );
 
   const availableElderlyIds = useMemo(
     () => currentMemberships.map((membership) => membership.elderlyId),
@@ -88,10 +99,13 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
       return [];
     }
     if (!activeElderlyId) {
-      return [user.role];
+      return user.role ? [user.role] : [];
     }
     const found = currentMemberships.find((membership) => membership.elderlyId === activeElderlyId);
-    return found && found.roles.length > 0 ? found.roles : [user.role];
+    if (found && found.roles.length > 0) {
+      return found.roles;
+    }
+    return user.role ? [user.role] : [];
   }, [user, activeElderlyId, currentMemberships]);
 
   const canCoordinate = roles.includes('FAMILY_COORDINATOR');

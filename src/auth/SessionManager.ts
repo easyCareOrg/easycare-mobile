@@ -68,6 +68,17 @@ function extractErrorMessage(error: unknown): string {
   return 'No se pudieron subir los cambios pendientes al servidor. Se ha cancelado el cierre de sesión para proteger tus datos.';
 }
 
+function authUserFromResponse(response: AuthResponse): AuthUser {
+  return {
+    userId: response.userId,
+    email: response.email,
+    firstName: response.firstName,
+    lastName: response.lastName,
+    role: response.role,
+    onboardingComplete: response.onboardingComplete,
+  };
+}
+
 /** Authentication policy separated from React and the transport so logout races are testable. */
 export class SessionManager {
   private snapshot: SessionSnapshot = {
@@ -197,13 +208,7 @@ export class SessionManager {
         }
         await this.dependencies.resetDatabase();
       }
-      const user: AuthUser = {
-        userId: response.userId,
-        email: response.email,
-        firstName: response.firstName,
-        lastName: response.lastName,
-        role: response.role,
-      };
+      const user = authUserFromResponse(response);
       const refreshToken = response.refreshToken ?? null;
       await this.dependencies.setOwner(user.userId);
       await this.dependencies.setLocked(false);
@@ -216,6 +221,39 @@ export class SessionManager {
         refreshToken,
         message: null,
       });
+    });
+  }
+
+  /**
+   * Updates the in-memory and persisted auth user/tokens without resetting the local database.
+   * Used after onboarding endpoints so RootNavigator can react to onboardingComplete.
+   */
+  async updateAuthenticatedUser(
+    nextUser: AuthUser,
+    tokens?: { accessToken: string; refreshToken?: string | null },
+  ): Promise<void> {
+    if (this.snapshot.phase !== 'authenticated') {
+      throw new Error('No hay una sesión autenticada que actualizar.');
+    }
+    if (this.snapshot.user && this.snapshot.user.userId !== nextUser.userId) {
+      throw new Error('No se puede cambiar de cuenta con updateAuthenticatedUser.');
+    }
+
+    const accessToken = tokens?.accessToken ?? this.snapshot.accessToken;
+    if (!accessToken) {
+      throw new Error('Falta el access token para actualizar la sesión.');
+    }
+    const refreshToken =
+      tokens && 'refreshToken' in tokens
+        ? (tokens.refreshToken ?? null)
+        : this.snapshot.refreshToken;
+
+    await this.dependencies.saveSession(accessToken, nextUser, refreshToken);
+    this.update({
+      user: nextUser,
+      accessToken,
+      refreshToken,
+      message: null,
     });
   }
 
@@ -251,9 +289,21 @@ export class SessionManager {
         return null;
       }
 
+      const nextUser: AuthUser = {
+        userId: rotated.userId,
+        email: rotated.email ?? currentUser.email,
+        firstName: rotated.firstName ?? currentUser.firstName,
+        lastName: rotated.lastName ?? currentUser.lastName,
+        role: rotated.role ?? null,
+        onboardingComplete:
+          typeof rotated.onboardingComplete === 'boolean'
+            ? rotated.onboardingComplete
+            : currentUser.onboardingComplete,
+      };
       const nextRefresh = rotated.refreshToken ?? currentRefresh;
-      await this.dependencies.saveSession(rotated.accessToken, currentUser, nextRefresh);
+      await this.dependencies.saveSession(rotated.accessToken, nextUser, nextRefresh);
       this.update({
+        user: nextUser,
         accessToken: rotated.accessToken,
         refreshToken: nextRefresh,
       });

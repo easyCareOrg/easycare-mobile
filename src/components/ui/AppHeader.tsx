@@ -17,8 +17,12 @@ export function AppHeader() {
         <View className="flex-1">
           <Text className="text-lg font-bold text-teal-800">Kedeia</Text>
           <Text className="text-xs text-slate-500" numberOfLines={1}>
-            {user?.firstName} ·{' '}
-            {user?.role === 'FAMILY_COORDINATOR' ? 'Coordinador familiar' : 'Cuidador/a'}
+            {user?.firstName}
+            {user?.role === 'FAMILY_COORDINATOR'
+              ? ' · Coordinador familiar'
+              : user?.role === 'CAREGIVER'
+                ? ' · Cuidador/a'
+                : ''}
           </Text>
         </View>
         <SyncStatusBadge />

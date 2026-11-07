@@ -50,17 +50,23 @@ function uniqueIds(ids: string[]): string[] {
   return [...new Set(ids)];
 }
 
+function rolesOrFallback(parsed: Role[], fallbackRole: Role | null): Role[] {
+  if (parsed.length > 0) {
+    return parsed;
+  }
+  return fallbackRole ? [fallbackRole] : [];
+}
+
 function activeMembershipsFromRows(
   rows: CareMembership[],
-  fallbackRole: Role,
+  fallbackRole: Role | null,
 ): ElderlyMembershipScope[] {
   const byElderly = new Map<string, Set<Role>>();
   for (const row of rows) {
     if (row.status !== 'ACTIVE') {
       continue;
     }
-    const parsed = row.parsedRoles;
-    const roles: Role[] = parsed.length > 0 ? parsed : [fallbackRole];
+    const roles = rolesOrFallback(row.parsedRoles, fallbackRole);
     const current = byElderly.get(row.elderlyId) ?? new Set<Role>();
     for (const role of roles) {
       current.add(role);
@@ -86,10 +92,13 @@ export async function fetchElderlyMemberships(user: AuthUser): Promise<ElderlyMe
   if (rows.length > 0) {
     return activeMembershipsFromRows(rows, user.role);
   }
+  if (!user.role) {
+    return [];
+  }
   const legacyIds = await fetchLegacyElderlyIds(user);
   return legacyIds.map((elderlyId) => ({
     elderlyId,
-    roles: [user.role],
+    roles: [user.role as Role],
   }));
 }
 
@@ -119,10 +128,12 @@ export function observeElderlyMemberships(
     }
     if (latestLegacyIds !== null) {
       onChange(
-        latestLegacyIds.map((elderlyId) => ({
-          elderlyId,
-          roles: [user.role],
-        })),
+        user.role
+          ? latestLegacyIds.map((elderlyId) => ({
+              elderlyId,
+              roles: [user.role as Role],
+            }))
+          : [],
       );
     }
   };

@@ -1,14 +1,20 @@
 import { ActivityIndicator, ScrollView, Text, View, Pressable } from 'react-native';
-import { LogOut, UserRound } from 'lucide-react-native';
+import { LogOut, Trash2, UserRound } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
 import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { colors, ui } from '@/constants/theme';
 
 /** Common account presentation in Home and Profile for both roles. */
 export function AccountOverview({ profile = false }: { profile?: boolean }) {
-  const { user, logout, isLoggingOut } = useAuth();
+  const { user, logout, isLoggingOut, deleteAccount, isDeletingAccount } = useAuth();
+  const busy = isLoggingOut || isDeletingAccount;
   const coordinator = user?.role === 'FAMILY_COORDINATOR';
-  const roleLabel = coordinator ? 'Coordinador familiar' : 'Cuidador/a';
+  const roleLabel =
+    user?.role === 'FAMILY_COORDINATOR'
+      ? 'Coordinador familiar'
+      : user?.role === 'CAREGIVER'
+        ? 'Cuidador/a'
+        : 'Cuenta nueva';
 
   return (
     <View className={ui.screen}>
@@ -42,17 +48,34 @@ export function AccountOverview({ profile = false }: { profile?: boolean }) {
         </View>
         <Pressable
           accessibilityRole="button"
-          disabled={isLoggingOut}
-          className={ui.dangerButton}
+          disabled={busy}
+          className="min-h-12 flex-row items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3.5 active:bg-slate-100 disabled:opacity-60"
           onPress={() => void logout()}
         >
           {isLoggingOut ? (
+            <ActivityIndicator size="small" color="#334155" />
+          ) : (
+            <LogOut size={18} color="#334155" />
+          )}
+          <Text className="text-base font-semibold text-slate-700">
+            {isLoggingOut ? 'Comprobando cambios…' : 'Cerrar sesión'}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Borrar cuenta"
+          disabled={busy}
+          className={ui.dangerButton}
+          onPress={() => void deleteAccount()}
+        >
+          {isDeletingAccount ? (
             <ActivityIndicator size="small" color="#b91c1c" />
           ) : (
-            <LogOut size={18} color="#b91c1c" />
+            <Trash2 size={18} color="#b91c1c" />
           )}
           <Text className="text-base font-semibold text-red-700">
-            {isLoggingOut ? 'Comprobando cambios…' : 'Cerrar sesión'}
+            {isDeletingAccount ? 'Borrando cuenta…' : 'Borrar cuenta (pruebas onboarding)'}
           </Text>
         </Pressable>
       </ScrollView>
