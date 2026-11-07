@@ -79,7 +79,8 @@
         {
           "microphonePermission": "Kedeia necesita acceso al micrófono para grabar los traspasos de turno por voz."
         }
-      ]
+      ],
+      "@react-native-google-signin/google-signin"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -8,18 +8,20 @@ import { observeElderlyIds } from '@/database/scope';
  * filtered by these ids — use `idsFromScopeKey`.
  */
 export function useElderlyScopeKey(): string | null {
-  const { user } = useAuth();
+  const { user, phase, isLoggingOut } = useAuth();
   const [state, setState] = useState<{ userId: string; key: string } | null>(null);
 
   useEffect(() => {
-    if (!user) {
+    if (!user || phase !== 'authenticated' || isLoggingOut) {
       return undefined;
     }
     return observeElderlyIds(user, (ids) => setState({ userId: user.userId, key: ids.join(',') }));
-  }, [user]);
+  }, [user, phase, isLoggingOut]);
 
   // Ignore results from a previous session until the new subscription emits.
-  return state && user && state.userId === user.userId ? state.key : null;
+  return state && user && phase === 'authenticated' && !isLoggingOut && state.userId === user.userId
+    ? state.key
+    : null;
 }
 
 export function idsFromScopeKey(key: string | null): string[] {

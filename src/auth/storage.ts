@@ -1,9 +1,40 @@
 import * as SecureStore from 'expo-secure-store';
-import type { AuthUser } from '@/api/types';
+import type { AuthUser, Role } from '@/api/types';
 
 const TOKEN_KEY = 'kedeia.accessToken';
 const REFRESH_TOKEN_KEY = 'kedeia.refreshToken';
 const USER_KEY = 'kedeia.user';
+
+function normalizeStoredUser(raw: unknown): AuthUser | null {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
+  const value = raw as Partial<AuthUser>;
+  if (
+    typeof value.userId !== 'string' ||
+    typeof value.email !== 'string' ||
+    typeof value.firstName !== 'string' ||
+    typeof value.lastName !== 'string'
+  ) {
+    return null;
+  }
+
+  const role =
+    value.role === 'FAMILY_COORDINATOR' || value.role === 'CAREGIVER' ? (value.role as Role) : null;
+
+  // Legacy sessions (pre-Google) have no onboardingComplete; treat them as done.
+  const onboardingComplete =
+    typeof value.onboardingComplete === 'boolean' ? value.onboardingComplete : true;
+
+  return {
+    userId: value.userId,
+    email: value.email,
+    firstName: value.firstName,
+    lastName: value.lastName,
+    role,
+    onboardingComplete,
+  };
+}
 
 export async function saveSession(
   accessToken: string,
@@ -34,7 +65,7 @@ export async function getStoredUser(): Promise<AuthUser | null> {
   }
 
   try {
-    return JSON.parse(raw) as AuthUser;
+    return normalizeStoredUser(JSON.parse(raw));
   } catch {
     return null;
   }

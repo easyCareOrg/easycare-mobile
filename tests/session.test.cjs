@@ -22,6 +22,7 @@ const account = (id, overrides = {}) => ({
   firstName: id,
   lastName: 'Test',
   role: 'CAREGIVER',
+  onboardingComplete: true,
   ...overrides,
 });
 
@@ -379,4 +380,69 @@ test('401 on refresh invalidates session and preserves pending local changes', a
   assert.equal(h.state.refreshToken, null);
   assert.equal(h.state.writable, false);
   assert.equal(await countPendingChanges(h.database), 1);
+});
+
+test('updateAuthenticatedUser flips onboardingComplete and role without resetting the database', async () => {
+  const h = harness();
+  await h.session.restore();
+  await h.session.signIn(
+    account('onboard', {
+      role: null,
+      onboardingComplete: false,
+    }),
+  );
+  await h.createPending();
+  const resetsBefore = h.state.resets;
+  const pendingBefore = await countPendingChanges(h.database);
+
+  await h.session.updateAuthenticatedUser(
+    {
+      userId: 'onboard',
+      email: 'onboard@test.local',
+      firstName: 'onboard',
+      lastName: 'Test',
+      role: 'FAMILY_COORDINATOR',
+      onboardingComplete: true,
+    },
+    {
+      accessToken: 'token-onboard-new',
+      refreshToken: 'refresh-onboard-new',
+    },
+  );
+
+  const snap = h.session.getSnapshot();
+  assert.equal(snap.phase, 'authenticated');
+  assert.equal(snap.user.role, 'FAMILY_COORDINATOR');
+  assert.equal(snap.user.onboardingComplete, true);
+  assert.equal(snap.accessToken, 'token-onboard-new');
+  assert.equal(snap.refreshToken, 'refresh-onboard-new');
+  assert.equal(h.state.user.onboardingComplete, true);
+  assert.equal(h.state.resets, resetsBefore);
+  assert.equal(await countPendingChanges(h.database), pendingBefore);
+  assert.equal(await h.database.localStorage.get('owner'), 'onboard');
+});
+
+test('performRefresh applies rotated role and onboardingComplete to the session user', async () => {
+  const h = harness({
+    refreshTokens: async () =>
+      account('onboard', {
+        accessToken: 'token-rotated',
+        refreshToken: 'refresh-rotated',
+        role: 'CAREGIVER',
+        onboardingComplete: true,
+      }),
+  });
+  await h.session.signIn(
+    account('onboard', {
+      role: null,
+      onboardingComplete: false,
+    }),
+  );
+
+  const token = await h.session.refreshSession();
+  assert.equal(token, 'token-rotated');
+  assert.equal(h.session.getSnapshot().user.role, 'CAREGIVER');
+  assert.equal(h.session.getSnapshot().user.onboardingComplete, true);
+  assert.equal(h.state.user.onboardingComplete, true);
+  assert.equal(h.state.refreshToken, 'refresh-rotated');
 });
