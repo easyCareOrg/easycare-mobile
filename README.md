@@ -58,15 +58,6 @@ Luego, dile a Git que también las acepte ejecutando:
 git config --system core.longpaths true
 ```
 
-### 🔐 Google Sign-In (opcional)
-
-1. Crea clientes OAuth en Google Cloud (Web + Android package `com.jbdev23.kedeia` + iOS `com.jbdev23.kedeia`).
-2. Copia `.env.example` → `.env` y rellena:
-   - `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`
-   - `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`
-   - `EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME` (client ID iOS invertido, p. ej. `com.googleusercontent.apps.xxxxx`)
-3. **Reconstruye el development client** (`npm run android` / `npm run ios`); el plugin nativo no funciona en Expo Go.
-
 ### 📱 Fase 3: Arrancar la Aplicación
 
 Tienes dos opciones para ver la aplicación: usar un emulador en tu pantalla o conectarla por cable a tu móvil físico.
