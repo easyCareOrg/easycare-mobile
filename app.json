@@ -19,7 +19,8 @@
       "usesCleartextTraffic": true,
       "permissions": [
         "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS"
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.CAMERA"
       ]
     },
     "ios": {
@@ -28,7 +29,8 @@
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         },
-        "NSMicrophoneUsageDescription": "Kedeia necesita acceso al micrófono para grabar los traspasos de turno por voz."
+        "NSMicrophoneUsageDescription": "Kedeia necesita acceso al micrófono para grabar los traspasos de turno por voz.",
+        "NSCameraUsageDescription": "Kedeia necesita acceso a la cámara para escanear códigos QR de invitación al círculo de cuidado."
       }
     },
     "web": {
@@ -78,6 +80,12 @@
         "expo-audio",
         {
           "microphonePermission": "Kedeia necesita acceso al micrófono para grabar los traspasos de turno por voz."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Kedeia necesita acceso a la cámara para escanear códigos QR de invitación al círculo de cuidado."
         }
       ],
       "@react-native-google-signin/google-signin"

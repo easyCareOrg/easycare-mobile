@@ -15,7 +15,10 @@ export {
   createCircle,
   createInvitation,
   deleteMyAccount,
+  listPendingInvitations,
+  revokeInvitation,
 } from './endpoints/onboarding';
+export { getCoordinatedElderlies, updateElderly } from './endpoints/elderlies';
 export { pullSync, pushSync } from './endpoints/sync';
 export { fetchHandoverAudioPlaybackUrl, uploadHandoverAudio } from './endpoints/handoverAudios';
 export type {
@@ -25,6 +28,7 @@ export type {
   AuthUser,
   CreateCircleRequest,
   CreateInvitationRequest,
+  ElderlyResponse,
   HealthResponse,
   HealthStatus,
   InvitationResponse,
@@ -32,6 +36,7 @@ export type {
   OnboardingCircleResponse,
   RegisterRequest,
   Role,
+  UpdateElderlyRequest,
 } from './types';
 export type {
   PullSyncResponse,

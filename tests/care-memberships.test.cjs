@@ -207,3 +207,25 @@ test('careMemberships repository updates dual roles, suspends/reactivates, revok
     /desvinculada definitivamente/i,
   );
 });
+
+test('invitationQr formats QR payloads and extracts valid 6-char codes from QR and manual inputs', () => {
+  const { buildInvitationQrPayload, parseInvitationCodeFromInput, sanitizeManualInviteCode } =
+    loadTypescript('src/domain/invitationQr.ts');
+
+  assert.equal(sanitizeManualInviteCode(' ab-23c d99 '), 'AB23CD');
+  assert.equal(buildInvitationQrPayload('ab23cd'), 'KEDEIA:AB23CD');
+
+  assert.equal(parseInvitationCodeFromInput('KEDEIA:ab23cd'), 'AB23CD');
+  assert.equal(parseInvitationCodeFromInput('  kedeia : X9Y8Z7 '), 'X9Y8Z7');
+  assert.equal(parseInvitationCodeFromInput('kedeia://invite?code=m4n5p6'), 'M4N5P6');
+  assert.equal(
+    parseInvitationCodeFromInput('https://kedeia.app/join?code=Q7R8S9&ref=qr'),
+    'Q7R8S9',
+  );
+  assert.equal(parseInvitationCodeFromInput('ab23cd'), 'AB23CD');
+
+  assert.equal(parseInvitationCodeFromInput(''), null);
+  assert.equal(parseInvitationCodeFromInput('ABC'), null);
+  assert.equal(parseInvitationCodeFromInput('https://example.com/not-a-code'), null);
+  assert.equal(parseInvitationCodeFromInput('KEDEIA:TOOLONG123'), null);
+});

@@ -1,22 +1,30 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   ArrowLeft,
+  Clock3,
   PauseCircle,
+  Pencil,
+  QrCode,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Stethoscope,
   UserMinus,
+  UserPlus,
   Users,
+  XCircle,
 } from 'lucide-react-native';
-import type { Role } from '@/api/types';
+import { isApiError, listPendingInvitations, revokeInvitation } from '@/api';
+import type { InvitationResponse, Role } from '@/api/types';
 import SuccessToast from '@/components/screens/logbook/SuccessToast';
 import {
   CareCircleActionModal,
   type CareCircleModalConfig,
 } from '@/components/ui/CareCircleActionModal';
+import { ElderlyFormModal } from '@/components/ui/ElderlyFormModal';
+import { InviteMemberModal } from '@/components/ui/InviteMemberModal';
 import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { colors, ui } from '@/constants/theme';
 import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
@@ -31,7 +39,18 @@ import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { useCareMemberships, type CareCircleMemberItem } from '@/hooks/useCareMemberships';
 import { runSyncSafe } from '@/services/syncService';
 
-type StatusFilter = 'ACTIVE' | 'INACTIVE' | 'REVOKED';
+type StatusFilter = 'ACTIVE' | 'PENDING' | 'INACTIVE' | 'REVOKED';
+
+function formatInviteExpiryShort(expiresAt: string): string {
+  const parsed = new Date(expiresAt.endsWith('Z') ? expiresAt : `${expiresAt}Z`);
+  if (Number.isNaN(parsed.getTime())) {
+    return 'Válida 7 días';
+  }
+  return `Caduca ${parsed.toLocaleDateString('es-ES', {
+    day: 'numeric',
+    month: 'short',
+  })}`;
+}
 
 function statusBadge(status: CareCircleMemberItem['status']) {
   if (status === 'ACTIVE') {
@@ -100,8 +119,50 @@ export default function CareCircleScreen() {
   const [toast, setToast] = useState<string | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
 
+  const [invitationsState, setInvitationsState] = useState<{
+    elderlyId: string;
+    items: InvitationResponse[];
+  } | null>(null);
+  const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  const [selectedInvitation, setSelectedInvitation] = useState<InvitationResponse | null>(null);
+  const [editElderlyOpen, setEditElderlyOpen] = useState(false);
+
+  useEffect(() => {
+    if (!activeElderlyId || !canCoordinate) {
+      return undefined;
+    }
+    let cancelled = false;
+    void listPendingInvitations(activeElderlyId)
+      .then((items) => {
+        if (!cancelled) {
+          setInvitationsState({ elderlyId: activeElderlyId, items });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setInvitationsState((prev) =>
+            prev?.elderlyId === activeElderlyId ? prev : { elderlyId: activeElderlyId, items: [] },
+          );
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeElderlyId, canCoordinate]);
+
+  const invitationsLoading = Boolean(
+    activeElderlyId && canCoordinate && invitationsState?.elderlyId !== activeElderlyId,
+  );
+  const pendingInvitations = useMemo(
+    () =>
+      activeElderlyId && canCoordinate && invitationsState?.elderlyId === activeElderlyId
+        ? invitationsState.items
+        : [],
+    [activeElderlyId, canCoordinate, invitationsState],
+  );
+
   const filteredMembers = useMemo(
-    () => members.filter((member) => member.status === filter),
+    () => (filter === 'PENDING' ? [] : members.filter((member) => member.status === filter)),
     [members, filter],
   );
 
@@ -276,14 +337,57 @@ export default function CareCircleScreen() {
     });
   }
 
+  function handleRequestCancelInvitation(invitation: InvitationResponse) {
+    if (!activeElderlyId) {
+      return;
+    }
+    const rolesLabel = CareMembership.formatRolesLabel(invitation.roles);
+    setModal({
+      mode: 'confirm',
+      tone: 'danger',
+      icon: 'revoke',
+      title: 'Cancelar invitación pendiente',
+      description: `¿Quieres anular el código ${invitation.code}? Nadie podrá utilizar este QR ni este código temporal para unirse a ${elderlyName}.`,
+      detailBadge: `Perfil invitado: ${rolesLabel}`,
+      confirmLabel: 'Anular código',
+      cancelLabel: 'Volver',
+      onConfirm: async () => {
+        setBusyId(invitation.id);
+        try {
+          await revokeInvitation(activeElderlyId, invitation.id);
+          setInvitationsState((prev) => ({
+            elderlyId: activeElderlyId,
+            items: (prev?.elderlyId === activeElderlyId ? prev.items : []).filter(
+              (item) => item.id !== invitation.id,
+            ),
+          }));
+          setModal(null);
+          setToast(`Invitación ${invitation.code} cancelada.`);
+        } catch (error) {
+          showErrorNotice(
+            isApiError(error)
+              ? error.message
+              : error instanceof Error
+                ? error.message
+                : 'No se pudo cancelar la invitación.',
+          );
+        } finally {
+          setBusyId(null);
+        }
+      },
+    });
+  }
+
   const isLoading = elderlyLoading || permissionsLoading || membersLoading;
 
   const emptyFilterLabel =
     filter === 'ACTIVE'
       ? 'No hay miembros activos en este círculo.'
-      : filter === 'INACTIVE'
-        ? 'No hay miembros suspendidos temporalmente.'
-        : 'No hay miembros desvinculados.';
+      : filter === 'PENDING'
+        ? 'No hay invitaciones pendientes de aceptar.'
+        : filter === 'INACTIVE'
+          ? 'No hay miembros suspendidos temporalmente.'
+          : 'No hay miembros desvinculados.';
 
   return (
     <View className={ui.screen}>
@@ -297,6 +401,38 @@ export default function CareCircleScreen() {
           void handleConfirmModal();
         }}
       />
+
+      {activeElderly && activeElderlyId ? (
+        <>
+          <InviteMemberModal
+            visible={inviteModalOpen}
+            elderlyId={activeElderlyId}
+            elderlyName={elderlyName}
+            initialInvitation={selectedInvitation}
+            onInvitationCreated={(created) => {
+              setInvitationsState((prev) => {
+                const current = prev?.elderlyId === activeElderlyId ? prev.items : [];
+                return {
+                  elderlyId: activeElderlyId,
+                  items: [created, ...current.filter((item) => item.id !== created.id)],
+                };
+              });
+            }}
+            onClose={() => {
+              setInviteModalOpen(false);
+              setSelectedInvitation(null);
+            }}
+          />
+
+          <ElderlyFormModal
+            visible={editElderlyOpen}
+            mode="edit"
+            elderly={activeElderly}
+            onSaved={() => setToast('Ficha médica actualizada.')}
+            onClose={() => setEditElderlyOpen(false)}
+          />
+        </>
+      ) : null}
 
       <ScrollView contentContainerClassName={ui.content}>
         <Pressable
@@ -358,6 +494,31 @@ export default function CareCircleScreen() {
           </View>
         ) : (
           <>
+            <View className="flex-row flex-wrap gap-2.5">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Invitar nuevo miembro al círculo"
+                onPress={() => {
+                  setSelectedInvitation(null);
+                  setInviteModalOpen(true);
+                }}
+                className="min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-3 active:bg-teal-800"
+              >
+                <UserPlus size={18} color="#ffffff" />
+                <Text className="text-sm font-bold text-white">Invitar miembro</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Editar ficha médica de ${elderlyName}`}
+                onPress={() => setEditElderlyOpen(true)}
+                className="min-h-12 flex-row items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-3 active:bg-slate-100"
+              >
+                <Pencil size={16} color="#0f766e" />
+                <Text className="text-sm font-bold text-teal-800">Editar ficha</Text>
+              </Pressable>
+            </View>
+
             <View className="flex-row items-start gap-3 rounded-2xl border border-teal-200 bg-teal-50 p-4">
               <Users size={20} color="#0f766e" />
               <Text className="flex-1 text-sm leading-5 text-teal-900">
@@ -371,6 +532,7 @@ export default function CareCircleScreen() {
               {(
                 [
                   { key: 'ACTIVE', label: `Activos (${activeCount})` },
+                  { key: 'PENDING', label: `Pendientes (${pendingInvitations.length})` },
                   { key: 'INACTIVE', label: `Suspendidos (${inactiveCount})` },
                   { key: 'REVOKED', label: `Desvinculados (${revokedCount})` },
                 ] as const
@@ -398,7 +560,89 @@ export default function CareCircleScreen() {
               })}
             </View>
 
-            {filteredMembers.length === 0 ? (
+            {filter === 'PENDING' ? (
+              invitationsLoading && pendingInvitations.length === 0 ? (
+                <View className="items-center gap-2 py-8">
+                  <ActivityIndicator color={colors.primary} />
+                  <Text className="text-sm text-slate-500">Cargando invitaciones pendientes…</Text>
+                </View>
+              ) : pendingInvitations.length === 0 ? (
+                <View className={`${ui.card} items-center gap-3`}>
+                  <Text className="text-center text-base text-slate-500">{emptyFilterLabel}</Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      setSelectedInvitation(null);
+                      setInviteModalOpen(true);
+                    }}
+                    className="flex-row items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2.5 active:bg-teal-100"
+                  >
+                    <UserPlus size={16} color="#0f766e" />
+                    <Text className="text-xs font-bold text-teal-800">
+                      Invitar miembro al círculo
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : (
+                pendingInvitations.map((invitation) => {
+                  const isBusy = busyId === invitation.id;
+                  const rolesLabel = CareMembership.formatRolesLabel(invitation.roles);
+                  return (
+                    <View key={invitation.id} className={`${ui.card} gap-3.5`}>
+                      <View className="flex-row items-center gap-3">
+                        <View className="h-12 w-12 items-center justify-center rounded-2xl bg-sky-50">
+                          <QrCode size={22} color="#0369a1" />
+                        </View>
+                        <View className="flex-1">
+                          <Text className="text-base font-bold text-slate-900">{rolesLabel}</Text>
+                          <View className="mt-1 flex-row flex-wrap items-center gap-2">
+                            <Text className="font-mono text-xs font-bold text-teal-800">
+                              Código: {invitation.code}
+                            </Text>
+                            <View className="flex-row items-center gap-1">
+                              <Clock3 size={12} color="#64748b" />
+                              <Text className="text-xs text-slate-500">
+                                {formatInviteExpiryShort(invitation.expiresAt)}
+                              </Text>
+                            </View>
+                          </View>
+                        </View>
+                        <View className="rounded-full bg-sky-100 px-2.5 py-1">
+                          <Text className="text-[11px] font-bold text-sky-800">PENDIENTE</Text>
+                        </View>
+                      </View>
+
+                      <View className="flex-row flex-wrap items-center justify-end gap-2">
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Anular invitación ${invitation.code}`}
+                          disabled={isBusy}
+                          onPress={() => handleRequestCancelInvitation(invitation)}
+                          className="min-h-10 flex-row items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 active:bg-rose-100 disabled:opacity-50"
+                        >
+                          <XCircle size={16} color="#dc2626" />
+                          <Text className="text-xs font-bold text-rose-700">Anular</Text>
+                        </Pressable>
+
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Ver QR y compartir código ${invitation.code}`}
+                          disabled={isBusy}
+                          onPress={() => {
+                            setSelectedInvitation(invitation);
+                            setInviteModalOpen(true);
+                          }}
+                          className="min-h-10 flex-row items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3.5 py-2 active:bg-teal-100 disabled:opacity-50"
+                        >
+                          <QrCode size={16} color="#0f766e" />
+                          <Text className="text-xs font-bold text-teal-800">Ver QR / Código</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  );
+                })
+              )
+            ) : filteredMembers.length === 0 ? (
               <View className={ui.card}>
                 <Text className="text-center text-base text-slate-500">{emptyFilterLabel}</Text>
               </View>
