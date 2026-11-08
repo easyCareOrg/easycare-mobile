@@ -1,22 +1,19 @@
-import { View, Text } from 'react-native';
-import { useAuth } from '@/auth/AuthContext';
-import CaregiverTasksScreen from '@/components/screens/Tasks/CaregiverTasksScreen';
-import FamilyTasksScreen from '@/components/screens/Tasks/FamilyTasksScreen';
+import { ActivityIndicator, Text, View } from 'react-native';
+import AdditiveTasksScreen from '@/components/screens/Tasks/AdditiveTasksScreen';
+import { colors } from '@/constants/theme';
+import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 
 export default function ActividadesScreen() {
-  const { user } = useAuth();
+  const { canCoordinate, canCaregive, isLoading } = useCurrentElderlyPermissions();
 
-  if (user?.role === 'FAMILY_COORDINATOR') {
-    return <FamilyTasksScreen />;
+  if (isLoading) {
+    return (
+      <View className="flex-1 items-center justify-center gap-3 bg-slate-50">
+        <ActivityIndicator color={colors.primary} />
+        <Text className="text-base text-slate-500">Cargando actividades...</Text>
+      </View>
+    );
   }
 
-  if (user?.role === 'CAREGIVER') {
-    return <CaregiverTasksScreen />;
-  }
-
-  return (
-    <View className="flex-1 items-center justify-center bg-slate-100">
-      <Text>Cargando actividades...</Text>
-    </View>
-  );
+  return <AdditiveTasksScreen canCoordinate={canCoordinate} canCaregive={canCaregive} />;
 }

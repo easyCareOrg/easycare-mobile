@@ -23,11 +23,10 @@ import SuccessToast from '@/components/screens/logbook/SuccessToast';
 import { database } from '@/database';
 import { writeLocal } from '@/database/localWrites';
 import { fetchElderlyIds } from '@/database/scope';
+import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 import { useElderlyScopeKey, idsFromScopeKey } from '@/hooks/useElderlyIds';
-import { SelectField } from '@/components/screens/medication/SelectField';
 import type { VitalSign } from '@/database/models/VitalSign';
 import type { Incident } from '@/database/models/Incident';
-import type { Elderly } from '@/database/models/Elderly';
 import type {
   HandoverAudio,
   AudioProcessingStatus,
@@ -105,34 +104,19 @@ type FeedEntry =
 
 export default function BitacoraScreen() {
   const { user } = useAuth();
+  const { activeElderlyId, canCaregive } = useCurrentElderlyPermissions();
   const scopeKey = useElderlyScopeKey();
   const elderlyIds = useMemo(() => idsFromScopeKey(scopeKey), [scopeKey]);
-  const [selectedElderly, setSelectedElderly] = useState<string | null>(null);
   const [entryElderlyId, setEntryElderlyId] = useState<string | null>(null);
   const selectedElderlyId =
-    selectedElderly && elderlyIds.includes(selectedElderly)
-      ? selectedElderly
-      : elderlyIds.length === 1
-        ? elderlyIds[0]
-        : null;
-  const viewKey = scopeKey === null ? null : scopeKey + ':' + (selectedElderlyId ?? 'all');
+    activeElderlyId && elderlyIds.includes(activeElderlyId)
+      ? activeElderlyId
+      : (elderlyIds[0] ?? null);
+  const viewKey = scopeKey === null ? null : scopeKey + ':' + (selectedElderlyId ?? 'none');
   const viewIds = useMemo(
-    () => (selectedElderlyId ? [selectedElderlyId] : elderlyIds),
-    [selectedElderlyId, elderlyIds],
+    () => (selectedElderlyId ? [selectedElderlyId] : []),
+    [selectedElderlyId],
   );
-  const [elderlyChoices, setElderlyChoices] = useState<{ key: string | null; records: Elderly[] }>({
-    key: null,
-    records: [],
-  });
-  const choices = elderlyChoices.key === scopeKey ? elderlyChoices.records : [];
-  useEffect(() => {
-    const subscription = database
-      .get<Elderly>('elderlies')
-      .query(Q.where('id', Q.oneOf(elderlyIds)))
-      .observeWithColumns(['first_name', 'last_name'])
-      .subscribe((records) => setElderlyChoices({ key: scopeKey, records }));
-    return () => subscription.unsubscribe();
-  }, [scopeKey, elderlyIds]);
   const [loadedVitals, setLoadedVitals] = useState<{
     key: string | null;
     records: VitalSignItem[];
@@ -584,7 +568,9 @@ export default function BitacoraScreen() {
       return {
         icon: <Activity size={30} color="#0d9488" strokeWidth={2.2} />,
         title: 'No hay constantes para este día',
-        subtitle: 'No se han registrado constantes en esta fecha. Pulsa "+" para añadir una.',
+        subtitle: canCaregive
+          ? 'No se han registrado constantes en esta fecha. Pulsa "+" para añadir una.'
+          : 'No se han registrado constantes en esta fecha.',
         showReset: false,
       };
     }
@@ -593,8 +579,9 @@ export default function BitacoraScreen() {
       return {
         icon: <Activity size={30} color="#0d9488" strokeWidth={2.2} />,
         title: 'No hay incidencias para este día',
-        subtitle:
-          'No se han reportado incidencias en esta fecha. Pulsa "+" si necesitas registrar una.',
+        subtitle: canCaregive
+          ? 'No se han reportado incidencias en esta fecha. Pulsa "+" si necesitas registrar una.'
+          : 'No se han reportado incidencias en esta fecha.',
         showReset: false,
       };
     }
@@ -602,11 +589,12 @@ export default function BitacoraScreen() {
     return {
       icon: <CalendarIcon size={30} color="#0d9488" strokeWidth={2.2} />,
       title: 'No hay entradas para este día',
-      subtitle:
-        'No hay registros en la fecha seleccionada. Pulsa "+" para añadir uno o cambia de día.',
+      subtitle: canCaregive
+        ? 'No hay registros en la fecha seleccionada. Pulsa "+" para añadir uno o cambia de día.'
+        : 'No hay registros en la fecha seleccionada. Puedes cambiar de día en el calendario.',
       showReset: false,
     };
-  }, [isVitalsEmptyDueToFilter, activeCategoryTab]);
+  }, [isVitalsEmptyDueToFilter, activeCategoryTab, canCaregive]);
 
   if (!user) {
     return (
@@ -634,18 +622,6 @@ export default function BitacoraScreen() {
           />
         </View>
 
-        <View className="mb-4">
-          <SelectField
-            label="Adulto mayor"
-            value={selectedElderlyId}
-            placeholder="Selecciona a quién pertenece el registro"
-            options={choices.map((elderly) => ({
-              value: elderly.id,
-              label: elderly.firstName + ' ' + elderly.lastName,
-            }))}
-            onChange={setSelectedElderly}
-          />
-        </View>
         {/* Date Selector Bar */}
         <LogbookDateSelector
           selectedDate={selectedDate}
@@ -714,22 +690,20 @@ export default function BitacoraScreen() {
         )}
       </View>
 
-      {/* Floating Action Button (+) opens NewEntryModal selection sheet */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Nueva entrada en bitácora"
-        style={styles.fab}
-        onPress={() => {
-          if (!selectedElderlyId) {
-            setToastMessage('Selecciona un adulto mayor para añadir una entrada.');
-            return;
-          }
-          setEntryElderlyId(selectedElderlyId);
-          setIsNewEntryModalOpen(true);
-        }}
-      >
-        <Plus size={28} color="white" />
-      </Pressable>
+      {/* Floating Action Button (+) opens NewEntryModal selection sheet — exclusive to users with caregiver role */}
+      {canCaregive && selectedElderlyId ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Nueva entrada en bitácora"
+          style={styles.fab}
+          onPress={() => {
+            setEntryElderlyId(selectedElderlyId);
+            setIsNewEntryModalOpen(true);
+          }}
+        >
+          <Plus size={28} color="white" />
+        </Pressable>
+      ) : null}
 
       {/* Modal: Calendario para saltar a cualquier fecha */}
       <LogbookCalendarModal
@@ -740,37 +714,41 @@ export default function BitacoraScreen() {
         datesWithEntries={datesWithEntries}
       />
 
-      {/* Modal: Selector de tipo de entrada */}
-      <NewEntryModal
-        visible={isNewEntryModalOpen}
-        onClose={() => setIsNewEntryModalOpen(false)}
-        onSelectVitalSign={() => setIsVitalSignModalOpen(true)}
-        onSelectIncident={() => setIsIncidentModalOpen(true)}
-        onSelectTurnover={() => {
-          setIsTurnoverModalOpen(true);
-        }}
-      />
+      {canCaregive ? (
+        <>
+          {/* Modal: Selector de tipo de entrada */}
+          <NewEntryModal
+            visible={isNewEntryModalOpen}
+            onClose={() => setIsNewEntryModalOpen(false)}
+            onSelectVitalSign={() => setIsVitalSignModalOpen(true)}
+            onSelectIncident={() => setIsIncidentModalOpen(true)}
+            onSelectTurnover={() => {
+              setIsTurnoverModalOpen(true);
+            }}
+          />
 
-      {/* Form modal: Constante vital */}
-      <VitalSignModal
-        visible={isVitalSignModalOpen}
-        onClose={() => setIsVitalSignModalOpen(false)}
-        onSave={handleSaveVitalSign}
-      />
+          {/* Form modal: Constante vital */}
+          <VitalSignModal
+            visible={isVitalSignModalOpen}
+            onClose={() => setIsVitalSignModalOpen(false)}
+            onSave={handleSaveVitalSign}
+          />
 
-      {/* Form modal: Reportar incidencia */}
-      <IncidentModal
-        visible={isIncidentModalOpen}
-        onClose={() => setIsIncidentModalOpen(false)}
-        onSave={handleSaveIncident}
-      />
+          {/* Form modal: Reportar incidencia */}
+          <IncidentModal
+            visible={isIncidentModalOpen}
+            onClose={() => setIsIncidentModalOpen(false)}
+            onSave={handleSaveIncident}
+          />
 
-      {/* Recording modal: Traspaso de turno (real audio recording + local file persistence) */}
-      <TurnoverRecordModal
-        visible={isTurnoverModalOpen}
-        onClose={() => setIsTurnoverModalOpen(false)}
-        onSave={handleSaveTurnover}
-      />
+          {/* Recording modal: Traspaso de turno (real audio recording + local file persistence) */}
+          <TurnoverRecordModal
+            visible={isTurnoverModalOpen}
+            onClose={() => setIsTurnoverModalOpen(false)}
+            onSave={handleSaveTurnover}
+          />
+        </>
+      ) : null}
     </SafeAreaView>
   );
 }

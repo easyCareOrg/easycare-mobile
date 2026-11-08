@@ -81,6 +81,7 @@ test('scope falls back to legacy tables when care_memberships is empty and switc
   await database.write(async () => {
     await database.get('care_memberships').create((m) => {
       m._raw.id = randomUUID();
+      m._raw.created_at = 1000;
       m.elderlyId = legacyElderlyId;
       m.userId = coordinatorUser.userId;
       m.roles = '["FAMILY_COORDINATOR"]';
@@ -88,6 +89,7 @@ test('scope falls back to legacy tables when care_memberships is empty and switc
     });
     await database.get('care_memberships').create((m) => {
       m._raw.id = randomUUID();
+      m._raw.created_at = 2000;
       m.elderlyId = secondElderlyId;
       m.userId = coordinatorUser.userId;
       m.roles = '["CAREGIVER","FAMILY_COORDINATOR"]';
@@ -117,3 +119,91 @@ test('scope falls back to legacy tables when care_memberships is empty and switc
   unsubscribe();
 });
 
+test('CareMembership.serializeRoles and formatRolesLabel produce canonical sorted output', () => {
+  const { CareMembership } = models;
+  assert.equal(
+    CareMembership.serializeRoles(['FAMILY_COORDINATOR', 'CAREGIVER', 'FAMILY_COORDINATOR']),
+    '["CAREGIVER","FAMILY_COORDINATOR"]',
+  );
+  assert.equal(CareMembership.serializeRoles(['CAREGIVER']), '["CAREGIVER"]');
+  assert.equal(
+    CareMembership.formatRolesLabel(['FAMILY_COORDINATOR', 'CAREGIVER']),
+    'Coordinador y Cuidador',
+  );
+  assert.equal(CareMembership.formatRolesLabel(['FAMILY_COORDINATOR']), 'Coordinador familiar');
+  assert.equal(CareMembership.formatRolesLabel(['CAREGIVER']), 'Cuidador/a');
+  assert.equal(CareMembership.formatRolesLabel([]), 'Sin rol activo');
+});
+
+test('careMemberships repository updates dual roles, suspends/reactivates, revokes caregivers, and prevents orphaning last coordinator', async () => {
+  const database = createDatabase();
+  const load = createTypescriptLoader({ './index': { database }, '../index': { database } });
+  const { setLocalWritesEnabled } = load('src/database/localWrites.ts');
+  const {
+    updateCareMembershipRoles,
+    suspendCareMembership,
+    reactivateCareMembership,
+    revokeCareMembership,
+  } = load('src/database/repositories/careMemberships.ts');
+
+  setLocalWritesEnabled(true);
+
+  const elderlyId = randomUUID();
+  const coordUserId = randomUUID();
+  const caregiverUserId = randomUUID();
+  let coordMembership;
+  let caregiverMembership;
+
+  await database.write(async () => {
+    coordMembership = await database.get('care_memberships').create((m) => {
+      m._raw.id = randomUUID();
+      m.elderlyId = elderlyId;
+      m.userId = coordUserId;
+      m.roles = '["FAMILY_COORDINATOR"]';
+      m.status = 'ACTIVE';
+    });
+    caregiverMembership = await database.get('care_memberships').create((m) => {
+      m._raw.id = randomUUID();
+      m.elderlyId = elderlyId;
+      m.userId = caregiverUserId;
+      m.roles = '["CAREGIVER"]';
+      m.status = 'ACTIVE';
+    });
+  });
+
+  // 1. Sole coordinator cannot remove their own FAMILY_COORDINATOR role, suspend, or revoke themselves
+  await assert.rejects(
+    () => updateCareMembershipRoles(coordMembership, ['CAREGIVER']),
+    /coordinador familiar activo/i,
+  );
+  await assert.rejects(
+    () => suspendCareMembership(coordMembership),
+    /coordinador familiar activo/i,
+  );
+  await assert.rejects(() => revokeCareMembership(coordMembership), /coordinador familiar activo/i);
+
+  // 2. Coordinator CAN enable dual role (Coordinator + Caregiver) on themselves
+  await updateCareMembershipRoles(coordMembership, ['FAMILY_COORDINATOR', 'CAREGIVER']);
+  assert.equal(coordMembership.roles, '["CAREGIVER","FAMILY_COORDINATOR"]');
+  assert.deepEqual(coordMembership.parsedRoles, ['CAREGIVER', 'FAMILY_COORDINATOR']);
+
+  // 3. Coordinator can suspend caregiver (INACTIVE) preserving roles and reactivate them
+  await suspendCareMembership(caregiverMembership);
+  assert.equal(caregiverMembership.status, 'INACTIVE');
+  assert.deepEqual(caregiverMembership.parsedRoles, ['CAREGIVER']);
+  await reactivateCareMembership(caregiverMembership);
+  assert.equal(caregiverMembership.status, 'ACTIVE');
+
+  // 4. Once caregiver is promoted to co-coordinator, original coordinator CAN drop coordinator role
+  await updateCareMembershipRoles(caregiverMembership, ['CAREGIVER', 'FAMILY_COORDINATOR']);
+  await updateCareMembershipRoles(coordMembership, ['CAREGIVER']);
+  assert.equal(coordMembership.roles, '["CAREGIVER"]');
+
+  // 5. Definitively unlinked (REVOKED) member cannot be reactivated via reactivateCareMembership
+  await revokeCareMembership(coordMembership);
+  assert.equal(coordMembership.status, 'REVOKED');
+  await assert.rejects(
+    () => reactivateCareMembership(coordMembership),
+    /desvinculada definitivamente/i,
+  );
+});
