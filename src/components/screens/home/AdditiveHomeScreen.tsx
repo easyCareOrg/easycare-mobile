@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useCallback, useId, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -8,11 +8,17 @@ import {
   ChevronRight,
   Circle,
   Clock3,
+  KeyRound,
+  Pencil,
+  Plus,
   TriangleAlert,
   Users,
 } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useAuth } from '@/auth/AuthContext';
+import SuccessToast from '@/components/screens/logbook/SuccessToast';
+import { ElderlyFormModal } from '@/components/ui/ElderlyFormModal';
+import { JoinCircleModal } from '@/components/ui/JoinCircleModal';
 import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { colors, ui } from '@/constants/theme';
 import type { Elderly } from '@/database/models';
@@ -63,6 +69,11 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
   const todayTasks = useTodayTasks({ deleteExpiredRoutines: canCoordinate });
   const { dosesByElderly, isLoading: dosesLoading } = useTodayDoses();
 
+  const [elderlyModalMode, setElderlyModalMode] = useState<'create' | 'edit' | null>(null);
+  const [joinCircleOpen, setJoinCircleOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
+
   const summary = activeElderly
     ? caregiverHomeSummary(
         activeElderly.id,
@@ -94,6 +105,28 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
 
   return (
     <View className={ui.screen}>
+      <SuccessToast message={toast ?? ''} visible={toast !== null} onDismiss={dismissToast} />
+
+      <ElderlyFormModal
+        visible={elderlyModalMode !== null}
+        mode={elderlyModalMode ?? 'edit'}
+        elderly={elderlyModalMode === 'edit' ? activeElderly : null}
+        onSaved={() =>
+          setToast(
+            elderlyModalMode === 'create'
+              ? 'Nuevo círculo de cuidado creado.'
+              : 'Ficha médica actualizada.',
+          )
+        }
+        onClose={() => setElderlyModalMode(null)}
+      />
+
+      <JoinCircleModal
+        visible={joinCircleOpen}
+        onJoined={(res) => setToast(`Te has unido al círculo de ${res.elderlyFirstName}.`)}
+        onClose={() => setJoinCircleOpen(false)}
+      />
+
       <ScrollView contentContainerClassName={ui.content}>
         <ScreenHeading
           title={
@@ -108,14 +141,34 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
             <Text className="text-base text-slate-500">Cargando información de cuidado…</Text>
           </View>
         ) : !activeElderly || !summary ? (
-          <View className={ui.card}>
+          <View className={`${ui.card} gap-3`}>
             <Text className="text-lg font-bold text-slate-900">
               {canCoordinate ? 'Aún no hay una persona asociada' : 'No tienes personas asignadas'}
             </Text>
-            <Text className="mt-2 text-base leading-6 text-slate-500">
-              Cuando tengas una membresía activa y sus datos se hayan sincronizado, verás aquí la
-              ficha médica y el resumen del día.
+            <Text className="text-base leading-6 text-slate-500">
+              Crea un nuevo círculo de cuidado para un familiar mayor o únete a uno existente con un
+              código QR o código temporal.
             </Text>
+            <View className="mt-1 flex-row flex-wrap gap-2.5">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Añadir persona mayor"
+                onPress={() => setElderlyModalMode('create')}
+                className="min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2.5 active:bg-teal-800"
+              >
+                <Plus size={16} color="#ffffff" />
+                <Text className="text-xs font-bold text-white">Añadir persona</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Unirme con código o QR"
+                onPress={() => setJoinCircleOpen(true)}
+                className="min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 active:bg-slate-100"
+              >
+                <KeyRound size={16} color="#0f766e" />
+                <Text className="text-xs font-bold text-slate-800">Unirme (QR / Código)</Text>
+              </Pressable>
+            </View>
           </View>
         ) : (
           <>
@@ -142,9 +195,22 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                   className="p-5"
                   style={{ position: 'relative', zIndex: 1 }}
                 >
-                  <Text className="text-sm font-bold uppercase tracking-wide text-violet-200">
-                    {canCoordinate ? 'Cuidando y coordinando hoy' : 'Persona a tu cargo hoy'}
-                  </Text>
+                  <View className="flex-row items-center justify-between gap-2">
+                    <Text className="flex-1 text-sm font-bold uppercase tracking-wide text-violet-200">
+                      {canCoordinate ? 'Cuidando y coordinando hoy' : 'Persona a tu cargo hoy'}
+                    </Text>
+                    {canCoordinate ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Editar ficha médica de ${fullName(activeElderly)}`}
+                        onPress={() => setElderlyModalMode('edit')}
+                        className="flex-row items-center gap-1 rounded-full bg-white/20 px-3 py-1.5 active:bg-white/30"
+                      >
+                        <Pencil size={13} color="#ffffff" />
+                        <Text className="text-xs font-bold text-white">Editar ficha</Text>
+                      </Pressable>
+                    ) : null}
+                  </View>
                   <Text accessibilityRole="header" className="mt-2 text-2xl font-bold text-white">
                     {fullName(activeElderly)}
                   </Text>
@@ -202,14 +268,30 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
               </View>
             ) : (
               <View key="coordinator-hero-card" className={ui.card}>
-                <View className="flex-row items-center gap-3">
+                <View className="flex-row items-start gap-3">
                   <View className="h-16 w-16 items-center justify-center rounded-full bg-teal-700">
                     <Text className="text-2xl font-bold text-white">{initials}</Text>
                   </View>
                   <View className="flex-1">
-                    <Text accessibilityRole="header" className="text-xl font-bold text-slate-900">
-                      {fullName(activeElderly)}
-                    </Text>
+                    <View className="flex-row items-start justify-between gap-2">
+                      <Text
+                        accessibilityRole="header"
+                        className="flex-1 text-xl font-bold text-slate-900"
+                      >
+                        {fullName(activeElderly)}
+                      </Text>
+                      {canCoordinate ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Editar ficha médica de ${fullName(activeElderly)}`}
+                          onPress={() => setElderlyModalMode('edit')}
+                          className="flex-row items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 active:bg-slate-100"
+                        >
+                          <Pencil size={13} color="#0f766e" />
+                          <Text className="text-xs font-bold text-teal-800">Editar ficha</Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
                     <View className="mt-2 flex-row flex-wrap gap-2">
                       <View className="rounded-full bg-slate-100 px-3 py-1">
                         <Text className="text-sm font-semibold text-slate-600">

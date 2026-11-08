@@ -1,5 +1,5 @@
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { Check, ShieldCheck, Stethoscope, Users, X } from 'lucide-react-native';
+import { Check, KeyRound, Plus, ShieldCheck, Stethoscope, Users, X } from 'lucide-react-native';
 import type { Role } from '@/api/types';
 import { colors } from '@/constants/theme';
 import { CareMembership, type Elderly } from '@/database/models';
@@ -12,6 +12,8 @@ type Props = {
   canManageActiveCircle: boolean;
   onSelectElderly: (elderlyId: string) => void;
   onOpenCareCircle: () => void;
+  onAddElderly: () => void;
+  onJoinCircle: () => void;
   onClose: () => void;
 };
 
@@ -33,6 +35,8 @@ export function ElderlyContextSwitcherSheet({
   canManageActiveCircle,
   onSelectElderly,
   onOpenCareCircle,
+  onAddElderly,
+  onJoinCircle,
   onClose,
 }: Props) {
   return (
@@ -67,93 +71,134 @@ export function ElderlyContextSwitcherSheet({
           </View>
 
           <ScrollView className="mt-4" contentContainerClassName="gap-3 pb-2">
-            {elderlies.map((elderly) => {
-              const isSelected = elderly.id === activeElderlyId;
-              const elderlyRoles = rolesByElderlyId.get(elderly.id) ?? [];
-              const hasCoord = elderlyRoles.includes('FAMILY_COORDINATOR');
-              const hasCare = elderlyRoles.includes('CAREGIVER');
+            {elderlies.length === 0 ? (
+              <View className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <Text className="text-center text-sm text-slate-600">
+                  Todavía no tienes ninguna persona mayor vinculada. Crea un círculo nuevo o únete
+                  con un código de invitación.
+                </Text>
+              </View>
+            ) : (
+              elderlies.map((elderly) => {
+                const isSelected = elderly.id === activeElderlyId;
+                const elderlyRoles = rolesByElderlyId.get(elderly.id) ?? [];
+                const hasCoord = elderlyRoles.includes('FAMILY_COORDINATOR');
+                const hasCare = elderlyRoles.includes('CAREGIVER');
 
-              return (
-                <Pressable
-                  key={elderly.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                  accessibilityLabel={`${fullNameOf(elderly)}, ${CareMembership.formatRolesLabel(elderlyRoles)}`}
-                  onPress={() => {
-                    onSelectElderly(elderly.id);
-                    onClose();
-                  }}
-                  className={`flex-row items-center gap-3.5 rounded-2xl border p-4 ${
-                    isSelected
-                      ? 'border-teal-700 bg-teal-50/70'
-                      : 'border-slate-200 bg-white active:bg-slate-50'
-                  }`}
-                >
-                  <View
-                    className={`h-12 w-12 items-center justify-center rounded-full ${
-                      isSelected ? 'bg-teal-700' : 'bg-slate-200'
+                return (
+                  <Pressable
+                    key={elderly.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={`${fullNameOf(elderly)}, ${CareMembership.formatRolesLabel(elderlyRoles)}`}
+                    onPress={() => {
+                      onSelectElderly(elderly.id);
+                      onClose();
+                    }}
+                    className={`flex-row items-center gap-3.5 rounded-2xl border p-4 ${
+                      isSelected
+                        ? 'border-teal-700 bg-teal-50/70'
+                        : 'border-slate-200 bg-white active:bg-slate-50'
                     }`}
                   >
-                    <Text
-                      className={`text-base font-bold ${
-                        isSelected ? 'text-white' : 'text-slate-700'
+                    <View
+                      className={`h-12 w-12 items-center justify-center rounded-full ${
+                        isSelected ? 'bg-teal-700' : 'bg-slate-200'
                       }`}
                     >
-                      {initialsOf(elderly)}
-                    </Text>
-                  </View>
-
-                  <View className="flex-1">
-                    <Text className="text-base font-bold text-slate-900">
-                      {fullNameOf(elderly)}
-                    </Text>
-                    <Text className="mt-0.5 text-xs font-medium text-slate-500">
-                      {CareMembership.formatRolesLabel(elderlyRoles)}
-                    </Text>
-
-                    <View className="mt-2 flex-row flex-wrap gap-1.5">
-                      {hasCoord ? (
-                        <View className="flex-row items-center gap-1 rounded-full bg-purple-100 px-2.5 py-0.5">
-                          <ShieldCheck size={12} color="#7e22ce" />
-                          <Text className="text-[11px] font-bold text-purple-800">Coordinador</Text>
-                        </View>
-                      ) : null}
-                      {hasCare ? (
-                        <View className="flex-row items-center gap-1 rounded-full bg-teal-100 px-2.5 py-0.5">
-                          <Stethoscope size={12} color="#0f766e" />
-                          <Text className="text-[11px] font-bold text-teal-800">Cuidador</Text>
-                        </View>
-                      ) : null}
+                      <Text
+                        className={`text-base font-bold ${
+                          isSelected ? 'text-white' : 'text-slate-700'
+                        }`}
+                      >
+                        {initialsOf(elderly)}
+                      </Text>
                     </View>
-                  </View>
 
-                  {isSelected ? (
-                    <View className="h-7 w-7 items-center justify-center rounded-full bg-teal-700">
-                      <Check size={16} color="#ffffff" strokeWidth={2.5} />
+                    <View className="flex-1">
+                      <Text className="text-base font-bold text-slate-900">
+                        {fullNameOf(elderly)}
+                      </Text>
+                      <Text className="mt-0.5 text-xs font-medium text-slate-500">
+                        {CareMembership.formatRolesLabel(elderlyRoles)}
+                      </Text>
+
+                      <View className="mt-2 flex-row flex-wrap gap-1.5">
+                        {hasCoord ? (
+                          <View className="flex-row items-center gap-1 rounded-full bg-purple-100 px-2.5 py-0.5">
+                            <ShieldCheck size={12} color="#7e22ce" />
+                            <Text className="text-[11px] font-bold text-purple-800">
+                              Coordinador
+                            </Text>
+                          </View>
+                        ) : null}
+                        {hasCare ? (
+                          <View className="flex-row items-center gap-1 rounded-full bg-teal-100 px-2.5 py-0.5">
+                            <Stethoscope size={12} color="#0f766e" />
+                            <Text className="text-[11px] font-bold text-teal-800">Cuidador</Text>
+                          </View>
+                        ) : null}
+                      </View>
                     </View>
-                  ) : null}
-                </Pressable>
-              );
-            })}
+
+                    {isSelected ? (
+                      <View className="h-7 w-7 items-center justify-center rounded-full bg-teal-700">
+                        <Check size={16} color="#ffffff" strokeWidth={2.5} />
+                      </View>
+                    ) : null}
+                  </Pressable>
+                );
+              })
+            )}
           </ScrollView>
 
-          {canManageActiveCircle ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Gestionar miembros y permisos del círculo actual"
-              onPress={() => {
-                onClose();
-                onOpenCareCircle();
-              }}
-              style={{ borderColor: colors.primary }}
-              className="mt-4 min-h-12 flex-row items-center justify-center gap-2 rounded-xl border bg-teal-50 px-4 active:bg-teal-100"
-            >
-              <Users size={18} color={colors.primary} />
-              <Text className="text-sm font-bold text-teal-800">
-                Gestionar miembros del círculo activo
-              </Text>
-            </Pressable>
-          ) : null}
+          <View className="mt-4 gap-2.5">
+            {canManageActiveCircle ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Gestionar miembros y permisos del círculo actual"
+                onPress={() => {
+                  onClose();
+                  onOpenCareCircle();
+                }}
+                style={{ borderColor: colors.primary }}
+                className="min-h-11 flex-row items-center justify-center gap-2 rounded-xl border bg-teal-50 px-4 active:bg-teal-100"
+              >
+                <Users size={17} color={colors.primary} />
+                <Text className="text-sm font-bold text-teal-800">
+                  Gestionar miembros del círculo activo
+                </Text>
+              </Pressable>
+            ) : null}
+
+            <View className="flex-row gap-2.5">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Añadir nueva persona mayor"
+                onPress={() => {
+                  onClose();
+                  onAddElderly();
+                }}
+                className="min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-3 active:bg-teal-800"
+              >
+                <Plus size={16} color="#ffffff" />
+                <Text className="text-xs font-bold text-white">Añadir persona</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Unirme a otro círculo con código o QR"
+                onPress={() => {
+                  onClose();
+                  onJoinCircle();
+                }}
+                className="min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 active:bg-slate-100"
+              >
+                <KeyRound size={16} color="#0f766e" />
+                <Text className="text-xs font-bold text-slate-800">Unirme (QR / Código)</Text>
+              </Pressable>
+            </View>
+          </View>
         </View>
       </View>
     </Modal>

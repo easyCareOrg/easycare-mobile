@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronDown, Users } from 'lucide-react-native';
+import { ChevronDown, Plus, Users } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
+import SuccessToast from '@/components/screens/logbook/SuccessToast';
 import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 import { CareMembership } from '@/database/models';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { ElderlyContextSwitcherSheet } from './ElderlyContextSwitcherSheet';
+import { ElderlyFormModal } from './ElderlyFormModal';
+import { JoinCircleModal } from './JoinCircleModal';
 
 /** Shared brand, account identity, global Elderly Context Switcher and sync access. */
 export function AppHeader() {
@@ -19,6 +22,10 @@ export function AppHeader() {
   const { elderlies, activeElderly, activeElderlyId, setActiveElderlyId, rolesByElderlyId } =
     useAvailableElderlies();
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [addElderlyOpen, setAddElderlyOpen] = useState(false);
+  const [joinCircleOpen, setJoinCircleOpen] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
 
   const roleSubtitle =
     activeElderly && roles.length > 0 ? ` · ${CareMembership.formatRolesLabel(roles)}` : '';
@@ -106,18 +113,52 @@ export function AppHeader() {
               </Pressable>
             ) : null}
           </View>
-        ) : null}
+        ) : (
+          <View className="mt-2.5">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Vincular o añadir persona mayor"
+              onPress={() => setSwitcherOpen(true)}
+              className="min-h-10 flex-row items-center justify-between rounded-xl border border-teal-200 bg-teal-50/70 px-3 py-1.5 active:bg-teal-100"
+            >
+              <View className="flex-row items-center gap-2">
+                <Plus size={16} color="#0f766e" />
+                <Text className="text-xs font-bold text-teal-900">
+                  Añadir persona mayor o unirse a un círculo
+                </Text>
+              </View>
+              <ChevronDown size={16} color="#0f766e" />
+            </Pressable>
+          </View>
+        )}
       </View>
+
+      <SuccessToast message={toast ?? ''} visible={toast !== null} onDismiss={dismissToast} />
 
       <ElderlyContextSwitcherSheet
         visible={switcherOpen}
         elderlies={elderlies}
         activeElderlyId={activeElderlyId}
         rolesByElderlyId={rolesByElderlyId}
-        canManageActiveCircle={canCoordinate}
+        canManageActiveCircle={Boolean(activeElderly && canCoordinate)}
         onSelectElderly={setActiveElderlyId}
         onOpenCareCircle={openCareCircle}
+        onAddElderly={() => setAddElderlyOpen(true)}
+        onJoinCircle={() => setJoinCircleOpen(true)}
         onClose={() => setSwitcherOpen(false)}
+      />
+
+      <ElderlyFormModal
+        visible={addElderlyOpen}
+        mode="create"
+        onSaved={() => setToast('Nuevo círculo de cuidado creado.')}
+        onClose={() => setAddElderlyOpen(false)}
+      />
+
+      <JoinCircleModal
+        visible={joinCircleOpen}
+        onJoined={(res) => setToast(`Te has unido al círculo de ${res.elderlyFirstName}.`)}
+        onClose={() => setJoinCircleOpen(false)}
       />
     </SafeAreaView>
   );
