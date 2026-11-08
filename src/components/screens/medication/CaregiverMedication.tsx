@@ -1,7 +1,8 @@
-import { ui } from '@/constants/theme';
+import { useCallback, useState, type ReactNode } from 'react';
+import { ScrollView, Text, View } from 'react-native';
 import { ScreenHeading } from '@/components/ui/ScreenHeading';
-import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ui } from '@/constants/theme';
+import { useActiveElderly } from '@/context/ActiveElderlyContext';
 import { DoseAlreadyRecordedError, recordDose } from '@/database/repositories/medicationLogs';
 import type { DoseOutcome } from '@/domain/emar';
 import { useTodayDoses, type Dose } from '@/hooks/useTodayDoses';
@@ -13,7 +14,7 @@ import { DoseRecordSheet } from './DoseRecordSheet';
 
 type Props = {
   caregiverId: string;
-  initialElderlyId?: string;
+  headerSlot?: ReactNode;
 };
 
 const SUCCESS_MESSAGES: Record<DoseOutcome, string> = {
@@ -44,9 +45,9 @@ function Stat({ value, label, boxClass, textClass }: StatProps) {
   );
 }
 
-export default function CaregiverMedication({ caregiverId, initialElderlyId }: Props) {
+export default function CaregiverMedication({ caregiverId, headerSlot }: Props) {
+  const { activeElderlyId } = useActiveElderly();
   const { elderlies, dosesByElderly, isLoading } = useTodayDoses();
-  const [selectedId, setSelectedId] = useState<string | null>(initialElderlyId ?? null);
   const [activeDose, setActiveDose] = useState<Dose | null>(null);
   const [isSaving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -54,7 +55,9 @@ export default function CaregiverMedication({ caregiverId, initialElderlyId }: P
   const [toast, setToast] = useState<string | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
 
-  const selected = elderlies.find((elderly) => elderly.id === selectedId) ?? elderlies[0];
+  const selected =
+    (activeElderlyId ? elderlies.find((elderly) => elderly.id === activeElderlyId) : null) ??
+    elderlies[0];
   const doses = selected ? (dosesByElderly.get(selected.id) ?? []) : [];
   const administered = doses.filter((dose) => dose.status === 'ADMINISTERED').length;
   const pending = doses.filter((dose) => dose.status === 'PENDING').length;
@@ -119,35 +122,7 @@ export default function CaregiverMedication({ caregiverId, initialElderlyId }: P
           subtitle="Registro electrónico de administración (eMAR)"
         />
 
-        {elderlies.length > 1 ? (
-          <View className="flex-row flex-wrap gap-2">
-            {elderlies.map((elderly) => {
-              const isSelected = elderly.id === selected?.id;
-              return (
-                <Pressable
-                  key={elderly.id}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                  onPress={() => {
-                    setNotice(null);
-                    setSelectedId(elderly.id);
-                  }}
-                  className={`min-h-12 justify-center rounded-xl border px-4 ${
-                    isSelected
-                      ? 'border-teal-700 bg-teal-700'
-                      : 'border-slate-200 bg-white active:bg-slate-100'
-                  }`}
-                >
-                  <Text
-                    className={`text-base font-bold ${isSelected ? 'text-white' : 'text-slate-800'}`}
-                  >
-                    {elderly.firstName} {elderly.lastName}
-                  </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
+        {headerSlot}
 
         <View className="flex-row gap-3">
           <Stat
