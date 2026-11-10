@@ -47,12 +47,12 @@ function byTime(a: TodayTask, b: TodayTask): number {
 }
 
 /**
- * Today's tasks of the signed-in user's elderly people, sorted by time, joined
+ * Today's tasks of the active elderly person, sorted by time, joined
  * with their routine. Generates the missing tasks on mount and every time the
  * app comes back to the foreground.
  *
  * `deleteExpiredRoutines`: also delete routines whose last day has passed,
- * right before generating. Only the family coordinator's screen enables it.
+ * right before generating. Enabled when the user has coordinator permissions.
  */
 export function useTodayTasks({
   deleteExpiredRoutines: shouldDeleteExpired = false,
@@ -65,25 +65,27 @@ export function useTodayTasks({
   const [routines, setRoutines] = useState<Loaded<Routine> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const scopeIds = useMemo(() => idsFromScopeKey(scopeKey), [scopeKey]);
   const preferredId = targetElderlyId ?? activeElderly?.activeElderlyId ?? null;
+  const resolvedElderlyId =
+    preferredId && scopeIds.includes(preferredId) ? preferredId : (scopeIds[0] ?? null);
 
-  // Everything loaded for this scope and day; anything else is stale.
-  const loadKey = scopeKey === null ? null : `${scopeKey}|${today}`;
+  // Everything loaded for this active elderly and day; anything else is stale.
+  const loadKey =
+    scopeKey === null || resolvedElderlyId === null
+      ? null
+      : `${scopeKey}|${resolvedElderlyId}|${today}`;
 
   useEffect(() => {
-    const scopeIds = idsFromScopeKey(scopeKey);
-    if (scopeIds.length === 0) {
+    if (!resolvedElderlyId) {
       return;
     }
-    const orderedIds =
-      preferredId && scopeIds.includes(preferredId)
-        ? [preferredId, ...scopeIds.filter((id) => id !== preferredId)]
-        : scopeIds;
+    const targetIds = [resolvedElderlyId];
     const removeExpired = shouldDeleteExpired
-      ? deleteExpiredRoutines(orderedIds, today)
+      ? deleteExpiredRoutines(targetIds, today)
       : Promise.resolve(0);
     removeExpired
-      .then(() => ensureTasksForDate(orderedIds, today))
+      .then(() => ensureTasksForDate(targetIds, today))
       .then(
         () => setError(null),
         (generationError: unknown) => {
@@ -91,32 +93,31 @@ export function useTodayTasks({
           setError('No se pudieron generar las tareas de hoy.');
         },
       );
-  }, [scopeKey, preferredId, today, openCount, shouldDeleteExpired]);
+  }, [resolvedElderlyId, today, openCount, shouldDeleteExpired]);
 
   useEffect(() => {
-    const elderlyIds = idsFromScopeKey(scopeKey);
-    if (loadKey === null || elderlyIds.length === 0) {
+    if (loadKey === null || resolvedElderlyId === null) {
       return undefined;
     }
     const taskSubscription = database
       .get<DailyTask>('daily_tasks')
-      .query(Q.where('elderly_id', Q.oneOf(elderlyIds)), Q.where('scheduled_date', today))
+      .query(Q.where('elderly_id', resolvedElderlyId), Q.where('scheduled_date', today))
       .observeWithColumns(TASK_COLUMNS)
       .subscribe((records) => setTasks({ key: loadKey, records }));
     const routineSubscription = database
       .get<Routine>('routines')
-      .query(Q.where('elderly_id', Q.oneOf(elderlyIds)))
+      .query(Q.where('elderly_id', resolvedElderlyId))
       .observeWithColumns(ROUTINE_COLUMNS)
       .subscribe((records) => setRoutines({ key: loadKey, records }));
     return () => {
       taskSubscription.unsubscribe();
       routineSubscription.unsubscribe();
     };
-  }, [scopeKey, today, loadKey]);
+  }, [resolvedElderlyId, today, loadKey]);
 
-  const hasElderly = idsFromScopeKey(scopeKey).length > 0;
-  const currentTasks = tasks?.key === loadKey ? tasks : null;
-  const currentRoutines = routines?.key === loadKey ? routines : null;
+  const hasElderly = resolvedElderlyId !== null;
+  const currentTasks = loadKey !== null && tasks?.key === loadKey ? tasks : null;
+  const currentRoutines = loadKey !== null && routines?.key === loadKey ? routines : null;
 
   // Depends on the state objects (new on every emission), not on the record
   // arrays: Watermelon may re-emit the same array with updated records.

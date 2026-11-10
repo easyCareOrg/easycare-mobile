@@ -3,18 +3,27 @@ import { LogOut, Trash2, UserRound } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
 import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { colors, ui } from '@/constants/theme';
+import { useOptionalActiveElderly } from '@/context/ActiveElderlyContext';
+import { CareMembership } from '@/database/models';
 
 /** Common account presentation in Home and Profile for both roles. */
 export function AccountOverview({ profile = false }: { profile?: boolean }) {
   const { user, logout, isLoggingOut, deleteAccount, isDeletingAccount } = useAuth();
+  const activeContext = useOptionalActiveElderly();
   const busy = isLoggingOut || isDeletingAccount;
-  const coordinator = user?.role === 'FAMILY_COORDINATOR';
+  const contextualRoles = activeContext?.roles ?? [];
+  const coordinator =
+    contextualRoles.length > 0
+      ? contextualRoles.includes('FAMILY_COORDINATOR')
+      : user?.role === 'FAMILY_COORDINATOR';
   const roleLabel =
-    user?.role === 'FAMILY_COORDINATOR'
-      ? 'Coordinador familiar'
-      : user?.role === 'CAREGIVER'
-        ? 'Cuidador/a'
-        : 'Cuenta nueva';
+    contextualRoles.length > 0
+      ? CareMembership.formatRolesLabel(contextualRoles)
+      : user?.role === 'FAMILY_COORDINATOR'
+        ? 'Coordinador familiar'
+        : user?.role === 'CAREGIVER'
+          ? 'Cuidador/a'
+          : 'Cuenta en Kedeia';
 
   return (
     <View className={ui.screen}>

@@ -1,23 +1,19 @@
-import { View, Text } from 'react-native';
-import { useAuth } from '@/auth/AuthContext';
-import FamilyCoordinatorHome from '@/components/screens/home/FamilyCoordinatorHome';
-import CaregiverHome from '@/components/screens/home/CaregiverHome';
+import { ActivityIndicator, Text, View } from 'react-native';
+import AdditiveHomeScreen from '@/components/screens/home/AdditiveHomeScreen';
+import { colors } from '@/constants/theme';
+import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 
 export default function HomeScreen() {
-  const { user } = useAuth();
+  const { canCoordinate, canCaregive, isLoading } = useCurrentElderlyPermissions();
 
-  if (user?.role === 'FAMILY_COORDINATOR') {
-    return <FamilyCoordinatorHome />;
+  if (isLoading) {
+    return (
+      <View className="flex-1 items-center justify-center gap-3 bg-slate-50">
+        <ActivityIndicator color={colors.primary} />
+        <Text className="text-base text-slate-500">Cargando inicio...</Text>
+      </View>
+    );
   }
 
-  if (user?.role === 'CAREGIVER') {
-    return <CaregiverHome />;
-  }
-
-  // Fallback if role is not recognized or loading
-  return (
-    <View className="flex-1 items-center justify-center bg-slate-100">
-      <Text>Cargando inicio...</Text>
-    </View>
-  );
+  return <AdditiveHomeScreen canCoordinate={canCoordinate} canCaregive={canCaregive} />;
 }

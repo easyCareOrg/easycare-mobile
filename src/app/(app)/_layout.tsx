@@ -54,6 +54,13 @@ export default function AppLayout() {
             tabBarIcon: ({ color, size }) => <User color={color} size={size} />,
           }}
         />
+        <Tabs.Screen
+          name="care-circle"
+          options={{
+            href: null,
+            title: 'Círculo de cuidado',
+          }}
+        />
       </Tabs>
     </>
   );

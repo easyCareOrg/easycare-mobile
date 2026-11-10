@@ -10,6 +10,8 @@ export interface ActiveElderlyContextType {
   setActiveElderlyId: (elderlyId: string | null) => void;
   /** All elderly IDs the signed-in user has active membership for. */
   availableElderlyIds: string[];
+  /** Active memberships of the signed-in user with their contextual roles per elderly. */
+  memberships: ElderlyMembershipScope[];
   /** Roles granted to the user on the active elderly person. */
   roles: Role[];
   /** True if the user has the FAMILY_COORDINATOR role on the active elderly person. */
@@ -129,6 +131,7 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
       activeElderlyId,
       setActiveElderlyId,
       availableElderlyIds,
+      memberships: currentMemberships,
       roles,
       canCoordinate,
       canCaregive,
@@ -139,6 +142,7 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
       activeElderlyId,
       setActiveElderlyId,
       availableElderlyIds,
+      currentMemberships,
       roles,
       canCoordinate,
       canCaregive,
