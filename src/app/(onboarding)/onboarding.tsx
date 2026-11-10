@@ -44,7 +44,7 @@ export default function OnboardingWelcomeScreen() {
   const router = useRouter();
   const busy = isLoggingOut || isDeletingAccount;
 
-  const userInitial = (user?.firstName?.[0] || user?.email?.[0] || 'K').toUpperCase();
+  const userInitial = (user?.firstName?.[0] || user?.email?.[0] || 'E').toUpperCase();
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={['top', 'bottom', 'left', 'right']}>
@@ -61,7 +61,7 @@ export default function OnboardingWelcomeScreen() {
                 <View className="h-9 w-9 items-center justify-center rounded-2xl bg-teal-700 shadow-sm shadow-teal-700/20">
                   <Heart size={18} color="#ffffff" fill="#ffffff" />
                 </View>
-                <Text className="text-xl font-bold tracking-tight text-slate-900">Kedeia</Text>
+                <Text className="text-xl font-bold tracking-tight text-slate-900">easyCare</Text>
               </View>
             </View>
 
@@ -71,7 +71,7 @@ export default function OnboardingWelcomeScreen() {
                 {`Hola${user?.firstName ? `, ${user.firstName}` : ''}`}
               </Text>
               <Text className="mt-1 text-base text-slate-500 text-center">
-                ¿Cómo vas a empezar hoy en Kedeia?
+                ¿Cómo vas a empezar hoy en easyCare?
               </Text>
             </View>
           </View>
@@ -147,7 +147,7 @@ export default function OnboardingWelcomeScreen() {
                     Sesión iniciada como
                   </Text>
                   <Text className="text-sm font-semibold text-slate-800" numberOfLines={1}>
-                    {user?.email ?? 'Usuario de Kedeia'}
+                    {user?.email ?? 'Usuario de easyCare'}
                   </Text>
                 </View>
               </View>

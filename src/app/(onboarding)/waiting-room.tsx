@@ -21,9 +21,9 @@ export default function WaitingRoomScreen() {
   const { user, logout, isLoggingOut, deleteAccount, isDeletingAccount } = useAuth();
   const busy = isLoggingOut || isDeletingAccount;
 
-  const userInitial = (user?.firstName?.[0] || user?.email?.[0] || 'K').toUpperCase();
+  const userInitial = (user?.firstName?.[0] || user?.email?.[0] || 'E').toUpperCase();
   const fullName =
-    [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Usuario de Kedeia';
+    [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Usuario de easyCare';
 
   function handleBack() {
     if (router.canGoBack()) {
@@ -48,7 +48,7 @@ export default function WaitingRoomScreen() {
             backDisabled={busy}
             icon={Clock}
             title="Tu cuenta ya está lista"
-            subtitle="Tu perfil está registrado en Kedeia. En cuanto el coordinador familiar genere un código, podrás unirte al círculo en segundos."
+            subtitle="Tu perfil está registrado en easyCare. En cuanto el coordinador familiar genere un código, podrás unirte al círculo en segundos."
           />
 
           {/* Main Content Cards */}
@@ -108,7 +108,7 @@ export default function WaitingRoomScreen() {
                     </Text>
                     <Text className="mt-0.5 text-xs leading-relaxed text-slate-500">
                       Pide al coordinador familiar que genere la invitación desde la sección «Equipo
-                      de Cuidado» de su app Kedeia.
+                      de Cuidado» de su app easyCare.
                     </Text>
                   </View>
                 </View>
@@ -139,7 +139,7 @@ export default function WaitingRoomScreen() {
                       3. Únete y accede a los cuidados
                     </Text>
                     <Text className="mt-0.5 text-xs leading-relaxed text-slate-500">
-                      Introduce el código en Kedeia para sincronizar al instante tareas, turnos y
+                      Introduce el código en easyCare para sincronizar al instante tareas, turnos y
                       pautas médicas.
                     </Text>
                   </View>
@@ -193,7 +193,7 @@ export default function WaitingRoomScreen() {
                   <View className="flex-1">
                     <Text className="text-[11px] font-medium text-slate-400">Sesión iniciada</Text>
                     <Text className="text-xs font-semibold text-slate-800" numberOfLines={1}>
-                      {user?.email ?? 'Usuario de Kedeia'}
+                      {user?.email ?? 'Usuario de easyCare'}
                     </Text>
                   </View>
                 </View>

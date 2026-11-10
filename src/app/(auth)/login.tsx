@@ -66,7 +66,7 @@ export default function LoginScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View className="w-full max-w-lg flex-1 self-center justify-center px-5 py-6">
-        <Text className="text-3xl font-bold text-teal-700">Kedeia</Text>
+        <Text className="text-3xl font-bold text-teal-700">easyCare</Text>
         <Text className="mt-2 text-base text-slate-500">Inicia sesión para continuar</Text>
         {message ? (
           <Text className="mt-3 text-sm text-slate-600" accessibilityLiveRegion="polite">
@@ -151,7 +151,7 @@ export default function LoginScreen() {
             <Pressable
               className="items-center rounded-xl bg-slate-200 py-3 active:bg-slate-300"
               onPress={() => {
-                void handleSubmit('carlos.care@kedeia.com', 'password123');
+                void handleSubmit('carlos.care@easycare.com', 'password123');
               }}
             >
               <Text className="text-sm font-semibold text-slate-700">Entrar como Cuidador</Text>
@@ -159,7 +159,7 @@ export default function LoginScreen() {
             <Pressable
               className="items-center rounded-xl bg-slate-200 py-3 active:bg-slate-300"
               onPress={() => {
-                void handleSubmit('ana.coord@kedeia.com', 'password123');
+                void handleSubmit('ana.coord@easycare.com', 'password123');
               }}
             >
               <Text className="text-sm font-semibold text-slate-700">Entrar como Responsable</Text>

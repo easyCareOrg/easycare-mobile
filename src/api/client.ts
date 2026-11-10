@@ -120,7 +120,7 @@ function createApiClient(): AxiosInstance {
   return client;
 }
 
-/** Shared Axios instance for all HTTP calls to kedeia-backend. */
+/** Shared Axios instance for all HTTP calls to easycare-backend. */
 export const apiClient = createApiClient();
 
 /** POST against an ApiResponse-wrapped endpoint; returns the inner payload. */

@@ -95,7 +95,7 @@ genera un diagnóstico falso de duplicado; el formato de los endpoints se conser
 vacíos sin sobrescribir reglas configuradas y actualiza sus marcas de modificación.
 Una marca transaccional en `sync_data_migrations` impide repetir la reparación: los
 campos vaciados expresamente con null después del despliegue siguen vacíos tras reiniciar.
-La fecha de los datos antiguos usa UTC por defecto; `kedeia.sync.legacy-zone` permite
+La fecha de los datos antiguos usa UTC por defecto; `easycare.sync.legacy-zone` permite
 configurar la zona histórica antes de la primera ejecución. No cambia el esquema de WatermelonDB.
 
 La actualización de main incorpora eMAR (UT 842). Se conservan sus pantallas, IDs
