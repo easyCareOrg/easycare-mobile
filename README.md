@@ -1,4 +1,4 @@
-### 📖 Guía de Onboarding Estricta: Kedeia Mobile
+### 📖 Guía de Onboarding Estricta: easyCare Mobile
 
 Bienvenidos al proyecto. Esta aplicación utiliza un stack profesional moderno (React Native, Expo, NativeWind v4 y WatermelonDB). Dado que usamos bases de datos locales con código nativo (C++), Expo Go no es compatible. Debemos compilar la aplicación localmente.
 
@@ -26,11 +26,11 @@ Abre tu terminal (PowerShell en Windows o Terminal en Mac) y ejecuta los siguien
 
 # 1. Clona el repositorio (te pedirá tus credenciales de GitHub)
 
-git clone https://github.com/JBDev23/kedeia-mobile.git
+git clone https://github.com/JBDev23/easycare-mobile.git
 
 # 2. Entra en la carpeta del proyecto
 
-cd kedeia-mobile
+cd easycare-mobile
 
 # 3. Instala las dependencias EXACTAS del proyecto (NO uses 'npm install')
 

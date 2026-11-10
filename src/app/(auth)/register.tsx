@@ -58,7 +58,7 @@ export default function RegisterScreen() {
       >
         <Text className="text-3xl font-bold text-teal-700">Crear cuenta</Text>
         <Text className="mt-2 text-base text-slate-500">
-          Regístrate en Kedeia. Eliges cómo empezar en el siguiente paso.
+          Regístrate en easyCare. Eliges cómo empezar en el siguiente paso.
         </Text>
 
         <View className="mt-8 gap-4">

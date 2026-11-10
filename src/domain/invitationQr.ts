@@ -13,18 +13,18 @@ export function sanitizeManualInviteCode(value: string): string {
 }
 
 /**
- * Builds the canonical payload encoded inside Kedeia invitation QR codes.
+ * Builds the canonical payload encoded inside easyCare invitation QR codes.
  */
 export function buildInvitationQrPayload(code: string): string {
   const normalized = sanitizeManualInviteCode(code);
-  return `KEDEIA:${normalized}`;
+  return `EASYCARE:${normalized}`;
 }
 
 /**
  * Extracts a 6-character invitation code from a scanned QR string or pasted text.
  * Supports:
- * - "KEDEIA:ABC234"
- * - "kedeia://invite?code=ABC234" or URLs with ?code=ABC234
+ * - "EASYCARE:ABC234"
+ * - "easycare://invite?code=ABC234" or URLs with ?code=ABC234
  * - Raw 6-char code "ABC234"
  */
 export function parseInvitationCodeFromInput(raw: string): string | null {
@@ -36,7 +36,7 @@ export function parseInvitationCodeFromInput(raw: string): string | null {
     return null;
   }
 
-  const prefixMatch = /^kedeia\s*:\s*([a-z0-9]{6})$/i.exec(trimmed);
+  const prefixMatch = /^easycare\s*:\s*([a-z0-9]{6})$/i.exec(trimmed);
   if (prefixMatch) {
     return prefixMatch[1].toUpperCase();
   }

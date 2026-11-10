@@ -1,6 +1,6 @@
 export type Role = 'FAMILY_COORDINATOR' | 'CAREGIVER';
 
-/** Envelope returned by kedeia-backend for all REST responses. */
+/** Envelope returned by easycare-backend for all REST responses. */
 export type ApiResponse<T> = {
   status: number;
   message: string;

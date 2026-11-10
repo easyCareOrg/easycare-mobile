@@ -72,7 +72,7 @@ export function OnboardingTopBar({
         <View className="h-8 w-8 items-center justify-center rounded-xl bg-teal-700 shadow-sm shadow-teal-700/20">
           <Heart size={15} color="#ffffff" fill="#ffffff" />
         </View>
-        <Text className="text-lg font-bold tracking-tight text-slate-900">Kedeia</Text>
+        <Text className="text-lg font-bold tracking-tight text-slate-900">easyCare</Text>
       </View>
 
       {/* Right Slot: Step / Mode Badge or spacer */}
@@ -172,7 +172,7 @@ export type OnboardingHeaderProps = OnboardingTopBarProps & {
 
 /**
  * Shared onboarding header component providing:
- * 1. Top navigation bar with back action, Kedeia brand logo, and step/mode badge.
+ * 1. Top navigation bar with back action, easyCare brand logo, and step/mode badge.
  * 2. Visual step progress bar.
  * 3. Hero header with feature icon, title, and descriptive subtitle.
  */

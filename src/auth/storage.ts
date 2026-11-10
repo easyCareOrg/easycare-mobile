@@ -1,9 +1,9 @@
 import * as SecureStore from 'expo-secure-store';
 import type { AuthUser, Role } from '@/api/types';
 
-const TOKEN_KEY = 'kedeia.accessToken';
-const REFRESH_TOKEN_KEY = 'kedeia.refreshToken';
-const USER_KEY = 'kedeia.user';
+const TOKEN_KEY = 'easycare.accessToken';
+const REFRESH_TOKEN_KEY = 'easycare.refreshToken';
+const USER_KEY = 'easycare.user';
 
 function normalizeStoredUser(raw: unknown): AuthUser | null {
   if (!raw || typeof raw !== 'object') {

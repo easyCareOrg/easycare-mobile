@@ -1,6 +1,6 @@
 # Pendientes en el backend para la sincronización de rutinas y tareas
 
-Lista de cambios en `kedeia-backend` que quedan **fuera** del alcance actual (solo se han
+Lista de cambios en `easycare-backend` que quedan **fuera** del alcance actual (solo se han
 modificado las entidades `Routine`, `DailyTask` y el enum `RoutineRecurrence`). Hay que
 hacerlos cuando se implemente la sincronización push/pull; mientras tanto el móvil
 funciona solo contra WatermelonDB.
