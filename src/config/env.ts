@@ -93,7 +93,7 @@ function resolveApiUrl(): string {
 export const env = {
   apiUrl: resolveApiUrl(),
   isDev: __DEV__,
-  requestTimeoutMs: 15_000,
+  requestTimeoutMs: 60_000,
   /** Web OAuth client ID — required by Google Sign-In to return an idToken on Android. */
   googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() || '',
   /** iOS OAuth client ID (optional; native iOS config can also come from the Expo plugin). */

@@ -87,7 +87,7 @@ export default function InviteCircleScreen() {
       const invitation = await createInvitation(elderlyId, { roles: preset.roles });
       setLatestCode(invitation.code);
       await Share.share({
-        message: `Únete al círculo de cuidado de ${elderlyName} en Kedeia con el código ${invitation.code}`,
+        message: `Únete al círculo de cuidado de ${elderlyName} en easyCare con el código ${invitation.code}`,
       }).catch(() => {
         // Sharing may be cancelled; the code remains visible on screen.
       });
@@ -102,7 +102,7 @@ export default function InviteCircleScreen() {
     if (!latestCode) return;
     try {
       await Share.share({
-        message: `Únete al círculo de cuidado de ${elderlyName} en Kedeia con el código ${latestCode}`,
+        message: `Únete al círculo de cuidado de ${elderlyName} en easyCare con el código ${latestCode}`,
       }).catch(() => {});
     } catch {
       // Ignored
