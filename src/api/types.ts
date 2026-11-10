@@ -56,6 +56,23 @@ export type CreateCircleRequest = {
   alsoCaregiver: boolean;
 };
 
+export type UpdateElderlyRequest = {
+  firstName: string;
+  lastName: string;
+  birthDate?: string | null;
+  bloodType?: string | null;
+  allergies?: string | null;
+};
+
+export type ElderlyResponse = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  birthDate: string | null;
+  bloodType: string | null;
+  allergies: string | null;
+};
+
 export type AcceptInvitationRequest = {
   code: string;
 };

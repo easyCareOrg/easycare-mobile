@@ -1,5 +1,5 @@
 import { Model } from '@nozbe/watermelondb';
-import { date, field, readonly } from '@nozbe/watermelondb/decorators';
+import { date, field, readonly, writer } from '@nozbe/watermelondb/decorators';
 import type { Role } from '@/api/types';
 
 export type MembershipStatus = 'ACTIVE' | 'INACTIVE' | 'REVOKED';
@@ -46,11 +46,57 @@ export class CareMembership extends Model {
     );
   }
 
+  /** Canonical JSON serialization matching backend `CareMembership.serializeRoles`. */
+  static serializeRoles(roles: Iterable<Role>): string {
+    const normalized = Array.from(new Set(roles))
+      .filter((role): role is Role => VALID_ROLES.has(role))
+      .sort((a, b) => a.localeCompare(b));
+    return JSON.stringify(normalized);
+  }
+
+  static formatRolesLabel(roles: readonly Role[]): string {
+    const hasCoordinator = roles.includes('FAMILY_COORDINATOR');
+    const hasCaregiver = roles.includes('CAREGIVER');
+    if (hasCoordinator && hasCaregiver) {
+      return 'Coordinador y Cuidador';
+    }
+    if (hasCoordinator) {
+      return 'Coordinador familiar';
+    }
+    if (hasCaregiver) {
+      return 'Cuidador/a';
+    }
+    return 'Sin rol activo';
+  }
+
   get parsedRoles(): Role[] {
     return CareMembership.parseRoles(this.roles);
   }
 
   hasRole(role: Role): boolean {
     return this.parsedRoles.includes(role);
+  }
+
+  @writer async updateRoles(newRoles: Role[]): Promise<void> {
+    const serialized = CareMembership.serializeRoles(newRoles);
+    if (serialized === '[]') {
+      throw new Error('Selecciona al menos un rol válido.');
+    }
+    await this.update((record) => {
+      record.roles = serialized;
+      record.status = 'ACTIVE';
+    });
+  }
+
+  @writer async updateStatus(nextStatus: MembershipStatus): Promise<void> {
+    await this.update((record) => {
+      record.status = nextStatus;
+    });
+  }
+
+  @writer async revokeMembership(): Promise<void> {
+    await this.update((record) => {
+      record.status = 'REVOKED';
+    });
   }
 }
