@@ -5,7 +5,7 @@
  * el Responsable y registra lo que hace el cuidador. Nunca propone ni modifica dosis.
  */
 
-/** Mismos valores que `MedicationLogStatus` en kedeia-backend. "Pendiente" no se persiste. */
+/** Mismos valores que `MedicationLogStatus` en easycare-backend. "Pendiente" no se persiste. */
 export type MedicationLogStatus = 'ADMINISTERED' | 'NOT_ADMINISTERED';
 
 export type DoseOutcome = 'ADMINISTERED' | 'OMITTED' | 'REFUSED';

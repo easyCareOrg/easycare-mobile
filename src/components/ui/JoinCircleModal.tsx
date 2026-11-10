@@ -133,7 +133,7 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
     }
     const parsed = parseInvitationCodeFromInput(result.data);
     if (!parsed) {
-      setError('El código QR escaneado no corresponde a una invitación válida de Kedeia.');
+      setError('El código QR escaneado no corresponde a una invitación válida de easyCare.');
       return;
     }
     scanLockRef.current = true;

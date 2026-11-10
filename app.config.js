@@ -21,7 +21,7 @@ module.exports = {
     ...appJson.expo,
     ios: {
       ...appJson.expo.ios,
-      bundleIdentifier: 'com.jbdev23.kedeia',
+      bundleIdentifier: 'com.jbdev23.easycare',
     },
     plugins,
   },
