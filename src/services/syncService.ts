@@ -1,4 +1,5 @@
 import { apiClient } from '@/api/client';
+import { coldStartTracker } from '@/api/coldStart';
 import { ApiError, isApiError } from '@/api/errors';
 import type { HealthResponse } from '@/api/types';
 import { database } from '@/database';
@@ -9,9 +10,10 @@ import { SyncManager } from '@/sync/SyncManager';
 export const syncManager = new SyncManager({
   countPending: () => countPendingChanges(database),
   checkConnection: async (signal) => {
+    const timeout = coldStartTracker.isServerLikelyCold() ? 60_000 : 10_000;
     const { data } = await apiClient.get<HealthResponse>('/actuator/health', {
       signal,
-      timeout: 5_000,
+      timeout,
     });
     if (data.status !== 'UP')
       throw new ApiError('Servidor no disponible.', { code: 'NETWORK_ERROR' });
