@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import { type DimensionValue, View } from 'react-native';
 import type { LucideProps } from 'lucide-react-native';
+import { ColdStartNotice } from '@/components/ui/ColdStartNotice';
 import { OnboardingHeader } from './OnboardingHeader';
 
 export type OnboardingChromeProps = {
@@ -45,7 +46,10 @@ export function OnboardingChrome({
           title={title}
           subtitle={subtitle}
         />
-        <View className="flex-1">{children}</View>
+        <View className="flex-1">
+          <ColdStartNotice activeAction className="mb-3" />
+          {children}
+        </View>
       </View>
     </View>
   );
