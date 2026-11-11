@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { DatabaseProvider } from '@nozbe/watermelondb/react';
 import { Slot, SplashScreen, useRouter, useSegments, type Href } from 'expo-router';
+import { warmUpServer } from '@/api';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { ActiveElderlyProvider } from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
@@ -16,6 +17,10 @@ function RootNavigator() {
   const { isAuthenticated, isLoading, phase, screensHidden, user } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+
+  useEffect(() => {
+    void warmUpServer();
+  }, []);
 
   useEffect(() => {
     if (isLoading || phase === 'closing') {

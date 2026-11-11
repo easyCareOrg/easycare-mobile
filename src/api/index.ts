@@ -6,7 +6,9 @@ export {
   apiPut,
   setAuthTokenGetter,
   setUnauthorizedHandler,
+  warmUpServer,
 } from './client';
+export { coldStartTracker, ColdStartTracker, type ColdStartSnapshot } from './coldStart';
 export { ApiError, isApiError } from './errors';
 export { getHealth } from './endpoints/health';
 export { login, loginWithGoogle, register } from './endpoints/auth';
