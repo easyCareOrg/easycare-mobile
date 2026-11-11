@@ -12,6 +12,7 @@ import {
 import { Link } from 'expo-router';
 import { isApiError } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
+import { ColdStartNotice } from '@/components/ui/ColdStartNotice';
 
 export default function LoginScreen() {
   const { login, loginWithGoogle, message, phase, logout } = useAuth();
@@ -110,6 +111,8 @@ export default function LoginScreen() {
           </View>
 
           {error ? <Text className="text-sm text-rose-600">{error}</Text> : null}
+
+          <ColdStartNotice activeAction={busy} />
 
           <Pressable
             className={`mt-2 ${ui.primaryButton}`}
