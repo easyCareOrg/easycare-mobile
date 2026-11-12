@@ -1,17 +1,15 @@
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, nativeUi } from '@/constants/theme';
+import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
   Pressable,
-  TouchableWithoutFeedback,
   ScrollView,
   Animated,
   Easing,
   Platform,
   StyleSheet,
-  Modal,
 } from 'react-native';
 import {
   X,
@@ -141,7 +139,6 @@ export default function TurnoverRecordModal({
   onClose,
   onSave,
 }: TurnoverRecordModalProps) {
-  const insets = useSafeAreaInsets();
   const [status, setStatus] = useState<RecordingModalStatus>('idle');
   const [elapsed, setElapsed] = useState(0);
   const [bars, setBars] = useState<number[]>(IDLE_BARS);
@@ -287,10 +284,6 @@ export default function TurnoverRecordModal({
     [player, playerStatus.playing, recordedUri, recorder, status],
   );
 
-  if (!visible) {
-    return null;
-  }
-
   const handleClose = async () => {
     await resetState(true);
     onClose();
@@ -435,235 +428,208 @@ export default function TurnoverRecordModal({
       : 0;
 
   return (
-    <Modal transparent visible animationType="slide" onRequestClose={handleClose}>
-      <View
-        style={[
-          styles.overlay,
-          { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right },
-        ]}
-      >
-        {/* Backdrop */}
-        <TouchableWithoutFeedback onPress={handleClose}>
-          <View style={styles.backdrop} />
-        </TouchableWithoutFeedback>
+    <BottomSheetModal
+      visible={visible}
+      onClose={() => {
+        void handleClose();
+      }}
+      backdropColor="rgba(0, 0, 0, 0.45)"
+      keyboardAvoiding={false}
+      sheetStyle={{ paddingTop: 12 }}
+    >
+      <View style={styles.handle} />
 
-        {/* Sheet */}
-        <View style={[styles.sheet, { paddingBottom: Math.max(32, insets.bottom) }]}>
-          <View style={styles.handle} />
+      {/* Title row */}
+      <View style={styles.headerRow}>
+        <View style={styles.titleGroup}>
+          <View style={styles.titleIcon}>
+            <Mic size={18} color="#7c3aed" />
+          </View>
+          <View>
+            <Text style={styles.title}>Traspaso de turno</Text>
+            <Text style={styles.subtitle}>Graba un resumen de voz del turno</Text>
+          </View>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Cerrar modal"
+          style={styles.closeButton}
+          onPress={handleClose}
+        >
+          <X size={18} color="#64748b" />
+        </Pressable>
+      </View>
 
-          {/* Title row */}
-          <View style={styles.headerRow}>
-            <View style={styles.titleGroup}>
-              <View style={styles.titleIcon}>
-                <Mic size={18} color="#7c3aed" />
-              </View>
-              <View>
-                <Text style={styles.title}>Traspaso de turno</Text>
-                <Text style={styles.subtitle}>Graba un resumen de voz del turno</Text>
-              </View>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cerrar modal"
-              style={styles.closeButton}
-              onPress={handleClose}
-            >
-              <X size={18} color="#64748b" />
-            </Pressable>
+      <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
+        {/* Error Banner */}
+        {errorMessage && (
+          <View style={styles.errorBanner}>
+            <AlertCircle size={16} color="#be123c" />
+            <Text style={styles.errorText}>{errorMessage}</Text>
+          </View>
+        )}
+
+        {/* Recorder card */}
+        <View style={styles.recorderCard}>
+          {/* Status pill */}
+          <View style={[styles.statusPill, isRecording && styles.statusPillRecording]}>
+            <View
+              style={[
+                styles.statusDot,
+                isRecording && styles.statusDotRecording,
+                isRecorded && styles.statusDotRecorded,
+              ]}
+            />
+            <Text style={[styles.statusText, isRecording && styles.statusTextRecording]}>
+              {statusLabel}
+            </Text>
           </View>
 
-          <ScrollView bounces={false} showsVerticalScrollIndicator={false}>
-            {/* Error Banner */}
-            {errorMessage && (
-              <View style={styles.errorBanner}>
-                <AlertCircle size={16} color="#be123c" />
-                <Text style={styles.errorText}>{errorMessage}</Text>
-              </View>
-            )}
+          {/* Timer */}
+          <Text style={styles.timer}>
+            {isRecorded && isPlaying ? formatDuration(playbackPosition) : formatDuration(elapsed)}
+          </Text>
+          <Text style={styles.timerHint}>Máximo {formatDuration(MAX_DURATION_SECONDS)}</Text>
 
-            {/* Recorder card */}
-            <View style={styles.recorderCard}>
-              {/* Status pill */}
-              <View style={[styles.statusPill, isRecording && styles.statusPillRecording]}>
+          {/* Waveform */}
+          <View style={styles.waveform}>
+            {displayedBars.map((height, index) => {
+              const isPlayed = isRecorded && index / BAR_COUNT < playbackProgress;
+              return (
                 <View
+                  key={index}
                   style={[
-                    styles.statusDot,
-                    isRecording && styles.statusDotRecording,
-                    isRecorded && styles.statusDotRecorded,
+                    styles.waveBar,
+                    { height: `${Math.round(height * 100)}%` },
+                    isRecording && styles.waveBarActive,
+                    isRecorded && (isPlayed ? styles.waveBarPlayed : styles.waveBarRecorded),
                   ]}
                 />
-                <Text style={[styles.statusText, isRecording && styles.statusTextRecording]}>
-                  {statusLabel}
-                </Text>
-              </View>
+              );
+            })}
+          </View>
 
-              {/* Timer */}
-              <Text style={styles.timer}>
-                {isRecorded && isPlaying
-                  ? formatDuration(playbackPosition)
-                  : formatDuration(elapsed)}
-              </Text>
-              <Text style={styles.timerHint}>Máximo {formatDuration(MAX_DURATION_SECONDS)}</Text>
-
-              {/* Waveform */}
-              <View style={styles.waveform}>
-                {displayedBars.map((height, index) => {
-                  const isPlayed = isRecorded && index / BAR_COUNT < playbackProgress;
-                  return (
-                    <View
-                      key={index}
-                      style={[
-                        styles.waveBar,
-                        { height: `${Math.round(height * 100)}%` },
-                        isRecording && styles.waveBarActive,
-                        isRecorded && (isPlayed ? styles.waveBarPlayed : styles.waveBarRecorded),
-                      ]}
-                    />
-                  );
-                })}
-              </View>
-
-              {/* Controls */}
-              {isRecorded ? (
-                <View style={styles.controlsRow}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Descartar y volver a grabar"
-                    style={styles.secondaryControl}
-                    onPress={handleDiscard}
-                  >
-                    <RotateCcw size={20} color="#64748b" />
-                  </Pressable>
-
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={isPlaying ? 'Pausar reproducción' : 'Reproducir grabación'}
-                    style={styles.playButton}
-                    onPress={handleTogglePlay}
-                  >
-                    {isPlaying ? (
-                      <Pause size={28} color="#ffffff" fill="#ffffff" />
-                    ) : (
-                      <Play size={28} color="#ffffff" fill="#ffffff" style={{ marginLeft: 3 }} />
-                    )}
-                  </Pressable>
-
-                  <View style={styles.controlSpacer} />
-                </View>
-              ) : (
-                <View style={styles.controlsRow}>
-                  <View style={styles.controlSpacer} />
-
-                  <View style={styles.micWrapper}>
-                    <Animated.View
-                      pointerEvents="none"
-                      style={[
-                        styles.micPulse,
-                        { opacity: pulseOpacity, transform: [{ scale: pulseScale }] },
-                      ]}
-                    />
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={isRecording ? 'Pausar grabación' : 'Iniciar grabación'}
-                      style={[styles.micButton, isRecording && styles.micButtonRecording]}
-                      onPress={handleMainButton}
-                    >
-                      {isRecording ? (
-                        <Pause size={30} color="#ffffff" fill="#ffffff" />
-                      ) : (
-                        <Mic size={30} color="#ffffff" />
-                      )}
-                    </Pressable>
-                  </View>
-
-                  {canStop ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Finalizar grabación"
-                      style={styles.secondaryControl}
-                      onPress={handleStop}
-                    >
-                      <Square size={18} color="#e11d48" fill="#e11d48" />
-                    </Pressable>
-                  ) : (
-                    <View style={styles.controlSpacer} />
-                  )}
-                </View>
-              )}
-
-              <Text style={styles.controlsHint}>
-                {isRecorded
-                  ? 'Escucha la grabación antes de guardarla'
-                  : canStop
-                    ? 'Pulsa ■ para finalizar la grabación'
-                    : 'Habla con claridad y cerca del micrófono'}
-              </Text>
-            </View>
-
-            {/* Suggested topics */}
-            <View style={styles.tipsCard}>
-              <View style={styles.tipsHeader}>
-                <Lightbulb size={16} color="#b45309" />
-                <Text style={styles.tipsTitle}>Qué mencionar en el traspaso</Text>
-              </View>
-              <View style={styles.tagsRow}>
-                {SUGGESTED_TOPICS.map((topic) => (
-                  <View key={topic} style={styles.tag}>
-                    <Text style={styles.tagText}>{topic}</Text>
-                  </View>
-                ))}
-              </View>
-            </View>
-
-            {/* Save button */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Guardar traspaso"
-              disabled={!isRecorded || isSaving}
-              style={[
-                styles.submitButton,
-                isRecorded && !isSaving ? styles.submitButtonActive : styles.submitButtonDisabled,
-              ]}
-              onPress={handleSave}
-            >
-              {isRecorded && <Check size={18} color="#ffffff" strokeWidth={2.6} />}
-              <Text
-                style={[
-                  styles.submitButtonText,
-                  isRecorded && !isSaving
-                    ? styles.submitButtonTextActive
-                    : styles.submitButtonTextDisabled,
-                ]}
+          {/* Controls */}
+          {isRecorded ? (
+            <View style={styles.controlsRow}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Descartar y volver a grabar"
+                style={styles.secondaryControl}
+                onPress={handleDiscard}
               >
-                {isSaving ? 'Guardando...' : 'Guardar traspaso'}
-              </Text>
-            </Pressable>
-          </ScrollView>
+                <RotateCcw size={20} color="#64748b" />
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={isPlaying ? 'Pausar reproducción' : 'Reproducir grabación'}
+                style={styles.playButton}
+                onPress={handleTogglePlay}
+              >
+                {isPlaying ? (
+                  <Pause size={28} color="#ffffff" fill="#ffffff" />
+                ) : (
+                  <Play size={28} color="#ffffff" fill="#ffffff" style={{ marginLeft: 3 }} />
+                )}
+              </Pressable>
+
+              <View style={styles.controlSpacer} />
+            </View>
+          ) : (
+            <View style={styles.controlsRow}>
+              <View style={styles.controlSpacer} />
+
+              <View style={styles.micWrapper}>
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.micPulse,
+                    { opacity: pulseOpacity, transform: [{ scale: pulseScale }] },
+                  ]}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={isRecording ? 'Pausar grabación' : 'Iniciar grabación'}
+                  style={[styles.micButton, isRecording && styles.micButtonRecording]}
+                  onPress={handleMainButton}
+                >
+                  {isRecording ? (
+                    <Pause size={30} color="#ffffff" fill="#ffffff" />
+                  ) : (
+                    <Mic size={30} color="#ffffff" />
+                  )}
+                </Pressable>
+              </View>
+
+              {canStop ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Finalizar grabación"
+                  style={styles.secondaryControl}
+                  onPress={handleStop}
+                >
+                  <Square size={18} color="#e11d48" fill="#e11d48" />
+                </Pressable>
+              ) : (
+                <View style={styles.controlSpacer} />
+              )}
+            </View>
+          )}
+
+          <Text style={styles.controlsHint}>
+            {isRecorded
+              ? 'Escucha la grabación antes de guardarla'
+              : canStop
+                ? 'Pulsa ■ para finalizar la grabación'
+                : 'Habla con claridad y cerca del micrófono'}
+          </Text>
         </View>
-      </View>
-    </Modal>
+
+        {/* Suggested topics */}
+        <View style={styles.tipsCard}>
+          <View style={styles.tipsHeader}>
+            <Lightbulb size={16} color="#b45309" />
+            <Text style={styles.tipsTitle}>Qué mencionar en el traspaso</Text>
+          </View>
+          <View style={styles.tagsRow}>
+            {SUGGESTED_TOPICS.map((topic) => (
+              <View key={topic} style={styles.tag}>
+                <Text style={styles.tagText}>{topic}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* Save button */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Guardar traspaso"
+          disabled={!isRecorded || isSaving}
+          style={[
+            styles.submitButton,
+            isRecorded && !isSaving ? styles.submitButtonActive : styles.submitButtonDisabled,
+          ]}
+          onPress={handleSave}
+        >
+          {isRecorded && <Check size={18} color="#ffffff" strokeWidth={2.6} />}
+          <Text
+            style={[
+              styles.submitButtonText,
+              isRecorded && !isSaving
+                ? styles.submitButtonTextActive
+                : styles.submitButtonTextDisabled,
+            ]}
+          >
+            {isSaving ? 'Guardando...' : 'Guardar traspaso'}
+          </Text>
+        </Pressable>
+      </ScrollView>
+    </BottomSheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    zIndex: 999,
-    justifyContent: 'flex-end',
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
-  },
-  sheet: {
-    ...nativeUi.sheet,
-    maxHeight: '92%',
-    elevation: 24,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-  },
   handle: {
     ...nativeUi.sheetHandle,
   },
