@@ -61,6 +61,15 @@ export default function AppLayout() {
             title: 'Círculo de cuidado',
           }}
         />
+        <Tabs.Screen
+          name="emergency-card"
+          options={{
+            href: null,
+            title: 'Ficha de emergencia',
+            // The screen draws its own "← Ficha de emergencia" header.
+            headerShown: false,
+          }}
+        />
       </Tabs>
     </>
   );
