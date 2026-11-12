@@ -1,17 +1,8 @@
 import { ui } from '@/constants/theme';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { X } from 'lucide-react-native';
 import { DatePickerField } from '@/components/tasks/DatePickerField';
 import { TimePickerField } from '@/components/tasks/TimePickerField';
@@ -84,7 +75,6 @@ export function PrescriptionFormSheet({
   onClose,
 }: PrescriptionFormSheetProps) {
   const isEditing = prescription !== null;
-  const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState<PrescriptionDraft>(() =>
     initialDraft(prescription, initialMedicationId),
   );
@@ -131,136 +121,128 @@ export function PrescriptionFormSheet({
     'min-h-12 rounded-xl border border-slate-200 px-3 py-3 text-base text-slate-900';
 
   return (
-    <Modal animationType="slide" transparent visible onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 justify-end bg-black/50"
-        style={{ paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}
-      >
-        <Pressable className="flex-1" onPress={onClose} />
+    <BottomSheetModal
+      visible
+      onClose={onClose}
+      backdropColor="rgba(0, 0, 0, 0.5)"
+      sheetStyle={{ paddingTop: 12 }}
+    >
+      <View className="mb-4 h-1.5 w-10 self-center rounded-full bg-slate-200" />
 
-        <View
-          className="max-h-[92%] rounded-t-3xl bg-white px-5 pb-8 pt-3"
-          style={{ paddingBottom: Math.max(32, insets.bottom) }}
-        >
-          <View className="mb-4 h-1.5 w-10 self-center rounded-full bg-slate-200" />
-
-          <View className="flex-row items-center justify-between">
-            <Text className="mr-2 flex-1 text-lg font-bold text-slate-900" numberOfLines={2}>
-              {isEditing ? 'Editar pauta médica' : 'Nueva pauta médica'}
-            </Text>
-            <View className="shrink-0 flex-row items-center gap-1">
-              <SyncStatusBadge variant="compact" />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Cerrar"
-                className="h-12 w-12 items-center justify-center rounded-xl bg-slate-100 active:bg-slate-200"
-                onPress={onClose}
-              >
-                <X color="#334155" size={20} />
-              </Pressable>
-            </View>
-          </View>
-
-          <ScrollView keyboardShouldPersistTaps="handled">
-            <Text className="mb-1.5 mt-5 text-sm font-bold text-slate-600">Medicamento *</Text>
-            <SelectField
-              emptyMessage="Aún no hay medicamentos. Crea uno con «+ Med»."
-              label="Medicamento"
-              onChange={(value) => update('medicationId', value)}
-              options={medicationOptions}
-              placeholder="Selecciona un medicamento"
-              value={draft.medicationId}
-            />
-            {showErrors ? <ErrorText message={errors.medicationId} /> : null}
-
-            <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">Dosis *</Text>
-            <TextInput
-              accessibilityLabel="Dosis"
-              className={inputClass}
-              maxLength={42}
-              onChangeText={(value) => update('dose', value)}
-              placeholder="Ej: 10 mg"
-              placeholderTextColor="#94a3b8"
-              value={draft.dose}
-            />
-            {showErrors ? <ErrorText message={errors.dose} /> : null}
-
-            <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">Cada (horas) *</Text>
-            <SelectField
-              label="Cada (horas)"
-              onChange={(value) => update('frequencyHours', value)}
-              options={frequencyOptions}
-              placeholder="Selecciona la frecuencia"
-              value={draft.frequencyHours || null}
-            />
-            {showErrors ? <ErrorText message={errors.frequencyHours} /> : null}
-
-            <View className="mt-4 flex-row gap-3">
-              <View className="flex-1">
-                <Text className="mb-1.5 text-sm font-bold text-slate-600">Hora de toma *</Text>
-                <TimePickerField
-                  onChange={(value) => update('intakeTime', value)}
-                  value={draft.intakeTime}
-                />
-              </View>
-              <View className="flex-1">
-                <Text className="mb-1.5 text-sm font-bold text-slate-600">Fecha inicio *</Text>
-                <DatePickerField
-                  onChange={(value) => update('startDate', value)}
-                  value={draft.startDate}
-                />
-              </View>
-            </View>
-            {showErrors ? <ErrorText message={errors.intakeTime} /> : null}
-            {showErrors ? <ErrorText message={errors.startDate} /> : null}
-
-            <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">
-              Instrucciones especiales (opcional)
-            </Text>
-            <TextInput
-              accessibilityLabel="Instrucciones especiales"
-              className="h-24 rounded-xl border border-slate-200 px-3 py-3 text-base text-slate-900"
-              maxLength={500}
-              multiline
-              onChangeText={(value) => update('instructions', value)}
-              placeholder="Ej: Tomar con el desayuno"
-              placeholderTextColor="#94a3b8"
-              textAlignVertical="top"
-              value={draft.instructions}
-            />
-            {showErrors ? <ErrorText message={errors.instructions} /> : null}
-
-            {errorMessage ? (
-              <Text className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-                {errorMessage}
-              </Text>
-            ) : null}
-
-            <View className="mt-5 flex-row gap-3">
-              <Pressable
-                accessibilityRole="button"
-                className={`flex-1 ${ui.secondaryButton}`}
-                onPress={onClose}
-              >
-                <Text className="text-base font-semibold text-slate-900">Cancelar</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                className={`flex-1 ${ui.primaryButton}`}
-                disabled={isSaving}
-                onPress={submit}
-              >
-                <Text
-                  className={`text-base font-semibold ${isSaving ? 'text-slate-500' : 'text-white'}`}
-                >
-                  {isSaving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Añadir pauta'}
-                </Text>
-              </Pressable>
-            </View>
-          </ScrollView>
+      <View className="flex-row items-center justify-between">
+        <Text className="mr-2 flex-1 text-lg font-bold text-slate-900" numberOfLines={2}>
+          {isEditing ? 'Editar pauta médica' : 'Nueva pauta médica'}
+        </Text>
+        <View className="shrink-0 flex-row items-center gap-1">
+          <SyncStatusBadge variant="compact" />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar"
+            className="h-12 w-12 items-center justify-center rounded-xl bg-slate-100 active:bg-slate-200"
+            onPress={onClose}
+          >
+            <X color="#334155" size={20} />
+          </Pressable>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      </View>
+
+      <ScrollView keyboardShouldPersistTaps="handled">
+        <Text className="mb-1.5 mt-5 text-sm font-bold text-slate-600">Medicamento *</Text>
+        <SelectField
+          emptyMessage="Aún no hay medicamentos. Crea uno con «+ Med»."
+          label="Medicamento"
+          onChange={(value) => update('medicationId', value)}
+          options={medicationOptions}
+          placeholder="Selecciona un medicamento"
+          value={draft.medicationId}
+        />
+        {showErrors ? <ErrorText message={errors.medicationId} /> : null}
+
+        <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">Dosis *</Text>
+        <TextInput
+          accessibilityLabel="Dosis"
+          className={inputClass}
+          maxLength={42}
+          onChangeText={(value) => update('dose', value)}
+          placeholder="Ej: 10 mg"
+          placeholderTextColor="#94a3b8"
+          value={draft.dose}
+        />
+        {showErrors ? <ErrorText message={errors.dose} /> : null}
+
+        <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">Cada (horas) *</Text>
+        <SelectField
+          label="Cada (horas)"
+          onChange={(value) => update('frequencyHours', value)}
+          options={frequencyOptions}
+          placeholder="Selecciona la frecuencia"
+          value={draft.frequencyHours || null}
+        />
+        {showErrors ? <ErrorText message={errors.frequencyHours} /> : null}
+
+        <View className="mt-4 flex-row gap-3">
+          <View className="flex-1">
+            <Text className="mb-1.5 text-sm font-bold text-slate-600">Hora de toma *</Text>
+            <TimePickerField
+              onChange={(value) => update('intakeTime', value)}
+              value={draft.intakeTime}
+            />
+          </View>
+          <View className="flex-1">
+            <Text className="mb-1.5 text-sm font-bold text-slate-600">Fecha inicio *</Text>
+            <DatePickerField
+              onChange={(value) => update('startDate', value)}
+              value={draft.startDate}
+            />
+          </View>
+        </View>
+        {showErrors ? <ErrorText message={errors.intakeTime} /> : null}
+        {showErrors ? <ErrorText message={errors.startDate} /> : null}
+
+        <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">
+          Instrucciones especiales (opcional)
+        </Text>
+        <TextInput
+          accessibilityLabel="Instrucciones especiales"
+          className="h-24 rounded-xl border border-slate-200 px-3 py-3 text-base text-slate-900"
+          maxLength={500}
+          multiline
+          onChangeText={(value) => update('instructions', value)}
+          placeholder="Ej: Tomar con el desayuno"
+          placeholderTextColor="#94a3b8"
+          textAlignVertical="top"
+          value={draft.instructions}
+        />
+        {showErrors ? <ErrorText message={errors.instructions} /> : null}
+
+        {errorMessage ? (
+          <Text className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {errorMessage}
+          </Text>
+        ) : null}
+
+        <View className="mt-5 flex-row gap-3">
+          <Pressable
+            accessibilityRole="button"
+            className={`flex-1 ${ui.secondaryButton}`}
+            onPress={onClose}
+          >
+            <Text className="text-base font-semibold text-slate-900">Cancelar</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            className={`flex-1 ${ui.primaryButton}`}
+            disabled={isSaving}
+            onPress={submit}
+          >
+            <Text
+              className={`text-base font-semibold ${isSaving ? 'text-slate-500' : 'text-white'}`}
+            >
+              {isSaving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Añadir pauta'}
+            </Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </BottomSheetModal>
   );
 }
