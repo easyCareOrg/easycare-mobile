@@ -24,6 +24,7 @@ import { colors, ui } from '@/constants/theme';
 import type { Elderly } from '@/database/models';
 import { caregiverHomeSummary } from '@/domain/caregiverHome';
 import { formatDoseText } from '@/domain/medication';
+import { parseList } from '@/domain/textList';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { useCareMemberships } from '@/hooks/useCareMemberships';
 import { useTodayDoses } from '@/hooks/useTodayDoses';
@@ -92,10 +93,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
   const formattedDate = dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1);
 
   const age = activeElderly ? ageInYears(activeElderly.birthDate) : null;
-  const allergiesList = activeElderly?.allergies
-    ?.split(/[,;\n]+/)
-    .map((allergy) => allergy.trim())
-    .filter(Boolean);
+  const allergiesList = parseList(activeElderly?.allergies);
   const initials = activeElderly
     ? `${activeElderly.firstName.trim().charAt(0)}${activeElderly.lastName.trim().charAt(0)}`.toUpperCase() ||
       '?'
@@ -228,7 +226,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                           : 'Grupo sanguíneo: no consta'}
                       </Text>
                     </View>
-                    {allergiesList?.length ? (
+                    {allergiesList.length ? (
                       allergiesList.map((allergy, index) => (
                         <View
                           key={`${allergy}-${index}`}

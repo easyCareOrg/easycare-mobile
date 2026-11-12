@@ -9,7 +9,14 @@ export class Elderly extends Model {
   @field('last_name') declare lastName: string;
   @field('birth_date') declare birthDate: string | null;
   @field('blood_type') declare bloodType: string | null;
+  /** Comma-separated list; parse with `parseList` from src/domain/textList.ts. */
   @field('allergies') declare allergies: string | null;
+  /** SIP health card number (digits only). */
+  @field('sip_number') declare sipNumber: string | null;
+  /** Comma-separated list; parse with `parseList` from src/domain/textList.ts. */
+  @field('pathologies') declare pathologies: string | null;
+  @field('doctor_name') declare doctorName: string | null;
+  @field('doctor_phone') declare doctorPhone: string | null;
   @readonly @date('created_at') declare createdAt: Date;
   @readonly @date('updated_at') declare updatedAt: Date;
 }

@@ -30,6 +30,7 @@ import { useOptionalActiveElderly } from '@/context/ActiveElderlyContext';
 import { authUserFromAuthResponse } from '@/context/OnboardingWizardContext';
 import type { Elderly } from '@/database/models';
 import { syncDatabase } from '@/database/sync';
+import { joinList, listIncludes, parseList, toggleListItem } from '@/domain/textList';
 
 type PickerModule = typeof import('@react-native-community/datetimepicker');
 
@@ -155,22 +156,11 @@ function ElderlyFormModalContent({
   }
 
   function isAllergySelected(tag: string): boolean {
-    if (!allergies) return false;
-    return allergies
-      .split(',')
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean)
-      .includes(tag.toLowerCase());
+    return listIncludes(parseList(allergies), tag);
   }
 
   function toggleQuickAllergy(tag: string) {
-    const items = allergies
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const idx = items.findIndex((item) => item.toLowerCase() === tag.toLowerCase());
-    const next = idx >= 0 ? items.filter((_, i) => i !== idx) : [...items, tag];
-    setAllergies(next.join(', '));
+    setAllergies(joinList(toggleListItem(parseList(allergies), tag)) ?? '');
   }
 
   async function handleSubmit() {
