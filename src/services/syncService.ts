@@ -3,10 +3,18 @@ import { ApiError, isApiError } from '@/api/errors';
 import type { HealthResponse } from '@/api/types';
 import { database } from '@/database';
 import { countPendingChanges } from '@/database/pendingChanges';
-import { syncDatabase } from '@/database/sync';
+import { onDatabaseSynced, syncDatabase } from '@/database/sync';
 import { SyncManager } from '@/sync/SyncManager';
 
+/** Device-local key; WatermelonDB wipes local storage together with the database on reset. */
+export const LAST_SYNC_STORAGE_KEY = 'kedeia.sync.lastSuccessfulAt';
+
 export const syncManager = new SyncManager({
+  lastSyncStore: {
+    load: async () => (await database.localStorage.get<number>(LAST_SYNC_STORAGE_KEY)) ?? null,
+    save: (syncedAt) => database.localStorage.set(LAST_SYNC_STORAGE_KEY, syncedAt),
+    clear: () => database.localStorage.remove(LAST_SYNC_STORAGE_KEY),
+  },
   countPending: () => countPendingChanges(database),
   checkConnection: async (signal) => {
     const { data } = await apiClient.get<HealthResponse>('/actuator/health', {
@@ -23,6 +31,9 @@ export const syncManager = new SyncManager({
     return 'permanent';
   },
 });
+
+// Direct syncDatabase() calls (e.g. after a REST write) also refresh the device's last sync time.
+onDatabaseSynced((syncedAt) => syncManager.markSynced(syncedAt));
 
 export async function runSync(): Promise<void> {
   if (!(await syncManager.requestSync()))
