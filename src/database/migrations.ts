@@ -16,6 +16,25 @@ import {
 export default schemaMigrations({
   migrations: [
     {
+      // Emergency card: SIP number, known pathologies, family doctor and member phone.
+      toVersion: 7,
+      steps: [
+        addColumns({
+          table: 'elderlies',
+          columns: [
+            { name: 'sip_number', type: 'string', isOptional: true },
+            { name: 'pathologies', type: 'string', isOptional: true },
+            { name: 'doctor_name', type: 'string', isOptional: true },
+            { name: 'doctor_phone', type: 'string', isOptional: true },
+          ],
+        }),
+        addColumns({
+          table: 'users',
+          columns: [{ name: 'phone', type: 'string', isOptional: true }],
+        }),
+      ],
+    },
+    {
       // Care circle memberships (multi-role per elderly person).
       // Populated by server pull; pre-pull offline mode falls back to legacy tables in scope.ts.
       toVersion: 6,

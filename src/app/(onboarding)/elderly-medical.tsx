@@ -22,6 +22,7 @@ import {
 } from 'lucide-react-native';
 import { OnboardingHeader } from '@/components/onboarding';
 import { useOnboardingWizard } from '@/context/OnboardingWizardContext';
+import { joinList, listIncludes, parseList, toggleListItem } from '@/domain/textList';
 
 const BLOOD_ROW_1 = ['A+', 'A-', 'B+', 'B-'] as const;
 const BLOOD_ROW_2 = ['AB+', 'AB-', 'O+', 'O-'] as const;
@@ -60,28 +61,11 @@ export default function ElderlyMedicalScreen() {
   }
 
   function isAllergySelected(tag: string): boolean {
-    if (!allergies) return false;
-    const items = allergies
-      .split(',')
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean);
-    return items.includes(tag.toLowerCase());
+    return listIncludes(parseList(allergies), tag);
   }
 
   function toggleQuickAllergy(tag: string) {
-    const items = allergies
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const existsIndex = items.findIndex((item) => item.toLowerCase() === tag.toLowerCase());
-    let nextItems: string[];
-    if (existsIndex >= 0) {
-      nextItems = items.filter((_, idx) => idx !== existsIndex);
-    } else {
-      nextItems = [...items, tag];
-    }
-    setAllergies(nextItems.join(', '));
+    setAllergies(joinList(toggleListItem(parseList(allergies), tag)) ?? '');
   }
 
   function goNext(skip: boolean) {
