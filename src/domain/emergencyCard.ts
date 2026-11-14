@@ -70,15 +70,15 @@ export type EmergencyContact = {
 export type EmergencyCardNotDownloaded = {
   kind: 'not_downloaded';
   offline: boolean;
-  elderlyFirstName?: string;
 };
 
 export type EmergencyCardReady = {
   kind: 'ready';
   offline: boolean;
-  lastSyncedAt: number;
-  /** "hoy a las 17:44", "ayer a las 09:05" or "03/11/2026 a las 21:30". */
-  lastSyncedLabel: string;
+  /** Null when the data is on the device but no sync time was stored for it. */
+  lastSyncedAt: number | null;
+  /** "hoy a las 17:44", "ayer a las 09:05" or "03/11/2026 a las 21:30"; null when unknown. */
+  lastSyncedLabel: string | null;
   fullName: string;
   initials: string;
   age: CardText;
@@ -200,11 +200,10 @@ export function buildEmergencyCard({
 }: EmergencyCardInput): EmergencyCard {
   const offline = connection === 'offline' || connection === 'unavailable';
 
-  if (lastSyncedAt === null || !elderly) {
-    const elderlyFirstName = elderly?.firstName?.trim();
-    return elderlyFirstName
-      ? { kind: 'not_downloaded', offline, elderlyFirstName }
-      : { kind: 'not_downloaded', offline };
+  // Only a missing row means "not downloaded". A row without a stored sync time (e.g. data
+  // downloaded before the time was persisted) is still shown, with the time marked unavailable.
+  if (!elderly) {
+    return { kind: 'not_downloaded', offline };
   }
 
   const firstName = elderly.firstName?.trim() ?? '';
@@ -216,7 +215,7 @@ export function buildEmergencyCard({
     kind: 'ready',
     offline,
     lastSyncedAt,
-    lastSyncedLabel: formatLastSynced(lastSyncedAt, now),
+    lastSyncedLabel: lastSyncedAt === null ? null : formatLastSynced(lastSyncedAt, now),
     fullName: `${firstName} ${lastName}`.trim() || NOT_PROVIDED,
     initials: initialsOf(firstName, lastName),
     age:

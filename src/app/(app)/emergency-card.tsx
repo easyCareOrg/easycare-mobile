@@ -127,9 +127,7 @@ function OfflineBanner({ title, subtitle }: { title: string; subtitle: string })
 }
 
 function NotDownloaded({ card }: { card: EmergencyCardNotDownloaded }) {
-  const whose = card.elderlyFirstName
-    ? `la ficha de emergencia de ${card.elderlyFirstName}`
-    : 'la ficha de emergencia';
+  const whose = 'la ficha de emergencia';
   return (
     <View className={`${ui.card} mt-6 items-center gap-3 border-0 px-6 py-8`}>
       <View className="h-16 w-16 items-center justify-center rounded-full bg-slate-100">
@@ -157,7 +155,9 @@ function ReadyCard({ card }: { card: EmergencyCardReady }) {
         >
           <Clock size={14} color="#047857" />
           <Text className="text-xs font-semibold text-emerald-800">
-            Datos actualizados {card.lastSyncedLabel}
+            {card.lastSyncedLabel
+              ? `Datos actualizados ${card.lastSyncedLabel}`
+              : 'Hora de sincronización no disponible, espere un momento'}
           </Text>
         </View>
       ) : null}
@@ -288,7 +288,11 @@ export default function EmergencyCardScreen() {
     banner = (
       <OfflineBanner
         title="Sin conexión · Mostrando los datos guardados"
-        subtitle={`Última sincronización: ${card.lastSyncedLabel}`}
+        subtitle={
+          card.lastSyncedLabel
+            ? `Última sincronización: ${card.lastSyncedLabel}`
+            : 'Última sincronización: no disponible. Conéctate a Internet para actualizar'
+        }
       />
     );
   }

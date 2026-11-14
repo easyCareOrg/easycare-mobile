@@ -51,14 +51,25 @@ function allTexts(card) {
 
 test('(a) never downloaded and offline: not_downloaded, offline, no fields and no placeholders', () => {
   for (const connection of ['offline', 'unavailable']) {
-    const card = build({ lastSyncedAt: null, connection });
-    assert.deepEqual(card, { kind: 'not_downloaded', offline: true, elderlyFirstName: 'Antonio' });
+    const card = build({ lastSyncedAt: null, elderly: null, connection });
+    assert.deepEqual(card, { kind: 'not_downloaded', offline: true });
     assert.ok(!allTexts(card).includes(NOT_PROVIDED));
   }
-  const withoutRow = build({ lastSyncedAt: null, elderly: null, connection: 'offline' });
-  assert.deepEqual(withoutRow, { kind: 'not_downloaded', offline: true });
   const rowMissingAfterSync = build({ elderly: null, connection: 'offline' });
   assert.equal(rowMissingAfterSync.kind, 'not_downloaded');
+  const online = build({ lastSyncedAt: null, elderly: null, connection: 'online' });
+  assert.deepEqual(online, { kind: 'not_downloaded', offline: false });
+});
+
+test('data on the device without a stored sync time is shown with the time marked unavailable', () => {
+  for (const connection of ['offline', 'online']) {
+    const card = build({ lastSyncedAt: null, connection });
+    assert.equal(card.kind, 'ready');
+    assert.equal(card.offline, connection === 'offline');
+    assert.equal(card.lastSyncedAt, null);
+    assert.equal(card.lastSyncedLabel, null);
+    assert.equal(card.fullName, 'Antonio Fernández Rodríguez');
+  }
 });
 
 test('(b) no pathologies, doctor or SIP: each shows "No indicado" and no block is empty', () => {
