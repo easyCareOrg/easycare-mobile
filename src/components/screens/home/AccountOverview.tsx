@@ -23,14 +23,14 @@ export function AccountOverview({ profile = false }: { profile?: boolean }) {
         ? 'Coordinador familiar'
         : user?.role === 'CAREGIVER'
           ? 'Cuidador/a'
-          : 'Cuenta en Kedeia';
+          : 'Cuenta en easyCare';
 
   return (
     <View className={ui.screen}>
       <ScrollView contentContainerClassName={ui.content}>
         <ScreenHeading
           title={profile ? 'Perfil' : `Hola${user?.firstName ? `, ${user.firstName}` : ''}`}
-          subtitle={profile ? 'Tu cuenta en Kedeia.' : 'Coordinación de cuidados a domicilio.'}
+          subtitle={profile ? 'Tu cuenta en easyCare.' : 'Coordinación de cuidados a domicilio.'}
         />
         <View className={ui.card}>
           <View className="flex-row items-center gap-3">

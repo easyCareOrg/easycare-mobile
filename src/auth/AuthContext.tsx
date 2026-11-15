@@ -42,8 +42,8 @@ import { syncDatabase } from '@/database/sync';
 import { checkIsOnline } from '@/services/connectivity';
 import { syncManager } from '@/services/syncService';
 
-const OWNER_KEY = 'kedeia.databaseOwner';
-const LOCKED_KEY = 'kedeia.reauthenticationRequired';
+const OWNER_KEY = 'easycare.databaseOwner';
+const LOCKED_KEY = 'easycare.reauthenticationRequired';
 
 function confirmDiscard(reason: DiscardReason, count: number): Promise<boolean> {
   const message =

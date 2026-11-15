@@ -56,7 +56,7 @@ export function AppHeader() {
             </View>
           </View>
           <View className="flex-1">
-            <Text className="text-lg font-bold text-teal-800">Kedeia</Text>
+            <Text className="text-lg font-bold text-teal-800">easyCare</Text>
             <Text className="text-xs text-slate-500" numberOfLines={1}>
               {user?.firstName}
               {roleSubtitle}

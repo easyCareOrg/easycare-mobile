@@ -6,10 +6,10 @@
  * Dates are local calendar days as "yyyy-MM-dd" strings, which compare correctly as text.
  */
 
-/** Same values (and case) as `RoutineRecurrence` in kedeia-backend. */
+/** Same values (and case) as `RoutineRecurrence` in easycare-backend. */
 export type RoutineRecurrence = 'DAILY' | 'CUSTOM' | 'WEEKLY' | 'MONTHLY';
 
-/** Same values (and case) as `TaskStatus` in kedeia-backend. */
+/** Same values (and case) as `TaskStatus` in easycare-backend. */
 export type TaskStatus = 'PENDING' | 'COMPLETED' | 'SKIPPED';
 
 export const RECURRENCES: readonly RoutineRecurrence[] = ['CUSTOM', 'DAILY', 'WEEKLY', 'MONTHLY'];

@@ -128,7 +128,7 @@ function InviteMemberModalContent({
   async function handleShare(invitation: InvitationResponse) {
     try {
       await Share.share({
-        message: `Únete al círculo de cuidado de ${elderlyName} en Kedeia con el código ${invitation.code}`,
+        message: `Únete al círculo de cuidado de ${elderlyName} en easyCare con el código ${invitation.code}`,
       }).catch(() => {});
     } catch {
       // Ignored if share sheet is dismissed

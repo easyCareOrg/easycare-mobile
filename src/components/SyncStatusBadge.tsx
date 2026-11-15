@@ -11,6 +11,8 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CloudOff, RefreshCw, Wifi, X } from 'lucide-react-native';
+import { ColdStartNotice } from '@/components/ui/ColdStartNotice';
+import { useColdStartStatus } from '@/hooks/useColdStartStatus';
 import { useSyncStatus } from '@/sync/SyncProvider';
 import { getSyncPresentation } from '@/sync/statusPresentation';
 
@@ -26,12 +28,18 @@ const PALETTES = {
 
 export function SyncStatusBadge({ variant = 'full' }: { variant?: 'full' | 'compact' }) {
   const state = useSyncStatus();
+  const coldStart = useColdStartStatus();
   const presentation = getSyncPresentation(state);
   const palette = PALETTES[presentation.kind];
   const [detailsOpen, setDetailsOpen] = useState(false);
   const { width, fontScale } = useWindowDimensions();
   const compact = variant === 'compact' || width < 360 || fontScale > 1.25;
   const spinning = presentation.kind === 'checking' || presentation.kind === 'syncing';
+  const wakingServer = coldStart.isWakingUp && spinning;
+  const badgeLabel = wakingServer ? 'Despertando…' : presentation.label;
+  const serverLabel = wakingServer
+    ? `Iniciando tras inactividad (${coldStart.elapsedSeconds}s)…`
+    : presentation.serverLabel;
   const disconnected = presentation.kind === 'offline' || presentation.kind === 'unavailable';
   const Icon = disconnected ? CloudOff : Wifi;
   const showCount =
@@ -43,7 +51,7 @@ export function SyncStatusBadge({ variant = 'full' }: { variant?: 'full' | 'comp
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Estado: ${presentation.label}. ${presentation.pendingLabel}. Mostrar detalles.`}
+        accessibilityLabel={`Estado: ${badgeLabel}. ${presentation.pendingLabel}. Mostrar detalles.`}
         accessibilityHint="Abre el estado de conexión y sincronización"
         accessibilityState={{ expanded: detailsOpen }}
         accessibilityLiveRegion="polite"
@@ -80,7 +88,7 @@ export function SyncStatusBadge({ variant = 'full' }: { variant?: 'full' | 'comp
               style={{ color: palette.color }}
               numberOfLines={1}
             >
-              {presentation.label}
+              {badgeLabel}
             </Text>
           )}
           {showCount && (
@@ -128,8 +136,9 @@ export function SyncStatusBadge({ variant = 'full' }: { variant?: 'full' | 'comp
               </Pressable>
             </View>
             <ScrollView contentContainerClassName="gap-4 px-5 py-4" style={{ flexGrow: 0 }}>
+              <ColdStartNotice />
               <Detail label="Dispositivo" value={presentation.deviceLabel} />
-              <Detail label="Servidor" value={presentation.serverLabel} />
+              <Detail label="Servidor" value={serverLabel} />
               <Detail label="Sincronización" value={presentation.phaseLabel} />
               <Detail label="Datos locales" value={presentation.pendingLabel} />
               <Detail
