@@ -6,7 +6,8 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios';
 import { env } from '@/config/env';
-import type { ApiResponse } from './types';
+import { coldStartTracker } from './coldStart';
+import type { ApiResponse, HealthResponse } from './types';
 import { ApiError } from './errors';
 
 /**
@@ -19,6 +20,7 @@ type UnauthorizedHandler = () => void;
 
 type RetriableRequestConfig = InternalAxiosRequestConfig & {
   _retry?: boolean;
+  _coldStartId?: number;
 };
 
 let getAccessToken: AuthTokenGetter = () => null;
@@ -63,6 +65,8 @@ function createApiClient(): AxiosInstance {
   });
 
   client.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+    (config as RetriableRequestConfig)._coldStartId = coldStartTracker.trackRequestStart();
+
     const requestUrl = config.url ?? '';
     if (requestUrl.includes('/api/auth/')) {
       return config;
@@ -80,18 +84,28 @@ function createApiClient(): AxiosInstance {
   });
 
   client.interceptors.response.use(
-    (response) => response,
+    (response) => {
+      const trackedConfig = response.config as RetriableRequestConfig | undefined;
+      if (trackedConfig?._coldStartId !== undefined) {
+        coldStartTracker.trackRequestEnd(trackedConfig._coldStartId, true);
+      }
+      return response;
+    },
     async (error: AxiosError<{ error?: string; message?: string; data?: unknown }>) => {
+      const originalRequest = error.config as RetriableRequestConfig | undefined;
+      if (originalRequest?._coldStartId !== undefined) {
+        coldStartTracker.trackRequestEnd(originalRequest._coldStartId, Boolean(error.response));
+      }
+
       if (!error.response) {
         throw new ApiError(
-          'No se pudo conectar con el servidor. Revisa que el backend esté en marcha y la URL.',
+          'No se pudo conectar con el servidor. Si estaba en reposo, puede tardar hasta 1 minuto en iniciar; vuelve a intentarlo en unos segundos.',
           { code: 'NETWORK_ERROR', details: error.message },
         );
       }
 
       const { status, data } = error.response;
       const message = data?.message ?? data?.error ?? `Error del servidor (${status})`;
-      const originalRequest = error.config as RetriableRequestConfig | undefined;
       const requestUrl = originalRequest?.url ?? '';
       const isAuthEndpoint = requestUrl.includes('/api/auth/');
 
@@ -120,7 +134,7 @@ function createApiClient(): AxiosInstance {
   return client;
 }
 
-/** Shared Axios instance for all HTTP calls to kedeia-backend. */
+/** Shared Axios instance for all HTTP calls to easycare-backend. */
 export const apiClient = createApiClient();
 
 /** POST against an ApiResponse-wrapped endpoint; returns the inner payload. */
@@ -153,4 +167,44 @@ export async function apiPut<T>(
 export async function apiDelete<T = void>(url: string, config?: AxiosRequestConfig): Promise<T> {
   const response = await apiClient.delete<ApiResponse<T>>(url, config);
   return response.data.data;
+}
+
+let activeWarmup: Promise<boolean> | null = null;
+
+/**
+ * Sends a silent background health check to wake up the Render container
+ * before the user submits credentials or starts an interactive action.
+ */
+export function warmUpServer(): Promise<boolean> {
+  if (!coldStartTracker.isServerLikelyCold()) {
+    return Promise.resolve(true);
+  }
+  if (activeWarmup) {
+    return activeWarmup;
+  }
+
+  activeWarmup = (async () => {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const { data } = await apiClient.get<HealthResponse>('/actuator/health', {
+          timeout: 65_000,
+        });
+        if (data?.status === 'UP') {
+          return true;
+        }
+      } catch {
+        if (!coldStartTracker.isServerLikelyCold()) {
+          return true;
+        }
+        if (attempt === 0) {
+          await new Promise((resolve) => setTimeout(resolve, 2_000));
+        }
+      }
+    }
+    return false;
+  })().finally(() => {
+    activeWarmup = null;
+  });
+
+  return activeWarmup;
 }

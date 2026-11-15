@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { loadTypescript } = require('./load-typescript.cjs');
 const { getSyncPresentation } = loadTypescript('src/sync/statusPresentation.ts');
+const { ColdStartTracker } = loadTypescript('src/api/coldStart.ts');
 
 const state = (patch = {}) => ({
   connection: 'online',
@@ -66,4 +67,32 @@ test('presentation changes do not mutate the shared synchronization state', () =
   const snapshot = Object.freeze(state({ pendingCount: 1, status: 'pending' }));
   assert.equal(getSyncPresentation(snapshot).label, '1 pendiente');
   assert.equal(snapshot.status, 'pending');
+});
+
+test('coldStartTracker enters waking state after threshold and clears once server responds', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
+  let currentTime = 10_000;
+  const tracker = new ColdStartTracker({
+    thresholdMs: 3_500,
+    awakeTtlMs: 60_000,
+    now: () => currentTime,
+  });
+
+  assert.equal(tracker.isServerLikelyCold(), true);
+  const reqId = tracker.trackRequestStart();
+  assert.equal(tracker.getSnapshot().isWakingUp, false);
+
+  currentTime += 3_500;
+  t.mock.timers.tick(3_500);
+  assert.equal(tracker.getSnapshot().isWakingUp, true);
+  assert.equal(tracker.getSnapshot().elapsedSeconds, 3);
+
+  currentTime += 2_000;
+  t.mock.timers.tick(2_000);
+  assert.equal(tracker.getSnapshot().elapsedSeconds, 5);
+
+  tracker.trackRequestEnd(reqId, true);
+  assert.equal(tracker.getSnapshot().isWakingUp, false);
+  assert.equal(tracker.getSnapshot().elapsedSeconds, 0);
+  assert.equal(tracker.isServerLikelyCold(), false);
 });
