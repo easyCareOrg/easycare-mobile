@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { Info, Plus } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
 import { RoutineFormSheet } from '@/components/tasks/RoutineFormSheet';
@@ -19,6 +20,7 @@ import {
 } from '@/database/repositories/routines';
 import { useRoutines } from '@/hooks/useRoutines';
 import { useTodayTasks } from '@/hooks/useTodayTasks';
+import { cancelTaskReminders } from '@/services/reminderScheduler';
 import { runSyncSafe } from '@/services/syncService';
 
 type RoutineSheetState = { routine?: Routine } | null;
@@ -49,6 +51,7 @@ function errorMessage(error: unknown, fallback: string): string {
 
 export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Props) {
   const { user } = useAuth();
+  const { taskId } = useLocalSearchParams<{ taskId?: string }>();
   const todayTasks = useTodayTasks({ deleteExpiredRoutines: canCoordinate });
   const { routines, elderlyId, isLoading: isLoadingRoutines } = useRoutines();
 
@@ -116,6 +119,22 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
     setTaskSheet({ task, outcome });
   }
 
+  useEffect(() => {
+    if (!canCaregive || !taskId || typeof taskId !== 'string') {
+      return;
+    }
+    const match = todayTasks.tasks.find(({ task }) => task.id === taskId);
+    if (!match || match.task.status !== 'PENDING') {
+      return;
+    }
+    // Defer setState so it is not synchronous with the effect body
+    // (react-hooks/set-state-in-effect + React Compiler).
+    const timeoutId = setTimeout(() => {
+      openTaskSheet(match.task, 'COMPLETED');
+    }, 0);
+    return () => clearTimeout(timeoutId);
+  }, [canCaregive, taskId, todayTasks.tasks]);
+
   async function submitTaskOutcome(note: string) {
     if (!taskSheet || !user) {
       return;
@@ -128,6 +147,7 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
         caregiverId: user.userId,
         note,
       });
+      void cancelTaskReminders(taskSheet.task.id);
       setTaskSheet(null);
       void runSyncSafe();
     } catch (submitError) {
@@ -196,6 +216,7 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
               key={task.id}
               completedAt={task.completedAt}
               description={description}
+              isCritical={Boolean(routine?.isCritical)}
               notes={task.notes}
               onComplete={
                 canCaregive && task.status === 'PENDING'
@@ -228,6 +249,7 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
                 <RoutineTaskCard
                   key={routine.id}
                   description={routine.description}
+                  isCritical={Boolean(routine.isCritical)}
                   onDelete={() => removeRoutine(routine)}
                   onEdit={() => openRoutineSheet(routine)}
                   recurrenceLabel={describeRule(routine.rule, today)}

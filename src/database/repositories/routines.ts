@@ -25,6 +25,7 @@ export type RoutineInput = {
   description: string;
   /** "HH:mm" */
   scheduledTime: string;
+  isCritical: boolean;
   rule: RecurrenceRule;
 };
 
@@ -52,6 +53,7 @@ function applyInput(routine: Routine, input: RoutineInput): void {
   routine.title = input.title.trim();
   routine.description = input.description.trim() || null;
   routine.scheduledTime = input.scheduledTime;
+  routine.isCritical = input.isCritical;
   routine.recurrence = columns.recurrence as RoutineRecurrence;
   routine.specificDates = columns.specificDates;
   routine.weekDays = columns.weekDays;

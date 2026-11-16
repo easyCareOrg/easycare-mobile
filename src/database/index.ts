@@ -5,6 +5,8 @@ import * as Crypto from 'expo-crypto';
 import migrations from './migrations';
 import schema from './schema';
 import {
+  AlertReadState,
+  CareAlert,
   CareMembership,
   CaregiverAssignment,
   DailyTask,
@@ -47,6 +49,8 @@ export const database = new Database({
     VitalSign,
     HandoverAudio,
     LogEntry,
+    CareAlert,
+    AlertReadState,
   ],
 });
 

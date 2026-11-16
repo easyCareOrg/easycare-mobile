@@ -4,6 +4,7 @@ import { DatabaseProvider } from '@nozbe/watermelondb/react';
 import { Slot, SplashScreen, useRouter, useSegments, type Href } from 'expo-router';
 import { warmUpServer } from '@/api';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
+import { NotificationResponseBridge } from '@/components/NotificationResponseBridge';
 import { ActiveElderlyProvider } from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
 import { SyncProvider } from '@/sync/SyncProvider';
@@ -79,6 +80,7 @@ export default function RootLayout() {
       <AuthProvider>
         <SyncProvider>
           <ActiveElderlyProvider>
+            <NotificationResponseBridge />
             <RootNavigator />
           </ActiveElderlyProvider>
         </SyncProvider>

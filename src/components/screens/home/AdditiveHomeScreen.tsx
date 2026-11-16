@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { File } from 'expo-file-system';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { Q } from '@nozbe/watermelondb';
 import {
   Activity,
@@ -48,6 +48,7 @@ import { formatDoseText } from '@/domain/medication';
 import { parseList } from '@/domain/textList';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { useCareMemberships } from '@/hooks/useCareMemberships';
+import { useCaregiverReminderSync } from '@/hooks/useCaregiverReminderSync';
 import { useTodayDoses } from '@/hooks/useTodayDoses';
 import { useTodayTasks } from '@/hooks/useTodayTasks';
 import {
@@ -314,6 +315,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
   );
   const todayTasks = useTodayTasks({ deleteExpiredRoutines: canCoordinate });
   const { dosesByElderly, isLoading: dosesLoading } = useTodayDoses();
+  useCaregiverReminderSync(canCaregive);
 
   const [loadedAudios, setLoadedAudios] = useState<{
     elderlyId: string;
@@ -768,7 +770,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                 accessibilityRole="button"
                 accessibilityLabel={`Ficha de emergencia de ${fullName(activeElderly)}`}
                 accessibilityHint="Datos para urgencias. Funciona sin conexión."
-                onPress={() => router.push('/emergency-card')}
+                onPress={() => router.push('/emergency-card' as Href)}
                 className="min-h-12 flex-row items-center gap-3 rounded-2xl bg-red-700 p-4 active:bg-red-800"
               >
                 <View className="h-12 w-12 items-center justify-center rounded-xl bg-white/15">

@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const schema = appSchema({
-  version: 7,
+  version: 8,
   tables: [
     tableSchema({
       name: 'users',
@@ -62,6 +62,7 @@ export const schema = appSchema({
         { name: 'description', type: 'string', isOptional: true },
         { name: 'recurrence', type: 'string' },
         { name: 'scheduled_time', type: 'string', isOptional: true },
+        { name: 'is_critical', type: 'boolean' },
         // Recurrence data; see src/domain/recurrence.ts. Fields that do not apply stay null.
         { name: 'specific_dates', type: 'string', isOptional: true },
         { name: 'week_days', type: 'string', isOptional: true },
@@ -184,6 +185,36 @@ export const schema = appSchema({
         { name: 'raw_audio_transcript', type: 'string', isOptional: true },
         { name: 'recorded_at', type: 'number' },
         { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+    tableSchema({
+      name: 'care_alerts',
+      columns: [
+        { name: 'elderly_id', type: 'string', isIndexed: true },
+        { name: 'type', type: 'string', isIndexed: true },
+        { name: 'priority', type: 'string', isIndexed: true },
+        { name: 'title', type: 'string' },
+        { name: 'body', type: 'string' },
+        { name: 'reason', type: 'string', isOptional: true },
+        { name: 'caregiver_id', type: 'string', isOptional: true, isIndexed: true },
+        { name: 'caregiver_display_name', type: 'string', isOptional: true },
+        { name: 'event_at', type: 'number' },
+        { name: 'received_at', type: 'number' },
+        { name: 'connectivity_uncertain', type: 'boolean' },
+        { name: 'source_table', type: 'string', isOptional: true },
+        { name: 'source_id', type: 'string', isOptional: true },
+        { name: 'dedupe_key', type: 'string', isIndexed: true },
+        { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+    // Device-only read/unread; never synced to the server.
+    tableSchema({
+      name: 'alert_read_states',
+      columns: [
+        { name: 'alert_id', type: 'string', isIndexed: true },
+        { name: 'is_read', type: 'boolean' },
         { name: 'updated_at', type: 'number' },
       ],
     }),
