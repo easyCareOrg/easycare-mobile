@@ -53,6 +53,12 @@ export type CreateCircleRequest = {
   birthDate?: string | null;
   bloodType?: string | null;
   allergies?: string | null;
+  /** SIP health card number, digits only. */
+  sipNumber?: string | null;
+  /** Comma-separated list, e.g. "Hipertensión arterial, Diabetes tipo 2". */
+  pathologies?: string | null;
+  doctorName?: string | null;
+  doctorPhone?: string | null;
   alsoCaregiver: boolean;
 };
 
@@ -62,6 +68,12 @@ export type UpdateElderlyRequest = {
   birthDate?: string | null;
   bloodType?: string | null;
   allergies?: string | null;
+  /** SIP health card number, digits only. */
+  sipNumber?: string | null;
+  /** Comma-separated list, e.g. "Hipertensión arterial, Diabetes tipo 2". */
+  pathologies?: string | null;
+  doctorName?: string | null;
+  doctorPhone?: string | null;
 };
 
 export type ElderlyResponse = {
@@ -71,6 +83,10 @@ export type ElderlyResponse = {
   birthDate: string | null;
   bloodType: string | null;
   allergies: string | null;
+  sipNumber: string | null;
+  pathologies: string | null;
+  doctorName: string | null;
+  doctorPhone: string | null;
 };
 
 export type AcceptInvitationRequest = {

@@ -5,7 +5,17 @@ import { useActiveElderly } from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
 import type { Elderly } from '@/database/models';
 
-const ELDERLY_COLUMNS = ['first_name', 'last_name', 'birth_date', 'blood_type', 'allergies'];
+const ELDERLY_COLUMNS = [
+  'first_name',
+  'last_name',
+  'birth_date',
+  'blood_type',
+  'allergies',
+  'sip_number',
+  'pathologies',
+  'doctor_name',
+  'doctor_phone',
+];
 
 export function useAvailableElderlies() {
   const {
