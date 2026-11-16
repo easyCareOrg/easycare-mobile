@@ -77,6 +77,13 @@ export default function AppLayout() {
             headerShown: false,
           }}
         />
+        <Tabs.Screen
+          name="weekly-report"
+          options={{
+            href: null,
+            title: 'Informes semanales',
+          }}
+        />
       </Tabs>
     </>
   );
