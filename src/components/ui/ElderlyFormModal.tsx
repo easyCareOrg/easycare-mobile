@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
-  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -34,6 +32,7 @@ import { useOptionalActiveElderly } from '@/context/ActiveElderlyContext';
 import { authUserFromAuthResponse } from '@/context/OnboardingWizardContext';
 import type { Elderly } from '@/database/models';
 import { syncDatabase } from '@/database/sync';
+import { BottomSheetModal } from './BottomSheetModal';
 import { toTelUri } from '@/domain/emergencyCard';
 import { joinList, listIncludes, parseList, toggleListItem } from '@/domain/textList';
 
@@ -424,449 +423,441 @@ function ElderlyFormModalContent({
   const stepTitle = step === 1 ? 'Datos identificativos' : 'Datos médicos';
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      className="flex-1 justify-end bg-black/50"
+    <BottomSheetModal
+      visible
+      onClose={onClose}
+      dismissDisabled={submitting}
+      dismissLabel="Cerrar formulario de persona mayor"
+      backdropColor="rgba(0, 0, 0, 0.5)"
+      maxHeight="90%"
+      sheetStyle={{ paddingTop: 20 }}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Cerrar formulario de persona mayor"
-        disabled={submitting}
-        className="flex-1"
-        onPress={onClose}
-      />
+      <View className="mb-1 self-center h-1.5 w-12 rounded-full bg-slate-200" />
 
-      <View className="max-h-[90%] rounded-t-3xl bg-white px-5 pb-8 pt-5">
-        <View className="mb-1 self-center h-1.5 w-12 rounded-full bg-slate-200" />
-
-        <View className="mt-2 flex-row items-center justify-between gap-3">
-          <View className="flex-1 flex-row items-center gap-3">
-            <View className="h-11 w-11 items-center justify-center rounded-2xl bg-teal-50">
-              <HeartHandshake size={22} color="#0f766e" />
-            </View>
-            <View className="flex-1">
-              <Text accessibilityRole="header" className="text-xl font-bold text-slate-900">
-                {mode === 'create' ? 'Añadir persona mayor' : 'Editar ficha médica'}
-              </Text>
-              <Text className="mt-0.5 text-xs text-slate-500">
-                {mode === 'create'
-                  ? 'Crea un nuevo círculo de cuidado y configura su ficha básica'
-                  : 'Actualiza los datos personales y de salud visibles para el equipo'}
-              </Text>
-            </View>
+      <View className="mt-2 flex-row items-center justify-between gap-3">
+        <View className="flex-1 flex-row items-center gap-3">
+          <View className="h-11 w-11 items-center justify-center rounded-2xl bg-teal-50">
+            <HeartHandshake size={22} color="#0f766e" />
           </View>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar"
-            disabled={submitting}
-            onPress={onClose}
-            className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 active:bg-slate-200"
-          >
-            <X size={20} color="#475569" />
-          </Pressable>
-        </View>
-
-        <View
-          className="mt-4 gap-2"
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel={`Paso ${step} de ${TOTAL_STEPS}: ${stepTitle}`}
-          accessibilityValue={{ min: 1, max: TOTAL_STEPS, now: step }}
-        >
-          <View className="flex-row items-baseline justify-between">
-            <Text className="text-base font-bold text-slate-900">{stepTitle}</Text>
-            <Text className="text-xs font-semibold text-teal-800">
-              Paso {step} de {TOTAL_STEPS}
+          <View className="flex-1">
+            <Text accessibilityRole="header" className="text-xl font-bold text-slate-900">
+              {mode === 'create' ? 'Añadir persona mayor' : 'Editar ficha médica'}
+            </Text>
+            <Text className="mt-0.5 text-xs text-slate-500">
+              {mode === 'create'
+                ? 'Crea un nuevo círculo de cuidado y configura su ficha básica'
+                : 'Actualiza los datos personales y de salud visibles para el equipo'}
             </Text>
           </View>
-          <View className="flex-row gap-1.5">
-            {[1, 2].map((index) => (
-              <View
-                key={index}
-                className={`h-1.5 flex-1 rounded-full ${index <= step ? 'bg-teal-700' : 'bg-slate-200'}`}
-              />
-            ))}
-          </View>
         </View>
 
-        <ScrollView
-          ref={scrollRef}
-          className="mt-4"
-          contentContainerClassName="gap-4 pb-3"
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Cerrar"
+          disabled={submitting}
+          onPress={onClose}
+          className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 active:bg-slate-200"
         >
-          {step === 1 ? (
-            <View className="gap-3 rounded-2xl border border-slate-200 bg-slate-50/40 p-4">
-              <View>
-                <FieldLabel label="Nombre" required />
-                <View className="flex-row items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
-                  <User size={17} color="#64748b" style={{ marginRight: 8 }} />
-                  <TextInput
-                    className="flex-1 text-base text-slate-900"
-                    placeholder="María"
-                    placeholderTextColor="#94a3b8"
-                    value={firstName}
-                    editable={!submitting}
-                    accessibilityLabel="Nombre"
-                    onChangeText={(val) => {
-                      setFirstName(val);
-                      if (error) setError(null);
-                    }}
-                    autoCapitalize="words"
-                    returnKeyType="next"
-                    onSubmitEditing={() => lastNameRef.current?.focus()}
-                  />
-                </View>
-              </View>
+          <X size={20} color="#475569" />
+        </Pressable>
+      </View>
 
-              <View>
-                <FieldLabel label="Apellidos" required />
-                <View className="flex-row items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
-                  <User size={17} color="#64748b" style={{ marginRight: 8 }} />
-                  <TextInput
-                    ref={lastNameRef}
-                    className="flex-1 text-base text-slate-900"
-                    placeholder="López García"
-                    placeholderTextColor="#94a3b8"
-                    value={lastName}
-                    editable={!submitting}
-                    accessibilityLabel="Apellidos"
-                    onChangeText={(val) => {
-                      setLastName(val);
-                      if (error) setError(null);
-                    }}
-                    autoCapitalize="words"
-                    returnKeyType="next"
-                    onSubmitEditing={() => birthDateRef.current?.focus()}
-                  />
-                </View>
-              </View>
+      <View
+        className="mt-4 gap-2"
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={`Paso ${step} de ${TOTAL_STEPS}: ${stepTitle}`}
+        accessibilityValue={{ min: 1, max: TOTAL_STEPS, now: step }}
+      >
+        <View className="flex-row items-baseline justify-between">
+          <Text className="text-base font-bold text-slate-900">{stepTitle}</Text>
+          <Text className="text-xs font-semibold text-teal-800">
+            Paso {step} de {TOTAL_STEPS}
+          </Text>
+        </View>
+        <View className="flex-row gap-1.5">
+          {[1, 2].map((index) => (
+            <View
+              key={index}
+              className={`h-1.5 flex-1 rounded-full ${index <= step ? 'bg-teal-700' : 'bg-slate-200'}`}
+            />
+          ))}
+        </View>
+      </View>
 
-              <View>
-                <FieldLabel label="Fecha de nacimiento" optional />
-                <View className="flex-row items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
-                  <Calendar size={17} color="#64748b" style={{ marginRight: 8 }} />
-                  <TextInput
-                    ref={birthDateRef}
-                    className="flex-1 text-base text-slate-900"
-                    placeholder="AAAA-MM-DD"
-                    placeholderTextColor="#94a3b8"
-                    value={birthDate}
-                    editable={!submitting}
-                    accessibilityLabel="Fecha de nacimiento"
-                    onChangeText={handleBirthDateChange}
-                    autoCapitalize="none"
-                    keyboardType="numbers-and-punctuation"
-                    returnKeyType="next"
-                    onSubmitEditing={() => sipRef.current?.focus()}
-                  />
-                  {birthDate.length > 0 && !submitting ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Borrar fecha de nacimiento"
-                      onPress={() => setBirthDate('')}
-                      hitSlop={8}
-                      className="mr-1.5 rounded-full bg-slate-200/80 p-1"
-                    >
-                      <X size={12} color="#475569" />
-                    </Pressable>
-                  ) : null}
-                  {picker ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Abrir calendario"
-                      disabled={submitting}
-                      onPress={openDatePicker}
-                      className="rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 active:bg-teal-100"
-                    >
-                      <Text className="text-xs font-semibold text-teal-800">Calendario</Text>
-                    </Pressable>
-                  ) : null}
-                </View>
-
-                {Platform.OS === 'ios' && isIosPickerOpen && picker?.default ? (
-                  <View className="mt-2.5 rounded-xl border border-teal-100 bg-teal-50/50 p-3">
-                    <View className="flex-row items-center justify-between border-b border-teal-100/60 pb-2">
-                      <Text className="text-xs font-semibold text-teal-800">Seleccionar fecha</Text>
-                      <Pressable
-                        onPress={() => setIosPickerOpen(false)}
-                        className="rounded-lg bg-teal-700 px-3 py-1"
-                      >
-                        <Text className="text-xs font-semibold text-white">Listo</Text>
-                      </Pressable>
-                    </View>
-                    <picker.default
-                      display="spinner"
-                      locale="es-ES"
-                      maximumDate={new Date()}
-                      mode="date"
-                      value={parseBirthDate(birthDate)}
-                      onChange={(_event: DateTimePickerEvent, selectedDate?: Date) => {
-                        if (selectedDate) {
-                          setBirthDate(toIsoDateString(selectedDate));
-                          setError(null);
-                        }
-                      }}
-                    />
-                  </View>
-                ) : null}
-              </View>
-
-              <View>
-                <FieldLabel label="Grupo sanguíneo" icon={Droplet} optional />
-                <View className="gap-2">
-                  {[BLOOD_ROW_1, BLOOD_ROW_2].map((row, rowIdx) => (
-                    <View key={rowIdx} className="flex-row gap-2">
-                      {row.map((option) => {
-                        const selected = bloodType === option;
-                        return (
-                          <Pressable
-                            key={option}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Grupo sanguíneo ${option}`}
-                            accessibilityState={{ selected }}
-                            disabled={submitting}
-                            onPress={() => setBloodType(selected ? null : option)}
-                            className={`h-11 flex-1 items-center justify-center rounded-xl border ${
-                              selected ? 'border-teal-700 bg-teal-700' : 'border-slate-200 bg-white'
-                            }`}
-                          >
-                            <Text
-                              className={`text-sm font-bold ${
-                                selected ? 'text-white' : 'text-slate-700'
-                              }`}
-                            >
-                              {option}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  ))}
-                </View>
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: bloodType === 'No lo sé' }}
-                  disabled={submitting}
-                  onPress={() => setBloodType(bloodType === 'No lo sé' ? null : 'No lo sé')}
-                  className={`mt-2 min-h-11 flex-row items-center justify-center rounded-xl border py-2 px-3 ${
-                    bloodType === 'No lo sé'
-                      ? 'border-teal-700 bg-teal-50'
-                      : 'border-slate-200 bg-white'
-                  }`}
-                >
-                  {bloodType === 'No lo sé' ? (
-                    <Check size={13} color="#0f766e" style={{ marginRight: 6 }} />
-                  ) : null}
-                  <Text
-                    className={`text-xs font-semibold ${
-                      bloodType === 'No lo sé' ? 'text-teal-900' : 'text-slate-600'
-                    }`}
-                  >
-                    No lo sé con certeza por ahora
-                  </Text>
-                </Pressable>
-              </View>
-
-              <View>
-                <FieldLabel label="Nº SIP" icon={CreditCard} optional />
-                <View
-                  className={`flex-row items-center rounded-xl border bg-white px-3.5 py-2.5 ${
-                    sipError ? 'border-rose-300' : 'border-slate-200'
-                  }`}
-                >
-                  <TextInput
-                    ref={sipRef}
-                    className="flex-1 text-base tracking-wider text-slate-900"
-                    placeholder="Número de la tarjeta sanitaria"
-                    placeholderTextColor="#94a3b8"
-                    value={sipNumber}
-                    editable={!submitting}
-                    accessibilityLabel="Número SIP"
-                    accessibilityHint="Solo dígitos"
-                    onChangeText={handleSipChange}
-                    keyboardType="number-pad"
-                    inputMode="numeric"
-                    maxLength={20}
-                    returnKeyType="next"
-                    onSubmitEditing={handleNext}
-                  />
-                </View>
-                {sipError ? (
-                  <Text accessibilityLiveRegion="polite" className="mt-1 text-xs text-rose-700">
-                    {sipError}
-                  </Text>
-                ) : null}
+      <ScrollView
+        ref={scrollRef}
+        className="mt-4"
+        contentContainerClassName="gap-4 pb-3"
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        {step === 1 ? (
+          <View className="gap-3 rounded-2xl border border-slate-200 bg-slate-50/40 p-4">
+            <View>
+              <FieldLabel label="Nombre" required />
+              <View className="flex-row items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                <User size={17} color="#64748b" style={{ marginRight: 8 }} />
+                <TextInput
+                  className="flex-1 text-base text-slate-900"
+                  placeholder="María"
+                  placeholderTextColor="#94a3b8"
+                  value={firstName}
+                  editable={!submitting}
+                  accessibilityLabel="Nombre"
+                  onChangeText={(val) => {
+                    setFirstName(val);
+                    if (error) setError(null);
+                  }}
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                  onSubmitEditing={() => lastNameRef.current?.focus()}
+                />
               </View>
             </View>
-          ) : (
-            <>
-              <View className="gap-4 rounded-2xl border border-slate-200 bg-slate-50/40 p-4">
-                <ChipListField
-                  label="Alergias o intolerancias"
-                  icon={ShieldAlert}
-                  quickOptions={QUICK_ALLERGIES}
-                  items={allergies}
-                  onChange={setAllergies}
-                  draft={allergyDraft}
-                  onDraftChange={setAllergyDraft}
-                  placeholder="Otra alergia…"
-                  disabled={submitting}
-                />
-                <ChipListField
-                  label="Patologías conocidas"
-                  icon={Activity}
-                  quickOptions={QUICK_PATHOLOGIES}
-                  items={pathologies}
-                  onChange={setPathologies}
-                  draft={pathologyDraft}
-                  onDraftChange={setPathologyDraft}
-                  placeholder="Otra patología…"
-                  disabled={submitting}
+
+            <View>
+              <FieldLabel label="Apellidos" required />
+              <View className="flex-row items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                <User size={17} color="#64748b" style={{ marginRight: 8 }} />
+                <TextInput
+                  ref={lastNameRef}
+                  className="flex-1 text-base text-slate-900"
+                  placeholder="López García"
+                  placeholderTextColor="#94a3b8"
+                  value={lastName}
+                  editable={!submitting}
+                  accessibilityLabel="Apellidos"
+                  onChangeText={(val) => {
+                    setLastName(val);
+                    if (error) setError(null);
+                  }}
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                  onSubmitEditing={() => birthDateRef.current?.focus()}
                 />
               </View>
+            </View>
 
-              <View className="gap-3 rounded-2xl border border-slate-200 bg-slate-50/40 p-4">
-                <View className="flex-row items-center gap-1.5">
-                  <Stethoscope size={14} color="#0f766e" />
-                  <Text className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                    Médico de cabecera
-                  </Text>
-                </View>
-                <View>
-                  <FieldLabel label="Nombre" optional />
-                  <View className="flex-row items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
-                    <User size={17} color="#64748b" style={{ marginRight: 8 }} />
-                    <TextInput
-                      className="flex-1 text-base text-slate-900"
-                      placeholder="Dra. Lucía Navarro"
-                      placeholderTextColor="#94a3b8"
-                      value={doctorName}
-                      editable={!submitting}
-                      accessibilityLabel="Nombre del médico de cabecera"
-                      onChangeText={setDoctorName}
-                      autoCapitalize="words"
-                      returnKeyType="next"
-                      onSubmitEditing={() => doctorPhoneRef.current?.focus()}
-                    />
-                  </View>
-                </View>
-                <View>
-                  <FieldLabel label="Teléfono" optional />
-                  <View className="flex-row items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
-                    <Phone size={17} color="#64748b" style={{ marginRight: 8 }} />
-                    <TextInput
-                      ref={doctorPhoneRef}
-                      className="flex-1 text-base text-slate-900"
-                      placeholder="96 555 01 23"
-                      placeholderTextColor="#94a3b8"
-                      value={doctorPhone}
-                      editable={!submitting}
-                      accessibilityLabel="Teléfono del médico de cabecera"
-                      onChangeText={(val) => {
-                        setDoctorPhone(val);
-                        if (error) setError(null);
-                      }}
-                      keyboardType="phone-pad"
-                      inputMode="tel"
-                      autoComplete="tel"
-                    />
-                  </View>
-                </View>
-              </View>
-
-              {mode === 'create' ? (
-                <View className="flex-row items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-teal-50/60 p-4">
-                  <View className="flex-1 flex-row items-start gap-2.5">
-                    <Stethoscope size={18} color="#0f766e" style={{ marginTop: 2 }} />
-                    <View className="flex-1">
-                      <Text className="text-sm font-bold text-slate-900">
-                        También realizo cuidado diario
-                      </Text>
-                      <Text className="mt-0.5 text-xs leading-4 text-slate-600">
-                        Activa el doble rol (Coordinador + Cuidador) para registrar tomas y tareas.
-                      </Text>
-                    </View>
-                  </View>
-                  <Switch
-                    accessibilityLabel="También realizo tareas de cuidado diario"
-                    value={alsoCaregiver}
+            <View>
+              <FieldLabel label="Fecha de nacimiento" optional />
+              <View className="flex-row items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                <Calendar size={17} color="#64748b" style={{ marginRight: 8 }} />
+                <TextInput
+                  ref={birthDateRef}
+                  className="flex-1 text-base text-slate-900"
+                  placeholder="AAAA-MM-DD"
+                  placeholderTextColor="#94a3b8"
+                  value={birthDate}
+                  editable={!submitting}
+                  accessibilityLabel="Fecha de nacimiento"
+                  onChangeText={handleBirthDateChange}
+                  autoCapitalize="none"
+                  keyboardType="numbers-and-punctuation"
+                  returnKeyType="next"
+                  onSubmitEditing={() => sipRef.current?.focus()}
+                />
+                {birthDate.length > 0 && !submitting ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Borrar fecha de nacimiento"
+                    onPress={() => setBirthDate('')}
+                    hitSlop={8}
+                    className="mr-1.5 rounded-full bg-slate-200/80 p-1"
+                  >
+                    <X size={12} color="#475569" />
+                  </Pressable>
+                ) : null}
+                {picker ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Abrir calendario"
                     disabled={submitting}
-                    onValueChange={setAlsoCaregiver}
-                    trackColor={{ false: '#cbd5e1', true: '#0f766e' }}
+                    onPress={openDatePicker}
+                    className="rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 active:bg-teal-100"
+                  >
+                    <Text className="text-xs font-semibold text-teal-800">Calendario</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+
+              {Platform.OS === 'ios' && isIosPickerOpen && picker?.default ? (
+                <View className="mt-2.5 rounded-xl border border-teal-100 bg-teal-50/50 p-3">
+                  <View className="flex-row items-center justify-between border-b border-teal-100/60 pb-2">
+                    <Text className="text-xs font-semibold text-teal-800">Seleccionar fecha</Text>
+                    <Pressable
+                      onPress={() => setIosPickerOpen(false)}
+                      className="rounded-lg bg-teal-700 px-3 py-1"
+                    >
+                      <Text className="text-xs font-semibold text-white">Listo</Text>
+                    </Pressable>
+                  </View>
+                  <picker.default
+                    display="spinner"
+                    locale="es-ES"
+                    maximumDate={new Date()}
+                    mode="date"
+                    value={parseBirthDate(birthDate)}
+                    onChange={(_event: DateTimePickerEvent, selectedDate?: Date) => {
+                      if (selectedDate) {
+                        setBirthDate(toIsoDateString(selectedDate));
+                        setError(null);
+                      }
+                    }}
                   />
                 </View>
               ) : null}
-            </>
-          )}
-
-          {error ? (
-            <View
-              accessibilityRole="alert"
-              className="flex-row items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3.5"
-            >
-              <AlertCircle size={18} color="#e11d48" />
-              <Text className="flex-1 text-sm font-medium text-rose-700">{error}</Text>
             </View>
-          ) : null}
 
-          <View className="flex-row gap-3">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={step === 1 ? 'Cancelar' : 'Volver al paso anterior'}
-              disabled={submitting}
-              onPress={step === 1 ? onClose : () => goToStep(1)}
-              className="min-h-12 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-3.5 active:bg-slate-100 disabled:opacity-60"
-            >
-              <Text className="text-base font-bold text-slate-700">
-                {step === 1 ? 'Cancelar' : 'Atrás'}
-              </Text>
-            </Pressable>
+            <View>
+              <FieldLabel label="Grupo sanguíneo" icon={Droplet} optional />
+              <View className="gap-2">
+                {[BLOOD_ROW_1, BLOOD_ROW_2].map((row, rowIdx) => (
+                  <View key={rowIdx} className="flex-row gap-2">
+                    {row.map((option) => {
+                      const selected = bloodType === option;
+                      return (
+                        <Pressable
+                          key={option}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Grupo sanguíneo ${option}`}
+                          accessibilityState={{ selected }}
+                          disabled={submitting}
+                          onPress={() => setBloodType(selected ? null : option)}
+                          className={`h-11 flex-1 items-center justify-center rounded-xl border ${
+                            selected ? 'border-teal-700 bg-teal-700' : 'border-slate-200 bg-white'
+                          }`}
+                        >
+                          <Text
+                            className={`text-sm font-bold ${
+                              selected ? 'text-white' : 'text-slate-700'
+                            }`}
+                          >
+                            {option}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ))}
+              </View>
 
-            {step === 1 ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Siguiente: datos médicos"
+                accessibilityState={{ selected: bloodType === 'No lo sé' }}
                 disabled={submitting}
-                onPress={handleNext}
-                className="min-h-12 flex-1 items-center justify-center rounded-2xl bg-teal-700 px-4 py-3.5 active:bg-teal-800 disabled:opacity-60"
+                onPress={() => setBloodType(bloodType === 'No lo sé' ? null : 'No lo sé')}
+                className={`mt-2 min-h-11 flex-row items-center justify-center rounded-xl border py-2 px-3 ${
+                  bloodType === 'No lo sé'
+                    ? 'border-teal-700 bg-teal-50'
+                    : 'border-slate-200 bg-white'
+                }`}
               >
-                <Text className="text-base font-bold text-white">Siguiente</Text>
-              </Pressable>
-            ) : (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  mode === 'create' ? 'Guardar y crear círculo de cuidado' : 'Guardar ficha médica'
-                }
-                disabled={submitting}
-                onPress={() => {
-                  void handleSubmit();
-                }}
-                className="min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-teal-700 px-4 py-3.5 active:bg-teal-800 disabled:opacity-60"
-              >
-                {submitting ? <ActivityIndicator size="small" color="#ffffff" /> : null}
-                <Text className="text-base font-bold text-white">
-                  {submitting ? 'Guardando…' : 'Guardar'}
+                {bloodType === 'No lo sé' ? (
+                  <Check size={13} color="#0f766e" style={{ marginRight: 6 }} />
+                ) : null}
+                <Text
+                  className={`text-xs font-semibold ${
+                    bloodType === 'No lo sé' ? 'text-teal-900' : 'text-slate-600'
+                  }`}
+                >
+                  No lo sé con certeza por ahora
                 </Text>
               </Pressable>
-            )}
+            </View>
+
+            <View>
+              <FieldLabel label="Nº SIP" icon={CreditCard} optional />
+              <View
+                className={`flex-row items-center rounded-xl border bg-white px-3.5 py-2.5 ${
+                  sipError ? 'border-rose-300' : 'border-slate-200'
+                }`}
+              >
+                <TextInput
+                  ref={sipRef}
+                  className="flex-1 text-base tracking-wider text-slate-900"
+                  placeholder="Número de la tarjeta sanitaria"
+                  placeholderTextColor="#94a3b8"
+                  value={sipNumber}
+                  editable={!submitting}
+                  accessibilityLabel="Número SIP"
+                  accessibilityHint="Solo dígitos"
+                  onChangeText={handleSipChange}
+                  keyboardType="number-pad"
+                  inputMode="numeric"
+                  maxLength={20}
+                  returnKeyType="next"
+                  onSubmitEditing={handleNext}
+                />
+              </View>
+              {sipError ? (
+                <Text accessibilityLiveRegion="polite" className="mt-1 text-xs text-rose-700">
+                  {sipError}
+                </Text>
+              ) : null}
+            </View>
           </View>
-        </ScrollView>
-      </View>
-    </KeyboardAvoidingView>
+        ) : (
+          <>
+            <View className="gap-4 rounded-2xl border border-slate-200 bg-slate-50/40 p-4">
+              <ChipListField
+                label="Alergias o intolerancias"
+                icon={ShieldAlert}
+                quickOptions={QUICK_ALLERGIES}
+                items={allergies}
+                onChange={setAllergies}
+                draft={allergyDraft}
+                onDraftChange={setAllergyDraft}
+                placeholder="Otra alergia…"
+                disabled={submitting}
+              />
+              <ChipListField
+                label="Patologías conocidas"
+                icon={Activity}
+                quickOptions={QUICK_PATHOLOGIES}
+                items={pathologies}
+                onChange={setPathologies}
+                draft={pathologyDraft}
+                onDraftChange={setPathologyDraft}
+                placeholder="Otra patología…"
+                disabled={submitting}
+              />
+            </View>
+
+            <View className="gap-3 rounded-2xl border border-slate-200 bg-slate-50/40 p-4">
+              <View className="flex-row items-center gap-1.5">
+                <Stethoscope size={14} color="#0f766e" />
+                <Text className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                  Médico de cabecera
+                </Text>
+              </View>
+              <View>
+                <FieldLabel label="Nombre" optional />
+                <View className="flex-row items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                  <User size={17} color="#64748b" style={{ marginRight: 8 }} />
+                  <TextInput
+                    className="flex-1 text-base text-slate-900"
+                    placeholder="Dra. Lucía Navarro"
+                    placeholderTextColor="#94a3b8"
+                    value={doctorName}
+                    editable={!submitting}
+                    accessibilityLabel="Nombre del médico de cabecera"
+                    onChangeText={setDoctorName}
+                    autoCapitalize="words"
+                    returnKeyType="next"
+                    onSubmitEditing={() => doctorPhoneRef.current?.focus()}
+                  />
+                </View>
+              </View>
+              <View>
+                <FieldLabel label="Teléfono" optional />
+                <View className="flex-row items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
+                  <Phone size={17} color="#64748b" style={{ marginRight: 8 }} />
+                  <TextInput
+                    ref={doctorPhoneRef}
+                    className="flex-1 text-base text-slate-900"
+                    placeholder="96 555 01 23"
+                    placeholderTextColor="#94a3b8"
+                    value={doctorPhone}
+                    editable={!submitting}
+                    accessibilityLabel="Teléfono del médico de cabecera"
+                    onChangeText={(val) => {
+                      setDoctorPhone(val);
+                      if (error) setError(null);
+                    }}
+                    keyboardType="phone-pad"
+                    inputMode="tel"
+                    autoComplete="tel"
+                  />
+                </View>
+              </View>
+            </View>
+
+            {mode === 'create' ? (
+              <View className="flex-row items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-teal-50/60 p-4">
+                <View className="flex-1 flex-row items-start gap-2.5">
+                  <Stethoscope size={18} color="#0f766e" style={{ marginTop: 2 }} />
+                  <View className="flex-1">
+                    <Text className="text-sm font-bold text-slate-900">
+                      También realizo cuidado diario
+                    </Text>
+                    <Text className="mt-0.5 text-xs leading-4 text-slate-600">
+                      Activa el doble rol (Coordinador + Cuidador) para registrar tomas y tareas.
+                    </Text>
+                  </View>
+                </View>
+                <Switch
+                  accessibilityLabel="También realizo tareas de cuidado diario"
+                  value={alsoCaregiver}
+                  disabled={submitting}
+                  onValueChange={setAlsoCaregiver}
+                  trackColor={{ false: '#cbd5e1', true: '#0f766e' }}
+                />
+              </View>
+            ) : null}
+          </>
+        )}
+
+        {error ? (
+          <View
+            accessibilityRole="alert"
+            className="flex-row items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3.5"
+          >
+            <AlertCircle size={18} color="#e11d48" />
+            <Text className="flex-1 text-sm font-medium text-rose-700">{error}</Text>
+          </View>
+        ) : null}
+
+        <View className="flex-row gap-3">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={step === 1 ? 'Cancelar' : 'Volver al paso anterior'}
+            disabled={submitting}
+            onPress={step === 1 ? onClose : () => goToStep(1)}
+            className="min-h-12 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-3.5 active:bg-slate-100 disabled:opacity-60"
+          >
+            <Text className="text-base font-bold text-slate-700">
+              {step === 1 ? 'Cancelar' : 'Atrás'}
+            </Text>
+          </Pressable>
+
+          {step === 1 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Siguiente: datos médicos"
+              disabled={submitting}
+              onPress={handleNext}
+              className="min-h-12 flex-1 items-center justify-center rounded-2xl bg-teal-700 px-4 py-3.5 active:bg-teal-800 disabled:opacity-60"
+            >
+              <Text className="text-base font-bold text-white">Siguiente</Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={
+                mode === 'create' ? 'Guardar y crear círculo de cuidado' : 'Guardar ficha médica'
+              }
+              disabled={submitting}
+              onPress={() => {
+                void handleSubmit();
+              }}
+              className="min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-teal-700 px-4 py-3.5 active:bg-teal-800 disabled:opacity-60"
+            >
+              {submitting ? <ActivityIndicator size="small" color="#ffffff" /> : null}
+              <Text className="text-base font-bold text-white">
+                {submitting ? 'Guardando…' : 'Guardar'}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      </ScrollView>
+    </BottomSheetModal>
   );
 }
 
 export function ElderlyFormModal({ visible, ...rest }: Props) {
-  return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={rest.onClose}>
-      {visible ? (
-        <ElderlyFormModalContent key={`${rest.mode}-${rest.elderly?.id ?? 'new'}`} {...rest} />
-      ) : null}
-    </Modal>
-  );
+  if (!visible) {
+    return null;
+  }
+  return <ElderlyFormModalContent key={`${rest.mode}-${rest.elderly?.id ?? 'new'}`} {...rest} />;
 }
