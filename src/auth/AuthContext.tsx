@@ -159,7 +159,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await syncManager.waitForIdle();
         },
         syncOnce: () => syncManager.flush(),
-        resetDatabase: () => database.write(() => database.unsafeResetDatabase()),
+        resetDatabase: async () => {
+          await database.write(() => database.unsafeResetDatabase());
+          // The device no longer holds synced data: the emergency card must not show a stale time.
+          await syncManager.forgetLastSync();
+        },
         allowWrites: setLocalWritesEnabled,
         confirmDiscard,
         refreshTokens: refreshSession,

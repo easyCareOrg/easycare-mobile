@@ -128,6 +128,14 @@ async function preserveLocalAudioPaths(changes: SyncChanges): Promise<SyncChange
 
 let syncInFlight: Promise<void> | null = null;
 
+const syncedListeners = new Set<(syncedAt: number) => void>();
+
+/** Notified after every successful `syncDatabase()`, whoever triggered it. */
+export function onDatabaseSynced(listener: (syncedAt: number) => void): () => void {
+  syncedListeners.add(listener);
+  return () => syncedListeners.delete(listener);
+}
+
 /**
  * Runs WatermelonDB synchronize() against the Spring pull/push endpoints.
  * Concurrent calls are coalesced into a single in-flight sync.
@@ -184,6 +192,8 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
             );
           },
         });
+        const syncedAt = Date.now();
+        syncedListeners.forEach((listener) => listener(syncedAt));
         return;
       } catch (error) {
         const details = isApiError(error)

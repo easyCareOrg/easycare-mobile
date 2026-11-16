@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const schema = appSchema({
-  version: 7,
+  version: 8,
   tables: [
     tableSchema({
       name: 'users',
@@ -10,6 +10,7 @@ export const schema = appSchema({
         { name: 'last_name', type: 'string' },
         { name: 'email', type: 'string', isIndexed: true },
         { name: 'role', type: 'string' },
+        { name: 'phone', type: 'string', isOptional: true },
         { name: 'created_at', type: 'number' },
         { name: 'updated_at', type: 'number' },
       ],
@@ -22,7 +23,12 @@ export const schema = appSchema({
         { name: 'last_name', type: 'string' },
         { name: 'birth_date', type: 'string', isOptional: true },
         { name: 'blood_type', type: 'string', isOptional: true },
+        // Comma-separated text lists ("Penicilina, Ibuprofeno"); see src/domain/textList.ts.
         { name: 'allergies', type: 'string', isOptional: true },
+        { name: 'sip_number', type: 'string', isOptional: true },
+        { name: 'pathologies', type: 'string', isOptional: true },
+        { name: 'doctor_name', type: 'string', isOptional: true },
+        { name: 'doctor_phone', type: 'string', isOptional: true },
         { name: 'created_at', type: 'number' },
         { name: 'updated_at', type: 'number' },
       ],

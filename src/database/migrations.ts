@@ -17,7 +17,7 @@ export default schemaMigrations({
   migrations: [
     {
       // Critical routines + family care alerts inbox (read state is device-only).
-      toVersion: 7,
+      toVersion: 8,
       steps: [
         addColumns({
           table: 'routines',
@@ -52,6 +52,25 @@ export default schemaMigrations({
             { name: 'is_read', type: 'boolean' },
             { name: 'updated_at', type: 'number' },
           ],
+        }),
+      ],
+    },
+    {
+      // Emergency card: SIP number, known pathologies, family doctor and member phone.
+      toVersion: 7,
+      steps: [
+        addColumns({
+          table: 'elderlies',
+          columns: [
+            { name: 'sip_number', type: 'string', isOptional: true },
+            { name: 'pathologies', type: 'string', isOptional: true },
+            { name: 'doctor_name', type: 'string', isOptional: true },
+            { name: 'doctor_phone', type: 'string', isOptional: true },
+          ],
+        }),
+        addColumns({
+          table: 'users',
+          columns: [{ name: 'phone', type: 'string', isOptional: true }],
         }),
       ],
     },

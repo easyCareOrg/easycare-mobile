@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { File } from 'expo-file-system';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { Q } from '@nozbe/watermelondb';
 import {
   Activity,
@@ -11,6 +11,7 @@ import {
   ChevronRight,
   Circle,
   Clock3,
+  FilePlus,
   KeyRound,
   Mic,
   Pause,
@@ -44,6 +45,7 @@ import type { Elderly, HandoverAudio, Incident, VitalSign } from '@/database/mod
 import { fetchElderlyIds } from '@/database/scope';
 import { caregiverHomeSummary, type HandoverAudioSummaryItem } from '@/domain/caregiverHome';
 import { formatDoseText } from '@/domain/medication';
+import { parseList } from '@/domain/textList';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { useCareMemberships } from '@/hooks/useCareMemberships';
 import { useCaregiverReminderSync } from '@/hooks/useCaregiverReminderSync';
@@ -487,10 +489,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
   const formattedDate = dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1);
 
   const age = activeElderly ? ageInYears(activeElderly.birthDate) : null;
-  const allergiesList = activeElderly?.allergies
-    ?.split(/[,;\n]+/)
-    .map((allergy) => allergy.trim())
-    .filter(Boolean);
+  const allergiesList = parseList(activeElderly?.allergies);
   const initials = activeElderly
     ? `${activeElderly.firstName.trim().charAt(0)}${activeElderly.lastName.trim().charAt(0)}`.toUpperCase() ||
       '?'
@@ -649,7 +648,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                           : 'Grupo sanguíneo: no consta'}
                       </Text>
                     </View>
-                    {allergiesList?.length ? (
+                    {allergiesList.length ? (
                       allergiesList.map((allergy, index) => (
                         <View
                           key={`${allergy}-${index}`}
@@ -765,6 +764,27 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                 ) : null}
               </View>
             )}
+
+            {canCaregive || canCoordinate ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Ficha de emergencia de ${fullName(activeElderly)}`}
+                accessibilityHint="Datos para urgencias. Funciona sin conexión."
+                onPress={() => router.push('/emergency-card' as Href)}
+                className="min-h-12 flex-row items-center gap-3 rounded-2xl bg-red-700 p-4 active:bg-red-800"
+              >
+                <View className="h-12 w-12 items-center justify-center rounded-xl bg-white/15">
+                  <FilePlus size={24} color="#ffffff" />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-lg font-bold text-white">Ficha de emergencia</Text>
+                  <Text className="mt-0.5 text-sm leading-5 text-red-100">
+                    Datos para urgencias · Funciona sin conexión
+                  </Text>
+                </View>
+                <ChevronRight size={22} color="#ffffff" />
+              </Pressable>
+            ) : null}
 
             {todayTasks.error ? (
               <Text

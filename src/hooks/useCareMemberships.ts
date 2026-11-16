@@ -70,7 +70,7 @@ export function useCareMemberships(elderlyId: string | null) {
     const subscription = database
       .get<User>('users')
       .query(Q.where('id', Q.oneOf(userIds)))
-      .observeWithColumns(['first_name', 'last_name', 'email', 'role'])
+      .observeWithColumns(['first_name', 'last_name', 'email', 'role', 'phone'])
       .subscribe((records) => {
         setLoadedUsers({ key: userIdsKey, records });
       });
