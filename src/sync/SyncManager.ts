@@ -2,8 +2,19 @@ export type SyncSnapshot = {
   connection: 'checking' | 'online' | 'offline' | 'unavailable';
   status: 'idle' | 'pending' | 'syncing' | 'synced' | 'error';
   pendingCount: number | null;
+  /**
+   * Device time (ms) of the last successful sync of this device. Persisted, so it survives
+   * stop/pause and app restarts; only cleared when the local database is reset.
+   */
   lastSyncedAt: number | null;
   error: string | null;
+};
+
+/** Device-local persistence for the last successful sync time. */
+export type LastSyncStore = {
+  load: () => Promise<number | null>;
+  save: (syncedAt: number) => Promise<void>;
+  clear: () => Promise<void>;
 };
 
 type SyncDependencies = {
@@ -11,6 +22,7 @@ type SyncDependencies = {
   checkConnection: (signal: AbortSignal) => Promise<void>;
   synchronize: (signal: AbortSignal) => Promise<void>;
   classifyError: (error: unknown) => 'network' | 'unauthorized' | 'permanent';
+  lastSyncStore?: LastSyncStore;
 };
 
 const CHANGE_DEBOUNCE_MS = 500;
@@ -39,8 +51,56 @@ export class SyncManager {
   private retryDelay = INITIAL_RETRY_MS;
   private automaticBlocked = false;
   private paused = false;
+  /** A successful sync finished since the last start(); drives 'synced' vs 'idle'. */
+  private syncedSinceStart = false;
+  /** Bumped on forgetLastSync() so a slow initial load cannot restore a wiped value. */
+  private lastSyncEpoch = 0;
+  private readonly lastSyncLoaded: Promise<void>;
 
-  constructor(private readonly dependencies: SyncDependencies) {}
+  constructor(private readonly dependencies: SyncDependencies) {
+    this.lastSyncLoaded = this.loadLastSync();
+  }
+
+  /** Resolves once the persisted last sync time has been read (or failed to). */
+  whenLastSyncLoaded = (): Promise<void> => this.lastSyncLoaded;
+
+  private async loadLastSync(): Promise<void> {
+    const store = this.dependencies.lastSyncStore;
+    if (!store) return;
+    const epoch = this.lastSyncEpoch;
+    try {
+      const stored = await store.load();
+      if (epoch !== this.lastSyncEpoch) return;
+      if (typeof stored !== 'number' || !Number.isFinite(stored)) return;
+      if (this.snapshot.lastSyncedAt !== null && this.snapshot.lastSyncedAt >= stored) return;
+      this.update({ lastSyncedAt: stored });
+    } catch {
+      // Without a stored value the device is shown as never synced, which is the safe side.
+    }
+  }
+
+  private recordLastSync(syncedAt: number): void {
+    this.update({ lastSyncedAt: syncedAt });
+    void this.dependencies.lastSyncStore?.save(syncedAt).catch(() => {});
+  }
+
+  /**
+   * Records a successful sync that ran outside this manager (e.g. a direct `syncDatabase()` after a
+   * REST write). Ignored while sync is stopped, so late results never reach a logged-out session.
+   */
+  markSynced(syncedAt: number = Date.now()): void {
+    if (!this.enabled) return;
+    if (this.snapshot.lastSyncedAt !== null && this.snapshot.lastSyncedAt >= syncedAt) return;
+    this.recordLastSync(syncedAt);
+  }
+
+  /** The local database was reset (logout or account switch): the device has no synced data. */
+  async forgetLastSync(): Promise<void> {
+    this.lastSyncEpoch += 1;
+    this.syncedSinceStart = false;
+    this.update({ lastSyncedAt: null });
+    await this.dependencies.lastSyncStore?.clear().catch(() => {});
+  }
 
   getSnapshot = (): SyncSnapshot => this.snapshot;
 
@@ -84,7 +144,9 @@ export class SyncManager {
     this.generation += 1;
     this.clearTimers();
     this.abortController?.abort();
-    this.update({ status: 'idle', pendingCount: null, lastSyncedAt: null, error: null });
+    this.syncedSinceStart = false;
+    // lastSyncedAt is kept: it describes the data stored on this device, not this session.
+    this.update({ status: 'idle', pendingCount: null, error: null });
   }
 
   /** Account changes must wait for WatermelonDB to finish applying any remote batch. */
@@ -151,7 +213,7 @@ export class SyncManager {
           ? this.snapshot.status
           : count > 0
             ? 'pending'
-            : this.snapshot.lastSyncedAt
+            : this.syncedSinceStart
               ? 'synced'
               : 'idle';
       this.update({ pendingCount: count, status });
@@ -216,12 +278,13 @@ export class SyncManager {
       const remaining = await this.dependencies.countPending();
       if (!current()) return false;
       this.retryDelay = INITIAL_RETRY_MS;
+      this.syncedSinceStart = true;
       this.update({
         status: remaining ? 'pending' : 'synced',
         pendingCount: remaining,
-        lastSyncedAt: Date.now(),
         error: null,
       });
+      this.recordLastSync(Date.now());
       retry = remaining > 0;
       return true;
     } catch (error) {
