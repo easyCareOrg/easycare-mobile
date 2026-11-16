@@ -62,6 +62,13 @@ export default function AppLayout() {
           }}
         />
         <Tabs.Screen
+          name="notifications"
+          options={{
+            href: null,
+            title: 'Notificaciones',
+          }}
+        />
+        <Tabs.Screen
           name="emergency-card"
           options={{
             href: null,

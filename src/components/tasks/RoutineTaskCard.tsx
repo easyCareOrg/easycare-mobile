@@ -39,6 +39,7 @@ interface RoutineTaskCardProps {
   title: string;
   description?: string | null;
   scheduledTime?: string | null;
+  isCritical?: boolean;
   /** E.g. "Semanal · L, X, V". */
   recurrenceLabel?: string | null;
   /** Only for daily tasks; routine cards have no status. */
@@ -57,6 +58,7 @@ export function RoutineTaskCard({
   title,
   description,
   scheduledTime,
+  isCritical,
   recurrenceLabel,
   status,
   completedAt,
@@ -80,6 +82,11 @@ export function RoutineTaskCard({
       <View className="flex-1">
         <View className="flex-row flex-wrap items-center gap-2">
           <Text className="text-base font-bold text-slate-900">{title}</Text>
+          {isCritical ? (
+            <View className="rounded-full bg-rose-100 px-2.5 py-0.5">
+              <Text className="text-xs font-bold uppercase text-rose-800">Crítica</Text>
+            </View>
+          ) : null}
           {status ? (
             <View className={`rounded-full px-2.5 py-0.5 ${styles.badge}`}>
               <Text className={`text-xs font-bold uppercase ${styles.badgeText}`}>

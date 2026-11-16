@@ -20,6 +20,7 @@ export class Routine extends Model {
   @field('description') declare description: string | null;
   @field('recurrence') declare recurrence: RoutineRecurrence;
   @field('scheduled_time') declare scheduledTime: string | null;
+  @field('is_critical') declare isCritical: boolean;
   /** CUSTOM: "yyyy-MM-dd,yyyy-MM-dd". */
   @field('specific_dates') declare specificDates: string | null;
   /** WEEKLY: ISO weekdays "1,3,5" (1 = Monday). */

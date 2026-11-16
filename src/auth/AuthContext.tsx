@@ -41,6 +41,10 @@ import { setLocalWritesEnabled } from '@/database/localWrites';
 import { syncDatabase } from '@/database/sync';
 import { checkIsOnline } from '@/services/connectivity';
 import { syncManager } from '@/services/syncService';
+import {
+  registerForPushNotifications,
+  unregisterCurrentPushToken,
+} from '@/services/pushNotifications';
 
 const OWNER_KEY = 'easycare.databaseOwner';
 const LOCKED_KEY = 'easycare.reauthenticationRequired';
@@ -187,7 +191,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [session]);
 
+  useEffect(() => {
+    if (snapshot.phase !== 'authenticated') {
+      return;
+    }
+    void registerForPushNotifications();
+  }, [snapshot.phase]);
+
   const handleLogout = useCallback(async (): Promise<LogoutOutcome> => {
+    await unregisterCurrentPushToken();
     const outcome = await session.logout();
     if (outcome.status === 'blocked_offline') {
       setLogoutGuard({ visible: true, reason: 'blocked_offline' });
@@ -207,6 +219,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const handleForceLogout = useCallback(async (): Promise<void> => {
     setIsForcingLogout(true);
     try {
+      await unregisterCurrentPushToken();
       await session.forceLogout();
       await signOutGoogle();
       setLogoutGuard({ visible: false });

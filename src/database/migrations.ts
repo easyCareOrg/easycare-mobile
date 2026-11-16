@@ -16,6 +16,46 @@ import {
 export default schemaMigrations({
   migrations: [
     {
+      // Critical routines + family care alerts inbox (read state is device-only).
+      toVersion: 8,
+      steps: [
+        addColumns({
+          table: 'routines',
+          columns: [{ name: 'is_critical', type: 'boolean' }],
+        }),
+        unsafeExecuteSql('UPDATE routines SET is_critical = 0 WHERE is_critical IS NULL;'),
+        createTable({
+          name: 'care_alerts',
+          columns: [
+            { name: 'elderly_id', type: 'string', isIndexed: true },
+            { name: 'type', type: 'string', isIndexed: true },
+            { name: 'priority', type: 'string', isIndexed: true },
+            { name: 'title', type: 'string' },
+            { name: 'body', type: 'string' },
+            { name: 'reason', type: 'string', isOptional: true },
+            { name: 'caregiver_id', type: 'string', isOptional: true, isIndexed: true },
+            { name: 'caregiver_display_name', type: 'string', isOptional: true },
+            { name: 'event_at', type: 'number' },
+            { name: 'received_at', type: 'number' },
+            { name: 'connectivity_uncertain', type: 'boolean' },
+            { name: 'source_table', type: 'string', isOptional: true },
+            { name: 'source_id', type: 'string', isOptional: true },
+            { name: 'dedupe_key', type: 'string', isIndexed: true },
+            { name: 'created_at', type: 'number' },
+            { name: 'updated_at', type: 'number' },
+          ],
+        }),
+        createTable({
+          name: 'alert_read_states',
+          columns: [
+            { name: 'alert_id', type: 'string', isIndexed: true },
+            { name: 'is_read', type: 'boolean' },
+            { name: 'updated_at', type: 'number' },
+          ],
+        }),
+      ],
+    },
+    {
       // Emergency card: SIP number, known pathologies, family doctor and member phone.
       toVersion: 7,
       steps: [

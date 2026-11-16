@@ -35,6 +35,11 @@ Thumbs.db
 .env.development
 .env.production
 
+# Firebase Admin / FCM V1 private key (never commit)
+*-firebase-adminsdk-*.json
+firebase-service-account*.json
+fcm-service-account*.json
+
 # typescript
 *.tsbuildinfo
 

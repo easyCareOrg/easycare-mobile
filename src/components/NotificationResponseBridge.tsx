@@ -1,0 +1,61 @@
+import { useEffect, useRef } from 'react';
+import { useRouter, type Href } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import * as Linking from 'expo-linking';
+
+function routeFromData(data: Record<string, unknown> | undefined): Href | null {
+  if (!data) {
+    return null;
+  }
+  if (typeof data.alertId === 'string' && data.alertId.length > 0) {
+    return `/notifications?alertId=${encodeURIComponent(data.alertId)}` as Href;
+  }
+  if (typeof data.url === 'string' && data.url.startsWith('easycare://')) {
+    const parsed = Linking.parse(data.url);
+    const path = parsed.path ? `/${parsed.path}` : '/';
+    const query = parsed.queryParams
+      ? `?${Object.entries(parsed.queryParams)
+          .map(([key, value]) => `${key}=${encodeURIComponent(String(value ?? ''))}`)
+          .join('&')}`
+      : '';
+    return `${path}${query}` as Href;
+  }
+  if (typeof data.doseKey === 'string') {
+    return `/medication?doseKey=${encodeURIComponent(data.doseKey)}` as Href;
+  }
+  if (typeof data.taskId === 'string') {
+    return `/activities?taskId=${encodeURIComponent(data.taskId)}` as Href;
+  }
+  return null;
+}
+
+/** Opens the right micro-task or inbox when the user taps a local/remote notification. */
+export function NotificationResponseBridge() {
+  const router = useRouter();
+  const handledResponse = useRef<string | null>(null);
+
+  useEffect(() => {
+    const open = (response: Notifications.NotificationResponse | null) => {
+      if (!response) {
+        return;
+      }
+      const key = response.notification.request.identifier;
+      if (handledResponse.current === key) {
+        return;
+      }
+      handledResponse.current = key;
+      const href = routeFromData(
+        response.notification.request.content.data as Record<string, unknown> | undefined,
+      );
+      if (href) {
+        router.push(href);
+      }
+    };
+
+    void Notifications.getLastNotificationResponseAsync().then(open);
+    const subscription = Notifications.addNotificationResponseReceivedListener(open);
+    return () => subscription.remove();
+  }, [router]);
+
+  return null;
+}

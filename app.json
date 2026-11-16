@@ -2,6 +2,7 @@
   "expo": {
     "name": "easyCare",
     "slug": "easycare",
+    "owner": "jbdev23",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -16,6 +17,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.jbdev23.easycare",
+      "googleServicesFile": "./google-services.json",
       "usesCleartextTraffic": true,
       "permissions": [
         "android.permission.RECORD_AUDIO",
@@ -88,11 +90,24 @@
           "cameraPermission": "easyCare necesita acceso a la cámara para escanear códigos QR de invitación al círculo de cuidado."
         }
       ],
-      "@react-native-google-signin/google-signin"
+      "@react-native-google-signin/google-signin",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/icon.png",
+          "color": "#0f766e",
+          "defaultChannel": "care-alerts"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "11076480-73d8-46e8-8727-dfac7bb44fed"
+      }
     }
   }
 }
