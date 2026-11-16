@@ -46,6 +46,7 @@ import { caregiverHomeSummary, type HandoverAudioSummaryItem } from '@/domain/ca
 import { formatDoseText } from '@/domain/medication';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { useCareMemberships } from '@/hooks/useCareMemberships';
+import { useCaregiverReminderSync } from '@/hooks/useCaregiverReminderSync';
 import { useTodayDoses } from '@/hooks/useTodayDoses';
 import { useTodayTasks } from '@/hooks/useTodayTasks';
 import {
@@ -312,6 +313,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
   );
   const todayTasks = useTodayTasks({ deleteExpiredRoutines: canCoordinate });
   const { dosesByElderly, isLoading: dosesLoading } = useTodayDoses();
+  useCaregiverReminderSync(canCaregive);
 
   const [loadedAudios, setLoadedAudios] = useState<{
     elderlyId: string;

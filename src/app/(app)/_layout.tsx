@@ -61,6 +61,13 @@ export default function AppLayout() {
             title: 'Círculo de cuidado',
           }}
         />
+        <Tabs.Screen
+          name="notifications"
+          options={{
+            href: null,
+            title: 'Notificaciones',
+          }}
+        />
       </Tabs>
     </>
   );

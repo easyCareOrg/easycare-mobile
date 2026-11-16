@@ -1,11 +1,13 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
 import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { ui } from '@/constants/theme';
 import { useActiveElderly } from '@/context/ActiveElderlyContext';
 import { DoseAlreadyRecordedError, recordDose } from '@/database/repositories/medicationLogs';
 import type { DoseOutcome } from '@/domain/emar';
 import { useTodayDoses, type Dose } from '@/hooks/useTodayDoses';
+import { cancelDoseReminders } from '@/services/reminderScheduler';
 import { runSyncSafe } from '@/services/syncService';
 import { dateToTime } from '@/utils/time';
 import SuccessToast from '../logbook/SuccessToast';
@@ -47,6 +49,7 @@ function Stat({ value, label, boxClass, textClass }: StatProps) {
 
 export default function CaregiverMedication({ caregiverId, headerSlot }: Props) {
   const { activeElderlyId } = useActiveElderly();
+  const { doseKey } = useLocalSearchParams<{ doseKey?: string }>();
   const { elderlies, dosesByElderly, isLoading } = useTodayDoses();
   const [activeDose, setActiveDose] = useState<Dose | null>(null);
   const [isSaving, setSaving] = useState(false);
@@ -68,6 +71,23 @@ export default function CaregiverMedication({ caregiverId, headerSlot }: Props) 
     setActiveDose(dose);
   }
 
+  useEffect(() => {
+    if (!doseKey || typeof doseKey !== 'string') {
+      return;
+    }
+    const all = Array.from(dosesByElderly.values()).flat();
+    const match = all.find((dose) => `${dose.prescription.id}:${dose.scheduledTime}` === doseKey);
+    if (!match || match.status !== 'PENDING') {
+      return;
+    }
+    // Defer setState so it is not synchronous with the effect body
+    // (react-hooks/set-state-in-effect + React Compiler).
+    const timeoutId = setTimeout(() => {
+      open(match);
+    }, 0);
+    return () => clearTimeout(timeoutId);
+  }, [doseKey, dosesByElderly]);
+
   function close() {
     if (!isSaving) {
       setActiveDose(null);
@@ -88,6 +108,7 @@ export default function CaregiverMedication({ caregiverId, headerSlot }: Props) 
         outcome,
         reason,
       });
+      void cancelDoseReminders(activeDose.prescription.id, activeDose.scheduledTime);
       setActiveDose(null);
       setToast(SUCCESS_MESSAGES[outcome]);
       // Sin conexión falla en silencio: el registro queda pendiente y se sube más tarde.

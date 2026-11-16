@@ -1,14 +1,15 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ChevronDown, Plus, Users } from 'lucide-react-native';
+import { Bell, ChevronDown, Plus, Users } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import SuccessToast from '@/components/screens/logbook/SuccessToast';
 import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 import { CareMembership } from '@/database/models';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
+import { useCareAlerts } from '@/hooks/useCareAlerts';
 import { ElderlyContextSwitcherSheet } from './ElderlyContextSwitcherSheet';
 import { ElderlyFormModal } from './ElderlyFormModal';
 import { JoinCircleModal } from './JoinCircleModal';
@@ -21,6 +22,7 @@ export function AppHeader() {
   const { roles, canCoordinate } = useCurrentElderlyPermissions();
   const { elderlies, activeElderly, activeElderlyId, setActiveElderlyId, rolesByElderlyId } =
     useAvailableElderlies();
+  const { items: careAlerts } = useCareAlerts();
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [addElderlyOpen, setAddElderlyOpen] = useState(false);
   const [joinCircleOpen, setJoinCircleOpen] = useState(false);
@@ -39,10 +41,22 @@ export function AppHeader() {
     : '?';
 
   const isOnCareCircle = pathname === '/care-circle';
+  const isOnNotifications = pathname === '/notifications';
+  const unreadCount = useMemo(
+    () => careAlerts.reduce((count, item) => count + (item.isRead ? 0 : 1), 0),
+    [careAlerts],
+  );
+  const unreadBadgeLabel = unreadCount > 9 ? '9+' : String(unreadCount);
 
   function openCareCircle() {
     if (!isOnCareCircle) {
       router.push('/care-circle');
+    }
+  }
+
+  function openNotifications() {
+    if (!isOnNotifications) {
+      router.push('/notifications');
     }
   }
 
@@ -62,7 +76,33 @@ export function AppHeader() {
               {roleSubtitle}
             </Text>
           </View>
-          <SyncStatusBadge />
+          <View className="flex-row items-center gap-2">
+            {canCoordinate ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  unreadCount > 0 ? `Notificaciones, ${unreadCount} sin leer` : 'Notificaciones'
+                }
+                accessibilityState={{ selected: isOnNotifications }}
+                onPress={openNotifications}
+                className={`relative h-10 w-10 items-center justify-center rounded-xl border ${
+                  isOnNotifications
+                    ? 'border-teal-700 bg-teal-700'
+                    : 'border-slate-200 bg-slate-50 active:bg-slate-100'
+                }`}
+              >
+                <Bell size={18} color={isOnNotifications ? '#ffffff' : '#0f766e'} />
+                {unreadCount > 0 ? (
+                  <View className="absolute -right-1 -top-1 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1">
+                    <Text className="text-[10px] font-bold leading-4 text-white">
+                      {unreadBadgeLabel}
+                    </Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            ) : null}
+            <SyncStatusBadge />
+          </View>
         </View>
 
         {activeElderly && activeFullName ? (

@@ -10,6 +10,7 @@ export const ROUTINE_COLUMNS = [
   'title',
   'description',
   'scheduled_time',
+  'is_critical',
   'recurrence',
   'specific_dates',
   'week_days',

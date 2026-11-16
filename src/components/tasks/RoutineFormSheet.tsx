@@ -35,6 +35,7 @@ function initialDraft(routine?: Routine | null): RoutineInput {
     scheduledTime: routine?.scheduledTime
       ? formatTime(routine.scheduledTime)
       : DEFAULT_ROUTINE_TIME,
+    isCritical: routine?.isCritical ?? false,
     rule: routine ? routine.rule : defaultRule(todayIso()),
   };
 }
@@ -149,6 +150,27 @@ export function RoutineFormSheet({
             </Pressable>
           </View>
         </View>
+
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: draft.isCritical }}
+          className="mt-4 flex-row items-center justify-between rounded-xl border border-slate-200 px-3 py-3"
+          onPress={() => setDraft((current) => ({ ...current, isCritical: !current.isCritical }))}
+        >
+          <View className="mr-3 flex-1">
+            <Text className="text-base font-bold text-slate-900">Tarea crítica</Text>
+            <Text className="mt-0.5 text-sm text-slate-500">
+              Alerta al familiar si no se completa a los 20 minutos de la hora.
+            </Text>
+          </View>
+          <View
+            className={`h-6 w-6 items-center justify-center rounded-md border ${
+              draft.isCritical ? 'border-teal-600 bg-teal-600' : 'border-slate-300 bg-white'
+            }`}
+          >
+            {draft.isCritical ? <Text className="text-xs font-bold text-white">✓</Text> : null}
+          </View>
+        </Pressable>
 
         {isFrequencyOpen ? (
           <View className="mt-2 overflow-hidden rounded-xl border border-slate-200">

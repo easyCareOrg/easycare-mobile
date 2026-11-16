@@ -12,6 +12,21 @@ import { runSync } from '@/services/syncService';
 let drainInFlight: Promise<void> | null = null;
 let redrainRequested = false;
 const cacheInFlightById = new Map<string, Promise<string | null>>();
+/** Session-level: skip re-fetch/cache attempts that already failed (e.g. seed placeholders). */
+const cacheFailedIds = new Set<string>();
+
+function isHttpPlaybackUrl(url: string): boolean {
+  const trimmed = url.trim().toLowerCase();
+  return trimmed.startsWith('https://') || trimmed.startsWith('http://');
+}
+
+function markCacheFailed(audioId: string, reason: string): void {
+  if (cacheFailedIds.has(audioId)) {
+    return;
+  }
+  cacheFailedIds.add(audioId);
+  console.warn(`[handoverUploadWorker] Skipping cache for ${audioId}: ${reason}`);
+}
 
 /**
  * Drains local PENDING/UPLOADING/ERROR handover audios: sync metadata, then multipart upload.
@@ -74,6 +89,9 @@ async function drainOnce(): Promise<void> {
   for (const record of recentRemote) {
     if (!isOnline()) {
       return;
+    }
+    if (cacheFailedIds.has(record.id)) {
+      continue;
     }
     if (!record.localAudioPath || !localFileExists(record.localAudioPath)) {
       await resolveAndCacheHandoverAudio(record.id);
@@ -138,6 +156,10 @@ async function setProcessingStatus(
  * Returns a playable URI (`file://` when cached, or signed `https://` fallback), or `null` if offline/unreachable.
  */
 export function resolveAndCacheHandoverAudio(audioId: string): Promise<string | null> {
+  if (cacheFailedIds.has(audioId)) {
+    return Promise.resolve(null);
+  }
+
   const existing = cacheInFlightById.get(audioId);
   if (existing) {
     return existing;
@@ -155,12 +177,31 @@ export function resolveAndCacheHandoverAudio(audioId: string): Promise<string | 
         return record.localAudioPath;
       }
 
+      if (record?.audioUrl && !isHttpPlaybackUrl(record.audioUrl)) {
+        markCacheFailed(audioId, 'seed/placeholder URL (no remote file)');
+        return null;
+      }
+
       if (!isOnline()) {
         return null;
       }
 
-      const signedUrl = await fetchHandoverAudioPlaybackUrl(audioId);
+      let signedUrl: string;
+      try {
+        signedUrl = await fetchHandoverAudioPlaybackUrl(audioId);
+      } catch (fetchErr) {
+        markCacheFailed(
+          audioId,
+          fetchErr instanceof Error ? fetchErr.message : 'playback URL unavailable',
+        );
+        return null;
+      }
       if (!signedUrl) {
+        markCacheFailed(audioId, 'empty playback URL');
+        return null;
+      }
+      if (!isHttpPlaybackUrl(signedUrl)) {
+        markCacheFailed(audioId, 'non-HTTP playback URL');
         return null;
       }
 
@@ -193,7 +234,10 @@ export function resolveAndCacheHandoverAudio(audioId: string): Promise<string | 
         }
         return downloaded.uri || signedUrl;
       } catch (downloadErr) {
-        console.warn('[handoverUploadWorker] Failed to cache remote audio file', downloadErr);
+        markCacheFailed(
+          audioId,
+          downloadErr instanceof Error ? downloadErr.message : 'download failed',
+        );
         try {
           if (targetFile.exists) {
             targetFile.delete();
@@ -201,10 +245,11 @@ export function resolveAndCacheHandoverAudio(audioId: string): Promise<string | 
         } catch {
           // Ignore cleanup errors
         }
-        return signedUrl;
+        // Do not return an unreachable HTTPS URL for seed/dead hosts — avoids repeat spam.
+        return null;
       }
     } catch (err) {
-      console.warn('[handoverUploadWorker] Could not resolve remote handover audio', err);
+      markCacheFailed(audioId, err instanceof Error ? err.message : 'resolve failed');
       return null;
     } finally {
       cacheInFlightById.delete(audioId);

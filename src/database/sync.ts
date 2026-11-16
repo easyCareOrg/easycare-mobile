@@ -6,6 +6,8 @@ import { database } from './index';
 
 const SQL_CHUNK_SIZE = 500;
 const LOCAL_ONLY_HANDOVER_FIELD = 'local_audio_path';
+/** Never pushed: device-only or server-authored tables. */
+const PUSH_EXCLUDED_TABLES = new Set(['alert_read_states', 'care_alerts']);
 
 /**
  * El pull va antes que el push, así que un registro que acabamos de borrar en local (y aún no
@@ -58,6 +60,14 @@ function stripLocalOnlyHandoverFields(changes: SyncChanges): SyncChanges {
       deleted: tableChanges.deleted,
     },
   };
+}
+
+function stripPushExcludedTables(changes: SyncChanges): SyncChanges {
+  const next: SyncChanges = { ...changes };
+  for (const table of PUSH_EXCLUDED_TABLES) {
+    delete next[table];
+  }
+  return next;
 }
 
 /**
@@ -166,9 +176,9 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
           },
           pushChanges: async ({ changes, lastPulledAt }) => {
             await pushSync(
-              stripLocalOnlyHandoverFields(changes as SyncChanges) as Parameters<
-                typeof pushSync
-              >[0],
+              stripPushExcludedTables(
+                stripLocalOnlyHandoverFields(changes as SyncChanges),
+              ) as Parameters<typeof pushSync>[0],
               lastPulledAt ?? null,
               signal,
             );
