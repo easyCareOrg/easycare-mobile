@@ -1,17 +1,8 @@
 import { ui } from '@/constants/theme';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { X } from 'lucide-react-native';
 import { FORMAT_LABELS, FORMAT_OPTIONS, type MedicationFormat } from '@/constants/medication';
 import { hasErrors, validateMedication, type MedicationDraft } from '@/domain/medication';
@@ -35,7 +26,6 @@ export function MedicationFormSheet({
   onSubmit,
   onClose,
 }: MedicationFormSheetProps) {
-  const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState<MedicationDraft>(EMPTY_DRAFT);
   const [showErrors, setShowErrors] = useState(false);
   const errors = validateMedication(draft);
@@ -52,121 +42,109 @@ export function MedicationFormSheet({
   }
 
   return (
-    <Modal animationType="slide" transparent visible onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 justify-end bg-black/50"
-        style={{ paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right }}
-      >
-        <Pressable className="flex-1" onPress={onClose} />
+    <BottomSheetModal
+      visible
+      onClose={onClose}
+      backdropColor="rgba(0, 0, 0, 0.5)"
+      sheetStyle={{ paddingTop: 12 }}
+    >
+      <View className="mb-4 h-1.5 w-10 self-center rounded-full bg-slate-200" />
 
-        <View
-          className="max-h-[92%] rounded-t-3xl bg-white px-5 pb-8 pt-3"
-          style={{ paddingBottom: Math.max(32, insets.bottom) }}
-        >
-          <View className="mb-4 h-1.5 w-10 self-center rounded-full bg-slate-200" />
-
-          <View className="flex-row items-center justify-between">
-            <Text className="mr-2 flex-1 text-lg font-bold text-slate-900" numberOfLines={2}>
-              Nuevo medicamento
-            </Text>
-            <View className="shrink-0 flex-row items-center gap-1">
-              <SyncStatusBadge variant="compact" />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Cerrar"
-                className="h-12 w-12 items-center justify-center rounded-xl bg-slate-100 active:bg-slate-200"
-                onPress={onClose}
-              >
-                <X color="#334155" size={20} />
-              </Pressable>
-            </View>
-          </View>
-
-          <ScrollView keyboardShouldPersistTaps="handled">
-            <Text className="mb-1.5 mt-5 text-sm font-bold text-slate-600">Nombre comercial *</Text>
-            <TextInput
-              accessibilityLabel="Nombre comercial"
-              className={ui.input}
-              maxLength={150}
-              onChangeText={(name) => setDraft((current) => ({ ...current, name }))}
-              placeholder="Ej: Paracetamol Cinfa"
-              placeholderTextColor="#94a3b8"
-              value={draft.name}
-            />
-            {showErrors && errors.name ? (
-              <Text className="mt-1.5 text-sm text-red-700">{errors.name}</Text>
-            ) : null}
-
-            <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">
-              Principio activo (opcional)
-            </Text>
-            <TextInput
-              accessibilityLabel="Principio activo"
-              className={ui.input}
-              maxLength={150}
-              onChangeText={(activeIngredient) =>
-                setDraft((current) => ({ ...current, activeIngredient }))
-              }
-              placeholder="Ej: Paracetamol"
-              placeholderTextColor="#94a3b8"
-              value={draft.activeIngredient}
-            />
-            {showErrors && errors.activeIngredient ? (
-              <Text className="mt-1.5 text-sm text-red-700">{errors.activeIngredient}</Text>
-            ) : null}
-
-            <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">Formato *</Text>
-            <SelectField
-              label="Formato"
-              onChange={(format) =>
-                setDraft((current) => ({ ...current, format: format as MedicationFormat }))
-              }
-              options={FORMAT_OPTIONS.map((format) => ({
-                value: format,
-                label: FORMAT_LABELS[format],
-              }))}
-              value={draft.format}
-            />
-
-            {errorMessage ? (
-              <Text className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-                {errorMessage}
-              </Text>
-            ) : null}
-
-            <View className="mt-5 gap-3">
-              <Pressable
-                accessibilityRole="button"
-                className={ui.primaryButton}
-                disabled={isSaving}
-                onPress={() => submit('saveAndPrescribe')}
-              >
-                <Text
-                  className={`text-base font-semibold ${isSaving ? 'text-slate-500' : 'text-white'}`}
-                >
-                  {isSaving ? 'Guardando…' : 'Añadir y crear pauta →'}
-                </Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                className={ui.secondaryButton}
-                disabled={isSaving}
-                onPress={() => submit('save')}
-              >
-                <Text className="text-base font-semibold text-slate-900">Solo añadir</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                className={ui.secondaryButton}
-                onPress={onClose}
-              >
-                <Text className="text-base font-semibold text-slate-900">Cancelar</Text>
-              </Pressable>
-            </View>
-          </ScrollView>
+      <View className="flex-row items-center justify-between">
+        <Text className="mr-2 flex-1 text-lg font-bold text-slate-900" numberOfLines={2}>
+          Nuevo medicamento
+        </Text>
+        <View className="shrink-0 flex-row items-center gap-1">
+          <SyncStatusBadge variant="compact" />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar"
+            className="h-12 w-12 items-center justify-center rounded-xl bg-slate-100 active:bg-slate-200"
+            onPress={onClose}
+          >
+            <X color="#334155" size={20} />
+          </Pressable>
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      </View>
+
+      <ScrollView keyboardShouldPersistTaps="handled">
+        <Text className="mb-1.5 mt-5 text-sm font-bold text-slate-600">Nombre comercial *</Text>
+        <TextInput
+          accessibilityLabel="Nombre comercial"
+          className={ui.input}
+          maxLength={150}
+          onChangeText={(name) => setDraft((current) => ({ ...current, name }))}
+          placeholder="Ej: Paracetamol Cinfa"
+          placeholderTextColor="#94a3b8"
+          value={draft.name}
+        />
+        {showErrors && errors.name ? (
+          <Text className="mt-1.5 text-sm text-red-700">{errors.name}</Text>
+        ) : null}
+
+        <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">
+          Principio activo (opcional)
+        </Text>
+        <TextInput
+          accessibilityLabel="Principio activo"
+          className={ui.input}
+          maxLength={150}
+          onChangeText={(activeIngredient) =>
+            setDraft((current) => ({ ...current, activeIngredient }))
+          }
+          placeholder="Ej: Paracetamol"
+          placeholderTextColor="#94a3b8"
+          value={draft.activeIngredient}
+        />
+        {showErrors && errors.activeIngredient ? (
+          <Text className="mt-1.5 text-sm text-red-700">{errors.activeIngredient}</Text>
+        ) : null}
+
+        <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">Formato *</Text>
+        <SelectField
+          label="Formato"
+          onChange={(format) =>
+            setDraft((current) => ({ ...current, format: format as MedicationFormat }))
+          }
+          options={FORMAT_OPTIONS.map((format) => ({
+            value: format,
+            label: FORMAT_LABELS[format],
+          }))}
+          value={draft.format}
+        />
+
+        {errorMessage ? (
+          <Text className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {errorMessage}
+          </Text>
+        ) : null}
+
+        <View className="mt-5 gap-3">
+          <Pressable
+            accessibilityRole="button"
+            className={ui.primaryButton}
+            disabled={isSaving}
+            onPress={() => submit('saveAndPrescribe')}
+          >
+            <Text
+              className={`text-base font-semibold ${isSaving ? 'text-slate-500' : 'text-white'}`}
+            >
+              {isSaving ? 'Guardando…' : 'Añadir y crear pauta →'}
+            </Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            className={ui.secondaryButton}
+            disabled={isSaving}
+            onPress={() => submit('save')}
+          >
+            <Text className="text-base font-semibold text-slate-900">Solo añadir</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" className={ui.secondaryButton} onPress={onClose}>
+            <Text className="text-base font-semibold text-slate-900">Cancelar</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </BottomSheetModal>
   );
 }

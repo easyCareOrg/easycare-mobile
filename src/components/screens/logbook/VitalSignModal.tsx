@@ -1,19 +1,8 @@
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, nativeUi } from '@/constants/theme';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
+import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  Pressable,
-  TouchableWithoutFeedback,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Modal,
-} from 'react-native';
+import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { X, ChevronDown, Check } from 'lucide-react-native';
 import { VITAL_SIGN_TYPES, type VitalSignTypeDef, type VitalSignTypeKey } from './types';
 
@@ -31,15 +20,10 @@ interface VitalSignModalProps {
 }
 
 export default function VitalSignModal({ visible, onClose, onSave }: VitalSignModalProps) {
-  const insets = useSafeAreaInsets();
   const [selectedKey, setSelectedKey] = useState<VitalSignTypeKey>('BLOOD_PRESSURE');
   const [primaryVal, setPrimaryVal] = useState('');
   const [secondaryVal, setSecondaryVal] = useState('');
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-
-  if (!visible) {
-    return null;
-  }
 
   const selectedType =
     VITAL_SIGN_TYPES.find((item) => item.key === selectedKey) ?? VITAL_SIGN_TYPES[0];
@@ -89,165 +73,132 @@ export default function VitalSignModal({ visible, onClose, onSave }: VitalSignMo
   };
 
   return (
-    <Modal transparent visible animationType="slide" onRequestClose={handleClose}>
-      <View
-        style={[
-          styles.overlay,
-          { paddingTop: insets.top, paddingLeft: insets.left, paddingRight: insets.right },
-        ]}
-      >
-        {/* Backdrop */}
-        <TouchableWithoutFeedback onPress={handleClose}>
-          <View style={styles.backdrop} />
-        </TouchableWithoutFeedback>
+    <BottomSheetModal
+      visible={visible}
+      onClose={handleClose}
+      backdropColor="rgba(0, 0, 0, 0.5)"
+      sheetStyle={{ paddingTop: 12 }}
+    >
+      {/* Sheet handle bar */}
+      <View style={styles.handle} />
 
-        {/* Modal sheet card */}
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={[styles.sheet, { paddingBottom: Math.max(32, insets.bottom) }]}
-        >
-          {/* Sheet handle bar */}
-          <View style={styles.handle} />
+      {/* Title row */}
+      <View style={styles.headerRow}>
+        <Text style={[styles.title, { flex: 1, marginRight: 8 }]} numberOfLines={2}>
+          Constante vital
+        </Text>
+        <View className="shrink-0 flex-row items-center gap-1">
+          <SyncStatusBadge variant="compact" />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar modal"
+            style={styles.closeButton}
+            onPress={handleClose}
+          >
+            <X size={18} color="#64748b" />
+          </Pressable>
+        </View>
+      </View>
 
-          {/* Title row */}
-          <View style={styles.headerRow}>
-            <Text style={[styles.title, { flex: 1, marginRight: 8 }]} numberOfLines={2}>
-              Constante vital
-            </Text>
-            <View className="shrink-0 flex-row items-center gap-1">
-              <SyncStatusBadge variant="compact" />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Cerrar modal"
-                style={styles.closeButton}
-                onPress={handleClose}
-              >
-                <X size={18} color="#64748b" />
-              </Pressable>
+      <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
+        {/* Tipo de constante */}
+        <Text style={styles.label}>Tipo de constante</Text>
+
+        <Pressable style={styles.selectBox} onPress={() => setIsDropdownOpen((prev) => !prev)}>
+          <Text style={styles.selectBoxText}>{selectedType.label}</Text>
+          <ChevronDown size={16} color="#64748b" />
+        </Pressable>
+
+        {/* Dropdown list */}
+        {isDropdownOpen && (
+          <View style={styles.dropdownMenu}>
+            {VITAL_SIGN_TYPES.map((typeDef) => {
+              const isSelected = typeDef.key === selectedType.key;
+              return (
+                <Pressable
+                  key={typeDef.key}
+                  style={[styles.dropdownItem, isSelected && styles.dropdownItemSelected]}
+                  onPress={() => handleSelectType(typeDef)}
+                >
+                  <Text
+                    style={[styles.dropdownItemText, isSelected && styles.dropdownItemTextSelected]}
+                  >
+                    {typeDef.label} ({typeDef.unit})
+                  </Text>
+                  {isSelected && <Check size={18} color={colors.primary} />}
+                </Pressable>
+              );
+            })}
+          </View>
+        )}
+
+        {/* Dynamic Inputs */}
+        {selectedType.isDual ? (
+          <View style={styles.twoColumns}>
+            <View style={styles.flexOne}>
+              <Text style={styles.label}>{selectedType.primaryLabel}</Text>
+              <TextInput
+                style={styles.input}
+                placeholder={selectedType.primaryPlaceholder}
+                placeholderTextColor="#94a3b8"
+                keyboardType="numeric"
+                value={primaryVal}
+                onChangeText={setPrimaryVal}
+              />
+            </View>
+
+            <View style={styles.flexOne}>
+              <Text style={styles.label}>{selectedType.secondaryLabel}</Text>
+              <TextInput
+                style={styles.input}
+                placeholder={selectedType.secondaryPlaceholder}
+                placeholderTextColor="#94a3b8"
+                keyboardType="numeric"
+                value={secondaryVal}
+                onChangeText={setSecondaryVal}
+              />
             </View>
           </View>
+        ) : (
+          <View style={styles.marginTop8}>
+            <Text style={styles.label}>{selectedType.primaryLabel}</Text>
+            <TextInput
+              style={styles.input}
+              placeholder={selectedType.primaryPlaceholder}
+              placeholderTextColor="#94a3b8"
+              keyboardType="numeric"
+              value={primaryVal}
+              onChangeText={setPrimaryVal}
+            />
+          </View>
+        )}
 
-          <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
-            {/* Tipo de constante */}
-            <Text style={styles.label}>Tipo de constante</Text>
-
-            <Pressable style={styles.selectBox} onPress={() => setIsDropdownOpen((prev) => !prev)}>
-              <Text style={styles.selectBoxText}>{selectedType.label}</Text>
-              <ChevronDown size={16} color="#64748b" />
-            </Pressable>
-
-            {/* Dropdown list */}
-            {isDropdownOpen && (
-              <View style={styles.dropdownMenu}>
-                {VITAL_SIGN_TYPES.map((typeDef) => {
-                  const isSelected = typeDef.key === selectedType.key;
-                  return (
-                    <Pressable
-                      key={typeDef.key}
-                      style={[styles.dropdownItem, isSelected && styles.dropdownItemSelected]}
-                      onPress={() => handleSelectType(typeDef)}
-                    >
-                      <Text
-                        style={[
-                          styles.dropdownItemText,
-                          isSelected && styles.dropdownItemTextSelected,
-                        ]}
-                      >
-                        {typeDef.label} ({typeDef.unit})
-                      </Text>
-                      {isSelected && <Check size={18} color={colors.primary} />}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            )}
-
-            {/* Dynamic Inputs */}
-            {selectedType.isDual ? (
-              <View style={styles.twoColumns}>
-                <View style={styles.flexOne}>
-                  <Text style={styles.label}>{selectedType.primaryLabel}</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder={selectedType.primaryPlaceholder}
-                    placeholderTextColor="#94a3b8"
-                    keyboardType="numeric"
-                    value={primaryVal}
-                    onChangeText={setPrimaryVal}
-                  />
-                </View>
-
-                <View style={styles.flexOne}>
-                  <Text style={styles.label}>{selectedType.secondaryLabel}</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder={selectedType.secondaryPlaceholder}
-                    placeholderTextColor="#94a3b8"
-                    keyboardType="numeric"
-                    value={secondaryVal}
-                    onChangeText={setSecondaryVal}
-                  />
-                </View>
-              </View>
-            ) : (
-              <View style={styles.marginTop8}>
-                <Text style={styles.label}>{selectedType.primaryLabel}</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder={selectedType.primaryPlaceholder}
-                  placeholderTextColor="#94a3b8"
-                  keyboardType="numeric"
-                  value={primaryVal}
-                  onChangeText={setPrimaryVal}
-                />
-              </View>
-            )}
-
-            {/* Submit button */}
-            <Pressable
-              disabled={!isFormValid}
-              accessibilityRole="button"
-              accessibilityLabel="Guardar constante"
-              style={[
-                styles.submitButton,
-                isFormValid ? styles.submitButtonEnabled : styles.submitButtonDisabled,
-              ]}
-              onPress={handleSubmit}
-            >
-              <Text
-                style={[
-                  styles.submitButtonText,
-                  isFormValid ? styles.submitButtonTextEnabled : styles.submitButtonTextDisabled,
-                ]}
-              >
-                Guardar constante
-              </Text>
-            </Pressable>
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </View>
-    </Modal>
+        {/* Submit button */}
+        <Pressable
+          disabled={!isFormValid}
+          accessibilityRole="button"
+          accessibilityLabel="Guardar constante"
+          style={[
+            styles.submitButton,
+            isFormValid ? styles.submitButtonEnabled : styles.submitButtonDisabled,
+          ]}
+          onPress={handleSubmit}
+        >
+          <Text
+            style={[
+              styles.submitButtonText,
+              isFormValid ? styles.submitButtonTextEnabled : styles.submitButtonTextDisabled,
+            ]}
+          >
+            Guardar constante
+          </Text>
+        </Pressable>
+      </ScrollView>
+    </BottomSheetModal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    zIndex: 999,
-    justifyContent: 'flex-end',
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-  },
-  sheet: {
-    ...nativeUi.sheet,
-    elevation: 24,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-  },
   handle: {
     ...nativeUi.sheetHandle,
   },
