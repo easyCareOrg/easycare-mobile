@@ -3,8 +3,8 @@ import { View, Text, Pressable, ActivityIndicator } from 'react-native';
 import { File } from 'expo-file-system';
 import { Mic, Play, Pause, Smartphone, Cloud } from 'lucide-react-native';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { fetchHandoverAudioPlaybackUrl } from '@/api/endpoints/handoverAudios';
 import type { AudioProcessingStatus } from '@/database/models/HandoverAudio';
+import { resolveAndCacheHandoverAudio } from '@/services/handoverAudioUploadWorker';
 import type { TurnoverItem } from './types';
 
 interface TurnoverCardProps {
@@ -98,17 +98,25 @@ export default function TurnoverCard({ item }: TurnoverCardProps) {
   const [signedUrlOverride, setSignedUrlOverride] = useState<string | null>(null);
   const [prevBaseUri, setPrevBaseUri] = useState(basePlayableUri);
   const [isResolvingUrl, setIsResolvingUrl] = useState(false);
+  const [offlinePlaybackError, setOfflinePlaybackError] = useState(false);
 
   // Reset signed URL when the local/synced source URI changes (React render-time adjust).
   if (basePlayableUri !== prevBaseUri) {
     setPrevBaseUri(basePlayableUri);
     setSignedUrlOverride(null);
+    setOfflinePlaybackError(false);
   }
 
   const playableUri = signedUrlOverride ?? basePlayableUri;
 
   const player = useAudioPlayer(playableUri, { updateInterval: 250 });
   const playerStatus = useAudioPlayerStatus(player);
+
+  useEffect(() => {
+    if (!preferredLocalUri && item.id) {
+      void resolveAndCacheHandoverAudio(item.id);
+    }
+  }, [item.id, preferredLocalUri]);
 
   useEffect(() => {
     if (playerStatus.didJustFinish) {
@@ -127,6 +135,7 @@ export default function TurnoverCard({ item }: TurnoverCardProps) {
 
     // Prefer the on-device cache so playback works offline after upload.
     if (preferredLocalUri) {
+      setOfflinePlaybackError(false);
       if (preferredLocalUri !== playableUri) {
         setSignedUrlOverride(null);
         player.replace(preferredLocalUri);
@@ -135,21 +144,25 @@ export default function TurnoverCard({ item }: TurnoverCardProps) {
       return;
     }
 
-    // No local file: resolve a signed Cloudinary URL (needs network).
+    // No local file: resolve and cache from Cloudinary (needs network).
     setIsResolvingUrl(true);
+    let resolvedUri: string | null = null;
     try {
-      const signedUrl = await fetchHandoverAudioPlaybackUrl(item.id);
-      if (signedUrl && signedUrl !== playableUri) {
-        setSignedUrlOverride(signedUrl);
-        player.replace(signedUrl);
-      }
-    } catch (err) {
-      console.warn('[TurnoverCard] Failed to refresh playback URL', err);
-      // Fall back to the cached sync URL if refresh fails.
+      resolvedUri = await resolveAndCacheHandoverAudio(item.id);
     } finally {
       setIsResolvingUrl(false);
     }
 
+    if (!resolvedUri) {
+      setOfflinePlaybackError(true);
+      return;
+    }
+
+    setOfflinePlaybackError(false);
+    if (resolvedUri !== playableUri) {
+      setSignedUrlOverride(resolvedUri);
+      player.replace(resolvedUri);
+    }
     player.play();
   };
 
@@ -231,6 +244,12 @@ export default function TurnoverCard({ item }: TurnoverCardProps) {
       )}
 
       {/* Excerpt text or status message */}
+      {offlinePlaybackError ? (
+        <Text className="mt-2 rounded-lg bg-amber-100/80 px-2.5 py-1.5 text-xs font-medium text-amber-800">
+          Sin conexión: este audio aún no está descargado en el dispositivo.
+        </Text>
+      ) : null}
+
       {item.excerpt ? (
         <>
           <Text className="mt-2 text-xs leading-5 text-purple-950">{item.excerpt}</Text>
