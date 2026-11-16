@@ -11,6 +11,19 @@ function dose(key, elderlyId, status, scheduledTime) {
   return { key, prescription: { elderlyId }, status, scheduledTime };
 }
 
+function audio(id, elderlyId, recordedAt) {
+  return {
+    id,
+    elderlyId,
+    audioUrl: `file:///audios/${id}.m4a`,
+    localAudioPath: `file:///audios/${id}.m4a`,
+    urlType: 'LOCAL',
+    processingStatus: 'COMPLETED',
+    transcriptionText: `Relevo ${id}`,
+    recordedAt,
+  };
+}
+
 test('daily progress belongs to the selected person and skipped tasks do not count as completed', () => {
   const summary = caregiverHomeSummary(
     'person-a',
@@ -46,6 +59,7 @@ test('upcoming tasks keep overdue pending work visible, sort by time and limit t
     Array.from(summary.upcomingTasks, ({ task }) => task.id),
     ['overdue', 'morning', 'afternoon'],
   );
+  assert.equal(summary.remainingPendingTaskCount, 2);
   assert.deepEqual(
     tasks.map(({ task }) => task.id),
     originalOrder,
@@ -72,11 +86,31 @@ test('empty or unavailable person never inherits another person counts or medica
     'unavailable',
     [task('done', 'person-a', 'COMPLETED')],
     [dose('pending', 'person-a', 'PENDING', 800)],
+    [audio('audio-a', 'person-a', new Date('2026-11-15T08:00:00Z'))],
   );
   assert.equal(summary.completed, 0);
   assert.equal(summary.total, 0);
   assert.equal(summary.percent, 0);
   assert.equal(summary.upcomingTasks.length, 0);
+  assert.equal(summary.remainingPendingTaskCount, 0);
+  assert.equal(summary.nextTask, null);
   assert.equal(summary.pendingDose, null);
   assert.equal(summary.pendingDoseCount, 0);
+  assert.equal(summary.latestHandoverAudio, null);
+});
+
+test('shift summary selects the latest handover audio and next pending task for the selected person', () => {
+  const audios = [
+    audio('older-a', 'person-a', new Date('2026-11-15T08:00:00Z')),
+    audio('newest-b', 'person-b', new Date('2026-11-15T18:00:00Z')),
+    audio('latest-a', 'person-a', new Date('2026-11-15T14:00:00Z')),
+  ];
+  const tasks = [
+    task('later', 'person-a', 'PENDING', '19:30'),
+    task('next', 'person-a', 'PENDING', '17:00'),
+    task('done', 'person-a', 'COMPLETED', '09:00'),
+  ];
+  const summary = caregiverHomeSummary('person-a', tasks, [], audios);
+  assert.equal(summary.latestHandoverAudio.id, 'latest-a');
+  assert.equal(summary.nextTask.task.id, 'next');
 });

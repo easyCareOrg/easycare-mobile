@@ -1,6 +1,7 @@
+import { Platform } from 'react-native';
 import { Q } from '@nozbe/watermelondb';
-import { File } from 'expo-file-system';
-import { uploadHandoverAudio } from '@/api/endpoints/handoverAudios';
+import { Directory, File, Paths } from 'expo-file-system';
+import { fetchHandoverAudioPlaybackUrl, uploadHandoverAudio } from '@/api/endpoints/handoverAudios';
 import { database } from '@/database';
 import { writeLocal } from '@/database/localWrites';
 import type { HandoverAudio } from '@/database/models/HandoverAudio';
@@ -10,6 +11,7 @@ import { runSync } from '@/services/syncService';
 
 let drainInFlight: Promise<void> | null = null;
 let redrainRequested = false;
+const cacheInFlightById = new Map<string, Promise<string | null>>();
 
 /**
  * Drains local PENDING/UPLOADING/ERROR handover audios: sync metadata, then multipart upload.
@@ -63,6 +65,20 @@ async function drainOnce(): Promise<void> {
     }
     await uploadOne(record);
   }
+
+  const recentRemote = await database
+    .get<HandoverAudio>('handover_audios')
+    .query(Q.where('url_type', 'REMOTE'), Q.sortBy('recorded_at', Q.desc), Q.take(5))
+    .fetch();
+
+  for (const record of recentRemote) {
+    if (!isOnline()) {
+      return;
+    }
+    if (!record.localAudioPath || !localFileExists(record.localAudioPath)) {
+      await resolveAndCacheHandoverAudio(record.id);
+    }
+  }
 }
 
 async function uploadOne(record: HandoverAudio): Promise<void> {
@@ -114,4 +130,87 @@ async function setProcessingStatus(
       r.processingStatus = status;
     });
   });
+}
+
+/**
+ * Resolves a remote handover audio playback URL and caches the audio file on device
+ * (`local_audio_path`) so subsequent plays work 100% offline.
+ * Returns a playable URI (`file://` when cached, or signed `https://` fallback), or `null` if offline/unreachable.
+ */
+export function resolveAndCacheHandoverAudio(audioId: string): Promise<string | null> {
+  const existing = cacheInFlightById.get(audioId);
+  if (existing) {
+    return existing;
+  }
+
+  const task = (async (): Promise<string | null> => {
+    try {
+      const matches = await database
+        .get<HandoverAudio>('handover_audios')
+        .query(Q.where('id', audioId))
+        .fetch();
+      const record = matches[0] ?? null;
+
+      if (record?.localAudioPath && localFileExists(record.localAudioPath)) {
+        return record.localAudioPath;
+      }
+
+      if (!isOnline()) {
+        return null;
+      }
+
+      const signedUrl = await fetchHandoverAudioPlaybackUrl(audioId);
+      if (!signedUrl) {
+        return null;
+      }
+
+      if (Platform.OS === 'web') {
+        return signedUrl;
+      }
+
+      const audioDir = new Directory(Paths.document, 'handover-audios');
+      if (!audioDir.exists) {
+        audioDir.create({ intermediates: true, idempotent: true });
+      }
+
+      const targetFile = new File(audioDir, `handover-cache-${audioId}.m4a`);
+      try {
+        const downloaded = await File.downloadFileAsync(signedUrl, targetFile, {
+          idempotent: true,
+        });
+        if (record && downloaded.uri) {
+          await writeLocal(async () => {
+            await record.update((r) => {
+              const wasSynced = r._raw._status === 'synced';
+              const prevChanged = r._raw._changed;
+              r.localAudioPath = downloaded.uri;
+              if (wasSynced) {
+                r._raw._status = 'synced';
+                r._raw._changed = prevChanged;
+              }
+            });
+          });
+        }
+        return downloaded.uri || signedUrl;
+      } catch (downloadErr) {
+        console.warn('[handoverUploadWorker] Failed to cache remote audio file', downloadErr);
+        try {
+          if (targetFile.exists) {
+            targetFile.delete();
+          }
+        } catch {
+          // Ignore cleanup errors
+        }
+        return signedUrl;
+      }
+    } catch (err) {
+      console.warn('[handoverUploadWorker] Could not resolve remote handover audio', err);
+      return null;
+    } finally {
+      cacheInFlightById.delete(audioId);
+    }
+  })();
+
+  cacheInFlightById.set(audioId, task);
+  return task;
 }
