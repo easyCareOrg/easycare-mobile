@@ -3,13 +3,26 @@ import { Q } from '@nozbe/watermelondb';
 import { useAuth } from '@/auth/AuthContext';
 import { useActiveElderly } from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
-import type { CareMembership, Elderly, User } from '@/database/models';
+import type {
+  CareMembership,
+  Elderly,
+  Incident,
+  Medication,
+  Prescription,
+  User,
+  VitalSign,
+} from '@/database/models';
 import {
+  LAST_HOURS,
   buildEmergencyCard,
   type EmergencyCard,
   type EmergencyElderlyInput,
+  type EmergencyIncidentInput,
+  type EmergencyMedicationInput,
   type EmergencyMembershipInput,
+  type EmergencyPrescriptionInput,
   type EmergencyUserInput,
+  type EmergencyVitalSignInput,
 } from '@/domain/emergencyCard';
 import { syncManager } from '@/services/syncService';
 import { useSyncStatus } from '@/sync/SyncProvider';
@@ -25,7 +38,23 @@ const ELDERLY_COLUMNS = [
   'doctor_name',
   'doctor_phone',
 ];
+const PRESCRIPTION_COLUMNS = [
+  'medication_id',
+  'dose_amount',
+  'dose_unit',
+  'frequency_hours',
+  'intake_time',
+  'start_date',
+  'end_date',
+];
 const CLOCK_TICK_MS = 60_000;
+/**
+ * The logbook queries load a wider window than the card shows, fixed when they subscribe, so they
+ * do not resubscribe every minute. The exact 24 h cut is done by `buildEmergencyCard` with `now`.
+ */
+const LOGBOOK_QUERY_WINDOW_MS = 2 * LAST_HOURS * 60 * 60 * 1000;
+
+type Loaded<T> = { id: string; records: T[] };
 
 function toElderlyInput(record: Elderly): EmergencyElderlyInput {
   return {
@@ -40,6 +69,45 @@ function toElderlyInput(record: Elderly): EmergencyElderlyInput {
     doctorName: record.doctorName,
     doctorPhone: record.doctorPhone,
   };
+}
+
+function toPrescriptionInput(record: Prescription): EmergencyPrescriptionInput {
+  return {
+    id: record.id,
+    medicationId: record.medicationId,
+    doseAmount: record.doseAmount,
+    doseUnit: record.doseUnit,
+    frequencyHours: record.frequencyHours,
+    intakeTime: record.intakeTime,
+    startDate: record.startDate,
+    endDate: record.endDate,
+  };
+}
+
+function toVitalSignInput(record: VitalSign): EmergencyVitalSignInput {
+  return {
+    id: record.id,
+    caregiverId: record.caregiverId,
+    type: record.type,
+    valuePrimary: record.valuePrimary,
+    valueSecondary: record.valueSecondary,
+    unit: record.unit,
+    measuredAt: new Date(record.measuredAt).getTime(),
+  };
+}
+
+function toIncidentInput(record: Incident): EmergencyIncidentInput {
+  return {
+    id: record.id,
+    caregiverId: record.caregiverId,
+    type: record.type,
+    description: record.description,
+    occurredAt: new Date(record.occurredAt).getTime(),
+  };
+}
+
+function loadedFor<T>(state: Loaded<T> | null, id: string | null): T[] {
+  return state && state.id === id ? state.records : [];
 }
 
 /**
@@ -68,10 +136,16 @@ export function useEmergencyCard(): {
     id: string;
     value: EmergencyElderlyInput | null;
   } | null>(null);
-  const [membershipState, setMembershipState] = useState<{
-    id: string;
-    records: EmergencyMembershipInput[];
-  } | null>(null);
+  const [membershipState, setMembershipState] = useState<Loaded<EmergencyMembershipInput> | null>(
+    null,
+  );
+  const [prescriptionState, setPrescriptionState] =
+    useState<Loaded<EmergencyPrescriptionInput> | null>(null);
+  const [medicationState, setMedicationState] = useState<Loaded<EmergencyMedicationInput> | null>(
+    null,
+  );
+  const [vitalState, setVitalState] = useState<Loaded<EmergencyVitalSignInput> | null>(null);
+  const [incidentState, setIncidentState] = useState<Loaded<EmergencyIncidentInput> | null>(null);
   const [userState, setUserState] = useState<{ key: string; records: EmergencyUserInput[] } | null>(
     null,
   );
@@ -81,7 +155,7 @@ export function useEmergencyCard(): {
     void syncManager.whenLastSyncLoaded().then(() => {
       if (!cancelled) setLastSyncLoaded(true);
     });
-    // Keeps "hoy" / "ayer" correct while the screen stays open.
+    // Keeps "hoy" / "ayer" and the 24 h window correct while the screen stays open.
     const timer = setInterval(() => setNow(new Date()), CLOCK_TICK_MS);
     return () => {
       cancelled = true;
@@ -121,13 +195,87 @@ export function useEmergencyCard(): {
     return () => subscription.unsubscribe();
   }, [elderlyId]);
 
+  useEffect(() => {
+    if (!elderlyId) return undefined;
+    const subscriptions = [
+      database
+        .get<Prescription>('prescriptions')
+        .query(Q.where('elderly_id', elderlyId))
+        .observeWithColumns(PRESCRIPTION_COLUMNS)
+        .subscribe((records) => {
+          setPrescriptionState({ id: elderlyId, records: records.map(toPrescriptionInput) });
+        }),
+      database
+        .get<Medication>('medications')
+        .query(Q.where('elderly_id', elderlyId))
+        .observeWithColumns(['name', 'format'])
+        .subscribe((records) => {
+          setMedicationState({
+            id: elderlyId,
+            records: records.map((record) => ({
+              id: record.id,
+              name: record.name,
+              format: record.format,
+            })),
+          });
+        }),
+    ];
+    return () => subscriptions.forEach((subscription) => subscription.unsubscribe());
+  }, [elderlyId]);
+
+  useEffect(() => {
+    if (!elderlyId) return undefined;
+    const since = Date.now() - LOGBOOK_QUERY_WINDOW_MS;
+    const subscriptions = [
+      database
+        .get<VitalSign>('vital_signs')
+        .query(Q.where('elderly_id', elderlyId), Q.where('measured_at', Q.gte(since)))
+        .observeWithColumns(['type', 'value_primary', 'value_secondary', 'unit', 'measured_at'])
+        .subscribe((records) => {
+          setVitalState({ id: elderlyId, records: records.map(toVitalSignInput) });
+          // A record just saved on this device is stamped after the last clock tick.
+          setNow(new Date());
+        }),
+      database
+        .get<Incident>('incidents')
+        .query(Q.where('elderly_id', elderlyId), Q.where('occurred_at', Q.gte(since)))
+        .observeWithColumns(['type', 'description', 'occurred_at'])
+        .subscribe((records) => {
+          setIncidentState({ id: elderlyId, records: records.map(toIncidentInput) });
+          setNow(new Date());
+        }),
+    ];
+    return () => subscriptions.forEach((subscription) => subscription.unsubscribe());
+  }, [elderlyId]);
+
   const memberships = useMemo(
-    () => (membershipState && membershipState.id === elderlyId ? membershipState.records : []),
+    () => loadedFor(membershipState, elderlyId),
     [membershipState, elderlyId],
   );
+  const prescriptions = useMemo(
+    () => loadedFor(prescriptionState, elderlyId),
+    [prescriptionState, elderlyId],
+  );
+  const medications = useMemo(
+    () => loadedFor(medicationState, elderlyId),
+    [medicationState, elderlyId],
+  );
+  const vitalSigns = useMemo(() => loadedFor(vitalState, elderlyId), [vitalState, elderlyId]);
+  const incidents = useMemo(() => loadedFor(incidentState, elderlyId), [incidentState, elderlyId]);
+
+  // Family contacts plus the authors of the logbook records.
   const userIds = useMemo(
-    () => Array.from(new Set(memberships.map((membership) => membership.userId))).sort(),
-    [memberships],
+    () =>
+      Array.from(
+        new Set([
+          ...memberships.map((membership) => membership.userId),
+          ...vitalSigns.map((vital) => vital.caregiverId),
+          ...incidents.map((incident) => incident.caregiverId),
+        ]),
+      )
+        .filter(Boolean)
+        .sort(),
+    [memberships, vitalSigns, incidents],
   );
   const userIdsKey = userIds.join(',');
 
@@ -163,6 +311,10 @@ export function useEmergencyCard(): {
     (allowed &&
       (!elderlyLoaded ||
         membershipState?.id !== elderlyId ||
+        prescriptionState?.id !== elderlyId ||
+        medicationState?.id !== elderlyId ||
+        vitalState?.id !== elderlyId ||
+        incidentState?.id !== elderlyId ||
         (userIds.length > 0 && userState?.key !== userIdsKey)));
 
   const card = useMemo(() => {
@@ -170,6 +322,8 @@ export function useEmergencyCard(): {
     return buildEmergencyCard({
       elderly: elderlyState.value,
       familyContacts: { memberships, users, viewerUserId: user?.userId ?? null },
+      medication: { prescriptions, medications },
+      logbook: { vitalSigns, incidents, users },
       lastSyncedAt,
       connection,
       now,
@@ -181,6 +335,10 @@ export function useEmergencyCard(): {
     memberships,
     users,
     user?.userId,
+    prescriptions,
+    medications,
+    vitalSigns,
+    incidents,
     lastSyncedAt,
     connection,
     now,
