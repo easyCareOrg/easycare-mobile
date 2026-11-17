@@ -6,7 +6,7 @@ interface IncidentCardProps {
   item: IncidentItem;
 }
 
-const SEVERITY_CONFIG: Record<
+export const SEVERITY_CONFIG: Record<
   IncidentSeverityKey,
   { label: string; badgeBg: string; badgeText: string; iconBg: string; iconColor: string }
 > = {

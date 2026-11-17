@@ -199,21 +199,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [snapshot.phase]);
 
   const handleLogout = useCallback(async (): Promise<LogoutOutcome> => {
-    await unregisterCurrentPushToken();
-    const outcome = await session.logout();
-    if (outcome.status === 'blocked_offline') {
-      setLogoutGuard({ visible: true, reason: 'blocked_offline' });
-    } else if (outcome.status === 'aborted_sync_error') {
+    try {
+      await unregisterCurrentPushToken();
+      const outcome = await session.logout();
+      if (outcome.status === 'blocked_offline') {
+        setLogoutGuard({ visible: true, reason: 'blocked_offline' });
+      } else if (outcome.status === 'aborted_sync_error') {
+        setLogoutGuard({
+          visible: true,
+          reason: 'aborted_sync_error',
+          errorMessage: outcome.message,
+        });
+      } else {
+        setLogoutGuard({ visible: false });
+        await signOutGoogle();
+      }
+      return outcome;
+    } catch (error) {
+      console.warn('[auth] Logout failed', error);
       setLogoutGuard({
         visible: true,
         reason: 'aborted_sync_error',
-        errorMessage: outcome.message,
+        errorMessage:
+          error instanceof Error ? error.message : 'No se pudo completar el cierre de sesión.',
       });
-    } else {
-      setLogoutGuard({ visible: false });
-      await signOutGoogle();
+      return {
+        status: 'aborted_sync_error',
+        message:
+          error instanceof Error ? error.message : 'No se pudo completar el cierre de sesión.',
+      };
     }
-    return outcome;
   }, [session]);
 
   const handleForceLogout = useCallback(async (): Promise<void> => {

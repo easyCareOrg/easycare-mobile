@@ -12,6 +12,7 @@ import {
   DailyTask,
   Elderly,
   HandoverAudio,
+  HandoverExtraction,
   Incident,
   LogEntry,
   Medication,
@@ -29,7 +30,11 @@ const adapter = new SQLiteAdapter({
   migrations,
   jsi: true,
   onSetUpError: (error) => {
+    // Migration/schema failures often kill the app with no Metro stack; keep this loud.
     console.error('[database] Failed to set up WatermelonDB', error);
+    if (error instanceof Error) {
+      console.error('[database]', error.message, error.stack);
+    }
   },
 });
 
@@ -48,6 +53,7 @@ export const database = new Database({
     Incident,
     VitalSign,
     HandoverAudio,
+    HandoverExtraction,
     LogEntry,
     CareAlert,
     AlertReadState,

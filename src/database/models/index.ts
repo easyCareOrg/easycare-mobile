@@ -10,6 +10,11 @@ export { MedicationLog } from './MedicationLog';
 export { Incident } from './Incident';
 export { VitalSign } from './VitalSign';
 export { HandoverAudio, type AudioProcessingStatus, type AudioUrlType } from './HandoverAudio';
+export {
+  HandoverExtraction,
+  type HandoverExtractionStatus,
+  type HandoverExtractionType,
+} from './HandoverExtraction';
 export { LogEntry } from './LogEntry';
 export { CareAlert, type CareAlertPriority, type CareAlertType } from './CareAlert';
 export { AlertReadState } from './AlertReadState';
