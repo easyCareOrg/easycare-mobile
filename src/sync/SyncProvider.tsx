@@ -67,7 +67,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     let processingTimer: ReturnType<typeof setInterval> | null = null;
     const processingSubscription = database
       .get<HandoverAudio>('handover_audios')
-      .query(Q.where('processing_status', Q.oneOf(['UPLOADED', 'PROCESSING'])))
+      .query(Q.where('processing_status', Q.oneOf(['UPLOADED', 'PROCESSING', 'EXTRACTING'])))
       .observeCount(false)
       .subscribe((inFlightCount) => {
         if (inFlightCount > 0 && !processingTimer) {

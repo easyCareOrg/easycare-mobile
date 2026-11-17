@@ -32,8 +32,10 @@ function statusRank(
         return 2;
       case 'PROCESSING':
         return 3;
-      case 'COMPLETED':
+      case 'EXTRACTING':
         return 4;
+      case 'COMPLETED':
+        return 5;
     }
   }
   switch (status) {
@@ -45,9 +47,11 @@ function statusRank(
       return 2;
     case 'PROCESSING':
       return 3;
+    case 'EXTRACTING':
+      return 4;
     case 'COMPLETED':
     case 'ERROR':
-      return 4;
+      return 5;
   }
 }
 
@@ -94,6 +98,9 @@ export async function applyServerHandoverAudioUpdate(
       if (payload.transcriptionText != null) {
         r.transcriptionText = payload.transcriptionText;
       }
+      if (payload.summaryText != null) {
+        r.summaryText = payload.summaryText;
+      }
       if (payload.extractedTags != null) {
         r.extractedTags = payload.extractedTags;
       }
@@ -115,7 +122,7 @@ export async function hasInFlightServerHandoverAudios(): Promise<boolean> {
   try {
     const count = await database
       .get<HandoverAudio>('handover_audios')
-      .query(Q.where('processing_status', Q.oneOf(['UPLOADED', 'PROCESSING'])))
+      .query(Q.where('processing_status', Q.oneOf(['UPLOADED', 'PROCESSING', 'EXTRACTING'])))
       .fetchCount();
     return count > 0;
   } catch {

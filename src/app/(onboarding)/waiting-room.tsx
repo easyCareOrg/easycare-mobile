@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   Trash2,
 } from 'lucide-react-native';
-import { OnboardingHeader } from '@/components/onboarding';
+import { goBackInOnboarding, OnboardingHeader } from '@/components/onboarding';
 import { useAuth } from '@/auth/AuthContext';
 
 export default function WaitingRoomScreen() {
@@ -24,14 +24,6 @@ export default function WaitingRoomScreen() {
   const userInitial = (user?.firstName?.[0] || user?.email?.[0] || 'E').toUpperCase();
   const fullName =
     [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Usuario de easyCare';
-
-  function handleBack() {
-    if (router.canGoBack()) {
-      router.back();
-    } else {
-      router.replace('/onboarding' as Href);
-    }
-  }
 
   return (
     <SafeAreaView className="flex-1 bg-slate-50" edges={['top', 'bottom', 'left', 'right']}>
@@ -44,7 +36,7 @@ export default function WaitingRoomScreen() {
           {/* Top Brand & Navigation Header */}
           <OnboardingHeader
             badge="Sala de espera"
-            onBack={handleBack}
+            onBack={() => goBackInOnboarding(router)}
             backDisabled={busy}
             icon={Clock}
             title="Tu cuenta ya está lista"

@@ -1,8 +1,20 @@
 import type { ComponentType, ReactNode } from 'react';
 import { isValidElement } from 'react';
 import { type DimensionValue, Pressable, Text, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, type Href } from 'expo-router';
 import { ArrowLeft, Heart, type LucideProps } from 'lucide-react-native';
+
+/** Prefer stack back; fall back to the onboarding welcome when history is empty. */
+export function goBackInOnboarding(
+  router: { canGoBack: () => boolean; back: () => void; replace: (href: Href) => void },
+  fallback: Href = '/onboarding' as Href,
+) {
+  if (router.canGoBack()) {
+    router.back();
+    return;
+  }
+  router.replace(fallback);
+}
 
 export type OnboardingTopBarProps = {
   /** Current step number in wizard (1-based). If passed with totalSteps, badge shows "Paso X de Y". */
@@ -38,7 +50,7 @@ export function OnboardingTopBar({
     if (onBack) {
       onBack();
     } else if (onBack === undefined) {
-      router.back();
+      goBackInOnboarding(router);
     }
   };
 
@@ -59,7 +71,7 @@ export function OnboardingTopBar({
           disabled={backDisabled}
           onPress={handleBack}
           style={({ pressed }) => [{ transform: [{ scale: pressed && !backDisabled ? 0.95 : 1 }] }]}
-          className="h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm active:bg-slate-100 disabled:opacity-50"
+          className="h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm disabled:opacity-50"
         >
           <ArrowLeft size={18} color="#0f172a" />
         </Pressable>
