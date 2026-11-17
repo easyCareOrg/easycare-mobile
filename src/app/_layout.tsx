@@ -58,20 +58,25 @@ function RootNavigator() {
   const inAuthGroup = rootSegment === '(auth)';
   const inOnboardingGroup = rootSegment === '(onboarding)';
   const needsOnboarding = Boolean(user && !user.onboardingComplete);
+  // Never unmount <Slot /> while redirecting: a brief empty `segments` array (common during
+  // transitions) would tear down NavigationContainer mid-setState and crash onboarding presses
+  // with "Couldn't find a navigation context".
   const redirecting =
     (!isAuthenticated && !inAuthGroup) ||
     (isAuthenticated && needsOnboarding && !inOnboardingGroup) ||
     (isAuthenticated && !needsOnboarding && (inAuthGroup || inOnboardingGroup));
+  const showGate = isLoading || phase === 'closing' || redirecting;
 
-  if (isLoading || phase === 'closing' || redirecting) {
-    return (
-      <View className="flex-1 items-center justify-center bg-slate-50">
-        <ActivityIndicator size="large" color="#0f766e" />
-      </View>
-    );
-  }
-
-  return <Slot />;
+  return (
+    <View className="flex-1">
+      <Slot />
+      {showGate ? (
+        <View className="absolute inset-0 z-50 items-center justify-center bg-slate-50">
+          <ActivityIndicator size="large" color="#0f766e" />
+        </View>
+      ) : null}
+    </View>
+  );
 }
 
 export default function RootLayout() {

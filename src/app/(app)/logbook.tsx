@@ -32,6 +32,7 @@ import type {
   AudioProcessingStatus,
   AudioUrlType,
 } from '@/database/models/HandoverAudio';
+import type { HandoverExtraction } from '@/database/models/HandoverExtraction';
 import { drainHandoverAudioUploads } from '@/services/handoverAudioUploadWorker';
 import {
   VITAL_SIGN_TYPES,
@@ -137,6 +138,9 @@ export default function BitacoraScreen() {
     key: string | null;
     records: TurnoverItem[];
   }>({ key: null, records: [] });
+  const [pendingReviewByHandover, setPendingReviewByHandover] = useState<Record<string, number>>(
+    {},
+  );
   const turnovers = useMemo(
     () => (loadedTurnovers.key === viewKey ? loadedTurnovers.records : []),
     [loadedTurnovers, viewKey],
@@ -309,6 +313,7 @@ export default function BitacoraScreen() {
         'url_type',
         'processing_status',
         'transcription_text',
+        'summary_text',
         'extracted_tags',
         'recorded_at',
       ])
@@ -327,6 +332,34 @@ export default function BitacoraScreen() {
       subscription.unsubscribe();
     };
   }, [mapTurnoverRecordToItem, viewKey, viewIds]);
+
+  useEffect(() => {
+    if (viewIds.length === 0) {
+      // Defer setState so it is not synchronous with the effect body
+      // (react-hooks/set-state-in-effect + React Compiler).
+      const timeoutId = setTimeout(() => {
+        setPendingReviewByHandover({});
+      }, 0);
+      return () => clearTimeout(timeoutId);
+    }
+    const subscription = database
+      .get<HandoverExtraction>('handover_extractions')
+      .query(Q.where('elderly_id', Q.oneOf(viewIds)), Q.where('status', 'PENDING_REVIEW'))
+      .observeWithColumns(['handover_audio_id', 'status'])
+      .subscribe({
+        next: (records) => {
+          const counts: Record<string, number> = {};
+          for (const record of records) {
+            counts[record.handoverAudioId] = (counts[record.handoverAudioId] ?? 0) + 1;
+          }
+          setPendingReviewByHandover(counts);
+        },
+        error: (err) => {
+          console.warn('[logbook] Error observing handover extractions:', err);
+        },
+      });
+    return () => subscription.unsubscribe();
+  }, [viewIds]);
 
   // Filter chips handlers
   const handleToggleVitalType = useCallback((type: VitalSignTypeKey) => {
@@ -533,6 +566,7 @@ export default function BitacoraScreen() {
           record.urlType = 'LOCAL';
           record.processingStatus = 'PENDING';
           record.transcriptionText = null;
+          record.summaryText = null;
           record.extractedTags = null;
           record.recordedAt = new Date();
         });
@@ -681,7 +715,13 @@ export default function BitacoraScreen() {
                   return <VitalSignCard key={entry.id} item={entry.data} />;
                 }
                 if (entry.kind === 'turnover') {
-                  return <TurnoverCard key={entry.id} item={entry.data} />;
+                  return (
+                    <TurnoverCard
+                      key={entry.id}
+                      item={entry.data}
+                      pendingReviewCount={pendingReviewByHandover[entry.data.id] ?? 0}
+                    />
+                  );
                 }
                 return <IncidentCard key={entry.id} item={entry.data} />;
               })
