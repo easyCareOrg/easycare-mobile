@@ -6,12 +6,13 @@ import { date, field, readonly } from '@nozbe/watermelondb/decorators';
  * - PENDING: Recorded locally on device, waiting to be uploaded to the server
  * - UPLOADING: Currently uploading the audio file to the server
  * - UPLOADED: Uploaded to server storage, waiting for AI processing
- * - PROCESSING: Server is transcribing and extracting tags from the audio
- * - COMPLETED: Transcription and tag extraction finished
+ * - PROCESSING: Server is transcribing the audio
+ * - EXTRACTING: Server is generating summary + structured drafts
+ * - COMPLETED: Transcription and extraction finished
  * - ERROR: Upload or server processing failed
  */
 export type AudioProcessingStatus =
-  'PENDING' | 'UPLOADING' | 'UPLOADED' | 'PROCESSING' | 'COMPLETED' | 'ERROR';
+  'PENDING' | 'UPLOADING' | 'UPLOADED' | 'PROCESSING' | 'EXTRACTING' | 'COMPLETED' | 'ERROR';
 
 /** Indicates whether `audioUrl` points to a local device file (`file://`) or a remote server URL (`https://`). */
 export type AudioUrlType = 'LOCAL' | 'REMOTE';
@@ -27,6 +28,7 @@ export class HandoverAudio extends Model {
   @field('url_type') declare urlType: AudioUrlType;
   @field('processing_status') declare processingStatus: AudioProcessingStatus;
   @field('transcription_text') declare transcriptionText: string | null;
+  @field('summary_text') declare summaryText: string | null;
   @field('extracted_tags') declare extractedTags: string | null;
   @date('recorded_at') declare recordedAt: Date;
   @readonly @date('created_at') declare createdAt: Date;
