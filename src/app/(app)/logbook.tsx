@@ -5,7 +5,10 @@ import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { colors } from '@/constants/theme';
 import { Plus, Activity, Calendar as CalendarIcon, Filter } from 'lucide-react-native';
 import { Q } from '@nozbe/watermelondb';
+import { useRouter, type Href } from 'expo-router';
 import { useAuth } from '@/auth/AuthContext';
+import WeeklyReportCard from '@/components/screens/logbook/WeeklyReportCard';
+import { useToday } from '@/hooks/useToday';
 import LogbookDateSelector from '@/components/screens/logbook/LogbookDateSelector';
 import LogbookCalendarModal from '@/components/screens/logbook/LogbookCalendarModal';
 import LogbookCategoryTabs from '@/components/screens/logbook/LogbookCategoryTabs';
@@ -104,7 +107,9 @@ type FeedEntry =
 
 export default function BitacoraScreen() {
   const { user } = useAuth();
-  const { activeElderlyId, canCaregive } = useCurrentElderlyPermissions();
+  const { activeElderlyId, canCaregive, canCoordinate } = useCurrentElderlyPermissions();
+  const router = useRouter();
+  const { today } = useToday();
   const scopeKey = useElderlyScopeKey();
   const elderlyIds = useMemo(() => idsFromScopeKey(scopeKey), [scopeKey]);
   const [entryElderlyId, setEntryElderlyId] = useState<string | null>(null);
@@ -621,6 +626,13 @@ export default function BitacoraScreen() {
             subtitle="Registro de constantes, incidencias y traspasos de turno"
           />
         </View>
+
+        {canCoordinate && selectedElderlyId ? (
+          <WeeklyReportCard
+            today={today}
+            onGenerate={() => router.push('/weekly-report?generate=1' as Href)}
+          />
+        ) : null}
 
         {/* Date Selector Bar */}
         <LogbookDateSelector
