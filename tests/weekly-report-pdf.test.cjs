@@ -27,7 +27,9 @@ function emptyReport() {
   );
 }
 
-const GENERATED_AT = new Date(2026, 10, 2, 10, 30).getTime();
+// En UTC y no en hora local: el HTML formatea en Europe/Madrid (UTC+1 en noviembre) y el test debe
+// dar lo mismo en cualquier zona horaria, también en el CI.
+const GENERATED_AT = Date.UTC(2026, 10, 2, 9, 30);
 
 test('el nombre del archivo sigue el formato Informe_<Nombre>_<rango>.pdf sin tildes ni espacios', () => {
   assert.equal(
