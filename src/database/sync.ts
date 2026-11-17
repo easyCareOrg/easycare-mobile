@@ -18,8 +18,12 @@ async function dropCreatedPendingDelete(changes: SyncChanges): Promise<SyncChang
   const result: SyncChanges = {};
 
   for (const [table, tableChanges] of Object.entries(changes)) {
-    if (!Object.hasOwn(database.schema.tables, table))
-      throw new Error('Tabla de sincronización no válida.');
+    // El servidor puede enviar tablas que esta versión de la app aún no conoce: se ignoran en
+    // lugar de abortar toda la sincronización (y nunca llegan a Watermelon ni al adaptador).
+    if (!Object.hasOwn(database.schema.tables, table)) {
+      console.warn(`[sync] Tabla desconocida ignorada: ${table}`);
+      continue;
+    }
     const created = tableChanges.created ?? [];
     if (created.length === 0) {
       result[table] = tableChanges;
