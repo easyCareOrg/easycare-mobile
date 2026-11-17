@@ -151,13 +151,21 @@ function formatRecordedDateTime(
 }
 
 function formatHandoverPreview(audio: HandoverAudioSummaryItem): string | null {
+  const summary = audio.summaryText?.trim();
+  if (summary) {
+    return summary;
+  }
   const excerpt = audio.transcriptionText?.trim();
   if (excerpt) {
     return excerpt;
   }
 
-  if (audio.processingStatus === 'PROCESSING' || audio.processingStatus === 'UPLOADING') {
-    return 'Procesando transcripción...';
+  if (
+    audio.processingStatus === 'PROCESSING' ||
+    audio.processingStatus === 'EXTRACTING' ||
+    audio.processingStatus === 'UPLOADING'
+  ) {
+    return 'Procesando traspaso...';
   }
 
   return null;
@@ -165,11 +173,11 @@ function formatHandoverPreview(audio: HandoverAudioSummaryItem): string | null {
 
 function LatestHandoverAudioRow({
   audio,
-  onOpenLogbook,
+  onOpenDetail,
   onOfflineError,
 }: {
   audio: HandoverAudioSummaryItem;
-  onOpenLogbook: () => void;
+  onOpenDetail: () => void;
   onOfflineError: (message: string) => void;
 }) {
   const preferredLocalUri = useMemo(() => {
@@ -281,8 +289,8 @@ function LatestHandoverAudioRow({
 
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Ver audio de relevo en la bitácora"
-        onPress={onOpenLogbook}
+        accessibilityLabel="Ver detalle del traspaso"
+        onPress={onOpenDetail}
         className="flex-1 flex-row items-center justify-between gap-2"
       >
         <View className="flex-1">
@@ -335,6 +343,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
         'url_type',
         'processing_status',
         'transcription_text',
+        'summary_text',
         'extracted_tags',
         'recorded_at',
       ])
@@ -457,6 +466,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
           record.urlType = 'LOCAL';
           record.processingStatus = 'PENDING';
           record.transcriptionText = null;
+          record.summaryText = null;
           record.extractedTags = null;
           record.recordedAt = new Date();
         });
@@ -884,7 +894,12 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                     {summary.latestHandoverAudio ? (
                       <LatestHandoverAudioRow
                         audio={summary.latestHandoverAudio}
-                        onOpenLogbook={() => router.push('/logbook')}
+                        onOpenDetail={() =>
+                          router.push({
+                            pathname: '/handover-detail',
+                            params: { id: summary.latestHandoverAudio.id },
+                          } as Href)
+                        }
                         onOfflineError={setToast}
                       />
                     ) : (
@@ -1059,7 +1074,12 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                   <View className={`${ui.card} mt-3`}>
                     <LatestHandoverAudioRow
                       audio={summary.latestHandoverAudio}
-                      onOpenLogbook={() => router.push('/logbook')}
+                      onOpenDetail={() =>
+                        router.push({
+                          pathname: '/handover-detail',
+                          params: { id: summary.latestHandoverAudio.id },
+                        } as Href)
+                      }
                       onOfflineError={setToast}
                     />
                   </View>

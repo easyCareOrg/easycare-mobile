@@ -16,6 +16,32 @@ import {
 export default schemaMigrations({
   migrations: [
     {
+      // Handover summary + structured extraction drafts for review/confirm.
+      toVersion: 9,
+      steps: [
+        addColumns({
+          table: 'handover_audios',
+          columns: [{ name: 'summary_text', type: 'string', isOptional: true }],
+        }),
+        createTable({
+          name: 'handover_extractions',
+          columns: [
+            { name: 'handover_audio_id', type: 'string', isIndexed: true },
+            { name: 'elderly_id', type: 'string', isIndexed: true },
+            { name: 'type', type: 'string', isIndexed: true },
+            { name: 'status', type: 'string', isIndexed: true },
+            { name: 'payload_json', type: 'string' },
+            { name: 'matched_entity_id', type: 'string', isOptional: true },
+            { name: 'duplicate_of_id', type: 'string', isOptional: true },
+            { name: 'source_excerpt', type: 'string', isOptional: true },
+            { name: 'confidence', type: 'number', isOptional: true },
+            { name: 'created_at', type: 'number' },
+            { name: 'updated_at', type: 'number' },
+          ],
+        }),
+      ],
+    },
+    {
       // Critical routines + family care alerts inbox (read state is device-only).
       toVersion: 8,
       steps: [

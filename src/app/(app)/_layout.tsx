@@ -73,8 +73,20 @@ export default function AppLayout() {
           options={{
             href: null,
             title: 'Ficha de emergencia',
-            // The screen draws its own "← Ficha de emergencia" header.
-            headerShown: false,
+          }}
+        />
+        <Tabs.Screen
+          name="handover-detail"
+          options={{
+            href: null,
+            title: 'Traspaso',
+          }}
+        />
+        <Tabs.Screen
+          name="weekly-report"
+          options={{
+            href: null,
+            title: 'Informes semanales',
           }}
         />
       </Tabs>

@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const schema = appSchema({
-  version: 8,
+  version: 9,
   tables: [
     tableSchema({
       name: 'users',
@@ -169,8 +169,25 @@ export const schema = appSchema({
         { name: 'url_type', type: 'string' },
         { name: 'processing_status', type: 'string' },
         { name: 'transcription_text', type: 'string', isOptional: true },
+        { name: 'summary_text', type: 'string', isOptional: true },
         { name: 'extracted_tags', type: 'string', isOptional: true },
         { name: 'recorded_at', type: 'number' },
+        { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+    tableSchema({
+      name: 'handover_extractions',
+      columns: [
+        { name: 'handover_audio_id', type: 'string', isIndexed: true },
+        { name: 'elderly_id', type: 'string', isIndexed: true },
+        { name: 'type', type: 'string', isIndexed: true },
+        { name: 'status', type: 'string', isIndexed: true },
+        { name: 'payload_json', type: 'string' },
+        { name: 'matched_entity_id', type: 'string', isOptional: true },
+        { name: 'duplicate_of_id', type: 'string', isOptional: true },
+        { name: 'source_excerpt', type: 'string', isOptional: true },
+        { name: 'confidence', type: 'number', isOptional: true },
         { name: 'created_at', type: 'number' },
         { name: 'updated_at', type: 'number' },
       ],
