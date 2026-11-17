@@ -8,8 +8,16 @@ export type HandoverAudioSummaryItem = {
   localAudioPath?: string | null;
   urlType?: 'LOCAL' | 'REMOTE' | null;
   processingStatus?:
-    'PENDING' | 'UPLOADING' | 'UPLOADED' | 'PROCESSING' | 'COMPLETED' | 'ERROR' | null;
+    | 'PENDING'
+    | 'UPLOADING'
+    | 'UPLOADED'
+    | 'PROCESSING'
+    | 'EXTRACTING'
+    | 'COMPLETED'
+    | 'ERROR'
+    | null;
   transcriptionText?: string | null;
+  summaryText?: string | null;
   recordedAt?: Date | number | string | null;
 };
 

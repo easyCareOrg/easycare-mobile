@@ -103,16 +103,21 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
         accessToken: response.auth.accessToken,
         refreshToken: response.auth.refreshToken ?? null,
       });
-      await syncDatabase();
       activeElderlyContext?.setActiveElderlyId(response.elderlyId);
+      try {
+        await syncDatabase();
+      } catch (syncErr) {
+        console.warn('[join-circle] Sync after redeem failed; background sync will retry', syncErr);
+      }
       onJoined?.(response);
       onClose();
     } catch (err) {
       scanLockRef.current = false;
-      setSubmitting(false);
       setError(
         isApiError(err) ? err.message : 'No se pudo unir al círculo. Revisa el código e inténtalo.',
       );
+    } finally {
+      setSubmitting(false);
     }
   }
 

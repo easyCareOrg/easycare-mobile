@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View, Text, Pressable, ActivityIndicator } from 'react-native';
 import { File } from 'expo-file-system';
+import { useRouter, type Href } from 'expo-router';
 import { Mic, Play, Pause, Smartphone, Cloud } from 'lucide-react-native';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import type { AudioProcessingStatus } from '@/database/models/HandoverAudio';
@@ -9,6 +10,7 @@ import type { TurnoverItem } from './types';
 
 interface TurnoverCardProps {
   item: TurnoverItem;
+  pendingReviewCount?: number;
 }
 
 const STATUS_BADGE: Record<
@@ -34,10 +36,16 @@ const STATUS_BADGE: Record<
     dotColor: '#4f46e5',
   },
   PROCESSING: {
-    label: 'Procesando...',
+    label: 'Transcribiendo...',
     bgClass: 'bg-purple-100/90',
     textClass: 'text-purple-800',
     dotColor: '#7c3aed',
+  },
+  EXTRACTING: {
+    label: 'Extrayendo...',
+    bgClass: 'bg-violet-100/90',
+    textClass: 'text-violet-800',
+    dotColor: '#6d28d9',
   },
   COMPLETED: {
     label: 'Completado',
@@ -56,7 +64,9 @@ const STATUS_BADGE: Record<
 function getPendingTranscriptionMessage(status: AudioProcessingStatus): string {
   switch (status) {
     case 'ERROR':
-      return 'No se pudo procesar la transcripción del audio.';
+      return 'No se pudo procesar el audio.';
+    case 'EXTRACTING':
+      return 'Generando resumen y borradores a partir de la transcripción...';
     case 'PROCESSING':
       return 'Transcribiendo el audio en el servidor...';
     case 'UPLOADED':
@@ -64,7 +74,7 @@ function getPendingTranscriptionMessage(status: AudioProcessingStatus): string {
     case 'UPLOADING':
       return 'Subiendo audio al servidor...';
     case 'COMPLETED':
-      return 'Transcripción completada.';
+      return 'Procesamiento completado. Abre el detalle para revisar.';
     case 'PENDING':
     default:
       return 'Audio guardado localmente. La transcripción estará disponible tras procesarse en el servidor.';
@@ -82,7 +92,8 @@ function localCacheExists(uri: string | null | undefined): boolean {
   }
 }
 
-export default function TurnoverCard({ item }: TurnoverCardProps) {
+export default function TurnoverCard({ item, pendingReviewCount = 0 }: TurnoverCardProps) {
+  const router = useRouter();
   const preferredLocalUri = useMemo(() => {
     if (localCacheExists(item.localAudioPath)) {
       return item.localAudioPath;
@@ -170,7 +181,12 @@ export default function TurnoverCard({ item }: TurnoverCardProps) {
   const storageLabel = hasLocalCache ? (item.urlType === 'REMOTE' ? 'Offline' : 'Local') : 'Remoto';
 
   return (
-    <View className="mb-3 rounded-2xl border border-purple-200/80 bg-purple-50/50 p-4 shadow-sm shadow-purple-100">
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Abrir detalle del traspaso"
+      onPress={() => router.push({ pathname: '/handover-detail', params: { id: item.id } } as Href)}
+      className="mb-3 rounded-2xl border border-purple-200/80 bg-purple-50/50 p-4 shadow-sm shadow-purple-100 active:opacity-95"
+    >
       {/* Top row */}
       <View className="flex-row items-center justify-between">
         <View className="flex-row items-center flex-1 mr-2">
@@ -192,7 +208,8 @@ export default function TurnoverCard({ item }: TurnoverCardProps) {
             playerStatus.playing ? 'Pausar audio de traspaso' : 'Reproducir audio de traspaso'
           }
           disabled={isResolvingUrl}
-          onPress={() => {
+          onPress={(e) => {
+            e.stopPropagation?.();
             void handleTogglePlay();
           }}
           className="h-9 w-9 items-center justify-center rounded-full bg-purple-200/80 active:bg-purple-300"
@@ -230,6 +247,14 @@ export default function TurnoverCard({ item }: TurnoverCardProps) {
           )}
           <Text className="ml-1 text-[11px] font-medium text-slate-600">{storageLabel}</Text>
         </View>
+
+        {pendingReviewCount > 0 ? (
+          <View className="flex-row items-center rounded-full bg-amber-100/90 px-2.5 py-0.5">
+            <Text className="text-[11px] font-semibold text-amber-800">
+              {pendingReviewCount} por revisar
+            </Text>
+          </View>
+        ) : null}
       </View>
 
       {/* Pill tags */}
@@ -252,16 +277,16 @@ export default function TurnoverCard({ item }: TurnoverCardProps) {
 
       {item.excerpt ? (
         <>
-          <Text className="mt-2 text-xs leading-5 text-purple-950">{item.excerpt}</Text>
-          <Pressable className="mt-1 self-start">
-            <Text className="text-xs font-semibold text-purple-700">Leer más →</Text>
-          </Pressable>
+          <Text className="mt-2 text-xs leading-5 text-purple-950" numberOfLines={3}>
+            {item.excerpt}
+          </Text>
+          <Text className="mt-1 text-xs font-semibold text-purple-700">Ver detalle →</Text>
         </>
       ) : (
         <Text className="mt-2 text-xs italic leading-5 text-slate-500">
           {getPendingTranscriptionMessage(item.processingStatus)}
         </Text>
       )}
-    </View>
+    </Pressable>
   );
 }
