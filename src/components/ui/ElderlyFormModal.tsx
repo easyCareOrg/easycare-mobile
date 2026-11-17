@@ -393,14 +393,20 @@ function ElderlyFormModalContent({
           accessToken: response.auth.accessToken,
           refreshToken: response.auth.refreshToken ?? null,
         });
-        await syncDatabase();
         activeElderlyContext?.setActiveElderlyId(response.elderlyId);
+        try {
+          await syncDatabase();
+        } catch (syncErr) {
+          console.warn(
+            '[elderly-form] Sync after create failed; background sync will retry',
+            syncErr,
+          );
+        }
         onSaved?.(response.elderlyId);
         onClose();
       } else {
         if (!elderly) {
           setError('No se encontró la ficha a editar.');
-          setSubmitting(false);
           return;
         }
         await updateElderly(elderly.id, fields);
@@ -409,7 +415,6 @@ function ElderlyFormModalContent({
         onClose();
       }
     } catch (err) {
-      setSubmitting(false);
       setError(
         isApiError(err)
           ? err.message
@@ -417,6 +422,8 @@ function ElderlyFormModalContent({
             ? 'No se pudo dar de alta a la persona mayor.'
             : 'No se pudo guardar la ficha médica.',
       );
+    } finally {
+      setSubmitting(false);
     }
   }
 
