@@ -1,0 +1,120 @@
+import { Asset } from 'expo-asset';
+import { File, Paths } from 'expo-file-system';
+import { printToFileAsync } from 'expo-print';
+import { isAvailableAsync, shareAsync } from 'expo-sharing';
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import {
+  INCIDENT_SEVERITIES,
+  INCIDENT_TYPES,
+  VITAL_SIGN_TYPES,
+} from '@/components/screens/logbook/types';
+import { DOSE_STATUS_LABELS } from '@/domain/emar';
+import {
+  buildWeeklyReportHtml,
+  weeklyReportPdfFileName,
+  type WeeklyReportPdfLabels,
+} from '@/domain/weeklyReportPdf';
+import { formatRangeLabel, type Severity } from '@/domain/weeklyReport';
+import type { StoredWeeklyReport } from '@/services/weeklyReports';
+
+const LOGO_MODULE = require('../../assets/images/icon.png');
+
+const SEVERITY_STYLES: Record<Severity, { color: string; background: string }> = {
+  LOW: { color: '#047857', background: '#d1fae5' },
+  MEDIUM: { color: '#92400e', background: '#fef3c7' },
+  HIGH: { color: '#9a3412', background: '#ffedd5' },
+  CRITICAL: { color: '#9f1239', background: '#ffe4e6' },
+};
+
+const LABELS: WeeklyReportPdfLabels = {
+  severity: Object.fromEntries(
+    INCIDENT_SEVERITIES.map((severity) => [
+      severity.key,
+      { label: severity.label, ...SEVERITY_STYLES[severity.key as Severity] },
+    ]),
+  ) as WeeklyReportPdfLabels['severity'],
+  incidentType: Object.fromEntries(INCIDENT_TYPES.map((type) => [type.key, type.label])),
+  vitalType: {
+    ...Object.fromEntries(VITAL_SIGN_TYPES.map((type) => [type.key, type.label])),
+    WEIGHT: 'Peso',
+  },
+  doseStatus: DOSE_STATUS_LABELS,
+};
+
+let logoDataUriPromise: Promise<string | null> | null = null;
+
+/** El logo se incrusta en el HTML como data URI; si falla, el PDF sale solo con el texto. */
+function loadLogoDataUri(): Promise<string | null> {
+  logoDataUriPromise ??= (async () => {
+    try {
+      const asset = Asset.fromModule(LOGO_MODULE);
+      await asset.downloadAsync();
+      if (!asset.localUri) {
+        return null;
+      }
+      const base64 = await new File(asset.localUri).base64();
+      return `data:image/png;base64,${base64}`;
+    } catch (error) {
+      console.warn('[weekly-report-pdf] Could not load logo', error);
+      return null;
+    }
+  })();
+  return logoDataUriPromise;
+}
+
+async function addPageNumbers(pdfBytes: Uint8Array): Promise<Uint8Array> {
+  const document = await PDFDocument.load(pdfBytes);
+  const font = await document.embedFont(StandardFonts.Helvetica);
+  const pages = document.getPages();
+  const size = 9;
+  pages.forEach((page, index) => {
+    const text = `Página ${index + 1} de ${pages.length}`;
+    const { width } = page.getSize();
+    page.drawText(text, {
+      x: width / 2 - font.widthOfTextAtSize(text, size) / 2,
+      y: 22,
+      size,
+      font,
+      color: rgb(0.39, 0.45, 0.55),
+    });
+  });
+  return document.save();
+}
+
+/**
+ * Genera el PDF del informe guardado y abre el menú de compartir del sistema.
+ * Solo usa datos ya guardados en el dispositivo: funciona sin conexión.
+ */
+export async function exportWeeklyReportPdf(record: StoredWeeklyReport): Promise<void> {
+  if (!(await isAvailableAsync())) {
+    throw new Error('Compartir no está disponible en este dispositivo');
+  }
+
+  const rangeLabel = formatRangeLabel(record.report.range);
+  const html = buildWeeklyReportHtml({
+    report: record.report,
+    elderlyName: record.elderlyName,
+    rangeLabel,
+    generatedAt: record.generatedAt,
+    logoDataUri: await loadLogoDataUri(),
+    labels: LABELS,
+  });
+
+  const printed = await printToFileAsync({ html, width: 595, height: 842 });
+  const printedFile = new File(printed.uri);
+  const numbered = await addPageNumbers(await printedFile.bytes());
+
+  const fileName = weeklyReportPdfFileName(record.elderlyName, rangeLabel);
+  const shareFile = new File(Paths.cache, fileName);
+  if (shareFile.exists) {
+    shareFile.delete();
+  }
+  shareFile.write(numbered);
+  printedFile.delete();
+
+  await shareAsync(shareFile.uri, {
+    mimeType: 'application/pdf',
+    UTI: 'com.adobe.pdf',
+    dialogTitle: 'Compartir informe semanal',
+  });
+}
