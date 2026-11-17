@@ -1,7 +1,7 @@
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ArrowLeft, Clock, Download, Phone, TriangleAlert, WifiOff } from 'lucide-react-native';
+import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { colors, ui } from '@/constants/theme';
 import {
   NOT_PROVIDED,
@@ -87,26 +87,6 @@ function PersonRow({
       </View>
       <CallButton name={name.provided ? name.text : 'este contacto'} phone={phone} />
     </View>
-  );
-}
-
-function Header({ onBack }: { onBack: () => void }) {
-  return (
-    <SafeAreaView edges={['top', 'left', 'right']} className="border-b border-slate-200 bg-white">
-      <View className="w-full max-w-3xl flex-row items-center gap-1 self-center px-2 py-1">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Volver"
-          onPress={onBack}
-          className="h-12 w-12 items-center justify-center rounded-xl active:bg-slate-100"
-        >
-          <ArrowLeft size={24} color={colors.text} />
-        </Pressable>
-        <Text accessibilityRole="header" className="text-xl font-bold text-slate-900">
-          Ficha de emergencia
-        </Text>
-      </View>
-    </SafeAreaView>
   );
 }
 
@@ -299,9 +279,23 @@ export default function EmergencyCardScreen() {
 
   return (
     <View className={ui.screen}>
-      <Header onBack={goBack} />
       {banner}
       <ScrollView contentContainerClassName="w-full max-w-3xl self-center gap-4 px-4 py-4">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
+          onPress={goBack}
+          className="self-start flex-row items-center gap-1.5 rounded-lg py-1 pr-3 active:opacity-70"
+        >
+          <ArrowLeft size={18} color="#0f766e" />
+          <Text className="text-sm font-bold text-teal-800">Volver</Text>
+        </Pressable>
+
+        <ScreenHeading
+          title="Ficha de emergencia"
+          subtitle="Datos críticos para actuar con rapidez"
+        />
+
         {isLoading ? (
           <View className="items-center gap-3 py-10">
             <ActivityIndicator color={colors.primary} />

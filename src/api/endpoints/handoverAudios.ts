@@ -2,7 +2,7 @@ import { apiClient } from '@/api/client';
 import type { ApiResponse } from '@/api/types';
 
 export type HandoverAudioProcessingStatus =
-  'PENDING' | 'UPLOADING' | 'UPLOADED' | 'PROCESSING' | 'COMPLETED' | 'ERROR';
+  'PENDING' | 'UPLOADING' | 'UPLOADED' | 'PROCESSING' | 'EXTRACTING' | 'COMPLETED' | 'ERROR';
 
 export type HandoverAudioUrlType = 'LOCAL' | 'REMOTE';
 
@@ -14,6 +14,7 @@ export type HandoverAudioResponse = {
   urlType: HandoverAudioUrlType;
   processingStatus: HandoverAudioProcessingStatus;
   transcriptionText: string | null;
+  summaryText: string | null;
   extractedTags: string | null;
   recordedAt: string;
   createdAt: string;
