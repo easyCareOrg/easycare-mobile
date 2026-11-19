@@ -74,10 +74,10 @@ function fixtureDb() {
   });
 }
 
-test('schema version is 10 and includes care_shifts after handover v9', () => {
+test('schema includes care_shifts (v10) after handover v9', () => {
   const migrations = loadTypescript('src/database/migrations.ts').default;
-  assert.equal(schema.version, 10);
-  assert.equal(migrations.maxVersion, 10);
+  assert.ok(schema.version >= 10);
+  assert.equal(migrations.maxVersion, schema.version);
   assert.ok(schema.tables.care_shifts);
   assert.ok(schema.tables.handover_extractions);
 
@@ -1326,7 +1326,17 @@ function careShiftsSyncFixture(pullSyncImpl) {
   const load = createTypescriptLoader({
     './index': { database },
     '@/api/endpoints/sync': {
-      pullSync: pullSyncImpl,
+      // These tests exercise care_shifts only: the fake backend always returns `visits`.
+      pullSync: async (lastPulledAt, signal) => {
+        const response = await pullSyncImpl(lastPulledAt, signal);
+        if (Object.prototype.hasOwnProperty.call(response.changes, 'visits')) {
+          return response;
+        }
+        return {
+          ...response,
+          changes: { ...response.changes, visits: { created: [], updated: [], deleted: [] } },
+        };
+      },
       pushSync: async () => {},
     },
     '@/api/errors': { ApiError, isApiError: (error) => error instanceof ApiError },

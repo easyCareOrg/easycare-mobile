@@ -16,6 +16,29 @@ import {
 export default schemaMigrations({
   migrations: [
     {
+      // Visit calendar: external appointments and home visits (coordinators write).
+      toVersion: 11,
+      steps: [
+        createTable({
+          name: 'visits',
+          columns: [
+            { name: 'elderly_id', type: 'string', isIndexed: true },
+            { name: 'title', type: 'string' },
+            { name: 'professional', type: 'string', isOptional: true },
+            { name: 'modality', type: 'string' },
+            { name: 'visit_date', type: 'string', isIndexed: true },
+            { name: 'start_time', type: 'string' },
+            { name: 'end_time', type: 'string' },
+            { name: 'location', type: 'string' },
+            { name: 'attendee_id', type: 'string' },
+            { name: 'notes', type: 'string', isOptional: true },
+            { name: 'created_at', type: 'number' },
+            { name: 'updated_at', type: 'number' },
+          ],
+        }),
+      ],
+    },
+    {
       // Shared care shift calendar (coordinators write; caregivers read).
       toVersion: 10,
       steps: [
