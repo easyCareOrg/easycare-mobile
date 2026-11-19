@@ -1,8 +1,30 @@
 import { Q } from '@nozbe/watermelondb';
 import { synchronize } from '@nozbe/watermelondb/sync';
-import { pullSync, pushSync, type SyncChanges } from '@/api/endpoints/sync';
+import { pullSync, pushSync, type SyncChanges, type SyncTableChanges } from '@/api/endpoints/sync';
 import { isApiError } from '@/api/errors';
+import {
+  hasBootstrappedCareShifts,
+  markCareShiftsBootstrapped,
+  markCareShiftsSyncedForScope,
+} from './careShiftsSyncMeta';
 import { database } from './index';
+
+/** Schema version that introduced care_shifts migration sync (UT850 contract). */
+export const CARE_SHIFTS_MIGRATIONS_ENABLED_AT_VERSION = 10;
+
+export type CareShiftsSyncScope = {
+  userId: string;
+  elderlyIds: string[];
+};
+
+let careShiftsScopeProvider: (() => CareShiftsSyncScope | null) | null = null;
+
+/** SyncProvider registers the signed-in user + elderly scope for care_shifts meta writes. */
+export function setCareShiftsSyncScopeProvider(
+  provider: (() => CareShiftsSyncScope | null) | null,
+): void {
+  careShiftsScopeProvider = provider;
+}
 
 const SQL_CHUNK_SIZE = 500;
 const LOCAL_ONLY_HANDOVER_FIELD = 'local_audio_path';
@@ -130,6 +152,78 @@ async function preserveLocalAudioPaths(changes: SyncChanges): Promise<SyncChange
   };
 }
 
+/** Local rows the server already knows about (not offline-created). */
+async function collectKnownServerCareShiftIds(): Promise<Set<string>> {
+  const rows = await database
+    .get('care_shifts')
+    .query(Q.where('_status', Q.oneOf(['synced', 'updated'])))
+    .fetch();
+  return new Set(rows.map((row) => row.id));
+}
+
+/**
+ * Merge snapshot care_shifts into the incremental changeset.
+ * Incremental overwrites by id; explicit deletes win over snapshot upserts.
+ * Known local server IDs absent from the snapshot become soft-deletes (revocations /
+ * tombstones older than the cursor). Offline `created` IDs are never passed in
+ * `knownServerLocalIds`, so they are preserved.
+ */
+export function mergeCareShiftsBootstrap(
+  incrementalChanges: SyncChanges,
+  snapshotCareShifts: SyncTableChanges,
+  knownServerLocalIds: ReadonlySet<string>,
+): SyncChanges {
+  const byId = new Map<string, Record<string, unknown>>();
+  const deleted = new Set<string>();
+
+  for (const record of snapshotCareShifts.created ?? []) {
+    byId.set(String(record.id), record);
+  }
+  for (const record of snapshotCareShifts.updated ?? []) {
+    byId.set(String(record.id), record);
+  }
+  for (const id of snapshotCareShifts.deleted ?? []) {
+    const sid = String(id);
+    deleted.add(sid);
+    byId.delete(sid);
+  }
+
+  const presentInSnapshot = new Set<string>([...byId.keys(), ...deleted]);
+  for (const id of knownServerLocalIds) {
+    if (!presentInSnapshot.has(id)) {
+      deleted.add(id);
+    }
+  }
+
+  const incremental = incrementalChanges.care_shifts;
+  if (incremental) {
+    for (const record of incremental.created ?? []) {
+      const id = String(record.id);
+      deleted.delete(id);
+      byId.set(id, record);
+    }
+    for (const record of incremental.updated ?? []) {
+      const id = String(record.id);
+      deleted.delete(id);
+      byId.set(id, record);
+    }
+    for (const id of incremental.deleted ?? []) {
+      const sid = String(id);
+      deleted.add(sid);
+      byId.delete(sid);
+    }
+  }
+
+  return {
+    ...incrementalChanges,
+    care_shifts: {
+      created: [...byId.values()],
+      updated: [],
+      deleted: [...deleted],
+    },
+  };
+}
+
 let syncInFlight: Promise<void> | null = null;
 
 const syncedListeners = new Set<(syncedAt: number) => void>();
@@ -143,6 +237,10 @@ export function onDatabaseSynced(listener: (syncedAt: number) => void): () => vo
 /**
  * Runs WatermelonDB synchronize() against the Spring pull/push endpoints.
  * Concurrent calls are coalesced into a single in-flight sync.
+ *
+ * From schema v10, a device that already has a sync cursor but has never received
+ * care_shifts does a normal snapshot pull(null) then the real incremental pull(cursor),
+ * merging only care_shifts so historical rows land without resetting the global cursor.
  */
 export async function syncDatabase(signal?: AbortSignal): Promise<void> {
   if (syncInFlight) {
@@ -151,45 +249,88 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
 
   syncInFlight = (async () => {
     const remoteDeletes = new Map<string, Set<string>>();
+    const scopeAtStart = careShiftsScopeProvider?.() ?? null;
+    let careShiftsReceived = false;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
         await synchronize({
           database,
           sendCreatedAsUpdated: true,
-          pullChanges: async ({ lastPulledAt }) => {
+          migrationsEnabledAtVersion: CARE_SHIFTS_MIGRATIONS_ENABLED_AT_VERSION,
+          pullChanges: async ({ lastPulledAt, migration }) => {
             if (signal?.aborted) throw new Error('Sincronización cancelada.');
-            const response = await pullSync(lastPulledAt ?? null, signal);
+            const migrationTables = migration?.tables ?? [];
+            const needsCareShiftsBootstrap =
+              migrationTables.includes('care_shifts') ||
+              (lastPulledAt != null && !(await hasBootstrappedCareShifts()));
+
+            let changes: SyncChanges;
+            let timestamp: number;
+
+            if (needsCareShiftsBootstrap && lastPulledAt != null) {
+              // Capture before either pull so retries with leftover local rows still reconcile.
+              const knownServerLocalIds = await collectKnownServerCareShiftIds();
+              const snapshot = await pullSync(null, signal);
+              if (signal?.aborted) throw new Error('Sincronización cancelada.');
+              const incremental = await pullSync(lastPulledAt, signal);
+              const snapshotHasTable = Object.prototype.hasOwnProperty.call(
+                snapshot.changes,
+                'care_shifts',
+              );
+              // Omitted table ≠ empty: skip reconcile/mark; keep incremental as-is.
+              if (snapshotHasTable) {
+                careShiftsReceived = true;
+                changes = mergeCareShiftsBootstrap(
+                  incremental.changes,
+                  snapshot.changes.care_shifts,
+                  knownServerLocalIds,
+                );
+              } else {
+                changes = incremental.changes;
+              }
+              // Cursor advances only with the incremental timestamp — never the snapshot's.
+              timestamp = incremental.timestamp;
+            } else {
+              const response = await pullSync(lastPulledAt ?? null, signal);
+              // Backend always returns registered tables in-scope; omission means unknown/legacy.
+              if (Object.prototype.hasOwnProperty.call(response.changes, 'care_shifts')) {
+                careShiftsReceived = true;
+              }
+              changes = response.changes;
+              timestamp = response.timestamp;
+            }
+
             // A deleted server row may predate our cursor. A 409 supplies its authorized tombstone.
             for (const [table, ids] of remoteDeletes) {
-              const changes = response.changes[table] ?? { created: [], updated: [], deleted: [] };
-              response.changes[table] = {
-                created: changes.created.filter((record) => !ids.has(String(record.id))),
-                updated: changes.updated.filter((record) => !ids.has(String(record.id))),
-                deleted: [...new Set([...changes.deleted, ...ids])],
+              const tableChanges = changes[table] ?? { created: [], updated: [], deleted: [] };
+              changes[table] = {
+                created: tableChanges.created.filter((record) => !ids.has(String(record.id))),
+                updated: tableChanges.updated.filter((record) => !ids.has(String(record.id))),
+                deleted: [...new Set([...tableChanges.deleted, ...ids])],
               };
             }
-            const guarded = await dropCreatedPendingDelete(response.changes);
+            const guarded = await dropCreatedPendingDelete(changes);
             // Server timestamps can echo our acknowledged creations on the next pull.
             // WatermelonDB's upsert mode accepts that echo without duplicate-create errors.
             const upserts = Object.fromEntries(
-              Object.entries(guarded).map(([table, changes]) => [
+              Object.entries(guarded).map(([table, tableChanges]) => [
                 table,
                 {
                   created: [],
-                  updated: [...changes.created, ...changes.updated],
-                  deleted: changes.deleted,
+                  updated: [...tableChanges.created, ...tableChanges.updated],
+                  deleted: tableChanges.deleted,
                 },
               ]),
             );
             return {
               changes: await preserveLocalAudioPaths(upserts),
-              timestamp: response.timestamp,
+              timestamp,
             };
           },
-          pushChanges: async ({ changes, lastPulledAt }) => {
+          pushChanges: async ({ changes: pushChangesPayload, lastPulledAt }) => {
             await pushSync(
               stripPushExcludedTables(
-                stripLocalOnlyHandoverFields(changes as SyncChanges),
+                stripLocalOnlyHandoverFields(pushChangesPayload as SyncChanges),
               ) as Parameters<typeof pushSync>[0],
               lastPulledAt ?? null,
               signal,
@@ -197,6 +338,26 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
           },
         });
         const syncedAt = Date.now();
+        // Persist care_shifts download meta BEFORE notifying hooks (avoids "sin datos" flash).
+        if (careShiftsReceived) {
+          await markCareShiftsBootstrapped();
+          const scopeNow = careShiftsScopeProvider?.() ?? null;
+          if (scopeNow && scopeNow.elderlyIds.length > 0) {
+            let safeIds: string[] = [];
+            if (scopeAtStart === null) {
+              // First sync / provider not ready at start: stamp the live scope so the
+              // first empty calendar is not stuck as "never downloaded".
+              safeIds = [...scopeNow.elderlyIds];
+            } else if (scopeAtStart.userId === scopeNow.userId) {
+              // Only elderlies present for the whole pull — not circles added mid-flight.
+              const atStart = new Set(scopeAtStart.elderlyIds);
+              safeIds = scopeNow.elderlyIds.filter((id) => atStart.has(id));
+            }
+            if (safeIds.length > 0) {
+              await markCareShiftsSyncedForScope(scopeNow.userId, safeIds, syncedAt);
+            }
+          }
+        }
         syncedListeners.forEach((listener) => listener(syncedAt));
         return;
       } catch (error) {
