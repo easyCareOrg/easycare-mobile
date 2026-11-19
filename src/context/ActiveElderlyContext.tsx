@@ -1,6 +1,15 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useState,
+} from 'react';
 import type { Role } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
+import { setLocalWriteContext } from '@/database/localWrites';
 import { type ElderlyMembershipScope, observeElderlyMemberships } from '@/database/scope';
 
 export interface ActiveElderlyContextType {
@@ -125,6 +134,18 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
     }
     return user.role;
   }, [user, canCoordinate, canCaregive]);
+
+  // Depend on userId scalar, not the AuthUser object: refresh/profile updates replace `user`
+  // with the same id and must not cleanup→null→republish (that bumps contextGeneration).
+  const userId = user?.userId ?? null;
+  useLayoutEffect(() => {
+    if (!userId || phase !== 'authenticated' || isLoggingOut || !activeElderlyId) {
+      setLocalWriteContext(null);
+      return;
+    }
+    setLocalWriteContext({ userId, elderlyId: activeElderlyId });
+    return () => setLocalWriteContext(null);
+  }, [userId, phase, isLoggingOut, activeElderlyId]);
 
   const value = useMemo<ActiveElderlyContextType>(
     () => ({

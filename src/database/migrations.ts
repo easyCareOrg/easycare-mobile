@@ -16,6 +16,28 @@ import {
 export default schemaMigrations({
   migrations: [
     {
+      // Shared care shift calendar (coordinators write; caregivers read).
+      toVersion: 10,
+      steps: [
+        createTable({
+          name: 'care_shifts',
+          columns: [
+            { name: 'elderly_id', type: 'string', isIndexed: true },
+            { name: 'caregiver_id', type: 'string', isIndexed: true },
+            { name: 'assignment_type', type: 'string' },
+            { name: 'start_date', type: 'string' },
+            { name: 'end_date', type: 'string', isOptional: true },
+            { name: 'week_days', type: 'string', isOptional: true },
+            { name: 'start_time', type: 'string' },
+            { name: 'end_time', type: 'string' },
+            { name: 'notes', type: 'string', isOptional: true },
+            { name: 'created_at', type: 'number' },
+            { name: 'updated_at', type: 'number' },
+          ],
+        }),
+      ],
+    },
+    {
       // Handover summary + structured extraction drafts for review/confirm.
       toVersion: 9,
       steps: [
