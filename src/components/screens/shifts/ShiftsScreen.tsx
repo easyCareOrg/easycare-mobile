@@ -11,11 +11,13 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
+  CalendarDays,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
   Cloud,
   Plus,
+  Users,
   WifiOff,
 } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -28,6 +30,7 @@ import { DatePickerField } from '@/components/tasks/DatePickerField';
 import { ElderlyContextSwitcherSheet } from '@/components/ui/ElderlyContextSwitcherSheet';
 import { ElderlyFormModal } from '@/components/ui/ElderlyFormModal';
 import { JoinCircleModal } from '@/components/ui/JoinCircleModal';
+import { VisitsPanel } from '@/components/visits/VisitsPanel';
 import { colors } from '@/constants/theme';
 import type { CareShift } from '@/database/models';
 import { captureLocalWriteToken, type LocalWriteToken } from '@/database/localWrites';
@@ -46,9 +49,11 @@ import {
   type ShiftAgendaRow,
 } from '@/domain/careShiftsPresentation';
 import { todayIso } from '@/domain/recurrence';
+import { formatLastUpdate } from '@/domain/visits';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { useCareMemberships } from '@/hooks/useCareMemberships';
 import { useCareShifts } from '@/hooks/useCareShifts';
+import { useVisits } from '@/hooks/useVisits';
 import { runSyncSafe } from '@/services/syncService';
 import { useSyncStatus } from '@/sync/SyncProvider';
 import { formatIsoDate } from '@/utils/time';
@@ -90,6 +95,14 @@ function errorMessage(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
 }
 
+type CalendarTab = 'visits' | 'shifts';
+
+/** `tab` route param; visits is the default calendar. */
+function resolveInitialTab(raw: string | string[] | undefined): CalendarTab {
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  return value === 'shifts' ? 'shifts' : 'visits';
+}
+
 /** Tab that opened /shifts; unknown or missing values fall back to Home. */
 function resolveShiftsOrigin(raw: string | string[] | undefined): Href {
   const value = Array.isArray(raw) ? raw[0] : raw;
@@ -105,7 +118,18 @@ function resolveShiftsOrigin(raw: string | string[] | undefined): Href {
 export default function ShiftsScreen({ canCoordinate }: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { from } = useLocalSearchParams<{ from?: string | string[] }>();
+  const { from, tab: tabParam } = useLocalSearchParams<{
+    from?: string | string[];
+    tab?: string | string[];
+  }>();
+  const [tab, setTab] = useState<CalendarTab>(() => resolveInitialTab(tabParam));
+  const [lastTabParam, setLastTabParam] = useState(tabParam);
+  // Re-entering the screen from another shortcut selects the requested tab.
+  if (lastTabParam !== tabParam) {
+    setLastTabParam(tabParam);
+    setTab(resolveInitialTab(tabParam));
+  }
+  const visitsState = useVisits();
   const { user } = useAuth();
   const sync = useSyncStatus();
   const {
@@ -181,6 +205,12 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
 
   const offline = sync.connection === 'offline' || sync.connection === 'unavailable';
   const syncStatus = formatShiftSyncStatus({ offline, lastSyncedAt });
+  const lastUpdateLine =
+    tab === 'visits'
+      ? visitsState.lastSyncedAt !== null
+        ? `Última actualización: ${formatLastUpdate(visitsState.lastSyncedAt)}`
+        : 'Aún sin sincronizar'
+      : syncStatus.lastUpdateLine;
   const showNotDownloadedEmpty =
     !syncStatus.hasDownloaded && shifts.length === 0 && !accessDenied && elderlyId !== null;
   const pendingCount = sync.pendingCount ?? 0;
@@ -292,8 +322,8 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
             >
               <Text className="flex-1 text-sm text-[#355370]" numberOfLines={2}>
                 {elderlyName
-                  ? `Coordinación de turnos de ${elderlyName}`
-                  : 'Selecciona una persona mayor para coordinar turnos'}
+                  ? `Visitas y coordinación del equipo de ${elderlyName}`
+                  : 'Selecciona una persona mayor para ver sus calendarios'}
               </Text>
               {elderlies.length > 0 ? <ChevronDown color="#355370" size={16} /> : null}
             </Pressable>
@@ -304,7 +334,7 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
         <View className="flex-row items-center gap-2 rounded-xl border border-[#dce5ef] bg-white px-3 py-2.5">
           <Cloud color={offline ? '#b45309' : '#0f7f7a'} size={18} />
           <Text className="flex-1 text-sm text-slate-700" accessibilityLiveRegion="polite">
-            {syncStatus.lastUpdateLine}
+            {lastUpdateLine}
           </Text>
         </View>
 
@@ -338,152 +368,220 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
           </View>
         ) : null}
 
-        <View className="flex-row items-start justify-between gap-3">
-          <View className="min-w-0 flex-1 gap-0.5">
-            <Text className="text-lg font-bold text-[#08233f]">Cuadrante de turnos</Text>
-            <Text className="text-sm text-[#355370]">
-              {canCoordinate
-                ? 'Planifica la cobertura del equipo'
-                : 'Tus turnos y los relevos del equipo'}
-            </Text>
-          </View>
-          {canCoordinate ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Nuevo turno"
-              className="min-h-11 flex-row items-center gap-1 rounded-xl bg-[#0f7f7a] px-3 py-2"
-              disabled={!elderlyId || isLoading || accessDenied}
-              onPress={() => openForm(null)}
-            >
-              <Plus color="#ffffff" size={16} strokeWidth={2.5} />
-              <Text className="text-sm font-semibold text-white">Nuevo turno</Text>
-            </Pressable>
-          ) : null}
+        <View
+          accessibilityRole="tablist"
+          className="flex-row gap-1 rounded-2xl border border-[#dce5ef] bg-slate-100 p-1"
+        >
+          {(
+            [
+              ['visits', 'Visitas', CalendarDays],
+              ['shifts', 'Turnos', Users],
+            ] as const
+          ).map(([value, label, Icon]) => {
+            const selected = tab === value;
+            return (
+              <Pressable
+                key={value}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                onPress={() => setTab(value)}
+                className={`min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl px-3 ${
+                  selected ? 'bg-white' : 'bg-transparent'
+                }`}
+                style={
+                  selected
+                    ? {
+                        shadowColor: '#0f172a',
+                        shadowOpacity: 0.08,
+                        shadowRadius: 4,
+                        shadowOffset: { width: 0, height: 1 },
+                        elevation: 1,
+                      }
+                    : undefined
+                }
+              >
+                <Icon color={selected ? '#0f7f7a' : '#475569'} size={18} />
+                <Text
+                  className={`text-base font-bold ${selected ? 'text-[#0f7f7a]' : 'text-slate-600'}`}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
 
-        <View className="flex-row items-center gap-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Semana anterior"
-            className="h-10 w-10 items-center justify-center rounded-xl border border-[#dce5ef] bg-white"
-            onPress={() => setSelectedDate((current) => shiftWeekNavDate(current, -1))}
-          >
-            <ChevronLeft color={colors.text} size={18} />
-          </Pressable>
-          <View className="min-w-0 flex-1">
-            <Text className="mb-1 text-center text-xs font-semibold text-slate-500">
-              {formatIsoDate(range.start)} – {formatIsoDate(range.end)}
+        {tab === 'visits' ? (
+          accessDenied ? (
+            <Text className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center text-sm text-amber-900">
+              No tienes acceso a esta persona. Selecciona otra en el círculo de cuidado.
             </Text>
-            <DatePickerField value={selectedDate} onChange={setSelectedDate} />
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Semana siguiente"
-            className="h-10 w-10 items-center justify-center rounded-xl border border-[#dce5ef] bg-white"
-            onPress={() => setSelectedDate((current) => shiftWeekNavDate(current, 1))}
-          >
-            <ChevronRight color={colors.text} size={18} />
-          </Pressable>
-        </View>
-
-        {actionError ? (
-          <Text className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</Text>
-        ) : null}
-
-        {isLoading ? (
-          <View className="items-center gap-3 py-12">
-            <ActivityIndicator color={colors.primary} />
-            <Text className="text-slate-500">Cargando turnos…</Text>
-          </View>
-        ) : accessDenied ? (
-          <Text className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center text-sm text-amber-900">
-            No tienes acceso a esta persona. Selecciona otra en el círculo de cuidado.
-          </Text>
-        ) : elderlyId === null ? (
-          <Text className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center text-sm text-amber-900">
-            Selecciona una persona mayor para ver su calendario de turnos.
-          </Text>
-        ) : showNotDownloadedEmpty ? (
-          <Text className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center text-sm text-amber-900">
-            {syncStatus.notDownloadedMessage}
-          </Text>
-        ) : agenda.length === 0 ? (
-          <Text className="py-10 text-center text-slate-500">No hay turnos en esta semana.</Text>
+          ) : (
+            <VisitsPanel
+              canCoordinate={canCoordinate}
+              offline={offline}
+              state={visitsState}
+              members={members}
+              onSaved={setToast}
+            />
+          )
         ) : (
-          <View className="gap-4">
-            {agenda.map((group) => (
-              <View key={group.date} className="gap-2">
-                <Text className="text-sm font-semibold text-slate-500">{group.title}</Text>
-                <View className="overflow-hidden rounded-xl border border-[#dce5ef] bg-white">
-                  {group.rows.map((row, index) => {
-                    const own = Boolean(user && row.caregiverId === user.userId);
-                    const name = resolveCaregiverFullName(row.caregiverId, lookup);
-                    const accent = own ? '#823df8' : '#0f7f7a';
-                    return (
-                      <Pressable
-                        key={row.key}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Detalle del turno de ${name}`}
-                        onPress={() => openDetail(row)}
-                        className={`flex-row items-center gap-3 px-3 py-3 ${
-                          index > 0 ? 'border-t border-slate-100' : ''
-                        }`}
-                        style={{ backgroundColor: own ? '#f7f2ff' : '#ffffff' }}
-                      >
-                        <View className="w-14 items-start">
-                          <Text
-                            className="font-bold"
-                            style={{
-                              color: accent,
-                              fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-                              fontSize: 13,
-                            }}
-                          >
-                            {row.startLabel}
-                          </Text>
-                          <Text
-                            className="font-bold"
-                            style={{
-                              color: accent,
-                              fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-                              fontSize: 13,
-                            }}
-                          >
-                            {row.endLabel}
-                          </Text>
-                          {row.timeHint ? (
-                            <Text className="mt-0.5 text-[10px] text-slate-500">
-                              {row.timeHint}
-                            </Text>
-                          ) : null}
-                        </View>
-                        <View className="min-w-0 flex-1 gap-0.5">
-                          <View className="flex-row flex-wrap items-center gap-1.5">
-                            <Text className="text-base font-bold text-[#08233f]" numberOfLines={1}>
-                              {name}
-                            </Text>
-                            {own ? (
-                              <Text className="rounded-md bg-[#ebe0ff] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#823df8]">
-                                Tu turno
-                              </Text>
-                            ) : null}
-                          </View>
-                          <Text className="text-xs leading-4 text-slate-500" numberOfLines={2}>
-                            {row.handoverLine}
-                          </Text>
-                        </View>
-                        <ChevronRight color="#94a3b8" size={18} />
-                      </Pressable>
-                    );
-                  })}
-                </View>
+          <>
+            <View className="flex-row items-start justify-between gap-3">
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text className="text-lg font-bold text-[#08233f]">Cuadrante de turnos</Text>
+                <Text className="text-sm text-[#355370]">
+                  {canCoordinate
+                    ? 'Planifica la cobertura del equipo'
+                    : 'Tus turnos y los relevos del equipo'}
+                </Text>
               </View>
-            ))}
-          </View>
+              {canCoordinate ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Nuevo turno"
+                  className="min-h-11 flex-row items-center gap-1 rounded-xl bg-[#0f7f7a] px-3 py-2"
+                  disabled={!elderlyId || isLoading || accessDenied}
+                  onPress={() => openForm(null)}
+                >
+                  <Plus color="#ffffff" size={16} strokeWidth={2.5} />
+                  <Text className="text-sm font-semibold text-white">Nuevo turno</Text>
+                </Pressable>
+              ) : null}
+            </View>
+
+            <View className="flex-row items-center gap-2">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Semana anterior"
+                className="h-10 w-10 items-center justify-center rounded-xl border border-[#dce5ef] bg-white"
+                onPress={() => setSelectedDate((current) => shiftWeekNavDate(current, -1))}
+              >
+                <ChevronLeft color={colors.text} size={18} />
+              </Pressable>
+              <View className="min-w-0 flex-1">
+                <Text className="mb-1 text-center text-xs font-semibold text-slate-500">
+                  {formatIsoDate(range.start)} – {formatIsoDate(range.end)}
+                </Text>
+                <DatePickerField value={selectedDate} onChange={setSelectedDate} />
+              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Semana siguiente"
+                className="h-10 w-10 items-center justify-center rounded-xl border border-[#dce5ef] bg-white"
+                onPress={() => setSelectedDate((current) => shiftWeekNavDate(current, 1))}
+              >
+                <ChevronRight color={colors.text} size={18} />
+              </Pressable>
+            </View>
+
+            {actionError ? (
+              <Text className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+                {actionError}
+              </Text>
+            ) : null}
+
+            {isLoading ? (
+              <View className="items-center gap-3 py-12">
+                <ActivityIndicator color={colors.primary} />
+                <Text className="text-slate-500">Cargando turnos…</Text>
+              </View>
+            ) : accessDenied ? (
+              <Text className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center text-sm text-amber-900">
+                No tienes acceso a esta persona. Selecciona otra en el círculo de cuidado.
+              </Text>
+            ) : elderlyId === null ? (
+              <Text className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center text-sm text-amber-900">
+                Selecciona una persona mayor para ver su calendario de turnos.
+              </Text>
+            ) : showNotDownloadedEmpty ? (
+              <Text className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center text-sm text-amber-900">
+                {syncStatus.notDownloadedMessage}
+              </Text>
+            ) : agenda.length === 0 ? (
+              <Text className="py-10 text-center text-slate-500">
+                No hay turnos en esta semana.
+              </Text>
+            ) : (
+              <View className="gap-4">
+                {agenda.map((group) => (
+                  <View key={group.date} className="gap-2">
+                    <Text className="text-sm font-semibold text-slate-500">{group.title}</Text>
+                    <View className="overflow-hidden rounded-xl border border-[#dce5ef] bg-white">
+                      {group.rows.map((row, index) => {
+                        const own = Boolean(user && row.caregiverId === user.userId);
+                        const name = resolveCaregiverFullName(row.caregiverId, lookup);
+                        const accent = own ? '#823df8' : '#0f7f7a';
+                        return (
+                          <Pressable
+                            key={row.key}
+                            accessibilityRole="button"
+                            accessibilityLabel={`Detalle del turno de ${name}`}
+                            onPress={() => openDetail(row)}
+                            className={`flex-row items-center gap-3 px-3 py-3 ${
+                              index > 0 ? 'border-t border-slate-100' : ''
+                            }`}
+                            style={{ backgroundColor: own ? '#f7f2ff' : '#ffffff' }}
+                          >
+                            <View className="w-14 items-start">
+                              <Text
+                                className="font-bold"
+                                style={{
+                                  color: accent,
+                                  fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+                                  fontSize: 13,
+                                }}
+                              >
+                                {row.startLabel}
+                              </Text>
+                              <Text
+                                className="font-bold"
+                                style={{
+                                  color: accent,
+                                  fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+                                  fontSize: 13,
+                                }}
+                              >
+                                {row.endLabel}
+                              </Text>
+                              {row.timeHint ? (
+                                <Text className="mt-0.5 text-[10px] text-slate-500">
+                                  {row.timeHint}
+                                </Text>
+                              ) : null}
+                            </View>
+                            <View className="min-w-0 flex-1 gap-0.5">
+                              <View className="flex-row flex-wrap items-center gap-1.5">
+                                <Text
+                                  className="text-base font-bold text-[#08233f]"
+                                  numberOfLines={1}
+                                >
+                                  {name}
+                                </Text>
+                                {own ? (
+                                  <Text className="rounded-md bg-[#ebe0ff] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#823df8]">
+                                    Tu turno
+                                  </Text>
+                                ) : null}
+                              </View>
+                              <Text className="text-xs leading-4 text-slate-500" numberOfLines={2}>
+                                {row.handoverLine}
+                              </Text>
+                            </View>
+                            <ChevronRight color="#94a3b8" size={18} />
+                          </Pressable>
+                        );
+                      })}
+                    </View>
+                  </View>
+                ))}
+              </View>
+            )}
+          </>
         )}
       </ScrollView>
 
-      {detailSheet && detailSheet.contextKey === contextKey ? (
+      {tab === 'shifts' && detailSheet && detailSheet.contextKey === contextKey ? (
         <ShiftDetailSheet
           key={`detail|${detailSheet.contextKey}|${detailSheet.shift.id}|${detailSheet.row.occurrenceStartDate}`}
           shift={detailSheet.shift}
@@ -501,7 +599,7 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
         />
       ) : null}
 
-      {canCoordinate && formSheet && formSheet.contextKey === contextKey ? (
+      {tab === 'shifts' && canCoordinate && formSheet && formSheet.contextKey === contextKey ? (
         <ShiftFormSheet
           key={`${formSheet.contextKey}|${formSheet.shift?.id ?? 'new'}`}
           caregivers={members}
