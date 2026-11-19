@@ -4,6 +4,8 @@ import NetInfo from '@react-native-community/netinfo';
 import { Q } from '@nozbe/watermelondb';
 import { useAuth } from '@/auth/AuthContext';
 import { database } from '@/database';
+import { observeElderlyIds } from '@/database/scope';
+import { setCareShiftsSyncScopeProvider } from '@/database/sync';
 import type { HandoverAudio } from '@/database/models/HandoverAudio';
 import { handoverAudioSseClient } from '@/services/handoverAudioRealtime';
 import { drainHandoverAudioUploads } from '@/services/handoverAudioUploadWorker';
@@ -14,7 +16,26 @@ const PROCESSING_FALLBACK_POLL_MS = 4_000;
 
 /** Mounted once: network, app lifecycle and database events share the same sync owner. */
 export function SyncProvider({ children }: { children: ReactNode }) {
-  const { phase } = useAuth();
+  const { phase, user } = useAuth();
+
+  useEffect(() => {
+    if (phase !== 'authenticated' || !user) {
+      setCareShiftsSyncScopeProvider(null);
+      return undefined;
+    }
+    let elderlyIds: string[] = [];
+    const userId = user.userId;
+    const stopScope = observeElderlyIds(user, (ids) => {
+      elderlyIds = ids;
+    });
+    setCareShiftsSyncScopeProvider(() =>
+      elderlyIds.length > 0 ? { userId, elderlyIds: [...elderlyIds] } : null,
+    );
+    return () => {
+      stopScope();
+      setCareShiftsSyncScopeProvider(null);
+    };
+  }, [phase, user]);
 
   useEffect(() => {
     const isActive = AppState.currentState !== 'background';

@@ -7,14 +7,35 @@ const { LokiMemoryAdapter } = require('lokijs');
 require('@nozbe/watermelondb/utils/common/logger').default.silence();
 const { loadTypescript, createTypescriptLoader } = require('./load-typescript.cjs');
 const { schema } = loadTypescript('src/database/schema.ts');
+const migrations = loadTypescript('src/database/migrations.ts').default;
 const models = loadTypescript('src/database/models/index.ts');
 const { ApiError } = loadTypescript('src/api/errors.ts');
 const { countPendingChanges } = loadTypescript('src/database/pendingChanges.ts');
+
+/** Current backend always returns registered tables; omit ≠ empty only for legacy probes. */
+const EMPTY_CARE_SHIFTS = { created: [], updated: [], deleted: [] };
+
+function withRegisteredCareShifts(endpoints) {
+  return {
+    ...endpoints,
+    pullSync: async (lastPulledAt, signal) => {
+      const response = await endpoints.pullSync(lastPulledAt, signal);
+      if (Object.prototype.hasOwnProperty.call(response.changes, 'care_shifts')) {
+        return response;
+      }
+      return {
+        ...response,
+        changes: { ...response.changes, care_shifts: EMPTY_CARE_SHIFTS },
+      };
+    },
+  };
+}
 
 function fixture(endpoints) {
   const database = new Database({
     adapter: new Loki({
       schema,
+      migrations,
       useWebWorker: false,
       useIncrementalIndexedDB: false,
       _testLokiAdapter: new LokiMemoryAdapter(),
@@ -24,7 +45,7 @@ function fixture(endpoints) {
   });
   const load = createTypescriptLoader({
     './index': { database },
-    '@/api/endpoints/sync': endpoints,
+    '@/api/endpoints/sync': withRegisteredCareShifts(endpoints),
     '@/api/errors': { ApiError, isApiError: (e) => e instanceof ApiError },
   });
   return { database, sync: load('src/database/sync.ts').syncDatabase };
