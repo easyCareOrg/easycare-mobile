@@ -1,4 +1,4 @@
-export type Role = 'FAMILY_COORDINATOR' | 'CAREGIVER';
+export type Role = 'FAMILY_COORDINATOR' | 'CAREGIVER' | 'ELDERLY';
 
 /** Envelope returned by easycare-backend for all REST responses. */
 export type ApiResponse<T> = {

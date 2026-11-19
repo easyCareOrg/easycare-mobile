@@ -52,6 +52,9 @@ export async function updateCareMembershipRoles(
   if (normalizedRoles.length === 0) {
     throw new Error('Selecciona al menos un rol activo o desvincula al miembro.');
   }
+  if (membership.parsedRoles.includes('ELDERLY') || normalizedRoles.includes('ELDERLY')) {
+    throw new Error('El acceso de adulto mayor solo se concede o revoca por invitación.');
+  }
 
   await writeLocal(async () => {
     const snapshots = await fetchElderlySnapshots(membership.elderlyId);

@@ -288,8 +288,8 @@ export default function JoinCircleScreen() {
         <View className="flex-row items-start gap-2.5 rounded-2xl border border-teal-100/80 bg-teal-50/60 p-3.5">
           <Info size={16} color="#0f766e" style={{ marginTop: 1 }} />
           <Text className="flex-1 text-xs leading-relaxed text-teal-900">
-            Al introducir el código te vincularás con el rol asignado (cuidador profesional o
-            familiar) y accederás a las pautas y cuidados del adulto mayor.
+            Al introducir el código te vincularás con el rol de esa invitación (cuidador, familiar o
+            adulto mayor) y accederás a lo previsto en ese círculo de cuidado.
           </Text>
         </View>
 

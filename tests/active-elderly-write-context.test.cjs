@@ -86,14 +86,20 @@ function mountActiveElderlyProvider({ localWrites, getAuth, getMemberships }) {
   });
 
   const compiled = { exports: {} };
+  const roles = loadTypescript('src/domain/roles.ts');
   const localRequire = (id) => {
     if (id === 'react') return react;
     if (id === '@/auth/AuthContext') return { useAuth: () => getAuth() };
     if (id === '@/database/localWrites') return localWrites;
     if (id === '@/database/scope') return { observeElderlyMemberships: () => () => {} };
+    if (id === '@/domain/roles') return roles;
     throw new Error(`Unexpected import: ${id}`);
   };
-  new Function('require', 'module', 'exports', outputText)(localRequire, compiled, compiled.exports);
+  new Function('require', 'module', 'exports', outputText)(
+    localRequire,
+    compiled,
+    compiled.exports,
+  );
 
   return {
     render() {
@@ -134,9 +140,7 @@ test('ActiveElderlyProvider keeps write token across same-user refresh and persi
     phase: 'authenticated',
     isLoggingOut: false,
   };
-  const memberships = [
-    { elderlyId, roles: ['FAMILY_COORDINATOR'] },
-  ];
+  const memberships = [{ elderlyId, roles: ['FAMILY_COORDINATOR'] }];
 
   localWrites.setLocalWritesEnabled(true);
   await database.write(async () => {
