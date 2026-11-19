@@ -1,6 +1,19 @@
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
 import { useRouter } from 'expo-router';
-import { ArrowLeft, Clock, Download, Phone, TriangleAlert, WifiOff } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  Clock,
+  Download,
+  Droplet,
+  FileText,
+  FlaskConical,
+  Phone,
+  Pill,
+  Syringe,
+  TriangleAlert,
+  WifiOff,
+} from 'lucide-react-native';
 import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { colors, ui } from '@/constants/theme';
 import {
@@ -8,6 +21,8 @@ import {
   type CardText,
   type EmergencyCardNotDownloaded,
   type EmergencyCardReady,
+  type EmergencyLogItem,
+  type EmergencyMedicationItem,
   type EmergencyPhone,
 } from '@/domain/emergencyCard';
 import { useEmergencyCard } from '@/hooks/useEmergencyCard';
@@ -43,6 +58,138 @@ function SectionLabel({ children }: { children: string }) {
     >
       {children}
     </Text>
+  );
+}
+
+function SectionHeader({ title, count }: { title: string; count?: string }) {
+  return (
+    <View className="flex-row items-center justify-between gap-2">
+      <SectionLabel>{title}</SectionLabel>
+      {count ? (
+        <View className="rounded-full bg-teal-50 px-2.5 py-0.5">
+          <Text className="text-xs font-semibold text-teal-800">{count}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function plural(count: number, one: string, many: string): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+function EmptyBlock({ icon, message }: { icon: ReactNode; message: string }) {
+  return (
+    <View className="items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-5">
+      {icon}
+      <Text className="text-center text-base text-slate-600">{message}</Text>
+    </View>
+  );
+}
+
+const MEDICATION_ICON_COLOR = '#6d28d9';
+
+function MedicationIcon({ format }: { format: string | null }) {
+  const props = { size: 18, color: MEDICATION_ICON_COLOR };
+  const icon =
+    format === 'INJECTION' ? (
+      <Syringe {...props} />
+    ) : format === 'DROPS' ? (
+      <Droplet {...props} />
+    ) : format === 'LIQUID' ? (
+      <FlaskConical {...props} />
+    ) : (
+      <Pill {...props} />
+    );
+  return (
+    <View className="h-10 w-10 items-center justify-center rounded-xl bg-violet-50">{icon}</View>
+  );
+}
+
+function MedicationBlock({ items }: { items: EmergencyMedicationItem[] }) {
+  return (
+    <View className={`${ui.card} gap-1`}>
+      <SectionHeader
+        title="Medicación actual"
+        count={items.length > 0 ? plural(items.length, 'pauta', 'pautas') : undefined}
+      />
+      {items.length === 0 ? (
+        <View className="pt-2">
+          <EmptyBlock
+            icon={<Pill size={20} color="#64748b" />}
+            message="Sin pautas de medicación activas"
+          />
+        </View>
+      ) : (
+        items.map((item, index) => (
+          <View
+            key={item.key}
+            accessible
+            accessibilityLabel={`${item.name.text}. ${item.detail}`}
+            className={`flex-row items-center gap-3 py-2.5 ${index > 0 ? 'border-t border-slate-100' : ''}`}
+          >
+            <MedicationIcon format={item.format} />
+            <View className="flex-1">
+              <Value value={item.name} className="text-base font-bold text-slate-900" />
+              <Text className="mt-0.5 text-sm text-slate-500">{item.detail}</Text>
+            </View>
+          </View>
+        ))
+      )}
+    </View>
+  );
+}
+
+function LogKindTag({ item }: { item: EmergencyLogItem }) {
+  const incident = item.kind === 'INCIDENT';
+  return (
+    <View className={`self-start rounded-md px-2 py-0.5 ${incident ? 'bg-rose-50' : 'bg-teal-50'}`}>
+      <Text
+        className={`text-[11px] font-bold tracking-wider ${incident ? 'text-rose-700' : 'text-teal-800'}`}
+      >
+        {item.kindLabel}
+      </Text>
+    </View>
+  );
+}
+
+function Last24hBlock({ items }: { items: EmergencyLogItem[] }) {
+  return (
+    <View className={`${ui.card} gap-1`}>
+      <SectionHeader
+        title="Últimas 24 horas"
+        count={items.length > 0 ? plural(items.length, 'registro', 'registros') : undefined}
+      />
+      {items.length === 0 ? (
+        <View className="pt-2">
+          <EmptyBlock
+            icon={<FileText size={20} color="#64748b" />}
+            message="Sin registros en las últimas 24 h"
+          />
+        </View>
+      ) : (
+        items.map((item, index) => (
+          <View
+            key={item.key}
+            accessible
+            accessibilityLabel={`${item.dayLabel} a las ${item.timeLabel}. ${
+              item.kind === 'INCIDENT' ? 'Incidencia' : 'Constante'
+            }: ${item.text}. Registrado por ${item.author}`}
+            className={`flex-row gap-3 py-3 ${index > 0 ? 'border-t border-slate-100' : ''}`}
+          >
+            <View className="w-12">
+              <Text className="text-base font-bold text-slate-900">{item.timeLabel}</Text>
+              <Text className="text-xs text-slate-500">{item.dayLabel}</Text>
+            </View>
+            <View className="flex-1 gap-1">
+              <LogKindTag item={item} />
+              <Text className="text-base font-bold text-slate-900">{item.text}</Text>
+              <Text className="text-sm text-slate-500">{item.author}</Text>
+            </View>
+          </View>
+        ))
+      )}
+    </View>
   );
 }
 
@@ -90,7 +237,16 @@ function PersonRow({
   );
 }
 
-function OfflineBanner({ title, subtitle }: { title: string; subtitle: string }) {
+function OfflineBanner({
+  title,
+  titleDetail,
+  subtitle,
+}: {
+  title: string;
+  /** Shown after the title in a lighter weight, so the banner stays discreet. */
+  titleDetail?: string;
+  subtitle: string;
+}) {
   return (
     <View
       accessibilityRole="summary"
@@ -99,7 +255,12 @@ function OfflineBanner({ title, subtitle }: { title: string; subtitle: string })
     >
       <WifiOff size={18} color="#475569" />
       <View className="flex-1">
-        <Text className="text-sm font-bold text-slate-800">{title}</Text>
+        <Text className="text-sm font-bold text-slate-800">
+          {title}
+          {titleDetail ? (
+            <Text className="font-normal text-slate-600">{` · ${titleDetail}`}</Text>
+          ) : null}
+        </Text>
         <Text className="text-xs text-slate-600">{subtitle}</Text>
       </View>
     </View>
@@ -224,6 +385,8 @@ function ReadyCard({ card }: { card: EmergencyCardReady }) {
         ))}
       </View>
 
+      <MedicationBlock items={card.medication} />
+
       <View className={`${ui.card} gap-3`}>
         <SectionLabel>Médico de cabecera</SectionLabel>
         <PersonRow name={card.doctor.name} phone={card.doctor.phone} />
@@ -240,6 +403,8 @@ function ReadyCard({ card }: { card: EmergencyCardReady }) {
           </View>
         ))}
       </View>
+
+      <Last24hBlock items={card.last24h} />
     </>
   );
 }
@@ -267,7 +432,8 @@ export default function EmergencyCardScreen() {
   } else if (card?.kind === 'ready' && card.offline) {
     banner = (
       <OfflineBanner
-        title="Sin conexión · Mostrando los datos guardados"
+        title="Sin conexión"
+        titleDetail="Mostrando los datos guardados"
         subtitle={
           card.lastSyncedLabel
             ? `Última sincronización: ${card.lastSyncedLabel}`
