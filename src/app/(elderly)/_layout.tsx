@@ -1,6 +1,6 @@
 import { Redirect, Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { LogOut, Pill } from 'lucide-react-native';
+import { CalendarDays, LogOut, Pill } from 'lucide-react-native';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { ElderlyAppHeader } from '@/components/ui/ElderlyAppHeader';
 import { colors } from '@/constants/theme';
@@ -49,6 +49,13 @@ export default function ElderlyLayout() {
           options={{
             title: 'Medicación',
             tabBarIcon: ({ color, size }) => <Pill color={color} size={size} />,
+          }}
+        />
+        <Tabs.Screen
+          name="agenda"
+          options={{
+            title: 'Tareas y visitas',
+            tabBarIcon: ({ color, size }) => <CalendarDays color={color} size={size} />,
           }}
         />
         <Tabs.Screen
