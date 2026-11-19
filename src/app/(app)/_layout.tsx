@@ -89,6 +89,15 @@ export default function AppLayout() {
             title: 'Informes semanales',
           }}
         />
+        <Tabs.Screen
+          name="shifts"
+          options={{
+            href: null,
+            title: 'Turnos',
+            // Own compact header (safe area + elderly switcher) to match calendar mockups.
+            headerShown: false,
+          }}
+        />
       </Tabs>
     </>
   );
