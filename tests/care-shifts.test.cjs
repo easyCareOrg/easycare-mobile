@@ -74,26 +74,30 @@ function fixtureDb() {
   });
 }
 
-test('schema version is 10 and includes care_shifts after handover v9', () => {
+test('schema version is 11 and includes care_visits after care_shifts v10', () => {
   const migrations = loadTypescript('src/database/migrations.ts').default;
-  assert.equal(schema.version, 10);
-  assert.equal(migrations.maxVersion, 10);
+  assert.equal(schema.version, 11);
+  assert.equal(migrations.maxVersion, 11);
   assert.ok(schema.tables.care_shifts);
+  assert.ok(schema.tables.care_visits);
   assert.ok(schema.tables.handover_extractions);
 
-  const byVersion = new Map(
-    migrations.sortedMigrations.map((step) => [step.toVersion, step]),
-  );
+  const byVersion = new Map(migrations.sortedMigrations.map((step) => [step.toVersion, step]));
   assert.ok(byVersion.get(9)?.steps?.length > 0);
   assert.ok(byVersion.get(10)?.steps?.length > 0);
+  assert.ok(byVersion.get(11)?.steps?.length > 0);
 
   const v9Sql = JSON.stringify(byVersion.get(9));
   const v10Sql = JSON.stringify(byVersion.get(10));
+  const v11Sql = JSON.stringify(byVersion.get(11));
   assert.match(v9Sql, /handover_extractions/);
   assert.match(v9Sql, /summary_text/);
   assert.match(v10Sql, /care_shifts/);
+  assert.match(v11Sql, /care_visits/);
   assert.doesNotMatch(v9Sql, /care_shifts/);
   assert.doesNotMatch(v10Sql, /handover_extractions/);
+  assert.doesNotMatch(v10Sql, /care_visits/);
+  assert.doesNotMatch(v11Sql, /care_shifts/);
 
   const loadSync = createTypescriptLoader({
     './index': { database: fixtureDb() },
@@ -106,8 +110,10 @@ test('schema version is 10 and includes care_shifts after handover v9', () => {
       isApiError: () => false,
     },
   });
-  const { CARE_SHIFTS_MIGRATIONS_ENABLED_AT_VERSION } = loadSync('src/database/sync.ts');
+  const { CARE_SHIFTS_MIGRATIONS_ENABLED_AT_VERSION, CARE_VISITS_MIGRATIONS_ENABLED_AT_VERSION } =
+    loadSync('src/database/sync.ts');
   assert.equal(CARE_SHIFTS_MIGRATIONS_ENABLED_AT_VERSION, 10);
+  assert.equal(CARE_VISITS_MIGRATIONS_ENABLED_AT_VERSION, 11);
 });
 
 test('validation rejects equal times and invalid weekly fields', () => {
@@ -649,11 +655,10 @@ test('handover resolves previous/next across midnight and across multi-week gaps
     endTime: '16:00',
   });
   // Same series: exclude current Monday occurrence, still find next Monday.
-  const nextWeek = findNextOccurrences(
-    [weekly],
-    dateToDayIndex('2026-11-16') * 1440 + 16 * 60,
-    { shiftId: 'weekly', startDate: '2026-11-16' },
-  );
+  const nextWeek = findNextOccurrences([weekly], dateToDayIndex('2026-11-16') * 1440 + 16 * 60, {
+    shiftId: 'weekly',
+    startDate: '2026-11-16',
+  });
   assert.equal(nextWeek.length, 1);
   assert.equal(nextWeek[0].startDate, '2026-11-23');
 
@@ -1008,7 +1013,10 @@ test('repository enforces coordinator, tokens, and historical inactive edits', a
     notes: 'Stale person',
   };
   setLocalWriteContext({ userId: coordinatorId, elderlyId: otherElderlyId });
-  await assert.rejects(updateCareShift(coordinator, created, draftA, tokenA), /contexto de cuidado/);
+  await assert.rejects(
+    updateCareShift(coordinator, created, draftA, tokenA),
+    /contexto de cuidado/,
+  );
 
   // Deferred delete Alert callback with the same captured token must also fail.
   await assert.rejects(deleteCareShift(coordinator, created, tokenA), /contexto de cuidado/);
@@ -1075,12 +1083,9 @@ test('repository enforces coordinator, tokens, and historical inactive edits', a
     });
   });
   // Also revoke caregiver role entirely — still allowed when not reassigning.
-  const inactiveMembership = (
-    await database
-      .get('care_memberships')
-      .query()
-      .fetch()
-  ).find((row) => row.userId === inactiveCaregiverId);
+  const inactiveMembership = (await database.get('care_memberships').query().fetch()).find(
+    (row) => row.userId === inactiveCaregiverId,
+  );
   await database.write(async () => {
     await inactiveMembership.update((row) => {
       row.roles = CareMembership.serializeRoles([]);
@@ -1116,11 +1121,9 @@ test('repository blocks duplicate creates/edits, serializes races, and isolates 
     './index': { database },
     '../index': { database },
   });
-  const {
-    setLocalWritesEnabled,
-    setLocalWriteContext,
-    captureLocalWriteToken,
-  } = load('src/database/localWrites.ts');
+  const { setLocalWritesEnabled, setLocalWriteContext, captureLocalWriteToken } = load(
+    'src/database/localWrites.ts',
+  );
   const { createCareShift, updateCareShift, deleteCareShift } = load(
     'src/database/repositories/careShifts.ts',
   );
@@ -1223,13 +1226,7 @@ test('repository blocks duplicate creates/edits, serializes races, and isolates 
   assert.equal(raceOk.length, 1);
   assert.equal(raceFail.length, 1);
   assert.match(String(raceFail[0].reason), /turno repetido/);
-  assert.equal(
-    await database
-      .get('care_shifts')
-      .query()
-      .fetchCount(),
-    2,
-  );
+  assert.equal(await database.get('care_shifts').query().fetchCount(), 2);
 
   // Duplicate update fails and leaves the row unchanged.
   const second = raceOk[0].value;
@@ -1438,7 +1435,11 @@ test('care_shifts bootstrap uses snapshot+incremental, marks only on full table,
           care_shifts: {
             created: [
               remoteCareShift(oldRemoteId, { notes: 'historical', elderly_id: elderlyA }),
-              remoteCareShift(conflictId, { notes: 'snapshot', elderly_id: elderlyA, updated_at: 1000 }),
+              remoteCareShift(conflictId, {
+                notes: 'snapshot',
+                elderly_id: elderlyA,
+                updated_at: 1000,
+              }),
               remoteCareShift(explicitDeleteId, { notes: 'to-delete', elderly_id: elderlyA }),
             ],
             updated: [],
@@ -1510,7 +1511,10 @@ test('care_shifts bootstrap uses snapshot+incremental, marks only on full table,
   assert.equal(pullArgs[1].lastPulledAt, null);
   assert.notEqual(pullArgs[2].lastPulledAt, null);
   assert.equal(
-    await f.database.get('care_shifts').find(absentKnownId).then((r) => r.notes),
+    await f.database
+      .get('care_shifts')
+      .find(absentKnownId)
+      .then((r) => r.notes),
     'revoked-before-cursor',
   );
 
@@ -1573,7 +1577,13 @@ test('care_shifts bootstrap uses snapshot+incremental, marks only on full table,
   assert.equal(pullArgs.length, pullsAfterBootstrap + 1);
   assert.notEqual(pullArgs[pullsAfterBootstrap].lastPulledAt, null);
   assert.equal(typeof (await loadCareShiftsLastSyncedAt(userId, elderlyB)), 'number');
-  assert.equal(await f.database.get('care_shifts').find(oldRemoteId).then((r) => r.notes), 'historical');
+  assert.equal(
+    await f.database
+      .get('care_shifts')
+      .find(oldRemoteId)
+      .then((r) => r.notes),
+    'historical',
+  );
   assert.equal(await f.database.get('care_shifts').query().fetchCount(), 3);
 
   stop();
@@ -1633,7 +1643,13 @@ test('care_shifts omitted table during bootstrap does not delete known local row
   assert.equal(await f.meta.hasBootstrappedCareShifts(), false);
   await f.sync.syncDatabase(); // bootstrap attempt with omitted snapshot
   assert.equal(await f.meta.hasBootstrappedCareShifts(), false);
-  assert.equal(await f.database.get('care_shifts').find(knownId).then((r) => r.notes), 'keep-me');
+  assert.equal(
+    await f.database
+      .get('care_shifts')
+      .find(knownId)
+      .then((r) => r.notes),
+    'keep-me',
+  );
 });
 
 test('pending local update is kept when snapshot returns the same care_shift', async () => {
@@ -1732,22 +1748,11 @@ test('presentation keeps ISO weekday values with D-L-M-X-J-V-S chip order', () =
 });
 
 test('resolveCaregiverFullName never substitutes Tú', () => {
-  const caregiversById = new Map([
-    ['u1', { firstName: 'Ana', lastName: 'López' }],
-  ]);
+  const caregiversById = new Map([['u1', { firstName: 'Ana', lastName: 'López' }]]);
   const membersById = new Map([['u2', 'Carlos Ruiz']]);
-  assert.equal(
-    resolveCaregiverFullName('u1', { caregiversById, membersById }),
-    'Ana López',
-  );
-  assert.equal(
-    resolveCaregiverFullName('u2', { caregiversById, membersById }),
-    'Carlos Ruiz',
-  );
-  assert.equal(
-    resolveCaregiverFullName('missing', { caregiversById, membersById }),
-    'Cuidador',
-  );
+  assert.equal(resolveCaregiverFullName('u1', { caregiversById, membersById }), 'Ana López');
+  assert.equal(resolveCaregiverFullName('u2', { caregiversById, membersById }), 'Carlos Ruiz');
+  assert.equal(resolveCaregiverFullName('missing', { caregiversById, membersById }), 'Cuidador');
 });
 
 test('formatHandoverSummary does not invent a single relief on ties', () => {
@@ -1985,11 +1990,21 @@ test('buildShiftAgenda keeps contiguous overnight relief at the shared boundary'
   // Absolute minutes across midnight: night ends where morning starts.
   const nightEnd = dateToDayIndex('2026-11-17') * 1440 + 6 * 60;
   assert.equal(
-    isContiguousHandover(nightEnd - 8 * 60, nightEnd, { startMinute: nightEnd, endMinute: nightEnd + 8 * 60 }, 'incoming'),
+    isContiguousHandover(
+      nightEnd - 8 * 60,
+      nightEnd,
+      { startMinute: nightEnd, endMinute: nightEnd + 8 * 60 },
+      'incoming',
+    ),
     true,
   );
   assert.equal(
-    isContiguousHandover(nightEnd, nightEnd + 8 * 60, { startMinute: nightEnd - 8 * 60, endMinute: nightEnd }, 'previous'),
+    isContiguousHandover(
+      nightEnd,
+      nightEnd + 8 * 60,
+      { startMinute: nightEnd - 8 * 60, endMinute: nightEnd },
+      'previous',
+    ),
     true,
   );
 });

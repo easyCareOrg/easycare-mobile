@@ -13,20 +13,21 @@ const { ApiError } = loadTypescript('src/api/errors.ts');
 const { countPendingChanges } = loadTypescript('src/database/pendingChanges.ts');
 
 /** Current backend always returns registered tables; omit ≠ empty only for legacy probes. */
-const EMPTY_CARE_SHIFTS = { created: [], updated: [], deleted: [] };
+const EMPTY_TABLE = { created: [], updated: [], deleted: [] };
 
-function withRegisteredCareShifts(endpoints) {
+function withRegisteredScopedTables(endpoints) {
   return {
     ...endpoints,
     pullSync: async (lastPulledAt, signal) => {
       const response = await endpoints.pullSync(lastPulledAt, signal);
-      if (Object.prototype.hasOwnProperty.call(response.changes, 'care_shifts')) {
-        return response;
+      const changes = { ...response.changes };
+      if (!Object.prototype.hasOwnProperty.call(changes, 'care_shifts')) {
+        changes.care_shifts = EMPTY_TABLE;
       }
-      return {
-        ...response,
-        changes: { ...response.changes, care_shifts: EMPTY_CARE_SHIFTS },
-      };
+      if (!Object.prototype.hasOwnProperty.call(changes, 'care_visits')) {
+        changes.care_visits = EMPTY_TABLE;
+      }
+      return { ...response, changes };
     },
   };
 }
@@ -45,7 +46,7 @@ function fixture(endpoints) {
   });
   const load = createTypescriptLoader({
     './index': { database },
-    '@/api/endpoints/sync': withRegisteredCareShifts(endpoints),
+    '@/api/endpoints/sync': withRegisteredScopedTables(endpoints),
     '@/api/errors': { ApiError, isApiError: (e) => e instanceof ApiError },
   });
   return { database, sync: load('src/database/sync.ts').syncDatabase };

@@ -7,6 +7,13 @@ import {
   markCareShiftsBootstrapped,
   markCareShiftsSyncedForScope,
 } from './careShiftsSyncMeta';
+import {
+  hasBootstrappedCareVisits,
+  hasHydratedCareVisits,
+  markCareVisitsBootstrapped,
+  markCareVisitsHydrated,
+  markCareVisitsSyncedForScope,
+} from './careVisitsSyncMeta';
 import { database } from './index';
 import {
   collectMedicationLogConflicts,
@@ -20,18 +27,24 @@ import {
 /** Schema version that introduced care_shifts migration sync (UT850 contract). */
 export const CARE_SHIFTS_MIGRATIONS_ENABLED_AT_VERSION = 10;
 
-export type CareShiftsSyncScope = {
+/** Schema version that introduced care_visits migration sync (UT1439 contract). */
+export const CARE_VISITS_MIGRATIONS_ENABLED_AT_VERSION = 11;
+
+export type CareScopedSyncScope = {
   userId: string;
   elderlyIds: string[];
 };
 
-let careShiftsScopeProvider: (() => CareShiftsSyncScope | null) | null = null;
+/** @deprecated Prefer CareScopedSyncScope — kept for existing imports. */
+export type CareShiftsSyncScope = CareScopedSyncScope;
 
-/** SyncProvider registers the signed-in user + elderly scope for care_shifts meta writes. */
+let careScopeProvider: (() => CareScopedSyncScope | null) | null = null;
+
+/** SyncProvider registers the signed-in user + elderly scope for care_* meta writes. */
 export function setCareShiftsSyncScopeProvider(
-  provider: (() => CareShiftsSyncScope | null) | null,
+  provider: (() => CareScopedSyncScope | null) | null,
 ): void {
-  careShiftsScopeProvider = provider;
+  careScopeProvider = provider;
 }
 
 const SQL_CHUNK_SIZE = 500;
@@ -39,17 +52,10 @@ const LOCAL_ONLY_HANDOVER_FIELD = 'local_audio_path';
 /** Never pushed: device-only or server-authored tables. */
 const PUSH_EXCLUDED_TABLES = new Set(['alert_read_states', 'care_alerts']);
 
-/**
- * El pull va antes que el push, así que un registro que acabamos de borrar en local (y aún no
- * hemos subido) vuelve del servidor como "created". Watermelon lo recrearía y la baja se perdería;
- * se descarta para que el push posterior la aplique en el servidor.
- */
 async function dropCreatedPendingDelete(changes: SyncChanges): Promise<SyncChanges> {
   const result: SyncChanges = {};
 
   for (const [table, tableChanges] of Object.entries(changes)) {
-    // El servidor puede enviar tablas que esta versión de la app aún no conoce: se ignoran en
-    // lugar de abortar toda la sincronización (y nunca llegan a Watermelon ni al adaptador).
     if (!Object.hasOwn(database.schema.tables, table)) {
       console.warn(`[sync] Tabla desconocida ignorada: ${table}`);
       continue;
@@ -71,7 +77,6 @@ async function dropCreatedPendingDelete(changes: SyncChanges): Promise<SyncChang
   return result;
 }
 
-/** Device-only field: never send local file paths to the server. */
 function stripLocalOnlyHandoverFields(changes: SyncChanges): SyncChanges {
   const tableChanges = changes.handover_audios;
   if (!tableChanges) {
@@ -104,10 +109,6 @@ function stripPushExcludedTables(changes: SyncChanges): SyncChanges {
   return next;
 }
 
-/**
- * Pull payloads omit local_audio_path. Re-inject the device cache path so Watermelon
- * updates do not wipe offline playback files.
- */
 async function preserveLocalAudioPaths(changes: SyncChanges): Promise<SyncChanges> {
   const tableChanges = changes.handover_audios;
   if (!tableChanges) {
@@ -160,37 +161,30 @@ async function preserveLocalAudioPaths(changes: SyncChanges): Promise<SyncChange
   };
 }
 
-/** Local rows the server already knows about (not offline-created). */
-async function collectKnownServerCareShiftIds(): Promise<Set<string>> {
+async function collectKnownServerIds(table: 'care_shifts' | 'care_visits'): Promise<Set<string>> {
   const rows = await database
-    .get('care_shifts')
+    .get(table)
     .query(Q.where('_status', Q.oneOf(['synced', 'updated'])))
     .fetch();
   return new Set(rows.map((row) => row.id));
 }
 
-/**
- * Merge snapshot care_shifts into the incremental changeset.
- * Incremental overwrites by id; explicit deletes win over snapshot upserts.
- * Known local server IDs absent from the snapshot become soft-deletes (revocations /
- * tombstones older than the cursor). Offline `created` IDs are never passed in
- * `knownServerLocalIds`, so they are preserved.
- */
-export function mergeCareShiftsBootstrap(
+export function mergeScopedTableBootstrap(
   incrementalChanges: SyncChanges,
-  snapshotCareShifts: SyncTableChanges,
+  table: 'care_shifts' | 'care_visits',
+  snapshotRows: SyncTableChanges,
   knownServerLocalIds: ReadonlySet<string>,
 ): SyncChanges {
   const byId = new Map<string, Record<string, unknown>>();
   const deleted = new Set<string>();
 
-  for (const record of snapshotCareShifts.created ?? []) {
+  for (const record of snapshotRows.created ?? []) {
     byId.set(String(record.id), record);
   }
-  for (const record of snapshotCareShifts.updated ?? []) {
+  for (const record of snapshotRows.updated ?? []) {
     byId.set(String(record.id), record);
   }
-  for (const id of snapshotCareShifts.deleted ?? []) {
+  for (const id of snapshotRows.deleted ?? []) {
     const sid = String(id);
     deleted.add(sid);
     byId.delete(sid);
@@ -203,7 +197,7 @@ export function mergeCareShiftsBootstrap(
     }
   }
 
-  const incremental = incrementalChanges.care_shifts;
+  const incremental = incrementalChanges[table];
   if (incremental) {
     for (const record of incremental.created ?? []) {
       const id = String(record.id);
@@ -224,7 +218,7 @@ export function mergeCareShiftsBootstrap(
 
   return {
     ...incrementalChanges,
-    care_shifts: {
+    [table]: {
       created: [...byId.values()],
       updated: [],
       deleted: [...deleted],
@@ -232,16 +226,62 @@ export function mergeCareShiftsBootstrap(
   };
 }
 
+/** @deprecated Use mergeScopedTableBootstrap('care_shifts', …). */
+export function mergeCareShiftsBootstrap(
+  incrementalChanges: SyncChanges,
+  snapshotCareShifts: SyncTableChanges,
+  knownServerLocalIds: ReadonlySet<string>,
+): SyncChanges {
+  return mergeScopedTableBootstrap(
+    incrementalChanges,
+    'care_shifts',
+    snapshotCareShifts,
+    knownServerLocalIds,
+  );
+}
+
 export {
   reconcileMedicationLogsByLogicalKey,
   injectCanonicalMedicationLogs,
 } from './medicationLogSync';
 
+function markScopedMeta(
+  received: boolean,
+  markBootstrapped: () => Promise<void>,
+  markSynced: (userId: string, elderlyIds: string[], syncedAt: number) => Promise<void>,
+  scopeAtStart: CareScopedSyncScope | null,
+  syncedAt: number,
+  stampScope: boolean,
+): Promise<void> {
+  if (!received) {
+    return Promise.resolve();
+  }
+  return (async () => {
+    await markBootstrapped();
+    if (!stampScope) {
+      return;
+    }
+    const scopeNow = careScopeProvider?.() ?? null;
+    if (!scopeNow || scopeNow.elderlyIds.length === 0) {
+      return;
+    }
+    let safeIds: string[] = [];
+    if (scopeAtStart === null) {
+      safeIds = [...scopeNow.elderlyIds];
+    } else if (scopeAtStart.userId === scopeNow.userId) {
+      const atStart = new Set(scopeAtStart.elderlyIds);
+      safeIds = scopeNow.elderlyIds.filter((id) => atStart.has(id));
+    }
+    if (safeIds.length > 0) {
+      await markSynced(scopeNow.userId, safeIds, syncedAt);
+    }
+  })();
+}
+
 let syncInFlight: Promise<void> | null = null;
 
 const syncedListeners = new Set<(syncedAt: number) => void>();
 
-/** Notified after every successful `syncDatabase()`, whoever triggered it. */
 export function onDatabaseSynced(listener: (syncedAt: number) => void): () => void {
   syncedListeners.add(listener);
   return () => syncedListeners.delete(listener);
@@ -250,10 +290,6 @@ export function onDatabaseSynced(listener: (syncedAt: number) => void): () => vo
 /**
  * Runs WatermelonDB synchronize() against the Spring pull/push endpoints.
  * Concurrent calls are coalesced into a single in-flight sync.
- *
- * From schema v10, a device that already has a sync cursor but has never received
- * care_shifts does a normal snapshot pull(null) then the real incremental pull(cursor),
- * merging only care_shifts so historical rows land without resetting the global cursor.
  */
 export async function syncDatabase(signal?: AbortSignal): Promise<void> {
   if (syncInFlight) {
@@ -263,8 +299,10 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
   syncInFlight = (async () => {
     const remoteDeletes = new Map<string, Set<string>>();
     const pendingCanonicalMedicationLogs = new Map<string, PendingMedicationCanonical>();
-    const scopeAtStart = careShiftsScopeProvider?.() ?? null;
+    const scopeAtStart = careScopeProvider?.() ?? null;
     let careShiftsReceived = false;
+    let careVisitsReceived = false;
+    let careVisitsProbeSettled = false;
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
         await synchronize({
@@ -278,44 +316,94 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
             const needsCareShiftsBootstrap =
               migrationTables.includes('care_shifts') ||
               (lastPulledAt != null && !(await hasBootstrappedCareShifts()));
+            const needsCareVisitsBootstrap =
+              migrationTables.includes('care_visits') ||
+              (lastPulledAt != null && !(await hasBootstrappedCareVisits()));
+            const needsScopedBootstrap = needsCareShiftsBootstrap || needsCareVisitsBootstrap;
 
             let changes: SyncChanges;
             let timestamp: number;
 
-            if (needsCareShiftsBootstrap && lastPulledAt != null) {
-              // Capture before either pull so retries with leftover local rows still reconcile.
-              const knownServerLocalIds = await collectKnownServerCareShiftIds();
+            if (needsScopedBootstrap && lastPulledAt != null) {
+              const knownShiftIds = needsCareShiftsBootstrap
+                ? await collectKnownServerIds('care_shifts')
+                : new Set<string>();
+              const knownVisitIds = needsCareVisitsBootstrap
+                ? await collectKnownServerIds('care_visits')
+                : new Set<string>();
               const snapshot = await pullSync(null, signal);
               if (signal?.aborted) throw new Error('Sincronización cancelada.');
               const incremental = await pullSync(lastPulledAt, signal);
-              const snapshotHasTable = Object.prototype.hasOwnProperty.call(
-                snapshot.changes,
-                'care_shifts',
-              );
-              // Omitted table ≠ empty: skip reconcile/mark; keep incremental as-is.
-              if (snapshotHasTable) {
+              changes = incremental.changes;
+
+              if (
+                needsCareShiftsBootstrap &&
+                Object.prototype.hasOwnProperty.call(snapshot.changes, 'care_shifts')
+              ) {
                 careShiftsReceived = true;
-                changes = mergeCareShiftsBootstrap(
-                  incremental.changes,
+                changes = mergeScopedTableBootstrap(
+                  changes,
+                  'care_shifts',
                   snapshot.changes.care_shifts,
-                  knownServerLocalIds,
+                  knownShiftIds,
                 );
-              } else {
-                changes = incremental.changes;
+              } else if (Object.prototype.hasOwnProperty.call(incremental.changes, 'care_shifts')) {
+                careShiftsReceived = true;
               }
-              // Cursor advances only with the incremental timestamp — never the snapshot's.
+
+              const snapshotHasVisits = Object.prototype.hasOwnProperty.call(
+                snapshot.changes,
+                'care_visits',
+              );
+              const incrementalHasVisits = Object.prototype.hasOwnProperty.call(
+                incremental.changes,
+                'care_visits',
+              );
+              if (needsCareVisitsBootstrap && snapshotHasVisits) {
+                careVisitsReceived = true;
+                changes = mergeScopedTableBootstrap(
+                  changes,
+                  'care_visits',
+                  snapshot.changes.care_visits,
+                  knownVisitIds,
+                );
+              } else if (incrementalHasVisits) {
+                careVisitsReceived = true;
+              } else if (needsCareVisitsBootstrap) {
+                // Legacy server omits care_visits: settle bootstrap once, then stay incremental.
+                careVisitsProbeSettled = true;
+              }
+
               timestamp = incremental.timestamp;
             } else {
               const response = await pullSync(lastPulledAt ?? null, signal);
-              // Backend always returns registered tables in-scope; omission means unknown/legacy.
+              changes = response.changes;
+              timestamp = response.timestamp;
+
               if (Object.prototype.hasOwnProperty.call(response.changes, 'care_shifts')) {
                 careShiftsReceived = true;
               }
-              changes = response.changes;
-              timestamp = response.timestamp;
+
+              if (Object.prototype.hasOwnProperty.call(response.changes, 'care_visits')) {
+                careVisitsReceived = true;
+                // Server upgraded after an omit-settled bootstrap: snapshot visits once,
+                // then keep this incremental cursor.
+                if (lastPulledAt != null && !(await hasHydratedCareVisits())) {
+                  const knownVisitIds = await collectKnownServerIds('care_visits');
+                  const snapshot = await pullSync(null, signal);
+                  if (signal?.aborted) throw new Error('Sincronización cancelada.');
+                  if (Object.prototype.hasOwnProperty.call(snapshot.changes, 'care_visits')) {
+                    changes = mergeScopedTableBootstrap(
+                      changes,
+                      'care_visits',
+                      snapshot.changes.care_visits,
+                      knownVisitIds,
+                    );
+                  }
+                }
+              }
             }
 
-            // A deleted server row may predate our cursor. A 409 supplies its authorized tombstone.
             for (const [table, ids] of remoteDeletes) {
               const tableChanges = changes[table] ?? { created: [], updated: [], deleted: [] };
               changes[table] = {
@@ -325,7 +413,7 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
               };
             }
 
-            const scopeNow = careShiftsScopeProvider?.() ?? null;
+            const scopeNow = careScopeProvider?.() ?? null;
             const scopeStillValid =
               scopeAtStart === null ||
               (scopeNow !== null &&
@@ -337,8 +425,6 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
             changes = await reconcileMedicationLogsByLogicalKey(changes);
 
             const guarded = await dropCreatedPendingDelete(changes);
-            // Server timestamps can echo our acknowledged creations on the next pull.
-            // WatermelonDB's upsert mode accepts that echo without duplicate-create errors.
             const upserts = Object.fromEntries(
               Object.entries(guarded).map(([table, tableChanges]) => [
                 table,
@@ -365,25 +451,25 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
           },
         });
         const syncedAt = Date.now();
-        // Persist care_shifts download meta BEFORE notifying hooks (avoids "sin datos" flash).
-        if (careShiftsReceived) {
-          await markCareShiftsBootstrapped();
-          const scopeNow = careShiftsScopeProvider?.() ?? null;
-          if (scopeNow && scopeNow.elderlyIds.length > 0) {
-            let safeIds: string[] = [];
-            if (scopeAtStart === null) {
-              // First sync / provider not ready at start: stamp the live scope so the
-              // first empty calendar is not stuck as "never downloaded".
-              safeIds = [...scopeNow.elderlyIds];
-            } else if (scopeAtStart.userId === scopeNow.userId) {
-              // Only elderlies present for the whole pull — not circles added mid-flight.
-              const atStart = new Set(scopeAtStart.elderlyIds);
-              safeIds = scopeNow.elderlyIds.filter((id) => atStart.has(id));
-            }
-            if (safeIds.length > 0) {
-              await markCareShiftsSyncedForScope(scopeNow.userId, safeIds, syncedAt);
-            }
-          }
+        await markScopedMeta(
+          careShiftsReceived,
+          markCareShiftsBootstrapped,
+          markCareShiftsSyncedForScope,
+          scopeAtStart,
+          syncedAt,
+          true,
+        );
+        if (careVisitsReceived) {
+          await markScopedMeta(
+            true,
+            markCareVisitsHydrated,
+            markCareVisitsSyncedForScope,
+            scopeAtStart,
+            syncedAt,
+            true,
+          );
+        } else if (careVisitsProbeSettled) {
+          await markCareVisitsBootstrapped();
         }
         syncedListeners.forEach((listener) => listener(syncedAt));
         return;
@@ -403,10 +489,10 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
         const noticeScope =
           scopeAtStart && scopeAtStart.elderlyIds.length === 1
             ? { userId: scopeAtStart.userId, elderlyId: scopeAtStart.elderlyIds[0] }
-            : careShiftsScopeProvider?.() && (careShiftsScopeProvider()?.elderlyIds.length ?? 0) === 1
+            : careScopeProvider?.() && (careScopeProvider()?.elderlyIds.length ?? 0) === 1
               ? {
-                  userId: careShiftsScopeProvider()!.userId,
-                  elderlyId: careShiftsScopeProvider()!.elderlyIds[0],
+                  userId: careScopeProvider()!.userId,
+                  elderlyId: careScopeProvider()!.elderlyIds[0],
                 }
               : null;
 
