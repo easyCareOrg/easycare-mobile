@@ -5,7 +5,7 @@ import { Q } from '@nozbe/watermelondb';
 import { useAuth } from '@/auth/AuthContext';
 import { database } from '@/database';
 import { observeElderlyIds } from '@/database/scope';
-import { setCareShiftsSyncScopeProvider } from '@/database/sync';
+import { setTableSyncScopeProvider } from '@/database/sync';
 import type { HandoverAudio } from '@/database/models/HandoverAudio';
 import { handoverAudioSseClient } from '@/services/handoverAudioRealtime';
 import { drainHandoverAudioUploads } from '@/services/handoverAudioUploadWorker';
@@ -20,7 +20,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (phase !== 'authenticated' || !user) {
-      setCareShiftsSyncScopeProvider(null);
+      setTableSyncScopeProvider(null);
       return undefined;
     }
     let elderlyIds: string[] = [];
@@ -28,12 +28,12 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     const stopScope = observeElderlyIds(user, (ids) => {
       elderlyIds = ids;
     });
-    setCareShiftsSyncScopeProvider(() =>
+    setTableSyncScopeProvider(() =>
       elderlyIds.length > 0 ? { userId, elderlyIds: [...elderlyIds] } : null,
     );
     return () => {
       stopScope();
-      setCareShiftsSyncScopeProvider(null);
+      setTableSyncScopeProvider(null);
     };
   }, [phase, user]);
 
