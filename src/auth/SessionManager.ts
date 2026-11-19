@@ -36,6 +36,9 @@ type Dependencies = {
   pause: () => void;
   resume?: () => void;
   waitForIdle?: () => Promise<void>;
+  /** Abort/disable sync without awaiting in-flight work (safe from the refresher). */
+  stop: () => void;
+  /** stop() then wait until WatermelonDB sync is idle — use before ownership/DB changes. */
   stopAndWait: () => Promise<void>;
   syncOnce?: () => Promise<boolean>;
   resetDatabase: () => Promise<void>;
@@ -94,6 +97,8 @@ export class SessionManager {
   private hidden: (() => void) | null = null;
   private transition: Promise<unknown> | null = null;
   private refreshInFlight: Promise<string | null> | null = null;
+  /** Serializes invalidate so signIn cannot race clearSession/setLocked. */
+  private invalidation: Promise<void> | null = null;
 
   constructor(private readonly dependencies: Dependencies) {}
   getSnapshot = () => this.snapshot;
@@ -186,6 +191,10 @@ export class SessionManager {
   async signIn(response: AuthResponse): Promise<void> {
     if (this.transition) throw new Error('Espera a que termine la operación de sesión.');
     if (this.snapshot.phase === 'authenticated') throw new Error('Ya hay una sesión iniciada.');
+    // Finish any refresher-driven invalidation before ownership/token writes.
+    if (this.invalidation) {
+      await this.invalidation;
+    }
     return this.exclusive(async () => {
       await this.dependencies.stopAndWait();
       const owner = await this.dependencies.getOwner();
@@ -317,8 +326,24 @@ export class SessionManager {
     }
   }
 
-  invalidate = async (): Promise<void> => {
-    if (this.snapshot.phase !== 'authenticated' && this.snapshot.phase !== 'closing') return;
+  invalidate = (): Promise<void> => {
+    if (this.snapshot.phase !== 'authenticated' && this.snapshot.phase !== 'closing') {
+      return this.invalidation ?? Promise.resolve();
+    }
+    if (this.invalidation) {
+      return this.invalidation;
+    }
+    this.invalidation = this.runInvalidate().finally(() => {
+      this.invalidation = null;
+    });
+    return this.invalidation;
+  };
+
+  /**
+   * Locks the device and clears tokens without awaiting sync idle.
+   * Waiting here deadlocks when sync's HTTP interceptor is blocked on this refresh.
+   */
+  private async runInvalidate(): Promise<void> {
     this.dependencies.pause();
     const hidden = this.hide('reauthRequired');
     this.update({
@@ -332,8 +357,9 @@ export class SessionManager {
     await this.dependencies.setLocked(true);
     await this.dependencies.clearSession();
     await hidden;
-    await this.dependencies.stopAndWait();
-  };
+    // Abort/disable only — signIn/logout still stopAndWait before ownership or DB reset.
+    this.dependencies.stop();
+  }
 
   private restoreActiveSession(previous: SessionSnapshot, message: string | null = null): void {
     const expired = this.snapshot.accessToken === null && previous.accessToken !== null;

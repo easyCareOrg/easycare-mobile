@@ -154,6 +154,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         pause: () => syncManager.pause(),
         resume: () => syncManager.start(),
         waitForIdle: () => syncManager.waitForIdle(),
+        stop: () => syncManager.stop(),
         stopAndWait: async () => {
           syncManager.stop();
           await syncManager.waitForIdle();

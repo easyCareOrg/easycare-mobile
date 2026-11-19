@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
-import { Info, Plus } from 'lucide-react-native';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { CalendarClock, Info, Plus } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
 import { RoutineFormSheet } from '@/components/tasks/RoutineFormSheet';
 import { RoutineTaskCard } from '@/components/tasks/RoutineTaskCard';
@@ -51,6 +51,7 @@ function errorMessage(error: unknown, fallback: string): string {
 
 export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Props) {
   const { user } = useAuth();
+  const router = useRouter();
   const { taskId } = useLocalSearchParams<{ taskId?: string }>();
   const todayTasks = useTodayTasks({ deleteExpiredRoutines: canCoordinate });
   const { routines, elderlyId, isLoading: isLoadingRoutines } = useRoutines();
@@ -180,6 +181,25 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
             ) : undefined
           }
         />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Abrir calendario de turnos"
+          onPress={() =>
+            router.push({ pathname: '/shifts', params: { from: 'activities' } } as Href)
+          }
+          className="flex-row items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 active:bg-slate-50"
+        >
+          <CalendarClock color="#0f766e" size={18} />
+          <View className="flex-1">
+            <Text className="text-base font-semibold text-slate-900">Turnos del equipo</Text>
+            <Text className="text-sm text-slate-500">
+              {canCoordinate
+                ? 'Planifica y consulta el calendario compartido'
+                : 'Consulta los turnos del círculo de cuidado'}
+            </Text>
+          </View>
+        </Pressable>
 
         {canCoordinate ? (
           <View className="flex-row items-center gap-3 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3">

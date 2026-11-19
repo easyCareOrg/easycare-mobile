@@ -7,6 +7,7 @@ import { Q } from '@nozbe/watermelondb';
 import {
   Activity,
   ArrowRight,
+  CalendarClock,
   Check,
   ChevronRight,
   Circle,
@@ -774,6 +775,30 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                 ) : null}
               </View>
             )}
+
+            {canCaregive || canCoordinate ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Abrir calendario de turnos"
+                onPress={() =>
+                  router.push({ pathname: '/shifts', params: { from: 'home' } } as Href)
+                }
+                className="min-h-12 flex-row items-center gap-3 rounded-2xl border border-teal-200 bg-teal-50 p-4 active:bg-teal-100"
+              >
+                <View className="h-12 w-12 items-center justify-center rounded-xl bg-teal-100">
+                  <CalendarClock size={24} color="#0f766e" />
+                </View>
+                <View className="flex-1">
+                  <Text className="text-lg font-bold text-teal-950">Turnos</Text>
+                  <Text className="mt-0.5 text-sm leading-5 text-teal-800">
+                    {canCoordinate
+                      ? 'Planifica y consulta el calendario compartido'
+                      : 'Consulta los turnos del equipo'}
+                  </Text>
+                </View>
+                <ChevronRight size={22} color="#0f766e" />
+              </Pressable>
+            ) : null}
 
             {canCaregive || canCoordinate ? (
               <Pressable
