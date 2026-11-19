@@ -5,7 +5,7 @@ import { FORMAT_LABELS, frequencyLabel, type MedicationFormat } from '@/constant
 import { formatDoseText } from '@/domain/medication';
 import { DOSE_STATUS_LABELS, displayReason, type DoseStatus } from '@/domain/emar';
 import type { Dose } from '@/hooks/useTodayDoses';
-import { dateToTime } from '@/utils/time';
+import { formatMadridTime } from '@/domain/madridTime';
 
 type Props = {
   dose: Dose;
@@ -52,8 +52,10 @@ export function DoseCard({ dose, onRegister, onRecordedPress }: Props) {
   const { prescription, medication, status, log } = dose;
   const style = STYLES[status];
   const name = medication?.name ?? 'Medicamento no disponible';
-  const scheduled = dateToTime(new Date(dose.scheduledTime));
-  const administeredAt = log?.administeredAt ? dateToTime(log.administeredAt) : null;
+  const scheduled = formatMadridTime(dose.scheduledTime);
+  const administeredAt = log?.administeredAt
+    ? formatMadridTime(log.administeredAt.getTime())
+    : null;
   const reason = displayReason(log?.exceptionReason ?? null);
   const doseText = formatDoseText(prescription.doseAmount, prescription.doseUnit);
   const isPending = status === 'PENDING';

@@ -23,7 +23,11 @@ type LegacyScopeQuery =
   | { kind: 'coordinator'; query: Query<Elderly> }
   | { kind: 'caregiver'; query: Query<CaregiverAssignment> };
 
-function legacyScopeQuery(user: AuthUser): LegacyScopeQuery {
+function legacyScopeQuery(user: AuthUser): LegacyScopeQuery | null {
+  // ELDERLY never uses legacy tables: only an active care_memberships row counts.
+  if (user.role === 'ELDERLY' || !user.role) {
+    return null;
+  }
   if (user.role === 'FAMILY_COORDINATOR') {
     return {
       kind: 'coordinator',
@@ -81,6 +85,9 @@ function activeMembershipsFromRows(
 
 async function fetchLegacyElderlyIds(user: AuthUser): Promise<string[]> {
   const scope = legacyScopeQuery(user);
+  if (!scope) {
+    return [];
+  }
   if (scope.kind === 'coordinator') {
     return (await scope.query.fetch()).map((elderly) => elderly.id);
   }
@@ -90,9 +97,9 @@ async function fetchLegacyElderlyIds(user: AuthUser): Promise<string[]> {
 export async function fetchElderlyMemberships(user: AuthUser): Promise<ElderlyMembershipScope[]> {
   const rows = await userMembershipsQuery(user.userId).fetch();
   if (rows.length > 0) {
-    return activeMembershipsFromRows(rows, user.role);
+    return activeMembershipsFromRows(rows, user.role === 'ELDERLY' ? null : user.role);
   }
-  if (!user.role) {
+  if (!user.role || user.role === 'ELDERLY') {
     return [];
   }
   const legacyIds = await fetchLegacyElderlyIds(user);
@@ -116,22 +123,26 @@ export function observeElderlyMemberships(
   onChange: (memberships: ElderlyMembershipScope[]) => void,
 ): () => void {
   let latestMembershipRows: CareMembership[] | null = null;
-  let latestLegacyIds: string[] | null = null;
+  const legacy = legacyScopeQuery(user);
+  // Initialize before subscribe so an empty membership emission can resolve without waiting.
+  let latestLegacyIds: string[] | null = legacy ? null : [];
+
+  const roleFallback = user.role === 'ELDERLY' ? null : user.role;
 
   const emitIfReady = () => {
     if (latestMembershipRows === null) {
       return;
     }
     if (latestMembershipRows.length > 0) {
-      onChange(activeMembershipsFromRows(latestMembershipRows, user.role));
+      onChange(activeMembershipsFromRows(latestMembershipRows, roleFallback));
       return;
     }
     if (latestLegacyIds !== null) {
       onChange(
-        user.role
+        roleFallback
           ? latestLegacyIds.map((elderlyId) => ({
               elderlyId,
-              roles: [user.role as Role],
+              roles: [roleFallback],
             }))
           : [],
       );
@@ -145,9 +156,8 @@ export function observeElderlyMemberships(
       emitIfReady();
     });
 
-  const legacy = legacyScopeQuery(user);
-  const legacySubscription =
-    legacy.kind === 'coordinator'
+  const legacySubscription = legacy
+    ? legacy.kind === 'coordinator'
       ? legacy.query.observeWithColumns(['family_coordinator_id']).subscribe((elderlies) => {
           latestLegacyIds = elderlies.map((elderly) => elderly.id);
           emitIfReady();
@@ -155,11 +165,12 @@ export function observeElderlyMemberships(
       : legacy.query.observeWithColumns(['status', 'elderly_id']).subscribe((assignments) => {
           latestLegacyIds = uniqueIds(assignments.map((assignment) => assignment.elderlyId));
           emitIfReady();
-        });
+        })
+    : null;
 
   return () => {
     membershipSubscription.unsubscribe();
-    legacySubscription.unsubscribe();
+    legacySubscription?.unsubscribe();
   };
 }
 

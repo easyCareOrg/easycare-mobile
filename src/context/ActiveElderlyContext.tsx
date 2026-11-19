@@ -11,11 +11,12 @@ import type { Role } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { setLocalWriteContext } from '@/database/localWrites';
 import { type ElderlyMembershipScope, observeElderlyMemberships } from '@/database/scope';
+import { isElderlyOnlyRoles, isElderlyRole } from '@/domain/roles';
 
 export interface ActiveElderlyContextType {
   /** Currently selected elderly ID, or null if the user has no active memberships. */
   activeElderlyId: string | null;
-  /** Switch the active elderly context. */
+  /** Switch the active elderly context. No-op for exclusive ELDERLY profiles. */
   setActiveElderlyId: (elderlyId: string | null) => void;
   /** All elderly IDs the signed-in user has active membership for. */
   availableElderlyIds: string[];
@@ -27,6 +28,8 @@ export interface ActiveElderlyContextType {
   canCoordinate: boolean;
   /** True if the user has the CAREGIVER role on the active elderly person. */
   canCaregive: boolean;
+  /** True when the signed-in account is the adult-mayor profile for its only membership. */
+  isElderlyProfile: boolean;
   /**
    * Backward-compatible single role derived from the active membership
    * (prefers FAMILY_COORDINATOR when both roles are present, falls back to user.role).
@@ -78,14 +81,41 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
     (!loadedState || loadedState.userId !== user.userId),
   );
 
+  const isElderlyProfile = useMemo(() => {
+    if (!user) {
+      return false;
+    }
+    if (isElderlyRole(user.role)) {
+      return true;
+    }
+    if (currentMemberships.length === 0) {
+      return false;
+    }
+    return currentMemberships.every((membership) => isElderlyOnlyRoles(membership.roles));
+  }, [user, currentMemberships]);
+
+  const scopedMemberships = useMemo(() => {
+    if (!isElderlyProfile) {
+      return currentMemberships;
+    }
+    // Exactly one exclusive ELDERLY membership; never invent a ficha when 0 or >1.
+    const elderlyOnly = currentMemberships.filter((membership) =>
+      isElderlyOnlyRoles(membership.roles),
+    );
+    return elderlyOnly.length === 1 ? elderlyOnly : [];
+  }, [currentMemberships, isElderlyProfile]);
+
   const availableElderlyIds = useMemo(
-    () => currentMemberships.map((membership) => membership.elderlyId),
-    [currentMemberships],
+    () => scopedMemberships.map((membership) => membership.elderlyId),
+    [scopedMemberships],
   );
 
   const activeElderlyId = useMemo(() => {
     if (!user || availableElderlyIds.length === 0) {
       return null;
+    }
+    if (isElderlyProfile) {
+      return availableElderlyIds.length === 1 ? availableElderlyIds[0] : null;
     }
     const manualId =
       selectedByUser && selectedByUser.userId === user.userId ? selectedByUser.elderlyId : null;
@@ -93,16 +123,16 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
       return manualId;
     }
     return availableElderlyIds[0] ?? null;
-  }, [user, availableElderlyIds, selectedByUser]);
+  }, [user, availableElderlyIds, selectedByUser, isElderlyProfile]);
 
   const setActiveElderlyId = useCallback(
     (elderlyId: string | null) => {
-      if (!user) {
+      if (!user || isElderlyProfile) {
         return;
       }
       setSelectedByUser({ userId: user.userId, elderlyId });
     },
-    [user],
+    [user, isElderlyProfile],
   );
 
   const roles = useMemo<Role[]>(() => {
@@ -112,19 +142,22 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
     if (!activeElderlyId) {
       return user.role ? [user.role] : [];
     }
-    const found = currentMemberships.find((membership) => membership.elderlyId === activeElderlyId);
+    const found = scopedMemberships.find((membership) => membership.elderlyId === activeElderlyId);
     if (found && found.roles.length > 0) {
       return found.roles;
     }
     return user.role ? [user.role] : [];
-  }, [user, activeElderlyId, currentMemberships]);
+  }, [user, activeElderlyId, scopedMemberships]);
 
-  const canCoordinate = roles.includes('FAMILY_COORDINATOR');
-  const canCaregive = roles.includes('CAREGIVER');
+  const canCoordinate = !isElderlyProfile && roles.includes('FAMILY_COORDINATOR');
+  const canCaregive = !isElderlyProfile && roles.includes('CAREGIVER');
 
   const effectiveRole: Role | null = useMemo(() => {
     if (!user) {
       return null;
+    }
+    if (isElderlyProfile || roles.includes('ELDERLY')) {
+      return 'ELDERLY';
     }
     if (canCoordinate) {
       return 'FAMILY_COORDINATOR';
@@ -133,7 +166,7 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
       return 'CAREGIVER';
     }
     return user.role;
-  }, [user, canCoordinate, canCaregive]);
+  }, [user, isElderlyProfile, roles, canCoordinate, canCaregive]);
 
   // Depend on userId scalar, not the AuthUser object: refresh/profile updates replace `user`
   // with the same id and must not cleanup→null→republish (that bumps contextGeneration).
@@ -152,10 +185,11 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
       activeElderlyId,
       setActiveElderlyId,
       availableElderlyIds,
-      memberships: currentMemberships,
+      memberships: scopedMemberships,
       roles,
       canCoordinate,
       canCaregive,
+      isElderlyProfile,
       effectiveRole,
       isLoading,
     }),
@@ -163,10 +197,11 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
       activeElderlyId,
       setActiveElderlyId,
       availableElderlyIds,
-      currentMemberships,
+      scopedMemberships,
       roles,
       canCoordinate,
       canCaregive,
+      isElderlyProfile,
       effectiveRole,
       isLoading,
     ],
@@ -191,13 +226,21 @@ export function useOptionalActiveElderly(): ActiveElderlyContextType | undefined
 }
 
 export function useCurrentElderlyPermissions() {
-  const { activeElderlyId, roles, canCoordinate, canCaregive, effectiveRole, isLoading } =
-    useActiveElderly();
+  const {
+    activeElderlyId,
+    roles,
+    canCoordinate,
+    canCaregive,
+    isElderlyProfile,
+    effectiveRole,
+    isLoading,
+  } = useActiveElderly();
   return {
     activeElderlyId,
     roles,
     canCoordinate,
     canCaregive,
+    isElderlyProfile,
     effectiveRole,
     isLoading,
   };

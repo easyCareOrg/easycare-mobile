@@ -1,5 +1,6 @@
 import * as SecureStore from 'expo-secure-store';
-import type { AuthUser, Role } from '@/api/types';
+import type { AuthUser } from '@/api/types';
+import { parseStoredRole } from '@/domain/roles';
 
 const TOKEN_KEY = 'easycare.accessToken';
 const REFRESH_TOKEN_KEY = 'easycare.refreshToken';
@@ -19,8 +20,7 @@ function normalizeStoredUser(raw: unknown): AuthUser | null {
     return null;
   }
 
-  const role =
-    value.role === 'FAMILY_COORDINATOR' || value.role === 'CAREGIVER' ? (value.role as Role) : null;
+  const role = parseStoredRole(value.role);
 
   // Legacy sessions (pre-Google) have no onboardingComplete; treat them as done.
   const onboardingComplete =

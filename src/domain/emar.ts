@@ -5,6 +5,8 @@
  * el Responsable y registra lo que hace el cuidador. Nunca propone ni modifica dosis.
  */
 
+import { CARE_TIME_ZONE, zonedWallTimeToEpoch } from './madridTime';
+
 /** Mismos valores que `MedicationLogStatus` en easycare-backend. "Pendiente" no se persiste. */
 export type MedicationLogStatus = 'ADMINISTERED' | 'NOT_ADMINISTERED';
 
@@ -50,12 +52,7 @@ function dayNumber([year, month, day]: [number, number, number]): number {
   return Date.UTC(year, month - 1, day) / MS_PER_DAY;
 }
 
-/**
- * Horas previstas (epoch ms, hora local) de las tomas de la pauta en `date`. Se cuentan desde la
- * fecha de inicio a la hora de toma, cada `frequencyHours` horas de reloj, de modo que un cambio
- * de horario no desplaza las tomas.
- */
-export function scheduledTimesOn(schedule: PrescriptionSchedule, date: string): number[] {
+function scheduledOffsetsOn(schedule: PrescriptionSchedule, date: string): number[] {
   const start = dateParts(schedule.startDate);
   const target = dateParts(date);
   const [hours, minutes] = schedule.intakeTime.split(':').map(Number);
@@ -72,15 +69,61 @@ export function scheduledTimesOn(schedule: PrescriptionSchedule, date: string): 
   const dayEndMinutes = dayStartMinutes + 24 * 60;
 
   const firstStep = Math.max(0, Math.ceil((dayStartMinutes - anchorMinutes) / frequencyMinutes));
-  const times: number[] = [];
+  const offsets: number[] = [];
   for (
     let offset = anchorMinutes + firstStep * frequencyMinutes;
     offset < dayEndMinutes;
     offset += frequencyMinutes
   ) {
-    times.push(new Date(start[0], start[1] - 1, start[2], 0, offset).getTime());
+    offsets.push(offset);
   }
-  return times;
+  return offsets;
+}
+
+/**
+ * Horas previstas (epoch ms, zona local del dispositivo) de las tomas de la pauta en `date`.
+ * Conserva la semántica previa para pantallas que dependen del día civil local.
+ */
+export function scheduledTimesOn(schedule: PrescriptionSchedule, date: string): number[] {
+  const start = dateParts(schedule.startDate);
+  if (!start) {
+    return [];
+  }
+  return scheduledOffsetsOn(schedule, date).map((offset) =>
+    new Date(start[0], start[1] - 1, start[2], 0, offset).getTime(),
+  );
+}
+
+/**
+ * Misma aritmética de pauta que `scheduledTimesOn`, pero el epoch es la pared civil
+ * Europe/Madrid (paridad con el backend aunque el dispositivo esté en GMT).
+ */
+export function scheduledTimesOnMadrid(schedule: PrescriptionSchedule, date: string): number[] {
+  const start = dateParts(schedule.startDate);
+  const target = dateParts(date);
+  if (!start || !target) {
+    return [];
+  }
+  const dayStartMinutes = (dayNumber(target) - dayNumber(start)) * 24 * 60;
+  const epochs: number[] = [];
+  const seen = new Set<number>();
+  for (const offset of scheduledOffsetsOn(schedule, date)) {
+    const minuteOfDay = offset - dayStartMinutes;
+    const epoch = zonedWallTimeToEpoch(
+      target[0],
+      target[1],
+      target[2],
+      Math.floor(minuteOfDay / 60),
+      minuteOfDay % 60,
+      CARE_TIME_ZONE,
+    );
+    if (seen.has(epoch)) {
+      continue;
+    }
+    seen.add(epoch);
+    epochs.push(epoch);
+  }
+  return epochs;
 }
 
 export function statusFromLog(

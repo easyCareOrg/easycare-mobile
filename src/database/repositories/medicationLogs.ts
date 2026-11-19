@@ -1,7 +1,14 @@
 import { Q } from '@nozbe/watermelondb';
-import { encodeReason, logStatusFor, validateReason, type DoseOutcome } from '@/domain/emar';
+import {
+  encodeReason,
+  logStatusFor,
+  scheduledTimesOnMadrid,
+  validateReason,
+  type DoseOutcome,
+} from '@/domain/emar';
+import { madridIsoDateFromEpoch } from '@/domain/madridTime';
 import { database } from '../index';
-import { writeLocal } from '../localWrites';
+import { writeLocal, writeLocalWithToken, type LocalWriteToken } from '../localWrites';
 import { medicationLogId } from '../ids';
 import type { MedicationLog, Prescription } from '../models';
 
@@ -18,20 +25,53 @@ export class DoseAlreadyRecordedError extends Error {
 
 export type DoseRecord = {
   prescription: Prescription;
-  /** Hora prevista, epoch ms. */
+  /** Hora prevista, epoch ms (Europe/Madrid wall). */
   scheduledTime: number;
   caregiverId: string;
   outcome: DoseOutcome;
   reason: string;
+  /** Civil day of the medication module ("yyyy-MM-dd") in Europe/Madrid. */
+  moduleDate?: string;
+  token?: LocalWriteToken;
 };
+
+async function findExistingDose(
+  id: string,
+  prescriptionId: string,
+  scheduledTime: number,
+): Promise<{ status: string; administeredAt: number | null } | null> {
+  const deletedIds = await database.adapter.getDeletedRecords('medication_logs');
+  if (deletedIds.includes(id)) {
+    return { status: 'ADMINISTERED', administeredAt: null };
+  }
+
+  try {
+    const byId = await database.get<MedicationLog>('medication_logs').find(id);
+    return {
+      status: byId.status,
+      administeredAt: byId.administeredAt ? byId.administeredAt.getTime() : null,
+    };
+  } catch {
+    // Not found by id.
+  }
+
+  const matches = await database
+    .get<MedicationLog>('medication_logs')
+    .query(Q.where('prescription_id', prescriptionId), Q.where('scheduled_time', scheduledTime))
+    .fetch();
+  if (matches.length === 0) {
+    return null;
+  }
+  const match = matches[0];
+  return {
+    status: match.status,
+    administeredAt: match.administeredAt ? match.administeredAt.getTime() : null,
+  };
+}
 
 /**
  * Guarda la toma en local (la sincronización la sube después). La hora real es la del momento
- * en que el cuidador confirma, no la de la sincronización.
- *
- * El registro es inmutable: si ya existe uno para esa pauta y hora, con el id determinista o
- * llegado del servidor, se lanza `DoseAlreadyRecordedError`. La consulta es SQL para ver también
- * los registros marcados como borrados.
+ * en que se confirma, no la de la sincronización.
  */
 export async function recordDose(input: DoseRecord): Promise<MedicationLog> {
   const reasonError = validateReason(input.outcome, input.reason);
@@ -40,24 +80,33 @@ export async function recordDose(input: DoseRecord): Promise<MedicationLog> {
   }
 
   const id = medicationLogId(input.prescription.id, input.scheduledTime);
+  const token = input.token;
+  const moduleDate = input.moduleDate ?? madridIsoDateFromEpoch(input.scheduledTime);
 
-  return writeLocal(async () => {
-    const collection = database.get<MedicationLog>('medication_logs');
-    const [existing]: { status: string; administered_at: number | null }[] = await collection
-      .query(
-        Q.unsafeSqlQuery(
-          'SELECT status, administered_at FROM medication_logs ' +
-            'WHERE id = ? OR (prescription_id = ? AND scheduled_time = ?) LIMIT 1',
-          [id, input.prescription.id, input.scheduledTime],
-        ),
-      )
-      .unsafeFetchRaw();
+  const work = async () => {
+    if (token && input.prescription.elderlyId !== token.elderlyId) {
+      throw new Error('El contexto de cuidado ha cambiado.');
+    }
+
+    const madridDay = madridIsoDateFromEpoch(input.scheduledTime);
+    if (madridDay !== moduleDate) {
+      throw new Error('Esta toma no corresponde al día que estás consultando.');
+    }
+
+    const stillScheduled = scheduledTimesOnMadrid(input.prescription, moduleDate).includes(
+      input.scheduledTime,
+    );
+    if (!stillScheduled) {
+      throw new Error('Esta toma ya no está prevista en la pauta.');
+    }
+
+    const existing = await findExistingDose(id, input.prescription.id, input.scheduledTime);
     if (existing) {
-      throw new DoseAlreadyRecordedError(existing.status, existing.administered_at);
+      throw new DoseAlreadyRecordedError(existing.status, existing.administeredAt);
     }
 
     const now = new Date();
-    return collection.create((log) => {
+    return database.get<MedicationLog>('medication_logs').create((log) => {
       log._raw.id = id;
       log.prescriptionId = input.prescription.id;
       log.caregiverId = input.caregiverId;
@@ -66,5 +115,7 @@ export async function recordDose(input: DoseRecord): Promise<MedicationLog> {
       log.status = logStatusFor(input.outcome);
       log.exceptionReason = encodeReason(input.outcome, input.reason);
     });
-  });
+  };
+
+  return token ? writeLocalWithToken(token, work) : writeLocal(work);
 }

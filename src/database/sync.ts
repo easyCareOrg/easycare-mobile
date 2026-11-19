@@ -8,6 +8,14 @@ import {
   markCareShiftsSyncedForScope,
 } from './careShiftsSyncMeta';
 import { database } from './index';
+import {
+  collectMedicationLogConflicts,
+  injectCanonicalMedicationLogs,
+  medicationLogConflictResolver,
+  reconcileMedicationLogsByLogicalKey,
+  type PendingMedicationCanonical,
+  type SyncConflict,
+} from './medicationLogSync';
 
 /** Schema version that introduced care_shifts migration sync (UT850 contract). */
 export const CARE_SHIFTS_MIGRATIONS_ENABLED_AT_VERSION = 10;
@@ -224,6 +232,11 @@ export function mergeCareShiftsBootstrap(
   };
 }
 
+export {
+  reconcileMedicationLogsByLogicalKey,
+  injectCanonicalMedicationLogs,
+} from './medicationLogSync';
+
 let syncInFlight: Promise<void> | null = null;
 
 const syncedListeners = new Set<(syncedAt: number) => void>();
@@ -249,6 +262,7 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
 
   syncInFlight = (async () => {
     const remoteDeletes = new Map<string, Set<string>>();
+    const pendingCanonicalMedicationLogs = new Map<string, PendingMedicationCanonical>();
     const scopeAtStart = careShiftsScopeProvider?.() ?? null;
     let careShiftsReceived = false;
     for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -257,6 +271,7 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
           database,
           sendCreatedAsUpdated: true,
           migrationsEnabledAtVersion: CARE_SHIFTS_MIGRATIONS_ENABLED_AT_VERSION,
+          conflictResolver: medicationLogConflictResolver as never,
           pullChanges: async ({ lastPulledAt, migration }) => {
             if (signal?.aborted) throw new Error('Sincronización cancelada.');
             const migrationTables = migration?.tables ?? [];
@@ -309,6 +324,18 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
                 deleted: [...new Set([...tableChanges.deleted, ...ids])],
               };
             }
+
+            const scopeNow = careShiftsScopeProvider?.() ?? null;
+            const scopeStillValid =
+              scopeAtStart === null ||
+              (scopeNow !== null &&
+                scopeNow.userId === scopeAtStart.userId &&
+                scopeAtStart.elderlyIds.every((id) => scopeNow.elderlyIds.includes(id)));
+            changes = injectCanonicalMedicationLogs(changes, pendingCanonicalMedicationLogs, {
+              scopeStillValid,
+            });
+            changes = await reconcileMedicationLogsByLogicalKey(changes);
+
             const guarded = await dropCreatedPendingDelete(changes);
             // Server timestamps can echo our acknowledged creations on the next pull.
             // WatermelonDB's upsert mode accepts that echo without duplicate-create errors.
@@ -372,13 +399,29 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
           signal?.aborted
         )
           throw error;
-        for (const conflict of details.conflicts) {
-          if (typeof conflict !== 'object' || conflict === null) continue;
-          const { table, id, deleted } = conflict as {
-            table?: unknown;
-            id?: unknown;
-            deleted?: unknown;
-          };
+
+        const noticeScope =
+          scopeAtStart && scopeAtStart.elderlyIds.length === 1
+            ? { userId: scopeAtStart.userId, elderlyId: scopeAtStart.elderlyIds[0] }
+            : careShiftsScopeProvider?.() && (careShiftsScopeProvider()?.elderlyIds.length ?? 0) === 1
+              ? {
+                  userId: careShiftsScopeProvider()!.userId,
+                  elderlyId: careShiftsScopeProvider()!.elderlyIds[0],
+                }
+              : null;
+
+        collectMedicationLogConflicts(
+          details.conflicts as SyncConflict[],
+          remoteDeletes,
+          pendingCanonicalMedicationLogs,
+          noticeScope,
+        );
+
+        for (const conflict of details.conflicts as SyncConflict[]) {
+          if (conflict.table === 'medication_logs') {
+            continue;
+          }
+          const { table, id, deleted } = conflict;
           if (
             deleted === true &&
             typeof table === 'string' &&

@@ -45,6 +45,7 @@ import {
   registerForPushNotifications,
   unregisterCurrentPushToken,
 } from '@/services/pushNotifications';
+import { clearDoseSyncNotices } from '@/sync/doseSyncNotices';
 
 const OWNER_KEY = 'easycare.databaseOwner';
 const LOCKED_KEY = 'easycare.reauthenticationRequired';
@@ -212,6 +213,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           errorMessage: outcome.message,
         });
       } else {
+        clearDoseSyncNotices();
         setLogoutGuard({ visible: false });
         await signOutGoogle();
       }
@@ -237,6 +239,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await unregisterCurrentPushToken();
       await session.forceLogout();
+      clearDoseSyncNotices();
       await signOutGoogle();
       setLogoutGuard({ visible: false });
     } finally {
@@ -281,9 +284,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: snapshot.phase === 'authenticated',
       isDeletingAccount,
       login: async (payload: LoginRequest) => {
+        clearDoseSyncNotices();
         await session.signIn(await loginRequest(payload));
       },
       register: async (payload: RegisterRequest) => {
+        clearDoseSyncNotices();
         await session.signIn(await registerRequest(payload));
       },
       loginWithGoogle: async () => {
@@ -294,6 +299,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           throw new Error(result.message);
         }
+        clearDoseSyncNotices();
         await session.signIn(await loginWithGoogleRequest({ idToken: result.idToken }));
         return true;
       },
