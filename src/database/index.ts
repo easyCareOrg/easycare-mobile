@@ -9,7 +9,6 @@ import {
   CareAlert,
   CareMembership,
   CareShift,
-  CareVisit,
   CaregiverAssignment,
   DailyTask,
   Elderly,
@@ -22,6 +21,7 @@ import {
   Prescription,
   Routine,
   User,
+  Visit,
   VitalSign,
 } from './models';
 
@@ -47,7 +47,7 @@ export const database = new Database({
     Elderly,
     CaregiverAssignment,
     CareShift,
-    CareVisit,
+    Visit,
     CareMembership,
     Routine,
     DailyTask,

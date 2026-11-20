@@ -21,11 +21,10 @@ function withRegisteredScopedTables(endpoints) {
     pullSync: async (lastPulledAt, signal) => {
       const response = await endpoints.pullSync(lastPulledAt, signal);
       const changes = { ...response.changes };
-      if (!Object.prototype.hasOwnProperty.call(changes, 'care_shifts')) {
-        changes.care_shifts = EMPTY_TABLE;
-      }
-      if (!Object.prototype.hasOwnProperty.call(changes, 'care_visits')) {
-        changes.care_visits = EMPTY_TABLE;
+      for (const table of ['care_shifts', 'visits']) {
+        if (!Object.prototype.hasOwnProperty.call(changes, table)) {
+          changes[table] = EMPTY_TABLE;
+        }
       }
       return { ...response, changes };
     },
@@ -131,6 +130,40 @@ test('409 retries a fresh pull and server deletion wins even if tombstone predat
       throw new ApiError('Conflicto', {
         status: 409,
         details: { conflicts: [{ table: 'log_entries', id, deleted: true }] },
+      });
+    },
+  });
+  await f.sync();
+  await f.database.write(async () => {
+    await (
+      await f.database.get('log_entries').find(id)
+    ).update((r) => {
+      r.notes = 'Editado offline';
+    });
+  });
+  await f.sync();
+  assert.equal(pulls, 3);
+  assert.equal(pushes, 1);
+  assert.equal(await f.database.get('log_entries').query().fetchCount(), 0);
+  assert.equal(await countPendingChanges(f.database), 0);
+});
+
+test('409 skips null conflict entries and still applies a valid tombstone', async () => {
+  const id = randomUUID();
+  let pulls = 0;
+  let pushes = 0;
+  const f = fixture({
+    pullSync: async () => ({
+      changes: ++pulls === 1 ? changes([remote(id)]) : {},
+      timestamp: Date.now(),
+    }),
+    pushSync: async () => {
+      pushes++;
+      throw new ApiError('Conflicto', {
+        status: 409,
+        details: {
+          conflicts: [null, { table: 'log_entries', id, deleted: true }],
+        },
       });
     },
   });
