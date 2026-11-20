@@ -26,6 +26,8 @@ type Props = {
   offline: boolean;
   state: VisitsState;
   members: CareCircleMemberItem[];
+  /** True while the circle memberships of this elderly are still loading from the database. */
+  membersLoading: boolean;
   onSaved: (message: string) => void;
 };
 
@@ -57,7 +59,14 @@ function useNow(): { today: string; nowTime: string } {
   return { today: todayIso(), nowTime: timeOfDay(now) };
 }
 
-export function VisitsPanel({ canCoordinate, offline, state, members, onSaved }: Props) {
+export function VisitsPanel({
+  canCoordinate,
+  offline,
+  state,
+  members,
+  membersLoading,
+  onSaved,
+}: Props) {
   const { user } = useAuth();
   const { visits, elderlyId, userId, lastSyncedAt, isLoading } = state;
   const { today, nowTime } = useNow();
@@ -90,6 +99,29 @@ export function VisitsPanel({ canCoordinate, offline, state, members, onSaved }:
     }
     return map;
   }, [members]);
+
+  const activeMemberIds = useMemo(
+    () =>
+      new Set(
+        members
+          .filter((member) => member.status === 'ACTIVE' && member.roles.length > 0)
+          .map((member) => member.userId),
+      ),
+    [members],
+  );
+  // The coordinator is always an active member once memberships are downloaded, so an empty
+  // list means they have not arrived yet (first sync pending).
+  const membersReady = !membersLoading && activeMemberIds.size > 0;
+  const membersMessage = membersReady
+    ? null
+    : offline
+      ? 'Conéctate a Internet para descargar los miembros del círculo'
+      : 'Descargando miembros del círculo…';
+  const needsReview = (visit: Visit) =>
+    canCoordinate &&
+    membersReady &&
+    isVisitPendingSync(visit) &&
+    !activeMemberIds.has(visit.attendeeId);
 
   const attendeeOptions = useMemo<SelectOption[]>(
     () =>
@@ -180,14 +212,22 @@ export function VisitsPanel({ canCoordinate, offline, state, members, onSaved }:
             accessibilityRole="button"
             accessibilityLabel="Nueva visita"
             className="min-h-11 flex-row items-center gap-1 rounded-xl bg-[#0f7f7a] px-3 py-2"
-            disabled={!elderlyId || isLoading}
+            accessibilityState={{ disabled: !elderlyId || isLoading || !membersReady }}
+            disabled={!elderlyId || isLoading || !membersReady}
             onPress={() => openForm(null)}
+            style={!elderlyId || isLoading || !membersReady ? { opacity: 0.5 } : undefined}
           >
             <Plus color="#ffffff" size={16} strokeWidth={2.5} />
             <Text className="text-sm font-semibold text-white">Nueva visita</Text>
           </Pressable>
         ) : null}
       </View>
+
+      {canCoordinate && elderlyId && !isLoading && membersMessage ? (
+        <Text accessibilityLiveRegion="polite" className="text-sm text-slate-500">
+          {membersMessage}
+        </Text>
+      ) : null}
 
       {actionError ? (
         <Text className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</Text>
@@ -225,6 +265,7 @@ export function VisitsPanel({ canCoordinate, offline, state, members, onSaved }:
               key={visit.id}
               visit={visit}
               pendingSync={isVisitPendingSync(visit)}
+              needsReview={needsReview(visit)}
               onPress={() => setDetailId(visit.id)}
             />
           ))}
@@ -238,6 +279,8 @@ export function VisitsPanel({ canCoordinate, offline, state, members, onSaved }:
           today={today}
           attendeeLabel={formatAttendee(membersById.get(detail.attendeeId))}
           pendingSync={isVisitPendingSync(detail)}
+          needsReview={needsReview(detail)}
+          editBlockedMessage={membersMessage}
           canEdit={canCoordinate}
           onClose={() => setDetailId(null)}
           onEdit={() => openForm(detail)}

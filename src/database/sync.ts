@@ -9,7 +9,9 @@ import {
   markTableSyncedForScope,
   type BootstrapTable,
 } from './tableSyncMeta';
+import { findVisitsWithInactiveAttendee } from '@/domain/visits';
 import { database } from './index';
+import type { CareMembership } from './models';
 
 /** Schema version that introduced care_shifts migration sync (UT850 contract). */
 export const CARE_SHIFTS_MIGRATIONS_ENABLED_AT_VERSION = 10;
@@ -244,6 +246,53 @@ export function mergeCareShiftsBootstrap(
   );
 }
 
+/**
+ * Visits in the push whose attendee was revoked/deactivated (memberships were just pulled).
+ * They stay pending locally ("Revisar") instead of making the server reject the whole batch.
+ */
+async function findHeldVisitIds(changes: SyncChanges): Promise<string[]> {
+  const table = changes.visits;
+  if (!table) {
+    return [];
+  }
+  const records = [...(table.created ?? []), ...(table.updated ?? [])].map((record) => ({
+    id: String(record.id),
+    elderlyId: String(record.elderly_id ?? ''),
+    attendeeId: String(record.attendee_id ?? ''),
+  }));
+  if (records.length === 0) {
+    return [];
+  }
+  const elderlyIds = [...new Set(records.map((record) => record.elderlyId))];
+  const memberships = await database
+    .get<CareMembership>('care_memberships')
+    .query(Q.where('elderly_id', Q.oneOf(elderlyIds)))
+    .fetch();
+  return findVisitsWithInactiveAttendee(
+    records,
+    memberships.map((m) => ({
+      elderlyId: m.elderlyId,
+      userId: m.userId,
+      status: m.status,
+      roles: m.parsedRoles,
+    })),
+  );
+}
+
+function withoutHeldVisits(changes: SyncChanges, heldIds: readonly string[]): SyncChanges {
+  const table = changes.visits;
+  if (!table || heldIds.length === 0) {
+    return changes;
+  }
+  const held = new Set(heldIds);
+  const keep = (records: Record<string, unknown>[] | undefined) =>
+    (records ?? []).filter((record) => !held.has(String(record.id)));
+  return {
+    ...changes,
+    visits: { created: keep(table.created), updated: keep(table.updated), deleted: table.deleted },
+  };
+}
+
 let syncInFlight: Promise<void> | null = null;
 
 const syncedListeners = new Set<(syncedAt: number) => void>();
@@ -363,13 +412,19 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
             };
           },
           pushChanges: async ({ changes: pushChangesPayload, lastPulledAt }) => {
+            const localChanges = pushChangesPayload as SyncChanges;
+            const heldVisitIds = await findHeldVisitIds(localChanges);
             await pushSync(
               stripPushExcludedTables(
-                stripLocalOnlyHandoverFields(pushChangesPayload as SyncChanges),
+                stripLocalOnlyHandoverFields(withoutHeldVisits(localChanges, heldVisitIds)),
               ) as Parameters<typeof pushSync>[0],
               lastPulledAt ?? null,
               signal,
             );
+            // Held visits stay pending locally; everything else is marked as synced.
+            return heldVisitIds.length > 0
+              ? { experimentalRejectedIds: { visits: heldVisitIds } }
+              : undefined;
           },
         });
         const syncedAt = Date.now();
