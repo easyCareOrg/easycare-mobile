@@ -15,6 +15,7 @@ import {
 import { todayIso } from '@/domain/recurrence';
 import { formatAttendee, timeOfDay, upcomingVisits, type VisitInput } from '@/domain/visits';
 import type { CareCircleMemberItem } from '@/hooks/useCareMemberships';
+import { useVisitAttendees } from '@/hooks/useVisitAttendees';
 import type { VisitsState } from '@/hooks/useVisits';
 import { runSyncSafe } from '@/services/syncService';
 import { VisitCard } from './VisitCard';
@@ -92,47 +93,56 @@ export function VisitsPanel({
   const upcoming = useMemo(() => upcomingVisits(visits, today, nowTime), [visits, today, nowTime]);
   const detail = detailId ? (visits.find((visit) => visit.id === detailId) ?? null) : null;
 
+  const { candidates, isLoading: candidatesLoading } = useVisitAttendees(
+    elderlyId,
+    members,
+    membersLoading,
+  );
+
   const membersById = useMemo(() => {
-    const map = new Map<string, CareCircleMemberItem>();
+    const map = new Map<string, { fullName: string; roles: readonly string[] }>();
     for (const member of members) {
       map.set(member.userId, member);
     }
+    for (const candidate of candidates) {
+      map.set(candidate.userId, candidate);
+    }
     return map;
-  }, [members]);
+  }, [members, candidates]);
 
-  const activeMemberIds = useMemo(
-    () =>
-      new Set(
-        members
-          .filter((member) => member.status === 'ACTIVE' && member.roles.length > 0)
-          .map((member) => member.userId),
-      ),
-    [members],
-  );
-  // The coordinator is always an active member once memberships are downloaded, so an empty
-  // list means they have not arrived yet (first sync pending).
-  const membersReady = !membersLoading && activeMemberIds.size > 0;
+  const candidateIds = useMemo(() => new Set(candidates.map((c) => c.userId)), [candidates]);
+  // Ready when someone can be assigned. Otherwise, before the first download of this circle the
+  // memberships are simply missing; after it, the circle really has no active members.
+  const circleDownloaded = lastSyncedAt !== null;
+  const membersReady = !candidatesLoading && candidates.length > 0;
   const membersMessage = membersReady
     ? null
-    : offline
-      ? 'Conéctate a Internet para descargar los miembros del círculo'
-      : 'Descargando miembros del círculo…';
+    : candidatesLoading
+      ? 'Cargando miembros del círculo…'
+      : !circleDownloaded
+        ? offline
+          ? 'Conéctate a Internet para descargar los miembros del círculo'
+          : 'Descargando miembros del círculo…'
+        : 'No hay miembros activos en el círculo a quien asignar la visita.';
+  const membershipByUser = useMemo(
+    () => new Map(members.map((member) => [member.userId, member] as const)),
+    [members],
+  );
+  // Same rule as sync: only attendees with membership rows (none active) are held for review.
   const needsReview = (visit: Visit) =>
     canCoordinate &&
-    membersReady &&
     isVisitPendingSync(visit) &&
-    !activeMemberIds.has(visit.attendeeId);
+    membershipByUser.has(visit.attendeeId) &&
+    !candidateIds.has(visit.attendeeId);
 
   const attendeeOptions = useMemo<SelectOption[]>(
     () =>
-      members
-        .filter((member) => member.status === 'ACTIVE' && member.roles.length > 0)
-        .map((member) => ({
-          value: member.userId,
-          label: formatAttendee(member),
-          description: member.isCurrentUser ? 'Tú' : undefined,
-        })),
-    [members],
+      candidates.map((candidate) => ({
+        value: candidate.userId,
+        label: formatAttendee(candidate),
+        description: candidate.isCurrentUser ? 'Tú' : undefined,
+      })),
+    [candidates],
   );
 
   function openForm(visit: Visit | null) {

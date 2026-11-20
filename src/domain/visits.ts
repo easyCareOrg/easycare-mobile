@@ -264,13 +264,14 @@ export type PendingVisitRef = { id: string; elderlyId: string; attendeeId: strin
  * Pending visits whose attendee is not an active member of that elderly's circle any more
  * (revoked or deactivated before the visit reached the server). The backend would reject them
  * and block the whole push, so sync holds them locally until the coordinator picks someone else.
- * Elderlies with no membership rows on this device are not judged (the server decides).
+ * Same rule as the backend: only attendees with membership rows for that elderly are judged;
+ * one without rows falls back to the legacy tables on the server, so it is never held here.
  */
 export function findVisitsWithInactiveAttendee(
   visits: readonly PendingVisitRef[],
   memberships: readonly MembershipLike[],
 ): string[] {
-  const known = new Set(memberships.map((m) => m.elderlyId));
+  const known = new Set(memberships.map((m) => `${m.elderlyId}|${m.userId}`));
   const active = new Set(
     memberships
       .filter((m) => m.status === 'ACTIVE' && m.roles.length > 0)
@@ -279,7 +280,8 @@ export function findVisitsWithInactiveAttendee(
   return visits
     .filter(
       (visit) =>
-        known.has(visit.elderlyId) && !active.has(`${visit.elderlyId}|${visit.attendeeId}`),
+        known.has(`${visit.elderlyId}|${visit.attendeeId}`) &&
+        !active.has(`${visit.elderlyId}|${visit.attendeeId}`),
     )
     .map((visit) => visit.id);
 }
