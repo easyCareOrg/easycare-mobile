@@ -312,7 +312,7 @@ test('an offline visit stays pending until the push succeeds, then the flag clea
   assert.equal(isVisitPendingSync(await f.database.get('visits').find(visitId)), false);
 });
 
-test('findVisitsWithInactiveAttendee only holds visits of known circles with inactive attendees', () => {
+test('findVisitsWithInactiveAttendee holds only attendees whose membership rows are all inactive', () => {
   const memberships = [
     { elderlyId: 'e1', userId: 'coord', status: 'ACTIVE', roles: ['FAMILY_COORDINATOR'] },
     { elderlyId: 'e1', userId: 'revoked', status: 'REVOKED', roles: ['CAREGIVER'] },
@@ -323,13 +323,13 @@ test('findVisitsWithInactiveAttendee only holds visits of known circles with ina
       { id: 'ok', elderlyId: 'e1', attendeeId: 'coord' },
       { id: 'revoked', elderlyId: 'e1', attendeeId: 'revoked' },
       { id: 'inactive', elderlyId: 'e1', attendeeId: 'inactive' },
-      { id: 'unknown-member', elderlyId: 'e1', attendeeId: 'nobody' },
-      // No membership rows downloaded for e2: the server decides.
+      // No membership rows for this user: legacy fallback on the server decides.
+      { id: 'legacy-member', elderlyId: 'e1', attendeeId: 'legacy' },
       { id: 'unknown-circle', elderlyId: 'e2', attendeeId: 'x' },
     ],
     memberships,
   );
-  assert.deepEqual(held, ['revoked', 'inactive', 'unknown-member']);
+  assert.deepEqual(held, ['revoked', 'inactive']);
 });
 
 test('a visit whose attendee was revoked is held locally while the rest of the push goes through', async () => {

@@ -97,6 +97,15 @@ export function VisitFormSheet({
     initialDraft(visit, today, new Set(attendeeOptions.map((option) => option.value))),
   );
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
+  /** True once the selected attendee was dropped because they stopped being active. */
+  const [attendeeDropped, setAttendeeDropped] = useState(false);
+
+  // Memberships can change while the sheet is open (a sync revokes someone): never keep an
+  // attendee the selector no longer offers, so the submit cannot send an inactive member.
+  if (draft.attendeeId && !attendeeOptions.some((option) => option.value === draft.attendeeId)) {
+    setDraft((current) => ({ ...current, attendeeId: '' }));
+    setAttendeeDropped(true);
+  }
   /** Date + times the user already confirmed despite the overlap. */
   const [confirmedKey, setConfirmedKey] = useState<string | null>(null);
   const [showOverlap, setShowOverlap] = useState(false);
@@ -288,7 +297,7 @@ export function VisitFormSheet({
             emptyMessage="No hay miembros activos en el círculo."
             onChange={(attendeeId) => update({ attendeeId })}
           />
-          {staleAttendee && !draft.attendeeId ? (
+          {(staleAttendee || attendeeDropped) && !draft.attendeeId ? (
             <Text accessibilityLiveRegion="polite" className="text-sm text-amber-800">
               La persona encargada ya no está activa en el círculo. Elige otra.
             </Text>
