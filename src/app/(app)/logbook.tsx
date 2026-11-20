@@ -666,7 +666,10 @@ export default function BitacoraScreen() {
             accessibilityState={{ disabled: !canOpenShifts }}
             disabled={!canOpenShifts}
             onPress={() =>
-              router.push({ pathname: '/shifts', params: { from: 'logbook' } } as Href)
+              router.push({
+                pathname: '/shifts',
+                params: { from: 'logbook', tab: 'shifts' },
+              } as Href)
             }
             className={`min-h-11 flex-row items-center gap-2 self-start rounded-xl border px-3 py-2 ${
               canOpenShifts

@@ -10,7 +10,7 @@ export default function ShiftsRoute() {
     return (
       <View className="flex-1 items-center justify-center gap-3 bg-slate-50">
         <ActivityIndicator color={colors.primary} />
-        <Text className="text-base text-slate-500">Cargando turnos...</Text>
+        <Text className="text-base text-slate-500">Cargando calendarios...</Text>
       </View>
     );
   }
