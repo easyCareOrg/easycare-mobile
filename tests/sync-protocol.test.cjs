@@ -20,13 +20,13 @@ function withRegisteredCareShifts(endpoints) {
     ...endpoints,
     pullSync: async (lastPulledAt, signal) => {
       const response = await endpoints.pullSync(lastPulledAt, signal);
-      if (Object.prototype.hasOwnProperty.call(response.changes, 'care_shifts')) {
-        return response;
+      const changes = { ...response.changes };
+      for (const table of ['care_shifts', 'visits']) {
+        if (!Object.prototype.hasOwnProperty.call(changes, table)) {
+          changes[table] = EMPTY_CARE_SHIFTS;
+        }
       }
-      return {
-        ...response,
-        changes: { ...response.changes, care_shifts: EMPTY_CARE_SHIFTS },
-      };
+      return { ...response, changes };
     },
   };
 }

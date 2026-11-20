@@ -93,7 +93,7 @@ export default function AppLayout() {
           name="shifts"
           options={{
             href: null,
-            title: 'Turnos',
+            title: 'Calendarios',
             // Own compact header (safe area + elderly switcher) to match calendar mockups.
             headerShown: false,
           }}

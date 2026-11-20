@@ -184,19 +184,22 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Abrir calendario de turnos"
+          accessibilityLabel="Abrir calendarios de visitas y turnos"
           onPress={() =>
-            router.push({ pathname: '/shifts', params: { from: 'activities' } } as Href)
+            router.push({
+              pathname: '/shifts',
+              params: { from: 'activities', tab: 'visits' },
+            } as Href)
           }
           className="flex-row items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 active:bg-slate-50"
         >
           <CalendarClock color="#0f766e" size={18} />
           <View className="flex-1">
-            <Text className="text-base font-semibold text-slate-900">Turnos del equipo</Text>
+            <Text className="text-base font-semibold text-slate-900">Visitas y turnos</Text>
             <Text className="text-sm text-slate-500">
               {canCoordinate
-                ? 'Planifica y consulta el calendario compartido'
-                : 'Consulta los turnos del círculo de cuidado'}
+                ? 'Organiza citas médicas y turnos del equipo'
+                : 'Consulta las próximas visitas y los turnos del círculo'}
             </Text>
           </View>
         </Pressable>
