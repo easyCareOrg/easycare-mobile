@@ -1,43 +1,40 @@
-import { database } from './index';
+import {
+  hasBootstrappedTable,
+  loadTableLastSyncedAt,
+  markTableBootstrapped,
+  markTableSyncedForScope,
+  saveTableLastSyncedAt,
+} from './tableSyncMeta';
 
-/** Per account + elderly marker; wiped with the local database on logout/account switch. */
-const keyFor = (userId: string, elderlyId: string) =>
-  `kedeia.careShifts.lastSyncedAt:${userId}:${elderlyId}`;
+/** care_shifts wrappers over the generic per-table sync meta (see tableSyncMeta.ts). */
 
-const BOOTSTRAP_KEY = 'kedeia.careShifts.bootstrapped';
-
-export async function loadCareShiftsLastSyncedAt(
+export function loadCareShiftsLastSyncedAt(
   userId: string,
   elderlyId: string,
 ): Promise<number | null> {
-  const value = await database.localStorage.get<number>(keyFor(userId, elderlyId));
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+  return loadTableLastSyncedAt('care_shifts', userId, elderlyId);
 }
 
-export async function saveCareShiftsLastSyncedAt(
+export function saveCareShiftsLastSyncedAt(
   userId: string,
   elderlyId: string,
   syncedAt: number,
 ): Promise<void> {
-  await database.localStorage.set(keyFor(userId, elderlyId), syncedAt);
+  return saveTableLastSyncedAt('care_shifts', userId, elderlyId, syncedAt);
 }
 
-export async function markCareShiftsSyncedForScope(
+export function markCareShiftsSyncedForScope(
   userId: string,
   elderlyIds: readonly string[],
   syncedAt: number = Date.now(),
 ): Promise<void> {
-  await Promise.all(
-    elderlyIds.map((elderlyId) => saveCareShiftsLastSyncedAt(userId, elderlyId, syncedAt)),
-  );
-  await markCareShiftsBootstrapped();
+  return markTableSyncedForScope('care_shifts', userId, elderlyIds, syncedAt);
 }
 
-export async function hasBootstrappedCareShifts(): Promise<boolean> {
-  return (await database.localStorage.get<boolean>(BOOTSTRAP_KEY)) === true;
+export function hasBootstrappedCareShifts(): Promise<boolean> {
+  return hasBootstrappedTable('care_shifts');
 }
 
-/** Marks care_shifts as received after a successful sync that included the table. */
-export async function markCareShiftsBootstrapped(): Promise<void> {
-  await database.localStorage.set(BOOTSTRAP_KEY, true);
+export function markCareShiftsBootstrapped(): Promise<void> {
+  return markTableBootstrapped('care_shifts');
 }

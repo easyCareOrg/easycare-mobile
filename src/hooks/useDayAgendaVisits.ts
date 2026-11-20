@@ -2,39 +2,43 @@ import { useEffect, useMemo, useState } from 'react';
 import { Q } from '@nozbe/watermelondb';
 import { useAuth } from '@/auth/AuthContext';
 import { database } from '@/database';
-import { loadCareVisitsLastSyncedAt } from '@/database/careVisitsSyncMeta';
-import type { CareVisit } from '@/database/models';
+import type { Visit } from '@/database/models';
 import { onDatabaseSynced } from '@/database/sync';
+import { loadTableLastSyncedAt } from '@/database/tableSyncMeta';
 
-const VISIT_COLUMNS = [
+/** Columns the elderly agenda reads; operational fields stay out of this projection. */
+const AGENDA_VISIT_COLUMNS = [
   'visit_date',
   'start_time',
   'title',
-  'professional_name',
-  'specialty',
+  'professional',
   'updated_at',
-];
+] as const;
 
-type Loaded = { key: string; records: CareVisit[] };
+type Loaded = { key: string; records: Visit[] };
 type KeyedError = { key: string; message: string };
 type KeyedMeta = { key: string; lastSyncedAt: number | null };
 
-export type CareVisitsQueryState =
+export type DayAgendaVisitsQueryState =
   'idle' | 'loading' | 'never_downloaded' | 'downloading' | 'ready' | 'empty' | 'error';
 
-export type CareVisitsState = {
+export type DayAgendaVisitsState = {
   date: string;
-  visits: CareVisit[];
+  visits: Visit[];
   isLoading: boolean;
   error: string | null;
   /** null = never downloaded for this account/ficha (availability unknown). */
   lastSyncedAt: number | null;
   hasElderly: boolean;
-  queryState: CareVisitsQueryState;
+  queryState: DayAgendaVisitsQueryState;
   retry: () => void;
 };
 
-export function useCareVisits(date: string, elderlyId: string | null | undefined): CareVisitsState {
+/** Read-only day agenda for one authenticated elderly ficha from the official visits table. */
+export function useDayAgendaVisits(
+  date: string,
+  elderlyId: string | null | undefined,
+): DayAgendaVisitsState {
   const { user } = useAuth();
   const userId = user?.userId ?? null;
   const resolvedElderlyId = elderlyId ?? null;
@@ -55,7 +59,7 @@ export function useCareVisits(date: string, elderlyId: string | null | undefined
     }
     let cancelled = false;
     const refreshMeta = () => {
-      void loadCareVisitsLastSyncedAt(userId, resolvedElderlyId).then((value) => {
+      void loadTableLastSyncedAt('visits', userId, resolvedElderlyId).then((value) => {
         if (cancelled) {
           return;
         }
@@ -77,9 +81,9 @@ export function useCareVisits(date: string, elderlyId: string | null | undefined
       return undefined;
     }
     const subscription = database
-      .get<CareVisit>('care_visits')
+      .get<Visit>('visits')
       .query(Q.where('elderly_id', resolvedElderlyId), Q.where('visit_date', date))
-      .observeWithColumns(VISIT_COLUMNS)
+      .observeWithColumns([...AGENDA_VISIT_COLUMNS])
       .subscribe(
         (records) => setLoaded({ key: loadKey, records }),
         () => setError({ key: loadKey, message: 'No se pudieron cargar las visitas.' }),
@@ -103,7 +107,7 @@ export function useCareVisits(date: string, elderlyId: string | null | undefined
   }, [current, hasElderly]);
 
   const isLoading = Boolean(userId) && hasElderly && current === null;
-  let queryState: CareVisitsQueryState = 'idle';
+  let queryState: DayAgendaVisitsQueryState = 'idle';
   if (!hasElderly) {
     queryState = 'idle';
   } else if (currentError) {

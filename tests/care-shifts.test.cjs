@@ -74,30 +74,66 @@ function fixtureDb() {
   });
 }
 
-test('schema version is 11 and includes care_visits after care_shifts v10', () => {
-  const migrations = loadTypescript('src/database/migrations.ts').default;
-  assert.equal(schema.version, 11);
-  assert.equal(migrations.maxVersion, 11);
+test('schema includes care_shifts (v10), official visits (v11) and idempotent visits DDL (v12)', () => {
+  const migrationsModule = loadTypescript('src/database/migrations.ts');
+  const migrations = migrationsModule.default;
+  assert.equal(schema.version, 12);
+  assert.equal(migrations.maxVersion, schema.version);
   assert.ok(schema.tables.care_shifts);
-  assert.ok(schema.tables.care_visits);
+  assert.ok(schema.tables.visits);
+  assert.equal(schema.tables.care_visits, undefined);
   assert.ok(schema.tables.handover_extractions);
 
   const byVersion = new Map(migrations.sortedMigrations.map((step) => [step.toVersion, step]));
   assert.ok(byVersion.get(9)?.steps?.length > 0);
   assert.ok(byVersion.get(10)?.steps?.length > 0);
   assert.ok(byVersion.get(11)?.steps?.length > 0);
+  assert.ok(byVersion.get(12)?.steps?.length > 0);
 
   const v9Sql = JSON.stringify(byVersion.get(9));
   const v10Sql = JSON.stringify(byVersion.get(10));
   const v11Sql = JSON.stringify(byVersion.get(11));
+  const v12Sql = JSON.stringify(byVersion.get(12));
   assert.match(v9Sql, /handover_extractions/);
   assert.match(v9Sql, /summary_text/);
   assert.match(v10Sql, /care_shifts/);
-  assert.match(v11Sql, /care_visits/);
+  assert.match(v11Sql, /visits/);
+  assert.match(v11Sql, /create_table/);
+  assert.match(v12Sql, /create table if not exists \\"visits\\"/);
+  assert.match(v12Sql, /visits_elderly_id/);
+  assert.match(v12Sql, /visits_visit_date/);
+  assert.match(v12Sql, /visits__status/);
+  assert.doesNotMatch(v12Sql, /create_table/);
   assert.doesNotMatch(v9Sql, /care_shifts/);
   assert.doesNotMatch(v10Sql, /handover_extractions/);
-  assert.doesNotMatch(v10Sql, /care_visits/);
+  assert.doesNotMatch(v10Sql, /visits/);
   assert.doesNotMatch(v11Sql, /care_shifts/);
+  assert.doesNotMatch(v11Sql, /care_visits/);
+  assert.doesNotMatch(v12Sql, /care_visits/);
+  assert.equal(
+    migrationsModule.VISITS_TABLE_IF_NOT_EXISTS_SQL,
+    'create table if not exists "visits" ("id" primary key, "_changed", "_status", "elderly_id", "title", "professional", "modality", "visit_date", "start_time", "end_time", "location", "attendee_id", "notes", "created_at", "updated_at");' +
+      'create index if not exists "visits_elderly_id" on "visits" ("elderly_id");' +
+      'create index if not exists "visits_visit_date" on "visits" ("visit_date");' +
+      'create index if not exists "visits__status" on "visits" ("_status");',
+  );
+
+  // v12 SQL matches Watermelon encode of the official v11 createTable, plus IF NOT EXISTS on the table.
+  const { encodeMigrationSteps } = require('@nozbe/watermelondb/adapters/sqlite/encodeSchema');
+  const encodedV11 = encodeMigrationSteps(byVersion.get(11).steps);
+  assert.equal(
+    migrationsModule.VISITS_TABLE_IF_NOT_EXISTS_SQL.replace(
+      'create table if not exists',
+      'create table',
+    ),
+    encodedV11,
+  );
+  // sql-only v12 must not force a migration.tables snapshot (pending local visits stay safe).
+  const getSyncChanges = require('@nozbe/watermelondb/Schema/migrations/getSyncChanges').default;
+  const syncFrom11 = getSyncChanges(migrations, 11, 12);
+  assert.deepEqual(syncFrom11.tables, []);
+  const syncFrom10 = getSyncChanges(migrations, 10, 12);
+  assert.deepEqual(syncFrom10.tables, ['visits']);
 
   const loadSync = createTypescriptLoader({
     './index': { database: fixtureDb() },
@@ -110,10 +146,8 @@ test('schema version is 11 and includes care_visits after care_shifts v10', () =
       isApiError: () => false,
     },
   });
-  const { CARE_SHIFTS_MIGRATIONS_ENABLED_AT_VERSION, CARE_VISITS_MIGRATIONS_ENABLED_AT_VERSION } =
-    loadSync('src/database/sync.ts');
+  const { CARE_SHIFTS_MIGRATIONS_ENABLED_AT_VERSION } = loadSync('src/database/sync.ts');
   assert.equal(CARE_SHIFTS_MIGRATIONS_ENABLED_AT_VERSION, 10);
-  assert.equal(CARE_VISITS_MIGRATIONS_ENABLED_AT_VERSION, 11);
 });
 
 test('validation rejects equal times and invalid weekly fields', () => {
@@ -1323,7 +1357,17 @@ function careShiftsSyncFixture(pullSyncImpl) {
   const load = createTypescriptLoader({
     './index': { database },
     '@/api/endpoints/sync': {
-      pullSync: pullSyncImpl,
+      // These tests exercise care_shifts only: the fake backend always returns `visits`.
+      pullSync: async (lastPulledAt, signal) => {
+        const response = await pullSyncImpl(lastPulledAt, signal);
+        if (Object.prototype.hasOwnProperty.call(response.changes, 'visits')) {
+          return response;
+        }
+        return {
+          ...response,
+          changes: { ...response.changes, visits: { created: [], updated: [], deleted: [] } },
+        };
+      },
       pushSync: async () => {},
     },
     '@/api/errors': { ApiError, isApiError: (error) => error instanceof ApiError },

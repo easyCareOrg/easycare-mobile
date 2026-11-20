@@ -779,9 +779,12 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
             {canCaregive || canCoordinate ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Abrir calendario de turnos"
+                accessibilityLabel="Abrir calendarios de visitas y turnos"
                 onPress={() =>
-                  router.push({ pathname: '/shifts', params: { from: 'home' } } as Href)
+                  router.push({
+                    pathname: '/shifts',
+                    params: { from: 'home', tab: 'visits' },
+                  } as Href)
                 }
                 className="min-h-12 flex-row items-center gap-3 rounded-2xl border border-teal-200 bg-teal-50 p-4 active:bg-teal-100"
               >
@@ -789,11 +792,11 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                   <CalendarClock size={24} color="#0f766e" />
                 </View>
                 <View className="flex-1">
-                  <Text className="text-lg font-bold text-teal-950">Turnos</Text>
+                  <Text className="text-lg font-bold text-teal-950">Calendarios</Text>
                   <Text className="mt-0.5 text-sm leading-5 text-teal-800">
                     {canCoordinate
-                      ? 'Planifica y consulta el calendario compartido'
-                      : 'Consulta los turnos del equipo'}
+                      ? 'Organiza visitas médicas y turnos del equipo'
+                      : 'Consulta las próximas visitas y los turnos'}
                   </Text>
                 </View>
                 <ChevronRight size={22} color="#0f766e" />

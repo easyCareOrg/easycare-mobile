@@ -35,7 +35,7 @@ function fixture(endpoints) {
           ...response,
           changes: {
             care_shifts: EMPTY,
-            care_visits: EMPTY,
+            visits: EMPTY,
             ...response.changes,
           },
         };

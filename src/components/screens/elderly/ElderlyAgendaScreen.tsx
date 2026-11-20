@@ -9,7 +9,7 @@ import { useActiveElderly } from '@/context/ActiveElderlyContext';
 import { AGENDA_TASK_STATUS_LABELS } from '@/domain/elderlyAgenda';
 import { todayIso } from '@/domain/recurrence';
 import { useAgendaTasks } from '@/hooks/useAgendaTasks';
-import { useCareVisits } from '@/hooks/useCareVisits';
+import { useDayAgendaVisits } from '@/hooks/useDayAgendaVisits';
 import { useSyncStatus } from '@/sync/SyncProvider';
 import { runSyncSafe } from '@/services/syncService';
 import { formatIsoDate, formatTime } from '@/utils/time';
@@ -34,7 +34,7 @@ export default function ElderlyAgendaScreen() {
   const [joinOpen, setJoinOpen] = useState(false);
   const sync = useSyncStatus();
   const agenda = useAgendaTasks(selectedDate, activeElderlyId);
-  const visits = useCareVisits(selectedDate, activeElderlyId);
+  const visits = useDayAgendaVisits(selectedDate, activeElderlyId);
 
   const dateLabel = useMemo(() => formatSelectedDateLabel(selectedDate), [selectedDate]);
   const isSyncing = sync.status === 'syncing' || sync.status === 'pending';
@@ -214,18 +214,16 @@ export default function ElderlyAgendaScreen() {
                 </Text>
               ) : (
                 visits.visits.map((visit) => {
-                  const professionalName = visit.professionalName?.trim();
+                  const professionalName = visit.professional?.trim();
                   const professionalLabel = professionalName
                     ? `Profesional: ${professionalName}`
-                    : 'Profesional: No indicado';
+                    : 'Profesional: no indicado';
                   return (
                     <View
                       key={visit.id}
                       accessibilityLabel={`Visita ${visit.title}, ${formatIsoDate(
                         visit.visitDate,
-                      )} a las ${formatTime(visit.startTime)}, ${professionalLabel}${
-                        visit.specialty ? `, ${visit.specialty}` : ''
-                      }`}
+                      )} a las ${formatTime(visit.startTime)}, ${professionalLabel}`}
                       className="rounded-2xl border border-slate-200 bg-white p-4"
                     >
                       <Text className="text-lg font-bold text-slate-900">{visit.title}</Text>
@@ -245,12 +243,7 @@ export default function ElderlyAgendaScreen() {
                       </View>
                       <View className="mt-2 flex-row items-start gap-1.5">
                         <Stethoscope color="#0f766e" size={16} style={{ marginTop: 2 }} />
-                        <View className="flex-1">
-                          <Text className="text-base text-slate-800">{professionalLabel}</Text>
-                          {visit.specialty ? (
-                            <Text className="text-sm text-slate-500">{visit.specialty}</Text>
-                          ) : null}
-                        </View>
+                        <Text className="flex-1 text-base text-slate-800">{professionalLabel}</Text>
                       </View>
                     </View>
                   );

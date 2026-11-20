@@ -6,6 +6,17 @@ import {
 } from '@nozbe/watermelondb/Schema/migrations';
 
 /**
+ * Official visits DDL matching WatermelonDB encodeCreateTable + encodeTableIndicies for the
+ * v11 createTable step, with IF NOT EXISTS so v12 is safe on installs that already have visits.
+ * Using sql (not createTable) avoids migration.tables force-snapshot for official v11 devices.
+ */
+export const VISITS_TABLE_IF_NOT_EXISTS_SQL =
+  'create table if not exists "visits" ("id" primary key, "_changed", "_status", "elderly_id", "title", "professional", "modality", "visit_date", "start_time", "end_time", "location", "attendee_id", "notes", "created_at", "updated_at");' +
+  'create index if not exists "visits_elderly_id" on "visits" ("elderly_id");' +
+  'create index if not exists "visits_visit_date" on "visits" ("visit_date");' +
+  'create index if not exists "visits__status" on "visits" ("_status");';
+
+/**
  * Schema migrations. Every `schema.ts` version bump needs a step here.
  * Never change a version that has already been released: add a new one.
  *
@@ -16,23 +27,28 @@ import {
 export default schemaMigrations({
   migrations: [
     {
-      // Shared care visits calendar (coordinators write; caregivers + elderly read).
+      // Feature builds that shipped care_visits as v11 lack the official visits table.
+      // Idempotent DDL only — do not drop care_visits, reset DB, or invent attendee_id.
+      toVersion: 12,
+      steps: [unsafeExecuteSql(VISITS_TABLE_IF_NOT_EXISTS_SQL)],
+    },
+    {
+      // Visit calendar: external appointments and home visits (coordinators write).
       toVersion: 11,
       steps: [
         createTable({
-          name: 'care_visits',
+          name: 'visits',
           columns: [
             { name: 'elderly_id', type: 'string', isIndexed: true },
+            { name: 'title', type: 'string' },
+            { name: 'professional', type: 'string', isOptional: true },
+            { name: 'modality', type: 'string' },
             { name: 'visit_date', type: 'string', isIndexed: true },
             { name: 'start_time', type: 'string' },
-            { name: 'end_time', type: 'string', isOptional: true },
-            { name: 'title', type: 'string' },
-            { name: 'professional_name', type: 'string', isOptional: true },
-            { name: 'specialty', type: 'string', isOptional: true },
-            { name: 'modality', type: 'string', isOptional: true },
-            { name: 'location', type: 'string', isOptional: true },
-            { name: 'companion_type', type: 'string', isOptional: true },
-            { name: 'preparation_notes', type: 'string', isOptional: true },
+            { name: 'end_time', type: 'string' },
+            { name: 'location', type: 'string' },
+            { name: 'attendee_id', type: 'string' },
+            { name: 'notes', type: 'string', isOptional: true },
             { name: 'created_at', type: 'number' },
             { name: 'updated_at', type: 'number' },
           ],
