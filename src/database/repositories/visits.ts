@@ -97,9 +97,8 @@ export async function updateVisit(
 
   await writeLocalWithToken(token, async () => {
     await requireActiveCoordinator(user, visit.elderlyId);
-    if (valid.attendeeId !== visit.attendeeId) {
-      await assertActiveMember(visit.elderlyId, valid.attendeeId);
-    }
+    // Always re-checked (same rule as the backend): an edit cannot keep an inactive attendee.
+    await assertActiveMember(visit.elderlyId, valid.attendeeId);
     assertTokenForElderly(token, user, visit.elderlyId);
     await database.batch(
       visit.prepareUpdate((record) => {
