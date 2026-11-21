@@ -5,8 +5,12 @@ import { Slot, SplashScreen, useRouter, useSegments, type Href } from 'expo-rout
 import { warmUpServer } from '@/api';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { NotificationResponseBridge } from '@/components/NotificationResponseBridge';
-import { ActiveElderlyProvider } from '@/context/ActiveElderlyContext';
+import {
+  ActiveElderlyProvider,
+  useCurrentElderlyPermissions,
+} from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
+import { ELDERLY_HOME_HREF, OPERATIONAL_HOME_HREF } from '@/navigation/routes';
 import { SyncProvider } from '@/sync/SyncProvider';
 import '../global.css';
 
@@ -16,15 +20,17 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 
 function RootNavigator() {
   const { isAuthenticated, isLoading, phase, screensHidden, user } = useAuth();
+  const { isElderlyProfile, isLoading: membershipLoading } = useCurrentElderlyPermissions();
   const segments = useSegments();
   const router = useRouter();
+  const isElderlyAccount = isElderlyProfile || user?.role === 'ELDERLY';
 
   useEffect(() => {
     void warmUpServer();
   }, []);
 
   useEffect(() => {
-    if (isLoading || phase === 'closing') {
+    if (isLoading || phase === 'closing' || membershipLoading) {
       return;
     }
 
@@ -33,6 +39,7 @@ function RootNavigator() {
     const rootSegment = segments[0] as string | undefined;
     const inAuthGroup = rootSegment === '(auth)';
     const inOnboardingGroup = rootSegment === '(onboarding)';
+    const inElderlyGroup = rootSegment === '(elderly)';
     const needsOnboarding = Boolean(user && !user.onboardingComplete);
 
     if (!isAuthenticated && !inAuthGroup) {
@@ -46,9 +53,29 @@ function RootNavigator() {
     }
 
     if (isAuthenticated && !needsOnboarding && (inAuthGroup || inOnboardingGroup)) {
-      router.replace('/');
+      router.replace(isElderlyAccount ? ELDERLY_HOME_HREF : OPERATIONAL_HOME_HREF);
+      return;
     }
-  }, [isAuthenticated, isLoading, phase, segments, router, user]);
+
+    // Keep exclusive elderly accounts inside their shell; block operational deep links.
+    if (isAuthenticated && !needsOnboarding && isElderlyAccount && !inElderlyGroup) {
+      router.replace(ELDERLY_HOME_HREF);
+      return;
+    }
+
+    if (isAuthenticated && !needsOnboarding && !isElderlyAccount && inElderlyGroup) {
+      router.replace(OPERATIONAL_HOME_HREF);
+    }
+  }, [
+    isAuthenticated,
+    isLoading,
+    membershipLoading,
+    phase,
+    segments,
+    router,
+    user,
+    isElderlyAccount,
+  ]);
 
   useEffect(() => {
     if (phase !== 'authenticated') screensHidden();
@@ -57,6 +84,7 @@ function RootNavigator() {
   const rootSegment = segments[0] as string | undefined;
   const inAuthGroup = rootSegment === '(auth)';
   const inOnboardingGroup = rootSegment === '(onboarding)';
+  const inElderlyGroup = rootSegment === '(elderly)';
   const needsOnboarding = Boolean(user && !user.onboardingComplete);
   // Never unmount <Slot /> while redirecting: a brief empty `segments` array (common during
   // transitions) would tear down NavigationContainer mid-setState and crash onboarding presses
@@ -64,8 +92,18 @@ function RootNavigator() {
   const redirecting =
     (!isAuthenticated && !inAuthGroup) ||
     (isAuthenticated && needsOnboarding && !inOnboardingGroup) ||
-    (isAuthenticated && !needsOnboarding && (inAuthGroup || inOnboardingGroup));
-  const showGate = isLoading || phase === 'closing' || redirecting;
+    (isAuthenticated && !needsOnboarding && (inAuthGroup || inOnboardingGroup)) ||
+    (isAuthenticated &&
+      !needsOnboarding &&
+      !membershipLoading &&
+      isElderlyAccount &&
+      !inElderlyGroup) ||
+    (isAuthenticated &&
+      !needsOnboarding &&
+      !membershipLoading &&
+      !isElderlyAccount &&
+      inElderlyGroup);
+  const showGate = isLoading || phase === 'closing' || membershipLoading || redirecting;
 
   return (
     <View className="flex-1">

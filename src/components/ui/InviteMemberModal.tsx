@@ -65,6 +65,15 @@ const PRESETS: InvitePreset[] = [
     badge: 'Doble rol',
     icon: UserCheck,
   },
+  {
+    id: 'elderly',
+    label: 'Adulto mayor',
+    description:
+      'Invitación exclusiva para que la persona mayor consulte su medicación, tareas y visitas con su propia cuenta.',
+    roles: ['ELDERLY'],
+    badge: 'Solo consulta',
+    icon: UserPlus,
+  },
 ];
 
 function formatExpirationLabel(expiresAt: string): string {

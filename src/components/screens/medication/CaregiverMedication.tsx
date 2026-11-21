@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { RefreshCw, WifiOff } from 'lucide-react-native';
 import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { ui } from '@/constants/theme';
 import { useActiveElderly } from '@/context/ActiveElderlyContext';
@@ -9,6 +10,7 @@ import type { DoseOutcome } from '@/domain/emar';
 import { useTodayDoses, type Dose } from '@/hooks/useTodayDoses';
 import { cancelDoseReminders } from '@/services/reminderScheduler';
 import { runSyncSafe } from '@/services/syncService';
+import { useSyncStatus } from '@/sync/SyncProvider';
 import { dateToTime } from '@/utils/time';
 import SuccessToast from '../logbook/SuccessToast';
 import { DoseCard } from './DoseCard';
@@ -47,28 +49,47 @@ function Stat({ value, label, boxClass, textClass }: StatProps) {
   );
 }
 
+type DoseSession = {
+  scopeKey: string;
+  dose: Dose;
+  errorMessage: string | null;
+};
+
 export default function CaregiverMedication({ caregiverId, headerSlot }: Props) {
-  const { activeElderlyId } = useActiveElderly();
+  const router = useRouter();
+  const { activeElderlyId, isLoading: membershipLoading } = useActiveElderly();
   const { doseKey } = useLocalSearchParams<{ doseKey?: string }>();
-  const { elderlies, dosesByElderly, isLoading } = useTodayDoses();
-  const [activeDose, setActiveDose] = useState<Dose | null>(null);
+  const { elderlies, dosesByElderly, isLoading, error, retry, madridToday } =
+    useTodayDoses(activeElderlyId);
+  const sync = useSyncStatus();
+  const [doseSession, setDoseSession] = useState<DoseSession | null>(null);
   const [isSaving, setSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
+  const offline = sync.connection === 'offline' || sync.connection === 'unavailable';
 
-  const selected =
-    (activeElderlyId ? elderlies.find((elderly) => elderly.id === activeElderlyId) : null) ??
-    elderlies[0];
+  const doseScopeKey = `${activeElderlyId ?? ''}|${madridToday}`;
+  const activeDose = doseSession && doseSession.scopeKey === doseScopeKey ? doseSession.dose : null;
+  const errorMessage =
+    doseSession && doseSession.scopeKey === doseScopeKey ? doseSession.errorMessage : null;
+
+  const selected = activeElderlyId
+    ? (elderlies.find((elderly) => elderly.id === activeElderlyId) ?? null)
+    : null;
   const doses = selected ? (dosesByElderly.get(selected.id) ?? []) : [];
   const administered = doses.filter((dose) => dose.status === 'ADMINISTERED').length;
   const pending = doses.filter((dose) => dose.status === 'PENDING').length;
+  const loadingDoses = membershipLoading || isLoading;
+
+  function retryAll() {
+    retry();
+    void sync.retry();
+  }
 
   function open(dose: Dose) {
-    setErrorMessage(null);
     setNotice(null);
-    setActiveDose(dose);
+    setDoseSession({ scopeKey: doseScopeKey, dose, errorMessage: null });
   }
 
   useEffect(() => {
@@ -80,17 +101,16 @@ export default function CaregiverMedication({ caregiverId, headerSlot }: Props) 
     if (!match || match.status !== 'PENDING') {
       return;
     }
-    // Defer setState so it is not synchronous with the effect body
-    // (react-hooks/set-state-in-effect + React Compiler).
     const timeoutId = setTimeout(() => {
       open(match);
+      router.setParams({ doseKey: undefined });
     }, 0);
     return () => clearTimeout(timeoutId);
-  }, [doseKey, dosesByElderly]);
+  }, [doseKey, dosesByElderly, doseScopeKey]);
 
   function close() {
     if (!isSaving) {
-      setActiveDose(null);
+      setDoseSession(null);
     }
   }
 
@@ -99,7 +119,9 @@ export default function CaregiverMedication({ caregiverId, headerSlot }: Props) 
       return;
     }
     setSaving(true);
-    setErrorMessage(null);
+    setDoseSession((current) =>
+      current && current.scopeKey === doseScopeKey ? { ...current, errorMessage: null } : current,
+    );
     try {
       await recordDose({
         prescription: activeDose.prescription,
@@ -107,21 +129,27 @@ export default function CaregiverMedication({ caregiverId, headerSlot }: Props) 
         caregiverId,
         outcome,
         reason,
+        moduleDate: madridToday,
       });
       void cancelDoseReminders(activeDose.prescription.id, activeDose.scheduledTime);
-      setActiveDose(null);
+      setDoseSession(null);
       setToast(SUCCESS_MESSAGES[outcome]);
-      // Sin conexión falla en silencio: el registro queda pendiente y se sube más tarde.
       void runSyncSafe();
-    } catch (error) {
-      if (error instanceof DoseAlreadyRecordedError) {
-        setActiveDose(null);
-        setNotice(alreadyRecordedMessage(error.status, error.administeredAt));
+    } catch (caught) {
+      if (caught instanceof DoseAlreadyRecordedError) {
+        setDoseSession(null);
+        setNotice(alreadyRecordedMessage(caught.status, caught.administeredAt));
       } else {
-        setErrorMessage(
-          error instanceof Error && error.message
-            ? `No se ha podido guardar: ${error.message}`
-            : 'No se ha podido guardar. Inténtalo de nuevo.',
+        setDoseSession((current) =>
+          current && current.scopeKey === doseScopeKey
+            ? {
+                ...current,
+                errorMessage:
+                  caught instanceof Error && caught.message
+                    ? `No se ha podido guardar: ${caught.message}`
+                    : 'No se ha podido guardar. Inténtalo de nuevo.',
+              }
+            : current,
         );
       }
     } finally {
@@ -144,6 +172,19 @@ export default function CaregiverMedication({ caregiverId, headerSlot }: Props) 
         />
 
         {headerSlot}
+
+        {offline ? (
+          <View
+            accessibilityRole="alert"
+            className="flex-row items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3"
+          >
+            <WifiOff color="#475569" size={18} />
+            <Text className="flex-1 text-sm leading-5 text-slate-700">
+              Sin conexión. Puedes consultar lo ya descargado y registrar tomas; se enviarán al
+              recuperar la red.
+            </Text>
+          </View>
+        ) : null}
 
         <View className="flex-row gap-3">
           <Stat
@@ -175,7 +216,21 @@ export default function CaregiverMedication({ caregiverId, headerSlot }: Props) 
           </Text>
         ) : null}
 
-        {isLoading ? (
+        {error ? (
+          <View className="gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3">
+            <Text accessibilityRole="alert" className="text-sm text-red-800">
+              {error}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              className="min-h-12 flex-row items-center justify-center gap-2 rounded-xl bg-white px-4"
+              onPress={retryAll}
+            >
+              <RefreshCw color="#b91c1c" size={16} />
+              <Text className="text-base font-semibold text-red-800">Reintentar</Text>
+            </Pressable>
+          </View>
+        ) : loadingDoses ? (
           <Text className="py-10 text-center text-slate-500">Cargando medicación…</Text>
         ) : !selected ? (
           <Text className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
