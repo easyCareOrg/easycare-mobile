@@ -6,6 +6,17 @@ import {
 } from '@nozbe/watermelondb/Schema/migrations';
 
 /**
+ * Official visits DDL matching WatermelonDB encodeCreateTable + encodeTableIndicies for the
+ * v11 createTable step, with IF NOT EXISTS so v12 is safe on installs that already have visits.
+ * Using sql (not createTable) avoids migration.tables force-snapshot for official v11 devices.
+ */
+export const VISITS_TABLE_IF_NOT_EXISTS_SQL =
+  'create table if not exists "visits" ("id" primary key, "_changed", "_status", "elderly_id", "title", "professional", "modality", "visit_date", "start_time", "end_time", "location", "attendee_id", "notes", "created_at", "updated_at");' +
+  'create index if not exists "visits_elderly_id" on "visits" ("elderly_id");' +
+  'create index if not exists "visits_visit_date" on "visits" ("visit_date");' +
+  'create index if not exists "visits__status" on "visits" ("_status");';
+
+/**
  * Schema migrations. Every `schema.ts` version bump needs a step here.
  * Never change a version that has already been released: add a new one.
  *
@@ -15,6 +26,12 @@ import {
  */
 export default schemaMigrations({
   migrations: [
+    {
+      // Feature builds that shipped care_visits as v11 lack the official visits table.
+      // Idempotent DDL only — do not drop care_visits, reset DB, or invent attendee_id.
+      toVersion: 12,
+      steps: [unsafeExecuteSql(VISITS_TABLE_IF_NOT_EXISTS_SQL)],
+    },
     {
       // Visit calendar: external appointments and home visits (coordinators write).
       toVersion: 11,

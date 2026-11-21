@@ -11,6 +11,14 @@ import {
 } from './tableSyncMeta';
 import { findVisitsWithInactiveAttendee } from '@/domain/visits';
 import { database } from './index';
+import {
+  collectMedicationLogConflicts,
+  injectCanonicalMedicationLogs,
+  medicationLogConflictResolver,
+  reconcileMedicationLogsByLogicalKey,
+  type PendingMedicationCanonical,
+  type SyncConflict,
+} from './medicationLogSync';
 import type { CareMembership } from './models';
 
 /** Schema version that introduced care_shifts migration sync (UT850 contract). */
@@ -37,6 +45,10 @@ const SQL_CHUNK_SIZE = 500;
 const LOCAL_ONLY_HANDOVER_FIELD = 'local_audio_path';
 /** Never pushed: device-only or server-authored tables. */
 const PUSH_EXCLUDED_TABLES = new Set(['alert_read_states', 'care_alerts']);
+
+function isConflictObject(entry: unknown): entry is SyncConflict {
+  return typeof entry === 'object' && entry !== null;
+}
 
 /**
  * El pull va antes que el push, así que un registro que acabamos de borrar en local (y aún no
@@ -297,7 +309,6 @@ let syncInFlight: Promise<void> | null = null;
 
 const syncedListeners = new Set<(syncedAt: number) => void>();
 
-/** Notified after every successful `syncDatabase()`, whoever triggered it. */
 export function onDatabaseSynced(listener: (syncedAt: number) => void): () => void {
   syncedListeners.add(listener);
   return () => syncedListeners.delete(listener);
@@ -319,6 +330,7 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
 
   syncInFlight = (async () => {
     const remoteDeletes = new Map<string, Set<string>>();
+    const pendingCanonicalMedicationLogs = new Map<string, PendingMedicationCanonical>();
     const scopeAtStart = tableScopeProvider?.() ?? null;
     const receivedTables = new Set<BootstrapTable>();
     for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -327,6 +339,7 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
           database,
           sendCreatedAsUpdated: true,
           migrationsEnabledAtVersion: CARE_SHIFTS_MIGRATIONS_ENABLED_AT_VERSION,
+          conflictResolver: medicationLogConflictResolver as never,
           pullChanges: async ({ lastPulledAt, migration }) => {
             if (signal?.aborted) throw new Error('Sincronización cancelada.');
             const migrationTables = migration?.tables ?? [];
@@ -384,7 +397,6 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
               timestamp = response.timestamp;
             }
 
-            // A deleted server row may predate our cursor. A 409 supplies its authorized tombstone.
             for (const [table, ids] of remoteDeletes) {
               const tableChanges = changes[table] ?? { created: [], updated: [], deleted: [] };
               changes[table] = {
@@ -393,9 +405,19 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
                 deleted: [...new Set([...tableChanges.deleted, ...ids])],
               };
             }
+
+            const scopeNow = tableScopeProvider?.() ?? null;
+            const scopeStillValid =
+              scopeAtStart === null ||
+              (scopeNow !== null &&
+                scopeNow.userId === scopeAtStart.userId &&
+                scopeAtStart.elderlyIds.every((id) => scopeNow.elderlyIds.includes(id)));
+            changes = injectCanonicalMedicationLogs(changes, pendingCanonicalMedicationLogs, {
+              scopeStillValid,
+            });
+            changes = await reconcileMedicationLogsByLogicalKey(changes);
+
             const guarded = await dropCreatedPendingDelete(changes);
-            // Server timestamps can echo our acknowledged creations on the next pull.
-            // WatermelonDB's upsert mode accepts that echo without duplicate-create errors.
             const upserts = Object.fromEntries(
               Object.entries(guarded).map(([table, tableChanges]) => [
                 table,
@@ -462,13 +484,31 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
           signal?.aborted
         )
           throw error;
-        for (const conflict of details.conflicts) {
-          if (typeof conflict !== 'object' || conflict === null) continue;
-          const { table, id, deleted } = conflict as {
-            table?: unknown;
-            id?: unknown;
-            deleted?: unknown;
-          };
+
+        const conflicts = details.conflicts.filter(isConflictObject);
+
+        const noticeScope =
+          scopeAtStart && scopeAtStart.elderlyIds.length === 1
+            ? { userId: scopeAtStart.userId, elderlyId: scopeAtStart.elderlyIds[0] }
+            : tableScopeProvider?.() && (tableScopeProvider()?.elderlyIds.length ?? 0) === 1
+              ? {
+                  userId: tableScopeProvider()!.userId,
+                  elderlyId: tableScopeProvider()!.elderlyIds[0],
+                }
+              : null;
+
+        collectMedicationLogConflicts(
+          conflicts,
+          remoteDeletes,
+          pendingCanonicalMedicationLogs,
+          noticeScope,
+        );
+
+        for (const conflict of conflicts) {
+          if (conflict.table === 'medication_logs') {
+            continue;
+          }
+          const { table, id, deleted } = conflict;
           if (
             deleted === true &&
             typeof table === 'string' &&
