@@ -15,6 +15,7 @@ import {
 import { todayIso } from '@/domain/recurrence';
 import { formatAttendee, timeOfDay, upcomingVisits, type VisitInput } from '@/domain/visits';
 import type { CareCircleMemberItem } from '@/hooks/useCareMemberships';
+import { useVisitAttendees } from '@/hooks/useVisitAttendees';
 import type { VisitsState } from '@/hooks/useVisits';
 import { runSyncSafe } from '@/services/syncService';
 import { VisitCard } from './VisitCard';
@@ -26,6 +27,8 @@ type Props = {
   offline: boolean;
   state: VisitsState;
   members: CareCircleMemberItem[];
+  /** True while the circle memberships of this elderly are still loading from the database. */
+  membersLoading: boolean;
   onSaved: (message: string) => void;
 };
 
@@ -57,7 +60,14 @@ function useNow(): { today: string; nowTime: string } {
   return { today: todayIso(), nowTime: timeOfDay(now) };
 }
 
-export function VisitsPanel({ canCoordinate, offline, state, members, onSaved }: Props) {
+export function VisitsPanel({
+  canCoordinate,
+  offline,
+  state,
+  members,
+  membersLoading,
+  onSaved,
+}: Props) {
   const { user } = useAuth();
   const { visits, elderlyId, userId, lastSyncedAt, isLoading } = state;
   const { today, nowTime } = useNow();
@@ -83,24 +93,56 @@ export function VisitsPanel({ canCoordinate, offline, state, members, onSaved }:
   const upcoming = useMemo(() => upcomingVisits(visits, today, nowTime), [visits, today, nowTime]);
   const detail = detailId ? (visits.find((visit) => visit.id === detailId) ?? null) : null;
 
+  const { candidates, isLoading: candidatesLoading } = useVisitAttendees(
+    elderlyId,
+    members,
+    membersLoading,
+  );
+
   const membersById = useMemo(() => {
-    const map = new Map<string, CareCircleMemberItem>();
+    const map = new Map<string, { fullName: string; roles: readonly string[] }>();
     for (const member of members) {
       map.set(member.userId, member);
     }
+    for (const candidate of candidates) {
+      map.set(candidate.userId, candidate);
+    }
     return map;
-  }, [members]);
+  }, [members, candidates]);
+
+  const candidateIds = useMemo(() => new Set(candidates.map((c) => c.userId)), [candidates]);
+  // Ready when someone can be assigned. Otherwise, before the first download of this circle the
+  // memberships are simply missing; after it, the circle really has no active members.
+  const circleDownloaded = lastSyncedAt !== null;
+  const membersReady = !candidatesLoading && candidates.length > 0;
+  const membersMessage = membersReady
+    ? null
+    : candidatesLoading
+      ? 'Cargando miembros del círculo…'
+      : !circleDownloaded
+        ? offline
+          ? 'Conéctate a Internet para descargar los miembros del círculo'
+          : 'Descargando miembros del círculo…'
+        : 'No hay miembros activos en el círculo a quien asignar la visita.';
+  const membershipByUser = useMemo(
+    () => new Map(members.map((member) => [member.userId, member] as const)),
+    [members],
+  );
+  // Same rule as sync: only attendees with membership rows (none active) are held for review.
+  const needsReview = (visit: Visit) =>
+    canCoordinate &&
+    isVisitPendingSync(visit) &&
+    membershipByUser.has(visit.attendeeId) &&
+    !candidateIds.has(visit.attendeeId);
 
   const attendeeOptions = useMemo<SelectOption[]>(
     () =>
-      members
-        .filter((member) => member.status === 'ACTIVE' && member.roles.length > 0)
-        .map((member) => ({
-          value: member.userId,
-          label: formatAttendee(member),
-          description: member.isCurrentUser ? 'Tú' : undefined,
-        })),
-    [members],
+      candidates.map((candidate) => ({
+        value: candidate.userId,
+        label: formatAttendee(candidate),
+        description: candidate.isCurrentUser ? 'Tú' : undefined,
+      })),
+    [candidates],
   );
 
   function openForm(visit: Visit | null) {
@@ -180,14 +222,22 @@ export function VisitsPanel({ canCoordinate, offline, state, members, onSaved }:
             accessibilityRole="button"
             accessibilityLabel="Nueva visita"
             className="min-h-11 flex-row items-center gap-1 rounded-xl bg-[#0f7f7a] px-3 py-2"
-            disabled={!elderlyId || isLoading}
+            accessibilityState={{ disabled: !elderlyId || isLoading || !membersReady }}
+            disabled={!elderlyId || isLoading || !membersReady}
             onPress={() => openForm(null)}
+            style={!elderlyId || isLoading || !membersReady ? { opacity: 0.5 } : undefined}
           >
             <Plus color="#ffffff" size={16} strokeWidth={2.5} />
             <Text className="text-sm font-semibold text-white">Nueva visita</Text>
           </Pressable>
         ) : null}
       </View>
+
+      {canCoordinate && elderlyId && !isLoading && membersMessage ? (
+        <Text accessibilityLiveRegion="polite" className="text-sm text-slate-500">
+          {membersMessage}
+        </Text>
+      ) : null}
 
       {actionError ? (
         <Text className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</Text>
@@ -225,6 +275,7 @@ export function VisitsPanel({ canCoordinate, offline, state, members, onSaved }:
               key={visit.id}
               visit={visit}
               pendingSync={isVisitPendingSync(visit)}
+              needsReview={needsReview(visit)}
               onPress={() => setDetailId(visit.id)}
             />
           ))}
@@ -238,6 +289,8 @@ export function VisitsPanel({ canCoordinate, offline, state, members, onSaved }:
           today={today}
           attendeeLabel={formatAttendee(membersById.get(detail.attendeeId))}
           pendingSync={isVisitPendingSync(detail)}
+          needsReview={needsReview(detail)}
+          editBlockedMessage={membersMessage}
           canEdit={canCoordinate}
           onClose={() => setDetailId(null)}
           onEdit={() => openForm(detail)}
