@@ -1,7 +1,8 @@
 import { Pressable, Text, View } from 'react-native';
-import { ChevronRight, CloudUpload } from 'lucide-react-native';
+import { AlertTriangle, ChevronRight, CloudUpload } from 'lucide-react-native';
 import type { Visit } from '@/database/models';
 import {
+  ATTENDEE_REVIEW_MESSAGE,
   displayOrNotIndicated,
   formatModality,
   formatVisitDateBlock,
@@ -11,6 +12,8 @@ import {
 type Props = {
   visit: Visit;
   pendingSync: boolean;
+  /** Held back from sync: its attendee is no longer an active member. */
+  needsReview: boolean;
   onPress: () => void;
 };
 
@@ -19,7 +22,7 @@ const MODALITY_BADGE = {
   EXTERNAL: { text: 'text-indigo-700', bg: 'bg-indigo-50' },
 } as const;
 
-export function VisitCard({ visit, pendingSync, onPress }: Props) {
+export function VisitCard({ visit, pendingSync, needsReview, onPress }: Props) {
   const block = formatVisitDateBlock(visit.visitDate);
   const badge = MODALITY_BADGE[visit.modality] ?? MODALITY_BADGE.EXTERNAL;
   const time = formatVisitTimeRange(visit.startTime, visit.endTime);
@@ -54,7 +57,12 @@ export function VisitCard({ visit, pendingSync, onPress }: Props) {
         <Text className="text-sm text-slate-400" numberOfLines={1}>
           {displayOrNotIndicated(visit.professional)}
         </Text>
-        {pendingSync ? (
+        {needsReview ? (
+          <View className="mt-1 flex-row items-center gap-1 self-start rounded-md bg-amber-100 px-2 py-0.5">
+            <AlertTriangle color="#b45309" size={12} />
+            <Text className="text-xs font-semibold text-amber-900">{ATTENDEE_REVIEW_MESSAGE}</Text>
+          </View>
+        ) : pendingSync ? (
           <View className="mt-1 flex-row items-center gap-1 self-start rounded-md bg-amber-50 px-2 py-0.5">
             <CloudUpload color="#b45309" size={12} />
             <Text className="text-xs font-semibold text-amber-800">Pendiente de sincronizar</Text>

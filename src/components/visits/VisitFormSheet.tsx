@@ -48,7 +48,11 @@ function FieldLabel({ children, required = false }: { children: ReactNode; requi
   );
 }
 
-function initialDraft(visit: Visit | null, today: string): VisitInput {
+function initialDraft(
+  visit: Visit | null,
+  today: string,
+  activeIds: ReadonlySet<string>,
+): VisitInput {
   if (visit) {
     return {
       title: visit.title,
@@ -58,7 +62,8 @@ function initialDraft(visit: Visit | null, today: string): VisitInput {
       startTime: visit.startTime,
       endTime: visit.endTime,
       location: visit.location,
-      attendeeId: visit.attendeeId,
+      // An attendee who is no longer active is cleared: the backend rejects keeping it.
+      attendeeId: activeIds.has(visit.attendeeId) ? visit.attendeeId : '',
       notes: visit.notes,
     };
   }
@@ -86,19 +91,24 @@ export function VisitFormSheet({
   onClose,
 }: Props) {
   const isEditing = visit !== null;
-  const [draft, setDraft] = useState<VisitInput>(() => initialDraft(visit, today));
+  const staleAttendee =
+    visit !== null && !attendeeOptions.some((option) => option.value === visit.attendeeId);
+  const [draft, setDraft] = useState<VisitInput>(() =>
+    initialDraft(visit, today, new Set(attendeeOptions.map((option) => option.value))),
+  );
   const [attemptedSubmit, setAttemptedSubmit] = useState(false);
+  /** True once the selected attendee was dropped because they stopped being active. */
+  const [attendeeDropped, setAttendeeDropped] = useState(false);
+
+  // Memberships can change while the sheet is open (a sync revokes someone): never keep an
+  // attendee the selector no longer offers, so the submit cannot send an inactive member.
+  if (draft.attendeeId && !attendeeOptions.some((option) => option.value === draft.attendeeId)) {
+    setDraft((current) => ({ ...current, attendeeId: '' }));
+    setAttendeeDropped(true);
+  }
   /** Date + times the user already confirmed despite the overlap. */
   const [confirmedKey, setConfirmedKey] = useState<string | null>(null);
   const [showOverlap, setShowOverlap] = useState(false);
-
-  // Keep the stored (possibly no longer active) attendee selectable while editing.
-  const options = useMemo(() => {
-    if (!draft.attendeeId || attendeeOptions.some((o) => o.value === draft.attendeeId)) {
-      return attendeeOptions;
-    }
-    return [...attendeeOptions, { value: draft.attendeeId, label: 'Miembro ya no activo' }];
-  }, [attendeeOptions, draft.attendeeId]);
 
   const validationError = validateVisitInput(draft, {
     today,
@@ -281,12 +291,17 @@ export function VisitFormSheet({
           <FieldLabel required>Persona encargada</FieldLabel>
           <SelectField
             label="Persona encargada"
-            options={options}
+            options={attendeeOptions}
             value={draft.attendeeId || null}
             placeholder="Selecciona quién acompaña o recibe"
             emptyMessage="No hay miembros activos en el círculo."
             onChange={(attendeeId) => update({ attendeeId })}
           />
+          {(staleAttendee || attendeeDropped) && !draft.attendeeId ? (
+            <Text accessibilityLiveRegion="polite" className="text-sm text-amber-800">
+              La persona encargada ya no está activa en el círculo. Elige otra.
+            </Text>
+          ) : null}
         </View>
 
         <View className="gap-2">
