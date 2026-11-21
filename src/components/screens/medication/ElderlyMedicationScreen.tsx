@@ -3,12 +3,14 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { Check, Clock, Info, Pill, RefreshCw, WifiOff, X } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
 import SuccessToast from '@/components/screens/logbook/SuccessToast';
+import { ElderlyLinkingStatusPanel } from '@/components/ui/ElderlyLinkingStatusPanel';
 import { JoinCircleModal } from '@/components/ui/JoinCircleModal';
 import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { ui } from '@/constants/theme';
 import { useActiveElderly } from '@/context/ActiveElderlyContext';
 import { captureLocalWriteToken, type LocalWriteToken } from '@/database/localWrites';
 import { DoseAlreadyRecordedError, recordDose } from '@/database/repositories/medicationLogs';
+import { resolveElderlyLinkingStatus } from '@/domain/elderlyLinkingStatus';
 import { elderlyDoseStatusLabel, isActionableElderlyDose } from '@/domain/elderlyMedication';
 import { formatMadridTime } from '@/domain/madridTime';
 import { formatDoseText } from '@/domain/medication';
@@ -127,6 +129,12 @@ export default function ElderlyMedicationScreen() {
   const offline = sync.connection === 'offline' || sync.connection === 'unavailable';
   const waitingFirstSync =
     Boolean(activeElderlyId) && sync.lastSyncedAt == null && isSyncing && doses.length === 0;
+  const linkingPhase = resolveElderlyLinkingStatus({
+    activeElderlyId,
+    connection: sync.connection,
+    status: sync.status,
+    lastSyncedAt: sync.lastSyncedAt,
+  });
 
   function open(dose: Dose) {
     if (!user || !activeElderlyId || !isActionableElderlyDose(dose.status)) {
@@ -215,7 +223,7 @@ export default function ElderlyMedicationScreen() {
           subtitle="Consulta tus tomas y confirma cuando las hayas tomado."
         />
 
-        {offline ? (
+        {linkingPhase === 'active' && offline ? (
           <View
             accessibilityRole="alert"
             className="flex-row items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3"
@@ -228,38 +236,34 @@ export default function ElderlyMedicationScreen() {
           </View>
         ) : null}
 
-        {notices.map((notice) => (
-          <View
-            key={notice.id}
-            accessibilityRole="alert"
-            className="flex-row items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3"
-          >
-            <Text className="flex-1 text-sm leading-5 text-amber-950">{notice.message}</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cerrar aviso"
-              className="h-10 w-10 items-center justify-center rounded-full bg-amber-100"
-              onPress={() => dismissDoseSyncNotice(notice.id)}
-            >
-              <X color="#92400e" size={18} />
-            </Pressable>
-          </View>
-        ))}
+        {linkingPhase === 'active'
+          ? notices.map((notice) => (
+              <View
+                key={notice.id}
+                accessibilityRole="alert"
+                className="flex-row items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3"
+              >
+                <Text className="flex-1 text-sm leading-5 text-amber-950">{notice.message}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Cerrar aviso"
+                  className="h-10 w-10 items-center justify-center rounded-full bg-amber-100"
+                  onPress={() => dismissDoseSyncNotice(notice.id)}
+                >
+                  <X color="#92400e" size={18} />
+                </Pressable>
+              </View>
+            ))
+          : null}
 
-        {!activeElderlyId ? (
-          <View className="gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
-            <Text accessibilityRole="alert" className="text-base text-amber-950">
-              Tu vinculación no está activa. Pide a tu coordinador familiar una nueva invitación e
-              introduce el código aquí.
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              className={`min-h-12 ${ui.primaryButton}`}
-              onPress={() => setJoinOpen(true)}
-            >
-              <Text className={ui.buttonText}>Introducir código de invitación</Text>
-            </Pressable>
-          </View>
+        {linkingPhase !== 'active' ? (
+          <ElderlyLinkingStatusPanel
+            phase={linkingPhase}
+            onRetry={() => {
+              void sync.retry();
+            }}
+            onIntroduceCode={() => setJoinOpen(true)}
+          />
         ) : error ? (
           <View className="gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3">
             <Text accessibilityRole="alert" className="text-sm text-red-800">

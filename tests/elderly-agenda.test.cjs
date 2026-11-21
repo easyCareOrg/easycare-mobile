@@ -8,6 +8,17 @@ const { buildAgendaTasksForDate, AGENDA_TASK_STATUS_LABELS } = loadTypescript(
 const { CareMembership } = loadTypescript('src/database/models/index.ts');
 const { isElderlyOnlyRoles, parseStoredRole } = loadTypescript('src/domain/roles.ts');
 const { elderlyDoseStatusLabel } = loadTypescript('src/domain/elderlyMedication.ts');
+const { resolveElderlyLinkingStatus } = loadTypescript('src/domain/elderlyLinkingStatus.ts');
+
+function linkingInput(patch = {}) {
+  return {
+    activeElderlyId: null,
+    connection: 'online',
+    status: 'idle',
+    lastSyncedAt: null,
+    ...patch,
+  };
+}
 
 test('ELDERLY is parsed in membership roles and stored session role', () => {
   assert.deepEqual(CareMembership.parseRoles('["ELDERLY"]'), ['ELDERLY']);
@@ -84,4 +95,64 @@ test('agenda combines routine occurrences with daily_tasks; record wins; untimed
   assert.equal(items[2].scheduledTime, null);
   assert.equal(items[2].status, 'PENDING');
   assert.equal(AGENDA_TASK_STATUS_LABELS.SKIPPED, 'Omitida');
+});
+
+test('first empty membership before and during pull is checking, not inactive', () => {
+  assert.equal(resolveElderlyLinkingStatus(linkingInput()), 'checking');
+  assert.equal(
+    resolveElderlyLinkingStatus(linkingInput({ status: 'idle', connection: 'checking' })),
+    'checking',
+  );
+  assert.equal(
+    resolveElderlyLinkingStatus(linkingInput({ status: 'pending', connection: 'online' })),
+    'checking',
+  );
+  assert.equal(
+    resolveElderlyLinkingStatus(linkingInput({ status: 'syncing', connection: 'online' })),
+    'checking',
+  );
+  assert.equal(
+    resolveElderlyLinkingStatus(
+      linkingInput({ activeElderlyId: 'e1', status: 'syncing', lastSyncedAt: null }),
+    ),
+    'active',
+  );
+});
+
+test('offline needs connection; unavailable or sync error is retriable, not inactive', () => {
+  assert.equal(
+    resolveElderlyLinkingStatus(linkingInput({ connection: 'offline', status: 'idle' })),
+    'needs_connection',
+  );
+  assert.equal(
+    resolveElderlyLinkingStatus(linkingInput({ connection: 'unavailable', status: 'idle' })),
+    'sync_error',
+  );
+  assert.equal(
+    resolveElderlyLinkingStatus(linkingInput({ connection: 'unavailable', status: 'error' })),
+    'sync_error',
+  );
+  assert.equal(
+    resolveElderlyLinkingStatus(linkingInput({ connection: 'online', status: 'error' })),
+    'sync_error',
+  );
+});
+
+test('empty membership after successful download is inactive invitation', () => {
+  assert.equal(
+    resolveElderlyLinkingStatus(
+      linkingInput({ lastSyncedAt: 1_700_000_000_000, status: 'synced', connection: 'online' }),
+    ),
+    'inactive',
+  );
+  assert.equal(
+    resolveElderlyLinkingStatus(
+      linkingInput({
+        lastSyncedAt: 1_700_000_000_000,
+        connection: 'offline',
+        status: 'idle',
+      }),
+    ),
+    'inactive',
+  );
 });

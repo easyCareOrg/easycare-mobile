@@ -188,6 +188,52 @@ test('ELDERLY accounts never fall back to legacy coordinator/caregiver tables', 
   ]);
 });
 
+test('ELDERLY membership observe omits sortBy so Watermelon canEncode simple observation; operational roles keep order', () => {
+  const canEncodeMatcher =
+    require('@nozbe/watermelondb/observation/encodeMatcher/canEncode').default;
+  const database = createDatabase();
+  const load = createTypescriptLoader({ './index': { database }, '../index': { database } });
+  const { observeElderlyMemberships } = load('src/database/scope.ts');
+
+  const collection = database.get('care_memberships');
+  const originalQuery = collection.query.bind(collection);
+  let capturedDescription = null;
+  collection.query = (...clauses) => {
+    const query = originalQuery(...clauses);
+    capturedDescription = query.description;
+    return query;
+  };
+
+  const elderlyUser = {
+    userId: randomUUID(),
+    email: 'mayor@easycare.test',
+    firstName: 'María',
+    lastName: 'Mayor',
+    role: 'ELDERLY',
+    onboardingComplete: true,
+  };
+  const stopElderly = observeElderlyMemberships(elderlyUser, () => {});
+  assert.ok(capturedDescription);
+  assert.equal(capturedDescription.sortBy.length, 0);
+  assert.equal(canEncodeMatcher(capturedDescription), true);
+  stopElderly();
+
+  capturedDescription = null;
+  const coordinatorUser = {
+    userId: randomUUID(),
+    email: 'coord@easycare.test',
+    firstName: 'Coord',
+    lastName: 'Test',
+    role: 'FAMILY_COORDINATOR',
+    onboardingComplete: true,
+  };
+  const stopCoordinator = observeElderlyMemberships(coordinatorUser, () => {});
+  assert.ok(capturedDescription);
+  assert.ok(capturedDescription.sortBy.length > 0);
+  assert.equal(canEncodeMatcher(capturedDescription), false);
+  stopCoordinator();
+});
+
 test('careMemberships repository updates dual roles, suspends/reactivates, revokes caregivers, and prevents orphaning last coordinator', async () => {
   const database = createDatabase();
   const load = createTypescriptLoader({ './index': { database }, '../index': { database } });
