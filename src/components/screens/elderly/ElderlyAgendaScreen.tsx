@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { CalendarDays, Clock, RefreshCw, Stethoscope, WifiOff } from 'lucide-react-native';
 import { DatePickerField } from '@/components/tasks/DatePickerField';
+import { ElderlyLinkingStatusPanel } from '@/components/ui/ElderlyLinkingStatusPanel';
 import { JoinCircleModal } from '@/components/ui/JoinCircleModal';
 import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { ui } from '@/constants/theme';
 import { useActiveElderly } from '@/context/ActiveElderlyContext';
 import { AGENDA_TASK_STATUS_LABELS } from '@/domain/elderlyAgenda';
+import { resolveElderlyLinkingStatus } from '@/domain/elderlyLinkingStatus';
 import { todayIso } from '@/domain/recurrence';
 import { useAgendaTasks } from '@/hooks/useAgendaTasks';
 import { useDayAgendaVisits } from '@/hooks/useDayAgendaVisits';
@@ -43,6 +45,12 @@ export default function ElderlyAgendaScreen() {
     Boolean(activeElderlyId) && visits.queryState === 'downloading' && isSyncing;
   const visitsNeverDownloaded =
     Boolean(activeElderlyId) && visits.queryState === 'never_downloaded';
+  const linkingPhase = resolveElderlyLinkingStatus({
+    activeElderlyId,
+    connection: sync.connection,
+    status: sync.status,
+    lastSyncedAt: sync.lastSyncedAt,
+  });
 
   function retryTasks() {
     agenda.retry();
@@ -71,7 +79,7 @@ export default function ElderlyAgendaScreen() {
           subtitle="Consulta lo previsto para el día que elijas."
         />
 
-        {offline ? (
+        {linkingPhase === 'active' && offline ? (
           <View
             accessibilityRole="alert"
             className="mb-1 flex-row items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3"
@@ -84,20 +92,14 @@ export default function ElderlyAgendaScreen() {
           </View>
         ) : null}
 
-        {!activeElderlyId ? (
-          <View className="gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
-            <Text accessibilityRole="alert" className="text-base text-amber-950">
-              Tu vinculación no está activa. Pide a tu coordinador familiar una nueva invitación e
-              introduce el código aquí.
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              className={`min-h-12 ${ui.primaryButton}`}
-              onPress={() => setJoinOpen(true)}
-            >
-              <Text className={ui.buttonText}>Introducir código de invitación</Text>
-            </Pressable>
-          </View>
+        {linkingPhase !== 'active' ? (
+          <ElderlyLinkingStatusPanel
+            phase={linkingPhase}
+            onRetry={() => {
+              void sync.retry();
+            }}
+            onIntroduceCode={() => setJoinOpen(true)}
+          />
         ) : (
           <>
             <View className="rounded-2xl border border-slate-200 bg-white p-4">

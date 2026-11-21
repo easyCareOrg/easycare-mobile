@@ -44,10 +44,18 @@ function legacyScopeQuery(user: AuthUser): LegacyScopeQuery | null {
   };
 }
 
-function userMembershipsQuery(userId: string): Query<CareMembership> {
-  return database
-    .get<CareMembership>('care_memberships')
-    .query(Q.where('user_id', userId), Q.sortBy('created_at', Q.asc));
+/**
+ * Membership rows for the signed-in user.
+ * ELDERLY omits sortBy so Watermelon can use synchronous simple observation
+ * (sortBy forces async reloading observation — see encodeMatcher/canEncode).
+ * Operational roles keep created_at order: it drives the initial active ficha.
+ */
+function userMembershipsQuery(user: AuthUser): Query<CareMembership> {
+  const collection = database.get<CareMembership>('care_memberships');
+  if (user.role === 'ELDERLY') {
+    return collection.query(Q.where('user_id', user.userId));
+  }
+  return collection.query(Q.where('user_id', user.userId), Q.sortBy('created_at', Q.asc));
 }
 
 function uniqueIds(ids: string[]): string[] {
@@ -95,7 +103,7 @@ async function fetchLegacyElderlyIds(user: AuthUser): Promise<string[]> {
 }
 
 export async function fetchElderlyMemberships(user: AuthUser): Promise<ElderlyMembershipScope[]> {
-  const rows = await userMembershipsQuery(user.userId).fetch();
+  const rows = await userMembershipsQuery(user).fetch();
   if (rows.length > 0) {
     return activeMembershipsFromRows(rows, user.role === 'ELDERLY' ? null : user.role);
   }
@@ -149,7 +157,7 @@ export function observeElderlyMemberships(
     }
   };
 
-  const membershipSubscription = userMembershipsQuery(user.userId)
+  const membershipSubscription = userMembershipsQuery(user)
     .observeWithColumns(['user_id', 'elderly_id', 'roles', 'status'])
     .subscribe((rows) => {
       latestMembershipRows = rows;
