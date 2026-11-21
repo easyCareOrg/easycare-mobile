@@ -90,9 +90,62 @@ function resolveApiUrl(): string {
   return fallbackLanUrl;
 }
 
+/**
+ * Strict local/LAN apiUrl check without URL.hostname (RN 0.86 mishandles IPv6 / userinfo).
+ * Whole-string http://localhost | [::1] | IPv4, optional port/path; no userinfo or domains.
+ */
+const LOCAL_HTTP_API_URL =
+  /^http:\/\/(localhost|\[::1\]|(?:\d{1,3}\.){3}\d{1,3})(?::\d{1,5})?(?:\/[^\s]*)?$/;
+
+function isLoopbackOrPrivateIpv4(host: string): boolean {
+  const octets = host.split('.');
+  if (octets.length !== 4) {
+    return false;
+  }
+
+  const parts = octets.map((part) => Number(part));
+  if (parts.some((n, i) => !Number.isInteger(n) || n < 0 || n > 255 || octets[i] !== String(n))) {
+    return false;
+  }
+
+  const [a, b] = parts;
+  if (a === 127) {
+    return true; // loopback 127.0.0.0/8 (includes 127.0.0.1)
+  }
+  if (a === 10) {
+    return true; // 10.0.0.0/8 (includes 10.0.2.2)
+  }
+  if (a === 172 && b >= 16 && b <= 31) {
+    return true; // 172.16.0.0/12
+  }
+  if (a === 192 && b === 168) {
+    return true; // 192.168.0.0/16
+  }
+
+  return false;
+}
+
+function isLocalDevApiUrl(apiUrl: string): boolean {
+  const match = LOCAL_HTTP_API_URL.exec(apiUrl.trim());
+  if (!match) {
+    return false;
+  }
+
+  const host = match[1];
+  if (host === 'localhost' || host === '[::1]') {
+    return true;
+  }
+
+  return isLoopbackOrPrivateIpv4(host);
+}
+
+const apiUrl = resolveApiUrl();
+
 export const env = {
-  apiUrl: resolveApiUrl(),
+  apiUrl,
   isDev: __DEV__,
+  /** Local/LAN backend suitable for built-in demo quick access. */
+  isLocalBackend: isLocalDevApiUrl(apiUrl),
   requestTimeoutMs: 60_000,
   /** Web OAuth client ID — required by Google Sign-In to return an idToken on Android. */
   googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim() || '',

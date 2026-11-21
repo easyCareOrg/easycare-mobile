@@ -5,6 +5,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
+  ScrollView,
   Text,
   TextInput,
   View,
@@ -13,6 +14,11 @@ import { Link } from 'expo-router';
 import { isApiError } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import { ColdStartNotice } from '@/components/ui/ColdStartNotice';
+import { env } from '@/config/env';
+
+/** Built-in local demo account (seeded by spring-boot:run against loopback Postgres). */
+const DEV_ELDERLY_DEMO_EMAIL = 'adulto.mayor.demo@easycare.test';
+const DEV_ELDERLY_DEMO_PASSWORD = 'EasyCareLocalDemo-AdultoMayor';
 
 export default function LoginScreen() {
   const { login, loginWithGoogle, message, phase, logout } = useAuth();
@@ -60,13 +66,19 @@ export default function LoginScreen() {
   }
 
   const busy = submitting || googleSubmitting;
+  const showDevQuickAccess = env.isDev;
+  const showElderlyQuickAccess =
+    showDevQuickAccess && phase !== 'reauthRequired' && env.isLocalBackend;
 
   return (
     <KeyboardAvoidingView
       className="flex-1 bg-slate-50"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View className="w-full max-w-lg flex-1 self-center justify-center px-5 py-6">
+      <ScrollView
+        contentContainerClassName="w-full max-w-lg flex-grow self-center justify-center px-5 py-6"
+        keyboardShouldPersistTaps="handled"
+      >
         <Text className="text-3xl font-bold text-teal-700">easyCare</Text>
         <Text className="mt-2 text-base text-slate-500">Inicia sesión para continuar</Text>
         {message ? (
@@ -148,26 +160,49 @@ export default function LoginScreen() {
             )}
           </Pressable>
 
-          {/* Botones de desarrollo rápidos */}
-          <View className="mt-4 gap-2">
-            <Text className="text-center text-xs text-slate-400">Accesos rápidos (Desarrollo)</Text>
-            <Pressable
-              className="items-center rounded-xl bg-slate-200 py-3 active:bg-slate-300"
-              onPress={() => {
-                void handleSubmit('carlos.care@easycare.com', 'password123');
-              }}
-            >
-              <Text className="text-sm font-semibold text-slate-700">Entrar como Cuidador</Text>
-            </Pressable>
-            <Pressable
-              className="items-center rounded-xl bg-slate-200 py-3 active:bg-slate-300"
-              onPress={() => {
-                void handleSubmit('ana.coord@easycare.com', 'password123');
-              }}
-            >
-              <Text className="text-sm font-semibold text-slate-700">Entrar como Responsable</Text>
-            </Pressable>
-          </View>
+          {showDevQuickAccess ? (
+            <View className="mt-4 gap-2">
+              <Text className="text-center text-xs text-slate-400">
+                Accesos rápidos (Desarrollo)
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                className="items-center rounded-xl bg-slate-200 py-3 active:bg-slate-300"
+                disabled={busy}
+                onPress={() => {
+                  void handleSubmit('carlos.care@easycare.com', 'password123');
+                }}
+              >
+                <Text className="text-sm font-semibold text-slate-700">Entrar como Cuidador</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                className="items-center rounded-xl bg-slate-200 py-3 active:bg-slate-300"
+                disabled={busy}
+                onPress={() => {
+                  void handleSubmit('ana.coord@easycare.com', 'password123');
+                }}
+              >
+                <Text className="text-sm font-semibold text-slate-700">
+                  Entrar como Responsable
+                </Text>
+              </Pressable>
+              {showElderlyQuickAccess ? (
+                <Pressable
+                  accessibilityRole="button"
+                  className="items-center rounded-xl bg-slate-200 py-3 active:bg-slate-300"
+                  disabled={busy}
+                  onPress={() => {
+                    void handleSubmit(DEV_ELDERLY_DEMO_EMAIL, DEV_ELDERLY_DEMO_PASSWORD);
+                  }}
+                >
+                  <Text className="text-sm font-semibold text-slate-700">
+                    Entrar como Adulto mayor
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
         </View>
 
         <View className="mt-6 flex-row justify-center">
@@ -176,7 +211,7 @@ export default function LoginScreen() {
             <Text className="font-semibold text-teal-700">Regístrate</Text>
           </Link>
         </View>
-      </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
