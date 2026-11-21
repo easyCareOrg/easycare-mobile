@@ -311,3 +311,102 @@ test('an offline visit stays pending until the push succeeds, then the flag clea
   assert.equal(sent[0].location, 'Domicilio habitual');
   assert.equal(isVisitPendingSync(await f.database.get('visits').find(visitId)), false);
 });
+
+test('findVisitsWithInactiveAttendee holds only attendees whose membership rows are all inactive', () => {
+  const memberships = [
+    { elderlyId: 'e1', userId: 'coord', status: 'ACTIVE', roles: ['FAMILY_COORDINATOR'] },
+    { elderlyId: 'e1', userId: 'revoked', status: 'REVOKED', roles: ['CAREGIVER'] },
+    { elderlyId: 'e1', userId: 'inactive', status: 'INACTIVE', roles: ['CAREGIVER'] },
+  ];
+  const held = visits.findVisitsWithInactiveAttendee(
+    [
+      { id: 'ok', elderlyId: 'e1', attendeeId: 'coord' },
+      { id: 'revoked', elderlyId: 'e1', attendeeId: 'revoked' },
+      { id: 'inactive', elderlyId: 'e1', attendeeId: 'inactive' },
+      // No membership rows for this user: legacy fallback on the server decides.
+      { id: 'legacy-member', elderlyId: 'e1', attendeeId: 'legacy' },
+      { id: 'unknown-circle', elderlyId: 'e2', attendeeId: 'x' },
+    ],
+    memberships,
+  );
+  assert.deepEqual(held, ['revoked', 'inactive']);
+});
+
+test('a visit whose attendee was revoked is held locally while the rest of the push goes through', async () => {
+  const elderlyId = randomUUID();
+  const coordinatorId = randomUUID();
+  const revokedId = randomUUID();
+  const heldVisitId = randomUUID();
+  const okVisitId = randomUUID();
+  const pushed = [];
+  const f = visitsSyncFixture(
+    async () => ({ changes: { care_shifts: EMPTY, visits: EMPTY }, timestamp: Date.now() }),
+    async (changes) => {
+      pushed.push(changes);
+    },
+  );
+  const { isVisitPendingSync } = createTypescriptLoader({
+    '../index': { database: f.database },
+    './index': { database: f.database },
+  })('src/database/repositories/visits.ts');
+
+  // Memberships as just pulled from the server: the caregiver was revoked meanwhile.
+  await f.database.write(async () => {
+    const memberships = f.database.get('care_memberships');
+    await memberships.create((row) => {
+      row._raw._status = 'synced';
+      row._raw.elderly_id = elderlyId;
+      row._raw.user_id = coordinatorId;
+      row._raw.roles = '["FAMILY_COORDINATOR"]';
+      row._raw.status = 'ACTIVE';
+    });
+    await memberships.create((row) => {
+      row._raw._status = 'synced';
+      row._raw.elderly_id = elderlyId;
+      row._raw.user_id = revokedId;
+      row._raw.roles = '["CAREGIVER"]';
+      row._raw.status = 'REVOKED';
+    });
+    for (const [id, attendeeId] of [
+      [heldVisitId, revokedId],
+      [okVisitId, coordinatorId],
+    ]) {
+      await f.database.get('visits').create((row) => {
+        row._raw.id = id;
+        row.elderlyId = elderlyId;
+        row.title = 'Visita';
+        row.professional = null;
+        row.modality = 'HOME';
+        row.visitDate = '2026-12-20';
+        row.startTime = '17:00';
+        row.endTime = '18:00';
+        row.location = 'Domicilio habitual';
+        row.attendeeId = attendeeId;
+        row.notes = null;
+      });
+    }
+  });
+
+  await f.sync.syncDatabase();
+  const sentIds = [...(pushed[0].visits.created ?? []), ...(pushed[0].visits.updated ?? [])].map(
+    (record) => record.id,
+  );
+  assert.deepEqual(sentIds, [okVisitId]);
+  assert.equal(isVisitPendingSync(await f.database.get('visits').find(okVisitId)), false);
+  assert.equal(isVisitPendingSync(await f.database.get('visits').find(heldVisitId)), true);
+
+  // The coordinator picks an active attendee: the next sync sends it.
+  await f.database.write(async () => {
+    const held = await f.database.get('visits').find(heldVisitId);
+    await held.update((row) => {
+      row.attendeeId = coordinatorId;
+    });
+  });
+  await f.sync.syncDatabase();
+  const resent = [...(pushed[1].visits.created ?? []), ...(pushed[1].visits.updated ?? [])];
+  assert.deepEqual(
+    resent.map((record) => record.id),
+    [heldVisitId],
+  );
+  assert.equal(isVisitPendingSync(await f.database.get('visits').find(heldVisitId)), false);
+});

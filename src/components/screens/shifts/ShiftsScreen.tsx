@@ -142,7 +142,7 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
     isLoading,
     accessDenied,
   } = useCareShifts();
-  const { members } = useCareMemberships(elderlyId);
+  const { members, isLoading: membersLoading } = useCareMemberships(elderlyId);
   const { elderlies, setActiveElderlyId, rolesByElderlyId } = useAvailableElderlies();
 
   const contextKey = userId && elderlyId ? `${userId}|${elderlyId}` : null;
@@ -422,6 +422,7 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
               offline={offline}
               state={visitsState}
               members={members}
+              membersLoading={membersLoading}
               onSaved={setToast}
             />
           )

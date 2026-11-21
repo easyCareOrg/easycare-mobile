@@ -251,6 +251,43 @@ export function formatAttendee(
   return role ? `${member.fullName} · ${role}` : member.fullName;
 }
 
+export type MembershipLike = {
+  elderlyId: string;
+  userId: string;
+  status: string;
+  roles: readonly string[];
+};
+
+export type PendingVisitRef = { id: string; elderlyId: string; attendeeId: string };
+
+/**
+ * Pending visits whose attendee is not an active member of that elderly's circle any more
+ * (revoked or deactivated before the visit reached the server). The backend would reject them
+ * and block the whole push, so sync holds them locally until the coordinator picks someone else.
+ * Same rule as the backend: only attendees with membership rows for that elderly are judged;
+ * one without rows falls back to the legacy tables on the server, so it is never held here.
+ */
+export function findVisitsWithInactiveAttendee(
+  visits: readonly PendingVisitRef[],
+  memberships: readonly MembershipLike[],
+): string[] {
+  const known = new Set(memberships.map((m) => `${m.elderlyId}|${m.userId}`));
+  const active = new Set(
+    memberships
+      .filter((m) => m.status === 'ACTIVE' && m.roles.length > 0)
+      .map((m) => `${m.elderlyId}|${m.userId}`),
+  );
+  return visits
+    .filter(
+      (visit) =>
+        known.has(`${visit.elderlyId}|${visit.attendeeId}`) &&
+        !active.has(`${visit.elderlyId}|${visit.attendeeId}`),
+    )
+    .map((visit) => visit.id);
+}
+
+export const ATTENDEE_REVIEW_MESSAGE = 'Revisar: la persona encargada ya no está en el círculo';
+
 /** "HH:mm" for a Date in local time. */
 export function timeOfDay(date: Date): string {
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
