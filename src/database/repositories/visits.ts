@@ -5,7 +5,7 @@ import { normalizeVisitInput, validateVisitInput, type VisitInput } from '@/doma
 import { database } from '../index';
 import { newUuid } from '../ids';
 import { assertLocalWriteToken, writeLocalWithToken, type LocalWriteToken } from '../localWrites';
-import type { CareMembership, Visit } from '../models';
+import type { CareMembership, CaregiverAssignment, Elderly, Visit } from '../models';
 import { fetchElderlyMemberships } from '../scope';
 
 // Offline-first: every write goes to WatermelonDB only. The record stays
@@ -34,13 +34,31 @@ async function requireActiveCoordinator(user: AuthUser, elderlyId: string): Prom
   }
 }
 
-/** The attendee must be an active member (family or caregiver) of the same circle. */
+/**
+ * The attendee must be an active member (family or caregiver) of the same circle. Same rule as
+ * the backend: membership rows decide when they exist; otherwise the legacy tables do.
+ */
 async function assertActiveMember(elderlyId: string, userId: string): Promise<void> {
   const rows = await database
     .get<CareMembership>('care_memberships')
     .query(Q.where('elderly_id', elderlyId), Q.where('user_id', userId))
     .fetch();
-  const active = rows.some((row) => row.status === 'ACTIVE' && row.parsedRoles.length > 0);
+  let active = rows.some((row) => row.status === 'ACTIVE' && row.parsedRoles.length > 0);
+  if (rows.length === 0) {
+    const [elderly] = await database
+      .get<Elderly>('elderlies')
+      .query(Q.where('id', elderlyId))
+      .fetch();
+    const assignments = await database
+      .get<CaregiverAssignment>('caregiver_assignments')
+      .query(
+        Q.where('elderly_id', elderlyId),
+        Q.where('caregiver_id', userId),
+        Q.where('status', 'ACTIVE'),
+      )
+      .fetchCount();
+    active = elderly?.familyCoordinatorId === userId || assignments > 0;
+  }
   if (!active) {
     throw new Error('La persona encargada debe ser un miembro activo del círculo.');
   }
@@ -97,9 +115,8 @@ export async function updateVisit(
 
   await writeLocalWithToken(token, async () => {
     await requireActiveCoordinator(user, visit.elderlyId);
-    if (valid.attendeeId !== visit.attendeeId) {
-      await assertActiveMember(visit.elderlyId, valid.attendeeId);
-    }
+    // Always re-checked (same rule as the backend): an edit cannot keep an inactive attendee.
+    await assertActiveMember(visit.elderlyId, valid.attendeeId);
     assertTokenForElderly(token, user, visit.elderlyId);
     await database.batch(
       visit.prepareUpdate((record) => {
