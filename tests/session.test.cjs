@@ -84,6 +84,7 @@ function harness(options = {}) {
     pause: () => {},
     resume: () => {},
     waitForIdle: async () => {},
+    stop: () => {},
     stopAndWait: async () => {},
     resetDatabase: () =>
       database.write(async () => {
@@ -380,6 +381,63 @@ test('401 on refresh invalidates session and preserves pending local changes', a
   assert.equal(h.state.refreshToken, null);
   assert.equal(h.state.writable, false);
   assert.equal(await countPendingChanges(h.database), 1);
+});
+
+test('refresh 401 during sync does not deadlock; same account keeps pending; other account blocked', async () => {
+  let refreshPromise = null;
+  let stopCalls = 0;
+  let stopAndWaitCalls = 0;
+  const h = harness({
+    refreshTokens: async () => {
+      const err = new Error('Refresh token revoked');
+      err.status = 401;
+      throw err;
+    },
+    stop: () => {
+      stopCalls += 1;
+    },
+    // Models SyncManager.stop+waitForIdle while the in-flight sync awaits this refresh.
+    stopAndWait: async () => {
+      stopAndWaitCalls += 1;
+      if (refreshPromise) await refreshPromise;
+    },
+    waitForIdle: async () => {
+      if (refreshPromise) await refreshPromise;
+    },
+  });
+
+  await h.session.signIn(account('ana'));
+  await h.createPending();
+  assert.equal(await countPendingChanges(h.database), 1);
+
+  refreshPromise = h.session.refreshSession();
+  const raced = await Promise.race([
+    refreshPromise.then((token) => ({ status: 'done', token })),
+    new Promise((resolve) =>
+      setTimeout(() => resolve({ status: 'blocked_waiting_on_itself' }), 200),
+    ),
+  ]);
+  assert.equal(raced.status, 'done');
+  assert.equal(raced.token, null);
+  assert.equal(h.session.getSnapshot().phase, 'reauthRequired');
+  assert.equal(h.state.writable, false);
+  assert.equal(h.state.token, null);
+  assert.equal(h.state.refreshToken, null);
+  assert.equal(await h.database.localStorage.get('locked'), true);
+  assert.equal(await countPendingChanges(h.database), 1);
+  assert.ok(stopCalls >= 1);
+  // Invalidate must not have awaited the sync-held stopAndWait (that is the deadlock).
+  assert.equal(stopAndWaitCalls, 1); // only the initial signIn
+
+  await assert.rejects(h.session.signIn(account('other')), /conservado/);
+  assert.equal(await countPendingChanges(h.database), 1);
+  assert.equal(h.state.token, null);
+
+  await h.session.signIn(account('ana'));
+  assert.equal(h.session.getSnapshot().phase, 'authenticated');
+  assert.equal(h.state.writable, true);
+  assert.equal(await countPendingChanges(h.database), 1);
+  assert.equal(await h.database.localStorage.get('locked'), false);
 });
 
 test('updateAuthenticatedUser flips onboardingComplete and role without resetting the database', async () => {

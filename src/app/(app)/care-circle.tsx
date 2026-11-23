@@ -283,6 +283,7 @@ export default function CareCircleScreen() {
   }
 
   function handleRequestRevoke(item: CareCircleMemberItem) {
+    const rolesLabel = CareMembership.formatRolesLabel(item.roles);
     setModal({
       mode: 'confirm',
       tone: 'danger',
@@ -291,6 +292,7 @@ export default function CareCircleScreen() {
       description: `¿Quieres desvincular de forma definitiva a ${
         item.isCurrentUser ? 'tu cuenta' : item.fullName
       }? Se cortará la relación con ${elderlyName}, se limpiarán los datos locales de su dispositivo al sincronizar y no podrá reactivarse desde aquí.`,
+      detailBadge: `Roles conservados en el historial: ${rolesLabel}`,
       confirmLabel: 'Desvincular',
       onConfirm: async () => {
         setBusyId(item.membership.id);
@@ -664,6 +666,7 @@ export default function CareCircleScreen() {
                 const badge = statusBadge(member.status);
                 const isCoordinatorRole = member.roles.includes('FAMILY_COORDINATOR');
                 const isCaregiverRole = member.roles.includes('CAREGIVER');
+                const isElderlyMember = member.roles.includes('ELDERLY');
                 const isBusy = busyId === member.membership.id;
                 const isActive = member.status === 'ACTIVE';
                 const isSuspended = member.status === 'INACTIVE';
@@ -712,7 +715,15 @@ export default function CareCircleScreen() {
                       </View>
                     </View>
 
-                    {isActive ? (
+                    {isActive && isElderlyMember ? (
+                      <View className="rounded-xl border border-sky-200 bg-sky-50 p-3">
+                        <Text className="text-sm font-bold text-sky-950">Adulto mayor</Text>
+                        <Text className="mt-1 text-xs leading-5 text-sky-900">
+                          Acceso propio de consulta. Puedes desvincular esta cuenta con la gestión
+                          habitual del círculo.
+                        </Text>
+                      </View>
+                    ) : isActive ? (
                       <View className="gap-2.5 rounded-xl bg-slate-50 p-3">
                         <View className="flex-row items-center justify-between gap-3">
                           <View className="flex-1 flex-row items-center gap-2.5">
@@ -786,7 +797,7 @@ export default function CareCircleScreen() {
                           </Text>
                         ) : (
                           <>
-                            {!member.isCurrentUser ? (
+                            {!member.isCurrentUser && !isElderlyMember ? (
                               <Pressable
                                 accessibilityRole="button"
                                 accessibilityLabel={`Suspender temporalmente a ${member.fullName}`}

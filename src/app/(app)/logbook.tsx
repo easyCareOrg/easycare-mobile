@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, ScrollView, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter, type Href } from 'expo-router';
 import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { colors } from '@/constants/theme';
-import { Plus, Activity, Calendar as CalendarIcon, Filter } from 'lucide-react-native';
+import { Plus, Activity, Calendar as CalendarIcon, Filter, Users } from 'lucide-react-native';
 import { Q } from '@nozbe/watermelondb';
-import { useRouter, type Href } from 'expo-router';
 import { useAuth } from '@/auth/AuthContext';
 import WeeklyReportCard from '@/components/screens/logbook/WeeklyReportCard';
 import { useToday } from '@/hooks/useToday';
@@ -118,6 +118,7 @@ export default function BitacoraScreen() {
     activeElderlyId && elderlyIds.includes(activeElderlyId)
       ? activeElderlyId
       : (elderlyIds[0] ?? null);
+  const canOpenShifts = Boolean(activeElderlyId && elderlyIds.includes(activeElderlyId));
   const viewKey = scopeKey === null ? null : scopeKey + ':' + (selectedElderlyId ?? 'none');
   const viewIds = useMemo(
     () => (selectedElderlyId ? [selectedElderlyId] : []),
@@ -653,12 +654,38 @@ export default function BitacoraScreen() {
       />
 
       <View className="w-full max-w-3xl flex-1 self-center px-5 pt-6">
-        {/* Title and subtitle */}
-        <View className="mb-4">
+        {/* Title and subtitle + secondary access to team shifts */}
+        <View className="mb-4 gap-3">
           <ScreenHeading
             title="Bitácora"
             subtitle="Registro de constantes, incidencias y traspasos de turno"
           />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Turnos del equipo"
+            accessibilityState={{ disabled: !canOpenShifts }}
+            disabled={!canOpenShifts}
+            onPress={() =>
+              router.push({
+                pathname: '/shifts',
+                params: { from: 'logbook', tab: 'shifts' },
+              } as Href)
+            }
+            className={`min-h-11 flex-row items-center gap-2 self-start rounded-xl border px-3 py-2 ${
+              canOpenShifts
+                ? 'border-teal-200 bg-teal-50 active:bg-teal-100'
+                : 'border-slate-200 bg-slate-100 opacity-60'
+            }`}
+          >
+            <Users size={16} color={canOpenShifts ? '#0f766e' : '#94a3b8'} />
+            <Text
+              className={`text-sm font-semibold ${
+                canOpenShifts ? 'text-teal-900' : 'text-slate-500'
+              }`}
+            >
+              Turnos del equipo
+            </Text>
+          </Pressable>
         </View>
 
         {canCoordinate && selectedElderlyId ? (

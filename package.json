@@ -13,6 +13,7 @@
     "axios": "^1.20.0",
     "date-fns": "^4.4.0",
     "expo": "~57.0.22",
+    "expo-asset": "~57.0.21",
     "expo-audio": "^57.0.5",
     "expo-camera": "~57.0.6",
     "expo-constants": "~57.0.18",
@@ -27,8 +28,10 @@
     "expo-image-picker": "~57.0.21",
     "expo-linking": "~57.0.10",
     "expo-notifications": "~57.0.25",
+    "expo-print": "~57.0.2",
     "expo-router": "~57.0.21",
     "expo-secure-store": "~57.0.4",
+    "expo-sharing": "~57.0.26",
     "expo-splash-screen": "~57.0.9",
     "expo-status-bar": "~57.0.1",
     "expo-symbols": "~57.0.3",
@@ -36,6 +39,7 @@
     "expo-web-browser": "~57.0.3",
     "lucide-react-native": "^1.45.0",
     "nativewind": "^4.2.6",
+    "pdf-lib": "^1.17.1",
     "qrcode": "^1.5.4",
     "react": "19.2.3",
     "react-dom": "19.2.3",
@@ -67,7 +71,7 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=1 tests/sync.test.cjs tests/session.test.cjs tests/sync-protocol.test.cjs tests/local-writes.test.cjs tests/sync-status.test.cjs tests/caregiver-home.test.cjs tests/care-memberships.test.cjs tests/text-list.test.cjs tests/sync-last-synced.test.cjs tests/emergency-card.test.cjs tests/family-chat.test.cjs",
+    "test": "node --test --test-concurrency=1 tests/sync.test.cjs tests/session.test.cjs tests/sync-protocol.test.cjs tests/local-writes.test.cjs tests/active-elderly-write-context.test.cjs tests/sync-status.test.cjs tests/caregiver-home.test.cjs tests/care-memberships.test.cjs tests/text-list.test.cjs tests/sync-last-synced.test.cjs tests/emergency-card.test.cjs tests/weekly-report-pdf.test.cjs tests/care-shifts.test.cjs tests/elderly-agenda.test.cjs tests/medication-log-conflicts.test.cjs tests/madrid-dose-times.test.cjs tests/visits.test.cjs tests/family-chat.test.cjs",
     "start": "expo start",
     "start:clear": "expo start -c",
     "android": "expo run:android",
@@ -85,5 +89,8 @@
       "prettier --write",
       "npx eslint --fix"
     ]
+  },
+  "allowScripts": {
+    "unrs-resolver@1.12.2": true
   }
 }

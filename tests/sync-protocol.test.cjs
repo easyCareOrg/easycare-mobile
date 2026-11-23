@@ -7,14 +7,35 @@ const { LokiMemoryAdapter } = require('lokijs');
 require('@nozbe/watermelondb/utils/common/logger').default.silence();
 const { loadTypescript, createTypescriptLoader } = require('./load-typescript.cjs');
 const { schema } = loadTypescript('src/database/schema.ts');
+const migrations = loadTypescript('src/database/migrations.ts').default;
 const models = loadTypescript('src/database/models/index.ts');
 const { ApiError } = loadTypescript('src/api/errors.ts');
 const { countPendingChanges } = loadTypescript('src/database/pendingChanges.ts');
+
+/** Current backend always returns registered tables; omit ≠ empty only for legacy probes. */
+const EMPTY_TABLE = { created: [], updated: [], deleted: [] };
+
+function withRegisteredScopedTables(endpoints) {
+  return {
+    ...endpoints,
+    pullSync: async (lastPulledAt, signal) => {
+      const response = await endpoints.pullSync(lastPulledAt, signal);
+      const changes = { ...response.changes };
+      for (const table of ['care_shifts', 'visits']) {
+        if (!Object.prototype.hasOwnProperty.call(changes, table)) {
+          changes[table] = EMPTY_TABLE;
+        }
+      }
+      return { ...response, changes };
+    },
+  };
+}
 
 function fixture(endpoints) {
   const database = new Database({
     adapter: new Loki({
       schema,
+      migrations,
       useWebWorker: false,
       useIncrementalIndexedDB: false,
       _testLokiAdapter: new LokiMemoryAdapter(),
@@ -24,7 +45,7 @@ function fixture(endpoints) {
   });
   const load = createTypescriptLoader({
     './index': { database },
-    '@/api/endpoints/sync': endpoints,
+    '@/api/endpoints/sync': withRegisteredScopedTables(endpoints),
     '@/api/errors': { ApiError, isApiError: (e) => e instanceof ApiError },
   });
   return { database, sync: load('src/database/sync.ts').syncDatabase };
@@ -109,6 +130,40 @@ test('409 retries a fresh pull and server deletion wins even if tombstone predat
       throw new ApiError('Conflicto', {
         status: 409,
         details: { conflicts: [{ table: 'log_entries', id, deleted: true }] },
+      });
+    },
+  });
+  await f.sync();
+  await f.database.write(async () => {
+    await (
+      await f.database.get('log_entries').find(id)
+    ).update((r) => {
+      r.notes = 'Editado offline';
+    });
+  });
+  await f.sync();
+  assert.equal(pulls, 3);
+  assert.equal(pushes, 1);
+  assert.equal(await f.database.get('log_entries').query().fetchCount(), 0);
+  assert.equal(await countPendingChanges(f.database), 0);
+});
+
+test('409 skips null conflict entries and still applies a valid tombstone', async () => {
+  const id = randomUUID();
+  let pulls = 0;
+  let pushes = 0;
+  const f = fixture({
+    pullSync: async () => ({
+      changes: ++pulls === 1 ? changes([remote(id)]) : {},
+      timestamp: Date.now(),
+    }),
+    pushSync: async () => {
+      pushes++;
+      throw new ApiError('Conflicto', {
+        status: 409,
+        details: {
+          conflicts: [null, { table: 'log_entries', id, deleted: true }],
+        },
       });
     },
   });

@@ -23,7 +23,9 @@ export function AccountOverview({ profile = false }: { profile?: boolean }) {
         ? 'Coordinador familiar'
         : user?.role === 'CAREGIVER'
           ? 'Cuidador/a'
-          : 'Cuenta en easyCare';
+          : user?.role === 'ELDERLY'
+            ? 'Adulto mayor'
+            : 'Cuenta en easyCare';
 
   return (
     <View className={ui.screen}>

@@ -1,10 +1,9 @@
 import { Model } from '@nozbe/watermelondb';
 import { date, field, readonly, writer } from '@nozbe/watermelondb/decorators';
 import type { Role } from '@/api/types';
+import { isRole } from '@/domain/roles';
 
 export type MembershipStatus = 'ACTIVE' | 'INACTIVE' | 'REVOKED';
-
-const VALID_ROLES = new Set<Role>(['FAMILY_COORDINATOR', 'CAREGIVER']);
 
 export class CareMembership extends Model {
   static table = 'care_memberships';
@@ -24,13 +23,7 @@ export class CareMembership extends Model {
     try {
       const parsed: unknown = JSON.parse(trimmed);
       if (Array.isArray(parsed)) {
-        return Array.from(
-          new Set(
-            parsed.filter(
-              (item): item is Role => typeof item === 'string' && VALID_ROLES.has(item as Role),
-            ),
-          ),
-        );
+        return Array.from(new Set(parsed.filter((item): item is Role => isRole(item))));
       }
     } catch {
       // Fallback for comma-separated strings
@@ -41,7 +34,7 @@ export class CareMembership extends Model {
           .replace(/^\[|\]$/g, '')
           .split(',')
           .map((token) => token.replace(/['"]/g, '').trim())
-          .filter((token): token is Role => VALID_ROLES.has(token as Role)),
+          .filter((token): token is Role => isRole(token)),
       ),
     );
   }
@@ -49,12 +42,15 @@ export class CareMembership extends Model {
   /** Canonical JSON serialization matching backend `CareMembership.serializeRoles`. */
   static serializeRoles(roles: Iterable<Role>): string {
     const normalized = Array.from(new Set(roles))
-      .filter((role): role is Role => VALID_ROLES.has(role))
+      .filter((role): role is Role => isRole(role))
       .sort((a, b) => a.localeCompare(b));
     return JSON.stringify(normalized);
   }
 
   static formatRolesLabel(roles: readonly Role[]): string {
+    if (roles.includes('ELDERLY') && roles.every((role) => role === 'ELDERLY')) {
+      return 'Adulto mayor';
+    }
     const hasCoordinator = roles.includes('FAMILY_COORDINATOR');
     const hasCaregiver = roles.includes('CAREGIVER');
     if (hasCoordinator && hasCaregiver) {
@@ -65,6 +61,9 @@ export class CareMembership extends Model {
     }
     if (hasCaregiver) {
       return 'Cuidador/a';
+    }
+    if (roles.includes('ELDERLY')) {
+      return 'Adulto mayor';
     }
     return 'Sin rol activo';
   }

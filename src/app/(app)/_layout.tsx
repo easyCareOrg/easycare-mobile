@@ -1,10 +1,28 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Home, Calendar, Pill, BookOpen, User } from 'lucide-react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import { AppHeader } from '@/components/ui/AppHeader';
 import { colors } from '@/constants/theme';
+import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
+import { ELDERLY_HOME_HREF } from '@/navigation/routes';
 
 export default function AppLayout() {
+  const { isElderlyProfile, isLoading } = useCurrentElderlyPermissions();
+
+  if (isLoading) {
+    return (
+      <View className="flex-1 items-center justify-center gap-3 bg-slate-50">
+        <ActivityIndicator color={colors.primary} />
+        <Text className="text-base text-slate-500">Cargando…</Text>
+      </View>
+    );
+  }
+
+  if (isElderlyProfile) {
+    return <Redirect href={ELDERLY_HOME_HREF} />;
+  }
+
   return (
     <>
       <StatusBar style="dark" />
@@ -94,6 +112,15 @@ export default function AppLayout() {
           options={{
             href: null,
             title: 'Informes semanales',
+          }}
+        />
+        <Tabs.Screen
+          name="shifts"
+          options={{
+            href: null,
+            title: 'Calendarios',
+            // Own compact header (safe area + elderly switcher) to match calendar mockups.
+            headerShown: false,
           }}
         />
       </Tabs>

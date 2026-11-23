@@ -2,10 +2,20 @@ import { useEffect, useRef } from 'react';
 import { useRouter, type Href } from 'expo-router';
 import * as Notifications from 'expo-notifications';
 import * as Linking from 'expo-linking';
+import { useAuth } from '@/auth/AuthContext';
+import { useOptionalActiveElderly } from '@/context/ActiveElderlyContext';
+import { ELDERLY_HOME_HREF } from '@/navigation/routes';
 
-function routeFromData(data: Record<string, unknown> | undefined): Href | null {
+function routeFromData(
+  data: Record<string, unknown> | undefined,
+  options: { isElderlyProfile: boolean },
+): Href | null {
   if (!data) {
     return null;
+  }
+  // Adult-mayor shell: never open operational screens from notification payloads.
+  if (options.isElderlyProfile) {
+    return ELDERLY_HOME_HREF;
   }
   if (data.type === 'FAMILY_CHAT') {
     const elderlyId =
@@ -39,6 +49,9 @@ function routeFromData(data: Record<string, unknown> | undefined): Href | null {
 /** Opens the right micro-task or inbox when the user taps a local/remote notification. */
 export function NotificationResponseBridge() {
   const router = useRouter();
+  const { user } = useAuth();
+  const elderlyContext = useOptionalActiveElderly();
+  const isElderlyProfile = Boolean(elderlyContext?.isElderlyProfile || user?.role === 'ELDERLY');
   const handledResponse = useRef<string | null>(null);
 
   useEffect(() => {
@@ -53,6 +66,7 @@ export function NotificationResponseBridge() {
       handledResponse.current = key;
       const href = routeFromData(
         response.notification.request.content.data as Record<string, unknown> | undefined,
+        { isElderlyProfile },
       );
       if (href) {
         router.push(href);
@@ -62,7 +76,7 @@ export function NotificationResponseBridge() {
     void Notifications.getLastNotificationResponseAsync().then(open);
     const subscription = Notifications.addNotificationResponseReceivedListener(open);
     return () => subscription.remove();
-  }, [router]);
+  }, [router, isElderlyProfile]);
 
   useEffect(() => {
     const subscription = Notifications.addNotificationReceivedListener((notification) => {

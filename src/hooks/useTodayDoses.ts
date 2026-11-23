@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Q } from '@nozbe/watermelondb';
+import { useAuth } from '@/auth/AuthContext';
 import { database } from '@/database';
 import type { Elderly, Medication, MedicationLog, Prescription } from '@/database/models';
-import { addDays } from '@/domain/recurrence';
-import { scheduledTimesOn, statusFromLog, type DoseStatus } from '@/domain/emar';
+import { scheduledTimesOnMadrid, statusFromLog, type DoseStatus } from '@/domain/emar';
+import { madridDayRange, madridIsoDateFromEpoch } from '@/domain/madridTime';
+import { todayIso } from '@/domain/recurrence';
 import { idsFromScopeKey, useElderlyScopeKey } from './useElderlyIds';
 import { useToday } from './useToday';
 
@@ -11,18 +13,22 @@ export type Dose = {
   key: string;
   prescription: Prescription;
   medication: Medication | null;
-  /** Hora prevista, epoch ms. */
+  /** Hora prevista, epoch ms (Europe/Madrid). */
   scheduledTime: number;
   log: MedicationLog | null;
   status: DoseStatus;
 };
 
 export type TodayDosesState = {
+  /** Civil day used for the module (device local calendar day label). */
   today: string;
+  /** Europe/Madrid civil day used for slot calculation. */
+  madridToday: string;
   elderlies: Elderly[];
-  /** Tomas de hoy por anciano, ordenadas por hora prevista. */
   dosesByElderly: Map<string, Dose[]>;
   isLoading: boolean;
+  error: string | null;
+  retry: () => void;
 };
 
 const PRESCRIPTION_COLUMNS = [
@@ -38,68 +44,85 @@ const PRESCRIPTION_COLUMNS = [
 const LOG_COLUMNS = ['status', 'administered_at', 'exception_reason', 'scheduled_time'];
 
 type Loaded<T> = { key: string; records: T[] };
+type KeyedError = { key: string; message: string };
 
-function dayRange(today: string): [number, number] {
-  const [year, month, day] = today.split('-').map(Number);
-  const [nextYear, nextMonth, nextDay] = addDays(today, 1).split('-').map(Number);
-  return [
-    new Date(year, month - 1, day).getTime(),
-    new Date(nextYear, nextMonth - 1, nextDay).getTime(),
-  ];
+/** Stable Madrid civil-day calculator for useToday (no Date.now during render). */
+function madridCivilDay(epochMs: number): string {
+  return madridIsoDateFromEpoch(epochMs) || todayIso();
 }
 
 /**
- * Tomas de hoy de los ancianos del usuario: las que salen de las pautas activas cruzadas con
- * sus registros. Las que no tienen registro quedan pendientes. Todo sale de la base local, así
- * que funciona sin conexión.
+ * Tomas del día (Europe/Madrid). Si se pasa `elderlyId`, no hay fallback a otra ficha.
+ * Compartido por cuidador y adulto mayor.
  */
-export function useTodayDoses(): TodayDosesState {
+export function useTodayDoses(elderlyId?: string | null): TodayDosesState {
+  const { user } = useAuth();
+  const userId = user?.userId ?? null;
   const scopeKey = useElderlyScopeKey();
-  const { today } = useToday();
+  const { today, civilDay: madridToday } = useToday({ computeCivilDay: madridCivilDay });
   const [elderlies, setElderlies] = useState<Loaded<Elderly> | null>(null);
   const [prescriptions, setPrescriptions] = useState<Loaded<Prescription> | null>(null);
   const [medications, setMedications] = useState<Loaded<Medication> | null>(null);
   const [logs, setLogs] = useState<Loaded<MedicationLog> | null>(null);
+  const [error, setError] = useState<KeyedError | null>(null);
+  const [retryToken, setRetryToken] = useState(0);
 
-  const loadKey = scopeKey === null ? null : `${scopeKey}|${today}`;
+  const explicitElderlyId = elderlyId === undefined ? undefined : elderlyId;
+  const scopedIds = useMemo(() => {
+    const fromScope = idsFromScopeKey(scopeKey);
+    if (explicitElderlyId === undefined) {
+      return fromScope;
+    }
+    if (!explicitElderlyId) {
+      return [];
+    }
+    return fromScope.includes(explicitElderlyId) ? [explicitElderlyId] : [];
+  }, [scopeKey, explicitElderlyId]);
+
+  const loadKey =
+    scopeKey === null || !userId
+      ? null
+      : explicitElderlyId !== undefined
+        ? `${userId}|${explicitElderlyId ?? ''}|${madridToday}|doses|${retryToken}`
+        : `${userId}|${scopeKey}|${madridToday}|doses|${retryToken}`;
 
   useEffect(() => {
-    const elderlyIds = idsFromScopeKey(scopeKey);
-    if (loadKey === null || elderlyIds.length === 0) {
+    if (loadKey === null || scopedIds.length === 0) {
       return undefined;
     }
-    const [dayStart, dayEnd] = dayRange(today);
+    const [dayStart, dayEnd] = madridDayRange(madridToday);
+    const onError = () => setError({ key: loadKey, message: 'No se pudo cargar la medicación.' });
     const subscriptions = [
       database
         .get<Elderly>('elderlies')
-        .query(Q.where('id', Q.oneOf(elderlyIds)), Q.sortBy('first_name', Q.asc))
+        .query(Q.where('id', Q.oneOf(scopedIds)), Q.sortBy('first_name', Q.asc))
         .observeWithColumns(['first_name', 'last_name', 'blood_type', 'allergies'])
-        .subscribe((records) => setElderlies({ key: loadKey, records })),
+        .subscribe((records) => setElderlies({ key: loadKey, records }), onError),
       database
         .get<Prescription>('prescriptions')
-        .query(Q.where('elderly_id', Q.oneOf(elderlyIds)))
+        .query(Q.where('elderly_id', Q.oneOf(scopedIds)))
         .observeWithColumns(PRESCRIPTION_COLUMNS)
-        .subscribe((records) => setPrescriptions({ key: loadKey, records })),
+        .subscribe((records) => setPrescriptions({ key: loadKey, records }), onError),
       database
         .get<Medication>('medications')
-        .query(Q.where('elderly_id', Q.oneOf(elderlyIds)))
+        .query(Q.where('elderly_id', Q.oneOf(scopedIds)))
         .observeWithColumns(['name', 'active_ingredient', 'format'])
-        .subscribe((records) => setMedications({ key: loadKey, records })),
-      // Los registros no llevan elderly_id: se acotan al día y luego a las pautas del usuario.
+        .subscribe((records) => setMedications({ key: loadKey, records }), onError),
       database
         .get<MedicationLog>('medication_logs')
         .query(Q.where('scheduled_time', Q.gte(dayStart)), Q.where('scheduled_time', Q.lt(dayEnd)))
         .observeWithColumns(LOG_COLUMNS)
-        .subscribe((records) => setLogs({ key: loadKey, records })),
+        .subscribe((records) => setLogs({ key: loadKey, records }), onError),
     ];
     return () => subscriptions.forEach((subscription) => subscription.unsubscribe());
-  }, [scopeKey, today, loadKey]);
+  }, [scopedIds, madridToday, loadKey]);
 
   const current = <T>(loaded: Loaded<T> | null) => (loaded?.key === loadKey ? loaded : null);
   const currentElderlies = current(elderlies);
   const currentPrescriptions = current(prescriptions);
   const currentMedications = current(medications);
   const currentLogs = current(logs);
+  const currentError = loadKey !== null && error?.key === loadKey ? error.message : null;
 
   const dosesByElderly = useMemo(() => {
     const medicationById = new Map(
@@ -108,6 +131,7 @@ export function useTodayDoses(): TodayDosesState {
     const prescriptionById = new Map(
       (currentPrescriptions?.records ?? []).map((prescription) => [prescription.id, prescription]),
     );
+    const allowedElderly = new Set(scopedIds);
     const logByDose = new Map(
       (currentLogs?.records ?? [])
         .filter((log) => prescriptionById.has(log.prescriptionId))
@@ -129,13 +153,11 @@ export function useTodayDoses(): TodayDosesState {
     };
 
     const doses = (currentPrescriptions?.records ?? []).flatMap((prescription) =>
-      scheduledTimesOn(prescription, today).map((time) => toDose(prescription, time)),
+      scheduledTimesOnMadrid(prescription, madridToday).map((time) => toDose(prescription, time)),
     );
-    // Registros de hoy cuya hora ya no encaja con la pauta (p. ej. se editó después): se siguen
-    // mostrando para no perder la trazabilidad.
     [...logByDose.values()].forEach((log) => {
       const prescription = prescriptionById.get(log.prescriptionId);
-      if (prescription) {
+      if (prescription && allowedElderly.has(prescription.elderlyId)) {
         doses.push(toDose(prescription, log.scheduledTime.getTime()));
       }
     });
@@ -144,24 +166,31 @@ export function useTodayDoses(): TodayDosesState {
     doses
       .sort((a, b) => a.scheduledTime - b.scheduledTime)
       .forEach((dose) => {
+        if (!allowedElderly.has(dose.prescription.elderlyId)) {
+          return;
+        }
         const list = byElderly.get(dose.prescription.elderlyId) ?? [];
         list.push(dose);
         byElderly.set(dose.prescription.elderlyId, list);
       });
     return byElderly;
-  }, [currentPrescriptions, currentMedications, currentLogs, today]);
+  }, [currentPrescriptions, currentMedications, currentLogs, madridToday, scopedIds]);
 
-  const hasElderly = idsFromScopeKey(scopeKey).length > 0;
+  const hasElderly = scopedIds.length > 0;
+  const waitingScope = scopeKey === null || !userId;
   return {
     today,
+    madridToday,
     elderlies: hasElderly ? (currentElderlies?.records ?? []) : [],
     dosesByElderly: hasElderly ? dosesByElderly : new Map(),
     isLoading:
-      scopeKey === null ||
+      waitingScope ||
       (hasElderly &&
         (currentElderlies === null ||
           currentPrescriptions === null ||
           currentMedications === null ||
           currentLogs === null)),
+    error: hasElderly ? currentError : null,
+    retry: () => setRetryToken((value) => value + 1),
   };
 }
