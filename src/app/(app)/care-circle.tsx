@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import {
   ArrowLeft,
   Clock3,
+  MessageCircle,
   PauseCircle,
   Pencil,
   QrCode,
@@ -453,6 +454,18 @@ export default function CareCircleScreen() {
               : 'Gestión de equipo y roles'
           }
         />
+
+        {activeElderly ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Abrir chat familiar"
+            onPress={() => router.push('/family-chat')}
+            className="mb-2 min-h-11 flex-row items-center justify-center gap-2 rounded-xl border border-teal-200 bg-teal-50 px-4 active:bg-teal-100"
+          >
+            <MessageCircle size={17} color="#0f766e" />
+            <Text className="text-sm font-bold text-teal-800">Chat familiar</Text>
+          </Pressable>
+        ) : null}
 
         {isLoading ? (
           <View className="items-center gap-3 py-10">

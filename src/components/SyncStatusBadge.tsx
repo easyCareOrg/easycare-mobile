@@ -7,14 +7,13 @@ import {
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CloudOff, RefreshCw, Wifi, X } from 'lucide-react-native';
+import { AlertCircle, RefreshCw, Wifi, WifiOff, X } from 'lucide-react-native';
 import { ColdStartNotice } from '@/components/ui/ColdStartNotice';
 import { useColdStartStatus } from '@/hooks/useColdStartStatus';
 import { useSyncStatus } from '@/sync/SyncProvider';
-import { getSyncPresentation } from '@/sync/statusPresentation';
+import { getSyncPresentation, type SyncBadgeKind } from '@/sync/statusPresentation';
 
 const PALETTES = {
   connected: { color: '#047857', backgroundColor: '#ecfdf5', borderColor: '#a7f3d0' },
@@ -26,26 +25,38 @@ const PALETTES = {
   checking: { color: '#475569', backgroundColor: '#f1f5f9', borderColor: '#cbd5e1' },
 };
 
-export function SyncStatusBadge({ variant = 'full' }: { variant?: 'full' | 'compact' }) {
+function SyncStatusIcon({ kind, color }: { kind: SyncBadgeKind; color: string }) {
+  switch (kind) {
+    case 'offline':
+    case 'unavailable':
+      return <WifiOff size={18} color={color} strokeWidth={1.8} />;
+    case 'error':
+      return <AlertCircle size={18} color={color} strokeWidth={1.8} />;
+    default:
+      return <Wifi size={18} color={color} strokeWidth={1.8} />;
+  }
+}
+
+/** `variant` se conserva por compatibilidad; el badge es siempre solo icono. */
+export function SyncStatusBadge(_props?: { variant?: 'full' | 'compact' }) {
   const state = useSyncStatus();
   const coldStart = useColdStartStatus();
   const presentation = getSyncPresentation(state);
   const palette = PALETTES[presentation.kind];
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const { width, fontScale } = useWindowDimensions();
-  const compact = variant === 'compact' || width < 360 || fontScale > 1.25;
   const spinning = presentation.kind === 'checking' || presentation.kind === 'syncing';
   const wakingServer = coldStart.isWakingUp && spinning;
   const badgeLabel = wakingServer ? 'Despertando…' : presentation.label;
   const serverLabel = wakingServer
     ? `Iniciando tras inactividad (${coldStart.elapsedSeconds}s)…`
     : presentation.serverLabel;
-  const disconnected = presentation.kind === 'offline' || presentation.kind === 'unavailable';
-  const Icon = disconnected ? CloudOff : Wifi;
   const showCount =
     state.pendingCount !== null &&
     state.pendingCount > 0 &&
-    (compact || disconnected || presentation.kind === 'error');
+    (presentation.kind === 'pending' ||
+      presentation.kind === 'offline' ||
+      presentation.kind === 'unavailable' ||
+      presentation.kind === 'error');
 
   return (
     <>
@@ -55,41 +66,22 @@ export function SyncStatusBadge({ variant = 'full' }: { variant?: 'full' | 'comp
         accessibilityHint="Abre el estado de conexión y sincronización"
         accessibilityState={{ expanded: detailsOpen }}
         accessibilityLiveRegion="polite"
-        className="min-h-11 min-w-11 items-center justify-center py-1.5"
-        style={{ minHeight: 44, minWidth: 44, maxWidth: compact ? 100 : 190 }}
+        className="min-h-11 min-w-11 items-center justify-center"
+        style={{ minHeight: 44, minWidth: 44 }}
         onPress={() => setDetailsOpen(true)}
       >
         <View
-          className="min-h-8 flex-row items-center gap-1.5 rounded-full border px-2.5 py-1"
+          className="h-10 flex-row items-center justify-center gap-1 rounded-xl border px-2.5"
           style={{
             backgroundColor: palette.backgroundColor,
             borderColor: palette.borderColor,
-            minHeight: 32,
-            maxWidth: '100%',
+            minWidth: 40,
           }}
         >
-          <View
-            className="items-center justify-center rounded-full"
-            style={{ width: 12, height: 12, backgroundColor: `${palette.color}20` }}
-          >
-            <View
-              className="rounded-full"
-              style={{ width: 6, height: 6, backgroundColor: palette.color }}
-            />
-          </View>
           {spinning ? (
             <ActivityIndicator size="small" color={palette.color} />
           ) : (
-            <Icon size={16} color={palette.color} strokeWidth={1.8} />
-          )}
-          {!compact && (
-            <Text
-              className="shrink text-[13px] font-semibold"
-              style={{ color: palette.color }}
-              numberOfLines={1}
-            >
-              {badgeLabel}
-            </Text>
+            <SyncStatusIcon kind={presentation.kind} color={palette.color} />
           )}
           {showCount && (
             <Text

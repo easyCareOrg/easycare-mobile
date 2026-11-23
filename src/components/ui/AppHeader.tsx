@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Bell, ChevronDown, Plus, Users } from 'lucide-react-native';
+import { Bell, ChevronDown, MessageCircle, Plus, Users } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import SuccessToast from '@/components/screens/logbook/SuccessToast';
@@ -10,6 +10,7 @@ import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 import { CareMembership } from '@/database/models';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { useCareAlerts } from '@/hooks/useCareAlerts';
+import { useFamilyChatUnreadCount } from '@/hooks/useFamilyChat';
 import { ElderlyContextSwitcherSheet } from './ElderlyContextSwitcherSheet';
 import { ElderlyFormModal } from './ElderlyFormModal';
 import { JoinCircleModal } from './JoinCircleModal';
@@ -23,6 +24,7 @@ export function AppHeader() {
   const { elderlies, activeElderly, activeElderlyId, setActiveElderlyId, rolesByElderlyId } =
     useAvailableElderlies();
   const { items: careAlerts } = useCareAlerts();
+  const chatUnreadCount = useFamilyChatUnreadCount(activeElderlyId, user?.userId ?? null);
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [addElderlyOpen, setAddElderlyOpen] = useState(false);
   const [joinCircleOpen, setJoinCircleOpen] = useState(false);
@@ -42,11 +44,13 @@ export function AppHeader() {
 
   const isOnCareCircle = pathname === '/care-circle';
   const isOnNotifications = pathname === '/notifications';
+  const isOnFamilyChat = pathname === '/family-chat';
   const unreadCount = useMemo(
     () => careAlerts.reduce((count, item) => count + (item.isRead ? 0 : 1), 0),
     [careAlerts],
   );
   const unreadBadgeLabel = unreadCount > 9 ? '9+' : String(unreadCount);
+  const chatUnreadBadgeLabel = chatUnreadCount > 9 ? '9+' : String(chatUnreadCount);
 
   function openCareCircle() {
     if (!isOnCareCircle) {
@@ -57,6 +61,12 @@ export function AppHeader() {
   function openNotifications() {
     if (!isOnNotifications) {
       router.push('/notifications');
+    }
+  }
+
+  function openFamilyChat() {
+    if (!isOnFamilyChat) {
+      router.push('/family-chat');
     }
   }
 
@@ -77,6 +87,32 @@ export function AppHeader() {
             </Text>
           </View>
           <View className="flex-row items-center gap-2">
+            {activeElderly ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  chatUnreadCount > 0
+                    ? `Chat familiar, ${chatUnreadCount} sin leer`
+                    : 'Chat familiar'
+                }
+                accessibilityState={{ selected: isOnFamilyChat }}
+                onPress={openFamilyChat}
+                className={`relative h-10 w-10 items-center justify-center rounded-xl border ${
+                  isOnFamilyChat
+                    ? 'border-teal-700 bg-teal-700'
+                    : 'border-slate-200 bg-slate-50 active:bg-slate-100'
+                }`}
+              >
+                <MessageCircle size={18} color={isOnFamilyChat ? '#ffffff' : '#0f766e'} />
+                {chatUnreadCount > 0 ? (
+                  <View className="absolute -right-1 -top-1 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1">
+                    <Text className="text-[10px] font-bold leading-4 text-white">
+                      {chatUnreadBadgeLabel}
+                    </Text>
+                  </View>
+                ) : null}
+              </Pressable>
+            ) : null}
             {canCoordinate ? (
               <Pressable
                 accessibilityRole="button"
@@ -181,8 +217,10 @@ export function AppHeader() {
         activeElderlyId={activeElderlyId}
         rolesByElderlyId={rolesByElderlyId}
         canManageActiveCircle={Boolean(activeElderly && canCoordinate)}
+        canOpenFamilyChat={Boolean(activeElderly)}
         onSelectElderly={setActiveElderlyId}
         onOpenCareCircle={openCareCircle}
+        onOpenFamilyChat={openFamilyChat}
         onAddElderly={() => setAddElderlyOpen(true)}
         onJoinCircle={() => setJoinCircleOpen(true)}
         onClose={() => setSwitcherOpen(false)}

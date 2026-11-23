@@ -7,6 +7,13 @@ function routeFromData(data: Record<string, unknown> | undefined): Href | null {
   if (!data) {
     return null;
   }
+  if (data.type === 'FAMILY_CHAT') {
+    const elderlyId =
+      typeof data.elderlyId === 'string' && data.elderlyId.length > 0 ? data.elderlyId : null;
+    return elderlyId
+      ? (`/family-chat?elderlyId=${encodeURIComponent(elderlyId)}` as Href)
+      : ('/family-chat' as Href);
+  }
   if (typeof data.alertId === 'string' && data.alertId.length > 0) {
     return `/notifications?alertId=${encodeURIComponent(data.alertId)}` as Href;
   }
@@ -56,6 +63,16 @@ export function NotificationResponseBridge() {
     const subscription = Notifications.addNotificationResponseReceivedListener(open);
     return () => subscription.remove();
   }, [router]);
+
+  useEffect(() => {
+    const subscription = Notifications.addNotificationReceivedListener((notification) => {
+      const data = notification.request.content.data as Record<string, unknown> | undefined;
+      if (data?.type === 'FAMILY_CHAT') {
+        void import('@/services/syncService').then(({ runSyncSafe }) => runSyncSafe());
+      }
+    });
+    return () => subscription.remove();
+  }, []);
 
   return null;
 }

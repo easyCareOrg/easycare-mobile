@@ -23,6 +23,8 @@
     "expo-font": "~57.0.4",
     "expo-glass-effect": "~57.0.3",
     "expo-image": "~57.0.5",
+    "expo-image-manipulator": "~57.0.22",
+    "expo-image-picker": "~57.0.21",
     "expo-linking": "~57.0.10",
     "expo-notifications": "~57.0.25",
     "expo-router": "~57.0.21",
@@ -65,7 +67,7 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=1 tests/sync.test.cjs tests/session.test.cjs tests/sync-protocol.test.cjs tests/local-writes.test.cjs tests/sync-status.test.cjs tests/caregiver-home.test.cjs tests/care-memberships.test.cjs tests/text-list.test.cjs tests/sync-last-synced.test.cjs tests/emergency-card.test.cjs",
+    "test": "node --test --test-concurrency=1 tests/sync.test.cjs tests/session.test.cjs tests/sync-protocol.test.cjs tests/local-writes.test.cjs tests/sync-status.test.cjs tests/caregiver-home.test.cjs tests/care-memberships.test.cjs tests/text-list.test.cjs tests/sync-last-synced.test.cjs tests/emergency-card.test.cjs tests/family-chat.test.cjs",
     "start": "expo start",
     "start:clear": "expo start -c",
     "android": "expo run:android",
