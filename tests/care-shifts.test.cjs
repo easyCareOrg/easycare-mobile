@@ -128,13 +128,12 @@ test('schema includes care_shifts (v10), official visits (v11) and idempotent vi
     ),
     encodedV11,
   );
-  // sql-only v12 must not force a visits migration.tables snapshot (pending local visits stay safe).
+  // sql-only v12/v13 must not force a visits migration.tables snapshot (pending local visits stay safe).
   const getSyncChanges = require('@nozbe/watermelondb/Schema/migrations/getSyncChanges').default;
   const syncFrom11 = getSyncChanges(migrations, 11, migrations.maxVersion);
-  assert.ok(!syncFrom11.tables.includes('visits'));
-  assert.deepEqual(syncFrom11.tables, ['family_messages', 'family_message_reads']);
+  assert.deepEqual(syncFrom11.tables, []);
   const syncFrom10 = getSyncChanges(migrations, 10, migrations.maxVersion);
-  assert.deepEqual(syncFrom10.tables, ['visits', 'family_messages', 'family_message_reads']);
+  assert.deepEqual(syncFrom10.tables, ['visits']);
 
   const loadSync = createTypescriptLoader({
     './index': { database: fixtureDb() },
