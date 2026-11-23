@@ -33,6 +33,7 @@ test('CareMembership.parseRoles parses JSON arrays, CSV fallbacks, and filters u
     'FAMILY_COORDINATOR',
   ]);
   assert.deepEqual(CareMembership.parseRoles('["UNKNOWN","CAREGIVER"]'), ['CAREGIVER']);
+  assert.deepEqual(CareMembership.parseRoles('["ELDERLY"]'), ['ELDERLY']);
   assert.deepEqual(CareMembership.parseRoles(null), []);
   assert.deepEqual(CareMembership.parseRoles(''), []);
 });
@@ -132,7 +133,105 @@ test('CareMembership.serializeRoles and formatRolesLabel produce canonical sorte
   );
   assert.equal(CareMembership.formatRolesLabel(['FAMILY_COORDINATOR']), 'Coordinador familiar');
   assert.equal(CareMembership.formatRolesLabel(['CAREGIVER']), 'Cuidador/a');
+  assert.equal(CareMembership.formatRolesLabel(['ELDERLY']), 'Adulto mayor');
   assert.equal(CareMembership.formatRolesLabel([]), 'Sin rol activo');
+});
+
+test('ELDERLY accounts never fall back to legacy coordinator/caregiver tables', async () => {
+  const database = createDatabase();
+  const load = createTypescriptLoader({ './index': { database }, '../index': { database } });
+  const { fetchElderlyIds, fetchElderlyMemberships } = load('src/database/scope.ts');
+
+  const elderlyUser = {
+    userId: randomUUID(),
+    email: 'mayor@easycare.test',
+    firstName: 'María',
+    lastName: 'Mayor',
+    role: 'ELDERLY',
+    onboardingComplete: true,
+  };
+  const legacyElderlyId = randomUUID();
+
+  await database.write(async () => {
+    await database.get('elderlies').create((e) => {
+      e._raw.id = legacyElderlyId;
+      e.familyCoordinatorId = elderlyUser.userId;
+      e.firstName = 'Ana';
+      e.lastName = 'García';
+    });
+    await database.get('caregiver_assignments').create((a) => {
+      a._raw.id = randomUUID();
+      a.elderlyId = legacyElderlyId;
+      a.caregiverId = elderlyUser.userId;
+      a.status = 'ACTIVE';
+    });
+  });
+
+  assert.deepEqual(await fetchElderlyIds(elderlyUser), []);
+  assert.deepEqual(await fetchElderlyMemberships(elderlyUser), []);
+
+  const membershipElderlyId = randomUUID();
+  await database.write(async () => {
+    await database.get('care_memberships').create((m) => {
+      m._raw.id = randomUUID();
+      m._raw.created_at = 1000;
+      m.elderlyId = membershipElderlyId;
+      m.userId = elderlyUser.userId;
+      m.roles = '["ELDERLY"]';
+      m.status = 'ACTIVE';
+    });
+  });
+
+  assert.deepEqual(await fetchElderlyIds(elderlyUser), [membershipElderlyId]);
+  assert.deepEqual(await fetchElderlyMemberships(elderlyUser), [
+    { elderlyId: membershipElderlyId, roles: ['ELDERLY'] },
+  ]);
+});
+
+test('ELDERLY membership observe omits sortBy so Watermelon canEncode simple observation; operational roles keep order', () => {
+  const canEncodeMatcher =
+    require('@nozbe/watermelondb/observation/encodeMatcher/canEncode').default;
+  const database = createDatabase();
+  const load = createTypescriptLoader({ './index': { database }, '../index': { database } });
+  const { observeElderlyMemberships } = load('src/database/scope.ts');
+
+  const collection = database.get('care_memberships');
+  const originalQuery = collection.query.bind(collection);
+  let capturedDescription = null;
+  collection.query = (...clauses) => {
+    const query = originalQuery(...clauses);
+    capturedDescription = query.description;
+    return query;
+  };
+
+  const elderlyUser = {
+    userId: randomUUID(),
+    email: 'mayor@easycare.test',
+    firstName: 'María',
+    lastName: 'Mayor',
+    role: 'ELDERLY',
+    onboardingComplete: true,
+  };
+  const stopElderly = observeElderlyMemberships(elderlyUser, () => {});
+  assert.ok(capturedDescription);
+  assert.equal(capturedDescription.sortBy.length, 0);
+  assert.equal(canEncodeMatcher(capturedDescription), true);
+  stopElderly();
+
+  capturedDescription = null;
+  const coordinatorUser = {
+    userId: randomUUID(),
+    email: 'coord@easycare.test',
+    firstName: 'Coord',
+    lastName: 'Test',
+    role: 'FAMILY_COORDINATOR',
+    onboardingComplete: true,
+  };
+  const stopCoordinator = observeElderlyMemberships(coordinatorUser, () => {});
+  assert.ok(capturedDescription);
+  assert.ok(capturedDescription.sortBy.length > 0);
+  assert.equal(canEncodeMatcher(capturedDescription), false);
+  stopCoordinator();
 });
 
 test('careMemberships repository updates dual roles, suspends/reactivates, revokes caregivers, and prevents orphaning last coordinator', async () => {

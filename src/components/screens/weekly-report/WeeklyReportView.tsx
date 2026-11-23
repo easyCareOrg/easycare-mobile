@@ -30,8 +30,13 @@ function typeLabel(type: string): string {
   return INCIDENT_TYPES.find((item) => item.key === type)?.label ?? type;
 }
 
+// El peso se registra desde el backend y no tiene tipo en el formulario de constantes del móvil.
+const EXTRA_VITAL_LABELS: Record<string, string> = { WEIGHT: 'Peso' };
+
 function vitalLabel(type: string): string {
-  return VITAL_SIGN_TYPES.find((item) => item.key === type)?.label ?? type;
+  return (
+    VITAL_SIGN_TYPES.find((item) => item.key === type)?.label ?? EXTRA_VITAL_LABELS[type] ?? type
+  );
 }
 
 function vitalValue(average: VitalAverage): string {
