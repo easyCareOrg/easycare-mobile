@@ -16,6 +16,48 @@ import {
 export default schemaMigrations({
   migrations: [
     {
+      // Family chat image messages: local cache path + LOCAL/REMOTE media url type.
+      toVersion: 11,
+      steps: [
+        addColumns({
+          table: 'family_messages',
+          columns: [
+            { name: 'media_url_type', type: 'string', isOptional: true },
+            { name: 'local_media_path', type: 'string', isOptional: true },
+          ],
+        }),
+      ],
+    },
+    {
+      // Family circle chat (text MVP; content_type/media_url wired for images).
+      toVersion: 10,
+      steps: [
+        createTable({
+          name: 'family_messages',
+          columns: [
+            { name: 'elderly_id', type: 'string', isIndexed: true },
+            { name: 'sender_id', type: 'string', isIndexed: true },
+            { name: 'body', type: 'string' },
+            { name: 'content_type', type: 'string' },
+            { name: 'media_url', type: 'string', isOptional: true },
+            { name: 'created_at', type: 'number' },
+            { name: 'updated_at', type: 'number' },
+          ],
+        }),
+        createTable({
+          name: 'family_message_reads',
+          columns: [
+            { name: 'message_id', type: 'string', isIndexed: true },
+            { name: 'user_id', type: 'string', isIndexed: true },
+            { name: 'elderly_id', type: 'string', isIndexed: true },
+            { name: 'read_at', type: 'number' },
+            { name: 'created_at', type: 'number' },
+            { name: 'updated_at', type: 'number' },
+          ],
+        }),
+      ],
+    },
+    {
       // Handover summary + structured extraction drafts for review/confirm.
       toVersion: 9,
       steps: [

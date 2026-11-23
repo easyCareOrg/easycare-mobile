@@ -239,10 +239,22 @@ export class SyncManager {
       return false;
     }
     if (this.inFlight) {
+      const joined = this.inFlight;
       if (this.inFlightGeneration === this.generation && !this.abortController?.signal.aborted) {
-        return this.inFlight;
+        // Automatic callers can share the in-flight pass. Manual callers (e.g. chat send)
+        // must follow up so writes that landed mid-sync are not stuck until the next poll.
+        if (!manual) {
+          return joined;
+        }
+        return joined.then(async (ok) => {
+          if (!this.enabled || !this.active) return ok;
+          if (this.inFlight) return this.requestSync(true);
+          const remaining = await this.refreshPending();
+          if (remaining && remaining > 0) return this.requestSync(true);
+          return ok;
+        });
       }
-      await this.inFlight;
+      await joined;
       return this.requestSync(manual);
     }
 
