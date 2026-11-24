@@ -12,6 +12,8 @@ import {
   CaregiverAssignment,
   DailyTask,
   Elderly,
+  FamilyMessage,
+  FamilyMessageRead,
   HandoverAudio,
   HandoverExtraction,
   Incident,
@@ -61,6 +63,8 @@ export const database = new Database({
     LogEntry,
     CareAlert,
     AlertReadState,
+    FamilyMessage,
+    FamilyMessageRead,
   ],
 });
 

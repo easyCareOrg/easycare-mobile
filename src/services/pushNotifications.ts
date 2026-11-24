@@ -5,6 +5,7 @@ import Constants from 'expo-constants';
 import { registerPushToken, unregisterPushToken } from '@/api/endpoints/devices';
 
 const CARE_ALERT_CHANNEL = 'care-alerts';
+const CARE_MESSAGES_CHANNEL = 'care-messages';
 const REMINDER_CHANNEL = 'care-reminders';
 
 let currentToken: string | null = null;
@@ -24,6 +25,11 @@ export async function ensureNotificationChannels(): Promise<void> {
   }
   await Notifications.setNotificationChannelAsync(CARE_ALERT_CHANNEL, {
     name: 'Alertas de cuidado',
+    importance: Notifications.AndroidImportance.HIGH,
+    vibrationPattern: [0, 250, 250, 250],
+  });
+  await Notifications.setNotificationChannelAsync(CARE_MESSAGES_CHANNEL, {
+    name: 'Chat familiar',
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
   });

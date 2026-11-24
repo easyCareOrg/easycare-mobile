@@ -17,6 +17,26 @@ export const VISITS_TABLE_IF_NOT_EXISTS_SQL =
   'create index if not exists "visits__status" on "visits" ("_status");';
 
 /**
+ * Idempotent DDL for family_messages, family_message_reads, and care_shifts so both official v12
+ * installs and pre-merge feat/family-chat v11 dev builds migrate to v13 without colliding on
+ * existing family_messages tables or missing care_shifts.
+ */
+export const FAMILY_CHAT_V13_IF_NOT_EXISTS_SQL =
+  'create table if not exists "family_messages" ("id" primary key, "_changed", "_status", "elderly_id", "sender_id", "body", "content_type", "media_url", "media_url_type", "local_media_path", "created_at", "updated_at");' +
+  'create index if not exists "family_messages_elderly_id" on "family_messages" ("elderly_id");' +
+  'create index if not exists "family_messages_sender_id" on "family_messages" ("sender_id");' +
+  'create index if not exists "family_messages__status" on "family_messages" ("_status");' +
+  'create table if not exists "family_message_reads" ("id" primary key, "_changed", "_status", "message_id", "user_id", "elderly_id", "read_at", "created_at", "updated_at");' +
+  'create index if not exists "family_message_reads_message_id" on "family_message_reads" ("message_id");' +
+  'create index if not exists "family_message_reads_user_id" on "family_message_reads" ("user_id");' +
+  'create index if not exists "family_message_reads_elderly_id" on "family_message_reads" ("elderly_id");' +
+  'create index if not exists "family_message_reads__status" on "family_message_reads" ("_status");' +
+  'create table if not exists "care_shifts" ("id" primary key, "_changed", "_status", "elderly_id", "caregiver_id", "assignment_type", "start_date", "end_date", "week_days", "start_time", "end_time", "notes", "created_at", "updated_at");' +
+  'create index if not exists "care_shifts_elderly_id" on "care_shifts" ("elderly_id");' +
+  'create index if not exists "care_shifts_caregiver_id" on "care_shifts" ("caregiver_id");' +
+  'create index if not exists "care_shifts__status" on "care_shifts" ("_status");';
+
+/**
  * Schema migrations. Every `schema.ts` version bump needs a step here.
  * Never change a version that has already been released: add a new one.
  *
@@ -26,6 +46,11 @@ export const VISITS_TABLE_IF_NOT_EXISTS_SQL =
  */
 export default schemaMigrations({
   migrations: [
+    {
+      // Family circle chat (text + images with local cache path) with idempotent DDL.
+      toVersion: 13,
+      steps: [unsafeExecuteSql(FAMILY_CHAT_V13_IF_NOT_EXISTS_SQL)],
+    },
     {
       // Feature builds that shipped care_visits as v11 lack the official visits table.
       // Idempotent DDL only — do not drop care_visits, reset DB, or invent attendee_id.

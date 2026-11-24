@@ -639,6 +639,7 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
         activeElderlyId={elderlyId}
         rolesByElderlyId={rolesByElderlyId}
         canManageActiveCircle={Boolean(activeElderly && canCoordinate)}
+        canOpenFamilyChat={Boolean(activeElderly)}
         onSelectElderly={(id) => {
           setActiveElderlyId(id);
           setSwitcherOpen(false);
@@ -646,6 +647,10 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
         onOpenCareCircle={() => {
           setSwitcherOpen(false);
           router.push('/care-circle');
+        }}
+        onOpenFamilyChat={() => {
+          setSwitcherOpen(false);
+          router.push('/family-chat');
         }}
         onAddElderly={() => {
           setSwitcherOpen(false);

@@ -32,7 +32,8 @@
           "NSAllowsLocalNetworking": true
         },
         "NSMicrophoneUsageDescription": "easyCare necesita acceso al micrófono para grabar los traspasos de turno por voz.",
-        "NSCameraUsageDescription": "easyCare necesita acceso a la cámara para escanear códigos QR de invitación al círculo de cuidado."
+        "NSCameraUsageDescription": "easyCare necesita acceso a la cámara para escanear códigos QR y enviar fotos en el chat familiar.",
+        "NSPhotoLibraryUsageDescription": "easyCare necesita acceso a tus fotos para enviarlas en el chat familiar."
       }
     },
     "web": {
@@ -87,7 +88,14 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "easyCare necesita acceso a la cámara para escanear códigos QR de invitación al círculo de cuidado."
+          "cameraPermission": "easyCare necesita acceso a la cámara para escanear códigos QR y enviar fotos en el chat familiar."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "easyCare necesita acceso a tus fotos para enviarlas en el chat familiar.",
+          "cameraPermission": "easyCare necesita acceso a la cámara para enviar fotos en el chat familiar."
         }
       ],
       "@react-native-google-signin/google-signin",

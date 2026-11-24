@@ -8,6 +8,7 @@ import { observeElderlyIds } from '@/database/scope';
 import { setTableSyncScopeProvider } from '@/database/sync';
 import type { HandoverAudio } from '@/database/models/HandoverAudio';
 import { handoverAudioSseClient } from '@/services/handoverAudioRealtime';
+import { drainFamilyChatImageUploads } from '@/services/familyChatImageUploadWorker';
 import { drainHandoverAudioUploads } from '@/services/handoverAudioUploadWorker';
 import { syncManager } from '@/services/syncService';
 
@@ -61,6 +62,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
             handoverAudioSseClient.setNetworkConnected(null);
           });
         void drainHandoverAudioUploads();
+        void drainFamilyChatImageUploads();
       }
     });
     return () => {
@@ -103,8 +105,9 @@ export function SyncProvider({ children }: { children: ReactNode }) {
 
     syncManager.start();
     handoverAudioSseClient.start();
-    // Resume pending local audio uploads after session restore / login.
+    // Resume pending local audio / chat-image uploads after session restore / login.
     void drainHandoverAudioUploads();
+    void drainFamilyChatImageUploads();
     // Also detects backend recovery and changes from other devices without a network transition.
     const interval = setInterval(() => {
       syncManager.poll();

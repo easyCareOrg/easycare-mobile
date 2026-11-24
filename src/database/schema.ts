@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const schema = appSchema({
-  version: 12,
+  version: 13,
   tables: [
     tableSchema({
       name: 'users',
@@ -265,6 +265,31 @@ export const schema = appSchema({
       columns: [
         { name: 'alert_id', type: 'string', isIndexed: true },
         { name: 'is_read', type: 'boolean' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+    tableSchema({
+      name: 'family_messages',
+      columns: [
+        { name: 'elderly_id', type: 'string', isIndexed: true },
+        { name: 'sender_id', type: 'string', isIndexed: true },
+        { name: 'body', type: 'string' },
+        { name: 'content_type', type: 'string' },
+        { name: 'media_url', type: 'string', isOptional: true },
+        { name: 'media_url_type', type: 'string', isOptional: true },
+        { name: 'local_media_path', type: 'string', isOptional: true },
+        { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+    tableSchema({
+      name: 'family_message_reads',
+      columns: [
+        { name: 'message_id', type: 'string', isIndexed: true },
+        { name: 'user_id', type: 'string', isIndexed: true },
+        { name: 'elderly_id', type: 'string', isIndexed: true },
+        { name: 'read_at', type: 'number' },
+        { name: 'created_at', type: 'number' },
         { name: 'updated_at', type: 'number' },
       ],
     }),
