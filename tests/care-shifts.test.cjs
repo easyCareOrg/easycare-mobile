@@ -77,7 +77,7 @@ function fixtureDb() {
 test('schema includes care_shifts (v10), official visits (v11) and idempotent visits DDL (v12)', () => {
   const migrationsModule = loadTypescript('src/database/migrations.ts');
   const migrations = migrationsModule.default;
-  assert.equal(schema.version, 12);
+  assert.ok(schema.version >= 12);
   assert.equal(migrations.maxVersion, schema.version);
   assert.ok(schema.tables.care_shifts);
   assert.ok(schema.tables.visits);
@@ -128,11 +128,11 @@ test('schema includes care_shifts (v10), official visits (v11) and idempotent vi
     ),
     encodedV11,
   );
-  // sql-only v12 must not force a migration.tables snapshot (pending local visits stay safe).
+  // sql-only v12/v13 must not force a visits migration.tables snapshot (pending local visits stay safe).
   const getSyncChanges = require('@nozbe/watermelondb/Schema/migrations/getSyncChanges').default;
-  const syncFrom11 = getSyncChanges(migrations, 11, 12);
+  const syncFrom11 = getSyncChanges(migrations, 11, migrations.maxVersion);
   assert.deepEqual(syncFrom11.tables, []);
-  const syncFrom10 = getSyncChanges(migrations, 10, 12);
+  const syncFrom10 = getSyncChanges(migrations, 10, migrations.maxVersion);
   assert.deepEqual(syncFrom10.tables, ['visits']);
 
   const loadSync = createTypescriptLoader({

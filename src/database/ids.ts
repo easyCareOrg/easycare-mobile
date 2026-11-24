@@ -43,6 +43,17 @@ export function medicationLogId(prescriptionId: string, scheduledTime: number): 
   return uuidv5(`${prescriptionId}:${scheduledTime}`, MEDICATION_LOG_NAMESPACE);
 }
 
+/** Fixed namespace for deterministic family message read ids. Never change it. */
+const FAMILY_MESSAGE_READ_NAMESPACE = 'a8c2e4f6-1b3d-4e5f-9a7c-6d8e0f1a2b3c';
+
+/**
+ * Same message and reader always give the same id, so marking read on two devices
+ * (or retries) upserts a single receipt.
+ */
+export function familyMessageReadId(messageId: string, userId: string): string {
+  return uuidv5(`${messageId}:${userId}`, FAMILY_MESSAGE_READ_NAMESPACE);
+}
+
 /** Makes WatermelonDB use UUID v4 for every record created locally. Call before creating records. */
 export function installIdGenerator(): void {
   setGenerator(newUuid);

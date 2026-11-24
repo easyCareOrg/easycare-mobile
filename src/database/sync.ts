@@ -43,6 +43,7 @@ export const setCareShiftsSyncScopeProvider = setTableSyncScopeProvider;
 
 const SQL_CHUNK_SIZE = 500;
 const LOCAL_ONLY_HANDOVER_FIELD = 'local_audio_path';
+const LOCAL_ONLY_FAMILY_CHAT_FIELD = 'local_media_path';
 /** Never pushed: device-only or server-authored tables. */
 const PUSH_EXCLUDED_TABLES = new Set(['alert_read_states', 'care_alerts']);
 
@@ -83,8 +84,8 @@ async function dropCreatedPendingDelete(changes: SyncChanges): Promise<SyncChang
 }
 
 /** Device-only field: never send local file paths to the server. */
-function stripLocalOnlyHandoverFields(changes: SyncChanges): SyncChanges {
-  const tableChanges = changes.handover_audios;
+function stripLocalOnlyField(changes: SyncChanges, table: string, field: string): SyncChanges {
+  const tableChanges = changes[table];
   if (!tableChanges) {
     return changes;
   }
@@ -92,19 +93,27 @@ function stripLocalOnlyHandoverFields(changes: SyncChanges): SyncChanges {
   const strip = (records: Record<string, unknown>[] | undefined) =>
     (records ?? []).map((record) => {
       const next = { ...record };
-      delete next[LOCAL_ONLY_HANDOVER_FIELD];
+      delete next[field];
       return next;
     });
 
   return {
     ...changes,
-    handover_audios: {
+    [table]: {
       ...tableChanges,
       created: strip(tableChanges.created as Record<string, unknown>[] | undefined),
       updated: strip(tableChanges.updated as Record<string, unknown>[] | undefined),
       deleted: tableChanges.deleted,
     },
   };
+}
+
+function stripLocalOnlyDeviceFields(changes: SyncChanges): SyncChanges {
+  return stripLocalOnlyField(
+    stripLocalOnlyField(changes, 'handover_audios', LOCAL_ONLY_HANDOVER_FIELD),
+    'family_messages',
+    LOCAL_ONLY_FAMILY_CHAT_FIELD,
+  );
 }
 
 function stripPushExcludedTables(changes: SyncChanges): SyncChanges {
@@ -116,11 +125,15 @@ function stripPushExcludedTables(changes: SyncChanges): SyncChanges {
 }
 
 /**
- * Pull payloads omit local_audio_path. Re-inject the device cache path so Watermelon
- * updates do not wipe offline playback files.
+ * Pull payloads omit device-only local paths. Re-inject them so Watermelon updates
+ * do not wipe offline cache files.
  */
-async function preserveLocalAudioPaths(changes: SyncChanges): Promise<SyncChanges> {
-  const tableChanges = changes.handover_audios;
+async function preserveLocalDevicePaths(
+  changes: SyncChanges,
+  table: string,
+  field: string,
+): Promise<SyncChanges> {
+  const tableChanges = changes[table];
   if (!tableChanges) {
     return changes;
   }
@@ -135,18 +148,19 @@ async function preserveLocalAudioPaths(changes: SyncChanges): Promise<SyncChange
   const localPathById = new Map<string, string>();
   for (let start = 0; start < ids.length; start += SQL_CHUNK_SIZE) {
     const chunk = ids.slice(start, start + SQL_CHUNK_SIZE);
-    const rows: { id: string; local_audio_path: string | null }[] = await database
-      .get('handover_audios')
+    const rows: { id: string; [key: string]: string | null }[] = await database
+      .get(table)
       .query(
         Q.unsafeSqlQuery(
-          `SELECT id, local_audio_path FROM handover_audios WHERE id IN (${chunk.map(() => '?').join(', ')})`,
+          `SELECT id, ${field} FROM ${table} WHERE id IN (${chunk.map(() => '?').join(', ')})`,
           chunk,
         ),
       )
       .unsafeFetchRaw();
     rows.forEach((row) => {
-      if (row.local_audio_path) {
-        localPathById.set(row.id, row.local_audio_path);
+      const localPath = row[field];
+      if (localPath) {
+        localPathById.set(row.id, localPath);
       }
     });
   }
@@ -157,18 +171,27 @@ async function preserveLocalAudioPaths(changes: SyncChanges): Promise<SyncChange
       if (!localPath) {
         return record;
       }
-      return { ...record, [LOCAL_ONLY_HANDOVER_FIELD]: localPath };
+      return { ...record, [field]: localPath };
     });
 
   return {
     ...changes,
-    handover_audios: {
+    [table]: {
       ...tableChanges,
       created: inject(created),
       updated: inject(updated),
       deleted: tableChanges.deleted,
     },
   };
+}
+
+async function preserveLocalOfflinePaths(changes: SyncChanges): Promise<SyncChanges> {
+  const withAudio = await preserveLocalDevicePaths(
+    changes,
+    'handover_audios',
+    LOCAL_ONLY_HANDOVER_FIELD,
+  );
+  return preserveLocalDevicePaths(withAudio, 'family_messages', LOCAL_ONLY_FAMILY_CHAT_FIELD);
 }
 
 /** Local rows the server already knows about (not offline-created). */
@@ -429,7 +452,7 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
               ]),
             );
             return {
-              changes: await preserveLocalAudioPaths(upserts),
+              changes: await preserveLocalOfflinePaths(upserts),
               timestamp,
             };
           },
@@ -438,7 +461,7 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
             const heldVisitIds = await findHeldVisitIds(localChanges);
             await pushSync(
               stripPushExcludedTables(
-                stripLocalOnlyHandoverFields(withoutHeldVisits(localChanges, heldVisitIds)),
+                stripLocalOnlyDeviceFields(withoutHeldVisits(localChanges, heldVisitIds)),
               ) as Parameters<typeof pushSync>[0],
               lastPulledAt ?? null,
               signal,

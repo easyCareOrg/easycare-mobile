@@ -20,3 +20,9 @@ export {
 export { LogEntry } from './LogEntry';
 export { CareAlert, type CareAlertPriority, type CareAlertType } from './CareAlert';
 export { AlertReadState } from './AlertReadState';
+export {
+  FamilyMessage,
+  type FamilyMessageContentType,
+  type FamilyMessageMediaUrlType,
+} from './FamilyMessage';
+export { FamilyMessageRead } from './FamilyMessageRead';

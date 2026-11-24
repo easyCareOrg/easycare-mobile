@@ -1,5 +1,14 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Check, KeyRound, Plus, ShieldCheck, Stethoscope, Users, X } from 'lucide-react-native';
+import {
+  Check,
+  KeyRound,
+  MessageCircle,
+  Plus,
+  ShieldCheck,
+  Stethoscope,
+  Users,
+  X,
+} from 'lucide-react-native';
 import type { Role } from '@/api/types';
 import { colors } from '@/constants/theme';
 import { CareMembership, type Elderly } from '@/database/models';
@@ -11,8 +20,10 @@ type Props = {
   activeElderlyId: string | null;
   rolesByElderlyId: ReadonlyMap<string, Role[]>;
   canManageActiveCircle: boolean;
+  canOpenFamilyChat: boolean;
   onSelectElderly: (elderlyId: string) => void;
   onOpenCareCircle: () => void;
+  onOpenFamilyChat: () => void;
   onAddElderly: () => void;
   onJoinCircle: () => void;
   onClose: () => void;
@@ -34,8 +45,10 @@ export function ElderlyContextSwitcherSheet({
   activeElderlyId,
   rolesByElderlyId,
   canManageActiveCircle,
+  canOpenFamilyChat,
   onSelectElderly,
   onOpenCareCircle,
+  onOpenFamilyChat,
   onAddElderly,
   onJoinCircle,
   onClose,
@@ -150,6 +163,22 @@ export function ElderlyContextSwitcherSheet({
       </ScrollView>
 
       <View className="mt-4 gap-2.5">
+        {canOpenFamilyChat ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Abrir chat familiar del círculo activo"
+            onPress={() => {
+              onClose();
+              onOpenFamilyChat();
+            }}
+            style={{ borderColor: colors.primary }}
+            className="min-h-11 flex-row items-center justify-center gap-2 rounded-xl border bg-teal-50 px-4 active:bg-teal-100"
+          >
+            <MessageCircle size={17} color={colors.primary} />
+            <Text className="text-sm font-bold text-teal-800">Chat familiar</Text>
+          </Pressable>
+        ) : null}
+
         {canManageActiveCircle ? (
           <Pressable
             accessibilityRole="button"

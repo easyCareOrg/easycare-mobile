@@ -87,6 +87,13 @@ export default function AppLayout() {
           }}
         />
         <Tabs.Screen
+          name="family-chat"
+          options={{
+            href: null,
+            title: 'Chat familiar',
+          }}
+        />
+        <Tabs.Screen
           name="emergency-card"
           options={{
             href: null,
