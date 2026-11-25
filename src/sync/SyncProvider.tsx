@@ -7,9 +7,12 @@ import { database } from '@/database';
 import { observeElderlyIds } from '@/database/scope';
 import { setTableSyncScopeProvider } from '@/database/sync';
 import type { HandoverAudio } from '@/database/models/HandoverAudio';
+import type { PrescriptionScan } from '@/database/models/PrescriptionScan';
 import { handoverAudioSseClient } from '@/services/handoverAudioRealtime';
 import { drainFamilyChatImageUploads } from '@/services/familyChatImageUploadWorker';
 import { drainHandoverAudioUploads } from '@/services/handoverAudioUploadWorker';
+import { prescriptionScanSseClient } from '@/services/prescriptionScanRealtime';
+import { drainPrescriptionScanUploads } from '@/services/prescriptionScanUploadWorker';
 import { syncManager } from '@/services/syncService';
 
 const POLL_INTERVAL_MS = 30_000;
@@ -42,33 +45,40 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     const isActive = AppState.currentState !== 'background';
     syncManager.setActive(isActive);
     handoverAudioSseClient.setActive(isActive);
+    prescriptionScanSseClient.setActive(isActive);
     const unsubscribeNetwork = NetInfo.addEventListener((state) => {
       // LAN backends may be reachable without Internet access. Probe our own server in the manager.
       syncManager.setNetworkConnected(state.isConnected);
       handoverAudioSseClient.setNetworkConnected(state.isConnected);
+      prescriptionScanSseClient.setNetworkConnected(state.isConnected);
     });
     const appSubscription = AppState.addEventListener('change', (state) => {
       const fg = state === 'active';
       syncManager.setActive(fg);
       handoverAudioSseClient.setActive(fg);
+      prescriptionScanSseClient.setActive(fg);
       if (fg) {
         void NetInfo.fetch()
           .then((network) => {
             syncManager.setNetworkConnected(network.isConnected);
             handoverAudioSseClient.setNetworkConnected(network.isConnected);
+            prescriptionScanSseClient.setNetworkConnected(network.isConnected);
           })
           .catch(() => {
             syncManager.setNetworkConnected(null);
             handoverAudioSseClient.setNetworkConnected(null);
+            prescriptionScanSseClient.setNetworkConnected(null);
           });
         void drainHandoverAudioUploads();
         void drainFamilyChatImageUploads();
+        void drainPrescriptionScanUploads();
       }
     });
     return () => {
       unsubscribeNetwork();
       appSubscription.remove();
       handoverAudioSseClient.stop();
+      prescriptionScanSseClient.stop();
       syncManager.stop();
     };
   }, []);
@@ -76,6 +86,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (phase !== 'authenticated') {
       handoverAudioSseClient.stop();
+      prescriptionScanSseClient.stop();
       if (phase !== 'closing') syncManager.stop();
       return;
     }
@@ -88,26 +99,45 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       });
 
     let processingTimer: ReturnType<typeof setInterval> | null = null;
+    let handoverInFlight = 0;
+    let scanInFlight = 0;
+    const syncProcessingTimer = () => {
+      const total = handoverInFlight + scanInFlight;
+      if (total > 0 && !processingTimer) {
+        processingTimer = setInterval(() => {
+          syncManager.poll();
+        }, PROCESSING_FALLBACK_POLL_MS);
+      } else if (total === 0 && processingTimer) {
+        clearInterval(processingTimer);
+        processingTimer = null;
+      }
+    };
+
     const processingSubscription = database
       .get<HandoverAudio>('handover_audios')
       .query(Q.where('processing_status', Q.oneOf(['UPLOADED', 'PROCESSING', 'EXTRACTING'])))
       .observeCount(false)
       .subscribe((inFlightCount) => {
-        if (inFlightCount > 0 && !processingTimer) {
-          processingTimer = setInterval(() => {
-            syncManager.poll();
-          }, PROCESSING_FALLBACK_POLL_MS);
-        } else if (inFlightCount === 0 && processingTimer) {
-          clearInterval(processingTimer);
-          processingTimer = null;
-        }
+        handoverInFlight = inFlightCount;
+        syncProcessingTimer();
+      });
+
+    const scanProcessingSubscription = database
+      .get<PrescriptionScan>('prescription_scans')
+      .query(Q.where('processing_status', Q.oneOf(['UPLOADED', 'PROCESSING', 'EXTRACTING'])))
+      .observeCount(false)
+      .subscribe((inFlightCount) => {
+        scanInFlight = inFlightCount;
+        syncProcessingTimer();
       });
 
     syncManager.start();
     handoverAudioSseClient.start();
-    // Resume pending local audio / chat-image uploads after session restore / login.
+    prescriptionScanSseClient.start();
+    // Resume pending local audio / chat-image / prescription-scan uploads after session restore / login.
     void drainHandoverAudioUploads();
     void drainFamilyChatImageUploads();
+    void drainPrescriptionScanUploads();
     // Also detects backend recovery and changes from other devices without a network transition.
     const interval = setInterval(() => {
       syncManager.poll();
@@ -115,11 +145,13 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     return () => {
       subscription.unsubscribe();
       processingSubscription.unsubscribe();
+      scanProcessingSubscription.unsubscribe();
       if (processingTimer) {
         clearInterval(processingTimer);
       }
       clearInterval(interval);
       handoverAudioSseClient.stop();
+      prescriptionScanSseClient.stop();
       syncManager.pause();
     };
   }, [phase]);

@@ -70,6 +70,7 @@ function applyPrescription(
   record.frequencyHours = Number(draft.frequencyHours);
   record.intakeTime = draft.intakeTime;
   record.startDate = valid.startDate;
+  record.endDate = draft.endDate?.trim() || null;
   record.instructions = draft.instructions.trim() || null;
 }
 
@@ -101,7 +102,6 @@ export async function createPrescription(
     return collection.create((record) => {
       record._raw.id = id;
       record.elderlyId = elderlyId;
-      record.endDate = null;
       applyPrescription(record, draft, valid);
     });
   });
