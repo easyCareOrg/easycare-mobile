@@ -1,10 +1,14 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { Alert, Platform, Pressable, Text, View } from 'react-native';
 import withObservables from '@nozbe/with-observables';
 import { Q } from '@nozbe/watermelondb';
-import { Plus } from 'lucide-react-native';
-import { ui } from '@/constants/theme';
+import { useRouter, type Href } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import { Plus, ScanLine } from 'lucide-react-native';
+import { useAuth } from '@/auth/AuthContext';
 import { ScreenHeading } from '@/components/ui/ScreenHeading';
+import { ui } from '@/constants/theme';
+import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
 import { newUuid } from '@/database/ids';
 import type { Medication, Prescription } from '@/database/models';
@@ -14,11 +18,15 @@ import {
   deletePrescription,
   updatePrescription,
 } from '@/database/repositories/medications';
+import { createPrescriptionScan } from '@/database/repositories/prescriptionScans';
 import type { MedicationDraft, PrescriptionDraft } from '@/domain/medication';
+import { preparePrescriptionScanImage } from '@/services/prescriptionScanImagePrepare';
+import { drainPrescriptionScanUploads } from '@/services/prescriptionScanUploadWorker';
 import { runSyncSafe } from '@/services/syncService';
 import MedicationList from './MedicationList';
 import { MedicationFormSheet, type MedicationSubmitAction } from './MedicationFormSheet';
 import { PrescriptionFormSheet } from './PrescriptionFormSheet';
+import PrescriptionScanQueue from './scan/PrescriptionScanQueue';
 
 type Sheet =
   | { kind: 'medication' }
@@ -53,12 +61,92 @@ function confirmDelete(name: string, onConfirm: () => void) {
 }
 
 function MedicationPanel({ elderlyId, medications, children }: Props) {
+  const router = useRouter();
+  const { user } = useAuth();
+  const { canCoordinate } = useCurrentElderlyPermissions();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [isSaving, setSaving] = useState(false);
+  const [isScanning, setScanning] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   // Un id por formulario abierto: si se reintenta el guardado, no se duplica el registro.
   const operationId = useRef(newUuid());
+
+  const userId = user?.userId;
+
+  const pickScanImage = useCallback(
+    async (source: 'library' | 'camera') => {
+      if (!userId || !canCoordinate || isScanning) {
+        return;
+      }
+      setScanning(true);
+      setActionError(null);
+      try {
+        const permission =
+          source === 'camera'
+            ? await ImagePicker.requestCameraPermissionsAsync()
+            : await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!permission.granted) {
+          Alert.alert(
+            'Permiso necesario',
+            source === 'camera'
+              ? 'Activa el acceso a la cámara para escanear recetas.'
+              : 'Activa el acceso a la galería para escanear recetas.',
+          );
+          return;
+        }
+
+        const result =
+          source === 'camera'
+            ? await ImagePicker.launchCameraAsync({
+                mediaTypes: ['images'],
+                quality: 1,
+                allowsEditing: false,
+              })
+            : await ImagePicker.launchImageLibraryAsync({
+                mediaTypes: ['images'],
+                quality: 1,
+                allowsEditing: false,
+                selectionLimit: 1,
+              });
+
+        if (result.canceled || !result.assets?.[0]?.uri) {
+          return;
+        }
+
+        const prepared = await preparePrescriptionScanImage(result.assets[0].uri);
+        const scanId = newUuid();
+        await createPrescriptionScan({
+          id: scanId,
+          elderlyId,
+          coordinatorId: userId,
+          localUri: prepared,
+        });
+        void drainPrescriptionScanUploads();
+        router.push(`/prescription-scan-detail?id=${encodeURIComponent(scanId)}` as Href);
+      } catch (error) {
+        setActionError(
+          error instanceof Error
+            ? error.message
+            : 'No se ha podido capturar la imagen. Inténtalo de nuevo.',
+        );
+      } finally {
+        setScanning(false);
+      }
+    },
+    [userId, canCoordinate, isScanning, elderlyId, router],
+  );
+
+  const onScanPrescription = useCallback(() => {
+    if (!canCoordinate) {
+      return;
+    }
+    Alert.alert('Escanear receta', 'Elige el origen de la foto', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Galería', onPress: () => void pickScanImage('library') },
+      { text: 'Cámara', onPress: () => void pickScanImage('camera') },
+    ]);
+  }, [canCoordinate, pickScanImage]);
 
   function open(next: Exclude<Sheet, null>) {
     operationId.current = newUuid();
@@ -144,14 +232,32 @@ function MedicationPanel({ elderlyId, medications, children }: Props) {
 
       <View className="mt-4">{children}</View>
 
-      <Pressable
-        accessibilityRole="button"
-        className={ui.primaryButton}
-        onPress={() => open({ kind: 'prescription', medicationId: null, prescription: null })}
-      >
-        <Plus color="#ffffff" size={18} strokeWidth={2.5} />
-        <Text className={ui.buttonText}>Nueva pauta</Text>
-      </Pressable>
+      <View className="flex-row gap-3">
+        <Pressable
+          accessibilityRole="button"
+          className={`flex-1 ${ui.primaryButton}`}
+          onPress={() => open({ kind: 'prescription', medicationId: null, prescription: null })}
+        >
+          <Plus color="#ffffff" size={18} strokeWidth={2.5} />
+          <Text className={ui.buttonText}>Nueva pauta</Text>
+        </Pressable>
+        {canCoordinate ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Escanear receta"
+            className={`flex-1 ${ui.secondaryButton}`}
+            disabled={isScanning}
+            onPress={onScanPrescription}
+          >
+            <ScanLine color="#0f172a" size={18} strokeWidth={2.5} />
+            <Text className="text-base font-semibold text-slate-700">
+              {isScanning ? 'Escaneando…' : 'Escanear'}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      <PrescriptionScanQueue elderlyId={elderlyId} />
 
       <Text className={`mb-3 mt-6 ${ui.sectionTitle}`}>Pautas médicas</Text>
       {actionError ? (
