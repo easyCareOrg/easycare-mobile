@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const schema = appSchema({
-  version: 13,
+  version: 14,
   tables: [
     tableSchema({
       name: 'users',
@@ -289,6 +289,38 @@ export const schema = appSchema({
         { name: 'user_id', type: 'string', isIndexed: true },
         { name: 'elderly_id', type: 'string', isIndexed: true },
         { name: 'read_at', type: 'number' },
+        { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+    tableSchema({
+      name: 'prescription_scans',
+      columns: [
+        { name: 'elderly_id', type: 'string', isIndexed: true },
+        { name: 'coordinator_id', type: 'string', isIndexed: true },
+        { name: 'image_url', type: 'string' },
+        // Device-only cache path for offline review; never authoritative on the server.
+        { name: 'local_image_path', type: 'string', isOptional: true },
+        { name: 'url_type', type: 'string' },
+        { name: 'processing_status', type: 'string' },
+        { name: 'failure_code', type: 'string', isOptional: true },
+        { name: 'failure_message', type: 'string', isOptional: true },
+        { name: 'scanned_at', type: 'number' },
+        { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+    tableSchema({
+      name: 'prescription_scan_items',
+      columns: [
+        { name: 'prescription_scan_id', type: 'string', isIndexed: true },
+        { name: 'elderly_id', type: 'string', isIndexed: true },
+        { name: 'status', type: 'string', isIndexed: true },
+        { name: 'payload_json', type: 'string' },
+        { name: 'matched_medication_id', type: 'string', isOptional: true },
+        { name: 'matched_prescription_id', type: 'string', isOptional: true },
+        { name: 'duplicate_of_id', type: 'string', isOptional: true },
+        { name: 'confidence', type: 'number', isOptional: true },
         { name: 'created_at', type: 'number' },
         { name: 'updated_at', type: 'number' },
       ],

@@ -44,6 +44,7 @@ export const setCareShiftsSyncScopeProvider = setTableSyncScopeProvider;
 const SQL_CHUNK_SIZE = 500;
 const LOCAL_ONLY_HANDOVER_FIELD = 'local_audio_path';
 const LOCAL_ONLY_FAMILY_CHAT_FIELD = 'local_media_path';
+const LOCAL_ONLY_PRESCRIPTION_SCAN_FIELD = 'local_image_path';
 /** Never pushed: device-only or server-authored tables. */
 const PUSH_EXCLUDED_TABLES = new Set(['alert_read_states', 'care_alerts']);
 
@@ -110,9 +111,13 @@ function stripLocalOnlyField(changes: SyncChanges, table: string, field: string)
 
 function stripLocalOnlyDeviceFields(changes: SyncChanges): SyncChanges {
   return stripLocalOnlyField(
-    stripLocalOnlyField(changes, 'handover_audios', LOCAL_ONLY_HANDOVER_FIELD),
-    'family_messages',
-    LOCAL_ONLY_FAMILY_CHAT_FIELD,
+    stripLocalOnlyField(
+      stripLocalOnlyField(changes, 'handover_audios', LOCAL_ONLY_HANDOVER_FIELD),
+      'family_messages',
+      LOCAL_ONLY_FAMILY_CHAT_FIELD,
+    ),
+    'prescription_scans',
+    LOCAL_ONLY_PRESCRIPTION_SCAN_FIELD,
   );
 }
 
@@ -191,7 +196,16 @@ async function preserveLocalOfflinePaths(changes: SyncChanges): Promise<SyncChan
     'handover_audios',
     LOCAL_ONLY_HANDOVER_FIELD,
   );
-  return preserveLocalDevicePaths(withAudio, 'family_messages', LOCAL_ONLY_FAMILY_CHAT_FIELD);
+  const withChat = await preserveLocalDevicePaths(
+    withAudio,
+    'family_messages',
+    LOCAL_ONLY_FAMILY_CHAT_FIELD,
+  );
+  return preserveLocalDevicePaths(
+    withChat,
+    'prescription_scans',
+    LOCAL_ONLY_PRESCRIPTION_SCAN_FIELD,
+  );
 }
 
 /** Local rows the server already knows about (not offline-created). */

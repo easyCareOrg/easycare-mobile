@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import type { DateTimePickerEvent } from '@react-native-community/datetimepicker';
-import { Calendar } from 'lucide-react-native';
+import { Calendar, X } from 'lucide-react-native';
 import { isIsoDate, toIsoDate } from '@/domain/recurrence';
 import { formatIsoDate, isoDateToDate } from '@/utils/time';
 
@@ -26,6 +26,8 @@ interface DatePickerFieldProps {
   /** "yyyy-MM-dd", or null when empty. */
   value: string | null;
   onChange: (value: string) => void;
+  /** When set with a value, shows a control that calls this to clear the date. */
+  onClear?: () => void;
   placeholder?: string;
   /** "yyyy-MM-dd": earliest selectable date in the native picker. */
   minimumDate?: string;
@@ -35,11 +37,13 @@ interface DatePickerFieldProps {
 export function DatePickerField({
   value,
   onChange,
+  onClear,
   placeholder = 'dd/mm/aaaa',
   minimumDate,
 }: DatePickerFieldProps) {
   const [isIosPickerOpen, setIosPickerOpen] = useState(false);
   const [text, setText] = useState(value ?? '');
+  const showClear = Boolean(onClear && value);
 
   if (!picker) {
     return (
@@ -49,6 +53,10 @@ export function DatePickerField({
           maxLength={10}
           onChangeText={(next) => {
             setText(next);
+            if (next.trim().length === 0 && onClear) {
+              onClear();
+              return;
+            }
             if (isIsoDate(next)) {
               onChange(next);
             }
@@ -57,7 +65,21 @@ export function DatePickerField({
           placeholderTextColor="#94a3b8"
           value={text}
         />
-        <Calendar color="#0f172a" size={16} />
+        {showClear ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Quitar fecha"
+            className="ml-2 h-8 w-8 items-center justify-center"
+            onPress={() => {
+              setText('');
+              onClear?.();
+            }}
+          >
+            <X color="#64748b" size={16} />
+          </Pressable>
+        ) : (
+          <Calendar color="#0f172a" size={16} />
+        )}
       </View>
     );
   }
@@ -88,15 +110,27 @@ export function DatePickerField({
 
   return (
     <View>
-      <Pressable
-        className="flex-row items-center justify-between rounded-xl border border-slate-200 px-3 py-3"
-        onPress={open}
-      >
-        <Text className={`text-base ${value ? 'text-slate-900' : 'text-slate-400'}`}>
-          {value ? formatIsoDate(value) : placeholder}
-        </Text>
-        <Calendar color="#0f172a" size={16} />
-      </Pressable>
+      <View className="flex-row items-center gap-2">
+        <Pressable
+          className="min-h-12 flex-1 flex-row items-center justify-between rounded-xl border border-slate-200 px-3 py-3"
+          onPress={open}
+        >
+          <Text className={`text-base ${value ? 'text-slate-900' : 'text-slate-400'}`}>
+            {value ? formatIsoDate(value) : placeholder}
+          </Text>
+          <Calendar color="#0f172a" size={16} />
+        </Pressable>
+        {showClear ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Quitar fecha"
+            className="h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-slate-50"
+            onPress={onClear}
+          >
+            <X color="#64748b" size={18} />
+          </Pressable>
+        ) : null}
+      </View>
 
       {Platform.OS === 'ios' && isIosPickerOpen ? (
         <DateTimePicker

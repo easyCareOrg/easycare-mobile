@@ -302,6 +302,11 @@ export class SyncManager {
     } catch (error) {
       if (!current()) return false;
       const kind = this.dependencies.classifyError(error);
+      const detail =
+        error instanceof Error && error.message.trim().length > 0 ? error.message.trim() : null;
+      if (detail) {
+        console.warn('[SyncManager] Sync failed', { phase, kind, detail, error });
+      }
       this.update({
         connection: kind === 'network' ? 'unavailable' : this.snapshot.connection,
         status: 'error',
@@ -312,7 +317,8 @@ export class SyncManager {
               ? 'Inicia sesión de nuevo para sincronizar.'
               : kind === 'network'
                 ? 'No se pudo conectar con el servidor. Se reintentará automáticamente.'
-                : 'No se pudo sincronizar. Los cambios pendientes se conservan en el dispositivo.',
+                : (detail ??
+                  'No se pudo sincronizar. Los cambios pendientes se conservan en el dispositivo.'),
       });
       await this.refreshPending();
       retry = kind === 'network';
