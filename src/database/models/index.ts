@@ -26,3 +26,10 @@ export {
   type FamilyMessageMediaUrlType,
 } from './FamilyMessage';
 export { FamilyMessageRead } from './FamilyMessageRead';
+export {
+  PrescriptionScan,
+  type PrescriptionScanFailureCode,
+  type PrescriptionScanProcessingStatus,
+  type PrescriptionScanUrlType,
+} from './PrescriptionScan';
+export { PrescriptionScanItem, type PrescriptionScanItemStatus } from './PrescriptionScanItem';

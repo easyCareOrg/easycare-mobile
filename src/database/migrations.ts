@@ -37,6 +37,21 @@ export const FAMILY_CHAT_V13_IF_NOT_EXISTS_SQL =
   'create index if not exists "care_shifts__status" on "care_shifts" ("_status");';
 
 /**
+ * Prescription scan offline queue + AI extraction drafts (coordinator-only).
+ * Idempotent so re-runs on already-migrated installs are safe.
+ */
+export const PRESCRIPTION_SCAN_V14_IF_NOT_EXISTS_SQL =
+  'create table if not exists "prescription_scans" ("id" primary key, "_changed", "_status", "elderly_id", "coordinator_id", "image_url", "local_image_path", "url_type", "processing_status", "failure_code", "failure_message", "scanned_at", "created_at", "updated_at");' +
+  'create index if not exists "prescription_scans_elderly_id" on "prescription_scans" ("elderly_id");' +
+  'create index if not exists "prescription_scans_coordinator_id" on "prescription_scans" ("coordinator_id");' +
+  'create index if not exists "prescription_scans__status" on "prescription_scans" ("_status");' +
+  'create table if not exists "prescription_scan_items" ("id" primary key, "_changed", "_status", "prescription_scan_id", "elderly_id", "status", "payload_json", "matched_medication_id", "matched_prescription_id", "duplicate_of_id", "confidence", "created_at", "updated_at");' +
+  'create index if not exists "prescription_scan_items_prescription_scan_id" on "prescription_scan_items" ("prescription_scan_id");' +
+  'create index if not exists "prescription_scan_items_elderly_id" on "prescription_scan_items" ("elderly_id");' +
+  'create index if not exists "prescription_scan_items_status" on "prescription_scan_items" ("status");' +
+  'create index if not exists "prescription_scan_items__status" on "prescription_scan_items" ("_status");';
+
+/**
  * Schema migrations. Every `schema.ts` version bump needs a step here.
  * Never change a version that has already been released: add a new one.
  *
@@ -46,6 +61,11 @@ export const FAMILY_CHAT_V13_IF_NOT_EXISTS_SQL =
  */
 export default schemaMigrations({
   migrations: [
+    {
+      // Prescription scan capture queue + review drafts.
+      toVersion: 14,
+      steps: [unsafeExecuteSql(PRESCRIPTION_SCAN_V14_IF_NOT_EXISTS_SQL)],
+    },
     {
       // Family circle chat (text + images with local cache path) with idempotent DDL.
       toVersion: 13,

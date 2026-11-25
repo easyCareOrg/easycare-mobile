@@ -108,6 +108,13 @@ export default function AppLayout() {
           }}
         />
         <Tabs.Screen
+          name="prescription-scan-detail"
+          options={{
+            href: null,
+            title: 'Escaneo de receta',
+          }}
+        />
+        <Tabs.Screen
           name="weekly-report"
           options={{
             href: null,

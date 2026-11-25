@@ -21,6 +21,8 @@ import {
   Medication,
   MedicationLog,
   Prescription,
+  PrescriptionScan,
+  PrescriptionScanItem,
   Routine,
   User,
   Visit,
@@ -65,6 +67,8 @@ export const database = new Database({
     AlertReadState,
     FamilyMessage,
     FamilyMessageRead,
+    PrescriptionScan,
+    PrescriptionScanItem,
   ],
 });
 

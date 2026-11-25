@@ -23,6 +23,11 @@ export {
 export { getCoordinatedElderlies, updateElderly } from './endpoints/elderlies';
 export { pullSync, pushSync } from './endpoints/sync';
 export { fetchHandoverAudioPlaybackUrl, uploadHandoverAudio } from './endpoints/handoverAudios';
+export {
+  discardPrescriptionScan,
+  retryPrescriptionScan,
+  uploadPrescriptionScanImage,
+} from './endpoints/prescriptionScans';
 export type {
   AcceptInvitationRequest,
   ApiResponse,
@@ -51,3 +56,9 @@ export type {
   HandoverAudioResponse,
   HandoverAudioUrlType,
 } from './endpoints/handoverAudios';
+export type {
+  PrescriptionScanFailureCode,
+  PrescriptionScanProcessingStatus,
+  PrescriptionScanResponse,
+  PrescriptionScanUrlType,
+} from './endpoints/prescriptionScans';

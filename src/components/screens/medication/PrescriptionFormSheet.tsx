@@ -47,6 +47,7 @@ function initialDraft(
       frequencyHours: String(prescription.frequencyHours),
       intakeTime: formatTime(prescription.intakeTime),
       startDate: prescription.startDate,
+      endDate: prescription.endDate,
       instructions: prescription.instructions ?? '',
     };
   }
@@ -56,6 +57,7 @@ function initialDraft(
     frequencyHours: '',
     intakeTime: DEFAULT_INTAKE_TIME,
     startDate: todayIso(),
+    endDate: null,
     instructions: '',
   };
 }
@@ -198,6 +200,14 @@ export function PrescriptionFormSheet({
         </View>
         {showErrors ? <ErrorText message={errors.intakeTime} /> : null}
         {showErrors ? <ErrorText message={errors.startDate} /> : null}
+
+        <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">Fecha fin (opcional)</Text>
+        <DatePickerField
+          onChange={(value) => update('endDate', value)}
+          onClear={() => update('endDate', null)}
+          value={draft.endDate}
+        />
+        {showErrors ? <ErrorText message={errors.endDate} /> : null}
 
         <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">
           Instrucciones especiales (opcional)

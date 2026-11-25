@@ -18,6 +18,8 @@ export type PrescriptionDraft = {
   intakeTime: string;
   /** "yyyy-MM-dd" */
   startDate: string | null;
+  /** "yyyy-MM-dd"; null = sin fecha de fin. */
+  endDate: string | null;
   instructions: string;
 };
 
@@ -97,6 +99,14 @@ export function validatePrescription(draft: PrescriptionDraft): FormErrors<Presc
 
   if (!draft.startDate || !isIsoDate(draft.startDate)) {
     errors.startDate = 'La fecha de inicio no es válida.';
+  }
+
+  if (draft.endDate) {
+    if (!isIsoDate(draft.endDate)) {
+      errors.endDate = 'La fecha de fin no es válida.';
+    } else if (draft.startDate && draft.endDate < draft.startDate) {
+      errors.endDate = 'La fecha de fin no puede ser anterior al inicio.';
+    }
   }
 
   if (draft.instructions.trim().length > MAX_INSTRUCTIONS_LENGTH) {

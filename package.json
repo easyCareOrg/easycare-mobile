@@ -71,7 +71,7 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=1 tests/sync.test.cjs tests/session.test.cjs tests/sync-protocol.test.cjs tests/local-writes.test.cjs tests/active-elderly-write-context.test.cjs tests/sync-status.test.cjs tests/caregiver-home.test.cjs tests/care-memberships.test.cjs tests/text-list.test.cjs tests/sync-last-synced.test.cjs tests/emergency-card.test.cjs tests/weekly-report-pdf.test.cjs tests/care-shifts.test.cjs tests/elderly-agenda.test.cjs tests/medication-log-conflicts.test.cjs tests/madrid-dose-times.test.cjs tests/visits.test.cjs tests/family-chat.test.cjs",
+    "test": "node --test --test-concurrency=1 tests/sync.test.cjs tests/session.test.cjs tests/sync-protocol.test.cjs tests/local-writes.test.cjs tests/active-elderly-write-context.test.cjs tests/sync-status.test.cjs tests/caregiver-home.test.cjs tests/care-memberships.test.cjs tests/text-list.test.cjs tests/sync-last-synced.test.cjs tests/emergency-card.test.cjs tests/weekly-report-pdf.test.cjs tests/care-shifts.test.cjs tests/elderly-agenda.test.cjs tests/medication-log-conflicts.test.cjs tests/madrid-dose-times.test.cjs tests/visits.test.cjs tests/family-chat.test.cjs tests/prescription-scan.test.cjs",
     "start": "expo start",
     "start:clear": "expo start -c",
     "android": "expo run:android",
