@@ -54,10 +54,6 @@ export function getLocalWriteContextGeneration(): number {
   return contextGeneration;
 }
 
-export function getActiveLocalWriteContext(): { userId: string; elderlyId: string } | null {
-  return activeWriteContext;
-}
-
 export function captureLocalWriteToken(userId: string, elderlyId: string): LocalWriteToken {
   return { generation, contextGeneration, userId, elderlyId };
 }

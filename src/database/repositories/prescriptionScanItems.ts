@@ -42,17 +42,6 @@ export function observeItemsForScan(scanId: string) {
     ]);
 }
 
-export async function updateItemPayload(
-  item: PrescriptionScanItem,
-  payload: PrescriptionScanPayload,
-): Promise<void> {
-  await writeLocal(async () => {
-    await item.update((record) => {
-      record.payloadJson = JSON.stringify(payload);
-    });
-  });
-}
-
 async function setItemStatus(
   item: PrescriptionScanItem,
   status: PrescriptionScanItemStatus,

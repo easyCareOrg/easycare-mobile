@@ -10,7 +10,6 @@ export {
 } from './client';
 export { coldStartTracker, ColdStartTracker, type ColdStartSnapshot } from './coldStart';
 export { ApiError, isApiError } from './errors';
-export { getHealth } from './endpoints/health';
 export { login, loginWithGoogle, register } from './endpoints/auth';
 export {
   acceptInvitation,
@@ -20,7 +19,7 @@ export {
   listPendingInvitations,
   revokeInvitation,
 } from './endpoints/onboarding';
-export { getCoordinatedElderlies, updateElderly } from './endpoints/elderlies';
+export { updateElderly } from './endpoints/elderlies';
 export { pullSync, pushSync } from './endpoints/sync';
 export { fetchHandoverAudioPlaybackUrl, uploadHandoverAudio } from './endpoints/handoverAudios';
 export {

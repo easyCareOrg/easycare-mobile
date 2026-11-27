@@ -2,7 +2,9 @@ import type { ComponentType, ReactNode } from 'react';
 import { isValidElement } from 'react';
 import { type DimensionValue, Pressable, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
-import { ArrowLeft, Heart, type LucideProps } from 'lucide-react-native';
+import { ArrowLeft, type LucideProps } from 'lucide-react-native';
+import { AppText, Badge } from '@/components/ds';
+import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 
 /** Prefer stack back; fall back to the onboarding welcome when history is empty. */
 export function goBackInOnboarding(
@@ -17,11 +19,11 @@ export function goBackInOnboarding(
 }
 
 export type OnboardingTopBarProps = {
-  /** Current step number in wizard (1-based). If passed with totalSteps, badge shows "Paso X de Y". */
+  /** Current step number in wizard (1-based). If passed with totalSteps, shows "Paso X de Y". */
   step?: number;
   /** Total number of wizard steps. Defaults to 4 when step is provided. */
   totalSteps?: number;
-  /** Explicit badge text (e.g. "Invitación", "Sala de espera"). Overridden if step is provided unless step is omitted. */
+  /** Explicit mode badge text (e.g. "Invitación", "Sala de espera") when `step` is omitted. */
   badge?: string;
   /** Callback when pressing back button. Defaults to router.back(). Pass null to suppress the back handler. */
   onBack?: (() => void) | null;
@@ -34,6 +36,10 @@ export type OnboardingTopBarProps = {
   className?: string;
 };
 
+/**
+ * Minimal Figma-aligned onboarding top navigation bar:
+ * bare 24px back arrow on the left, step label or role-themed mode badge on the right.
+ */
 export function OnboardingTopBar({
   step,
   totalSteps = 4,
@@ -45,6 +51,7 @@ export function OnboardingTopBar({
   className,
 }: OnboardingTopBarProps) {
   const router = useRouter();
+  const theme = useRoleTheme();
 
   const handleBack = () => {
     if (onBack) {
@@ -54,46 +61,48 @@ export function OnboardingTopBar({
     }
   };
 
-  const badgeText =
-    typeof step === 'number' && totalSteps > 0 ? `Paso ${step} de ${totalSteps}` : (badge ?? null);
+  const hasStep = typeof step === 'number' && totalSteps > 0;
+  const stepText = hasStep ? `Paso ${step} de ${totalSteps}` : null;
+  const modeBadgeText = !hasStep ? (badge ?? null) : null;
 
   const resolvedBackLabel =
-    backAccessibilityLabel ??
-    (typeof step === 'number' ? 'Volver al paso anterior' : 'Volver al menú anterior');
+    backAccessibilityLabel ?? (hasStep ? 'Volver al paso anterior' : 'Volver al menú anterior');
 
   return (
-    <View className={`flex-row items-center justify-between py-2 ${className ?? ''}`}>
-      {/* Left Slot: Back Button or spacer to balance header */}
+    <View
+      className={['min-h-[44px] flex-row items-center justify-between py-1', className]
+        .filter(Boolean)
+        .join(' ')}
+    >
       {showBack ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={resolvedBackLabel}
           disabled={backDisabled}
+          hitSlop={10}
           onPress={handleBack}
-          style={({ pressed }) => [{ transform: [{ scale: pressed && !backDisabled ? 0.95 : 1 }] }]}
-          className="h-10 w-10 items-center justify-center rounded-2xl border border-slate-200 bg-white shadow-sm disabled:opacity-50"
+          style={({ pressed }) => [{ transform: [{ scale: pressed && !backDisabled ? 0.94 : 1 }] }]}
+          className="h-10 w-10 items-start justify-center rounded-full active:opacity-70 disabled:opacity-40"
         >
-          <ArrowLeft size={18} color="#0f172a" />
+          <ArrowLeft
+            size={iconSizes.md}
+            color={theme.neutral.ink}
+            strokeWidth={iconStrokes.regular}
+          />
         </Pressable>
-      ) : badgeText ? (
+      ) : (
         <View className="h-10 w-10" />
-      ) : null}
+      )}
 
-      {/* Center Slot: Brand Logo */}
-      <View className="flex-row items-center gap-2">
-        <View className="h-8 w-8 items-center justify-center rounded-xl bg-teal-700 shadow-sm shadow-teal-700/20">
-          <Heart size={15} color="#ffffff" fill="#ffffff" />
-        </View>
-        <Text className="text-lg font-bold tracking-tight text-slate-900">easyCare</Text>
-      </View>
-
-      {/* Right Slot: Step / Mode Badge or spacer */}
-      {badgeText ? (
-        <View className="rounded-full border border-teal-200/80 bg-teal-50 px-3 py-1">
-          <Text className="text-xs font-bold text-teal-800">{badgeText}</Text>
-        </View>
-      ) : showBack ? (
-        <View className="h-10 w-10" />
+      {stepText ? (
+        <Text className="font-sans-medium text-[12px] leading-[18px] text-ink">{stepText}</Text>
+      ) : modeBadgeText ? (
+        <Badge
+          label={modeBadgeText}
+          tone="brand"
+          className="px-3 py-1"
+          textClassName="text-[11px]"
+        />
       ) : null}
     </View>
   );
@@ -108,6 +117,11 @@ export type OnboardingProgressBarProps = {
 };
 
 export function OnboardingProgressBar({ progress, className }: OnboardingProgressBarProps) {
+  const percentNow =
+    typeof progress === 'number'
+      ? Math.min(100, Math.max(0, Math.round(progress * 100)))
+      : undefined;
+
   const widthStyle: { width: DimensionValue } =
     typeof progress === 'number'
       ? { width: `${Math.min(100, Math.max(0, Math.round(progress * 1000) / 10))}%` }
@@ -115,15 +129,21 @@ export function OnboardingProgressBar({ progress, className }: OnboardingProgres
 
   return (
     <View
-      className={`mt-3 mb-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 ${className ?? ''}`}
+      accessibilityRole="progressbar"
+      accessibilityValue={
+        percentNow !== undefined ? { min: 0, max: 100, now: percentNow } : undefined
+      }
+      className={['mt-2 mb-3 h-1.5 w-full overflow-hidden rounded-chip bg-brand-soft', className]
+        .filter(Boolean)
+        .join(' ')}
     >
-      <View className="h-full rounded-full bg-teal-700" style={widthStyle} />
+      <View className="h-full rounded-chip bg-brand-dark" style={widthStyle} />
     </View>
   );
 }
 
 export type OnboardingHeroProps = {
-  /** Lucide icon component */
+  /** Optional Lucide icon component (omitted by default in the Figma-aligned minimal hero). */
   icon?: ComponentType<LucideProps>;
   iconColor?: string;
   title?: ReactNode;
@@ -133,35 +153,39 @@ export type OnboardingHeroProps = {
 
 export function OnboardingHero({
   icon: Icon,
-  iconColor = '#0f766e',
+  iconColor,
   title,
   subtitle,
   className,
 }: OnboardingHeroProps) {
+  const theme = useRoleTheme();
+
   if (!Icon && !title && !subtitle) {
     return null;
   }
 
   return (
-    <View className={`mt-2 mb-4 ${className ?? ''}`}>
-      {Icon && (
-        <View className="h-12 w-12 items-center justify-center rounded-2xl border border-teal-100 bg-teal-50">
-          <Icon size={24} color={iconColor} />
+    <View className={['mt-2 mb-3 gap-2', className].filter(Boolean).join(' ')}>
+      {Icon ? (
+        <View className="h-11 w-11 items-center justify-center rounded-compact bg-brand-soft">
+          <Icon size={22} color={iconColor ?? theme.brand.dark} strokeWidth={iconStrokes.regular} />
         </View>
-      )}
+      ) : null}
 
       {title != null &&
         (isValidElement(title) ? (
           title
         ) : (
-          <Text className="mt-3 text-2xl font-bold tracking-tight text-slate-900">{title}</Text>
+          <AppText variant="title" tone="brandDark" accessibilityRole="header">
+            {title}
+          </AppText>
         ))}
 
       {subtitle != null &&
         (isValidElement(subtitle) ? (
           subtitle
         ) : (
-          <Text className="mt-1 text-sm leading-relaxed text-slate-500">{subtitle}</Text>
+          <Text className="font-sans text-[13px] leading-[19px] text-ink-muted">{subtitle}</Text>
         ))}
     </View>
   );
@@ -174,7 +198,7 @@ export type OnboardingHeaderProps = OnboardingTopBarProps & {
   progress?: number | DimensionValue;
   /** Whether to show the progress bar. Defaults to true if step/totalSteps or progress is provided. */
   showProgress?: boolean;
-  /** Lucide icon component for the hero section */
+  /** Optional Lucide icon component for the hero section. */
   icon?: ComponentType<LucideProps>;
   iconColor?: string;
   title?: ReactNode;
@@ -184,9 +208,9 @@ export type OnboardingHeaderProps = OnboardingTopBarProps & {
 
 /**
  * Shared onboarding header component providing:
- * 1. Top navigation bar with back action, easyCare brand logo, and step/mode badge.
- * 2. Visual step progress bar.
- * 3. Hero header with feature icon, title, and descriptive subtitle.
+ * 1. Minimal Figma-aligned top navigation bar (back arrow + step / mode indicator).
+ * 2. Optional role-themed progress bar.
+ * 3. Source Serif 4 hero title in `brand-dark` with descriptive subtitle.
  */
 export function OnboardingHeader({
   step,
@@ -226,14 +250,14 @@ export function OnboardingHeader({
         backAccessibilityLabel={backAccessibilityLabel}
       />
 
-      {hasProgressBar && <OnboardingProgressBar progress={computedProgress} />}
+      {hasProgressBar ? <OnboardingProgressBar progress={computedProgress} /> : null}
 
       <OnboardingHero
         icon={icon}
         iconColor={iconColor}
         title={title}
         subtitle={subtitle}
-        className={hasProgressBar ? 'mt-2 mb-4' : 'mt-4 mb-4'}
+        className={hasProgressBar ? 'mt-1 mb-3' : 'mt-2 mb-3'}
       />
 
       {children}

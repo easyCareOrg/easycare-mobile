@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { AlertTriangle, CloudUpload, X } from 'lucide-react-native';
+import { AlertTriangle, CloudUpload, Pencil, Trash2, X } from 'lucide-react-native';
+import { AppText, Button, Card, NoticeBanner } from '@/components/ds';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import type { Visit } from '@/database/models';
 import {
@@ -10,6 +11,7 @@ import {
   formatVisitLongDate,
   formatVisitTimeRange,
 } from '@/domain/visits';
+import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 
 type Props = {
   visit: Visit;
@@ -26,21 +28,22 @@ type Props = {
   onClose: () => void;
 };
 
-function DetailRow({
-  label,
-  value,
-  last = false,
-}: {
-  label: string;
-  value: string;
-  last?: boolean;
-}) {
+function DetailRow({ label, value }: { label: string; value: string }) {
+  const isMissing = value === NOT_INDICATED;
   return (
-    <View
-      className={`flex-row items-start gap-3 px-3 py-3 ${last ? '' : 'border-b border-slate-100'}`}
-    >
-      <Text className="w-[42%] text-sm text-slate-500">{label}</Text>
-      <Text className="flex-1 text-sm font-semibold text-[#08233f]">{value}</Text>
+    <View className="gap-0.5">
+      <Text className="font-sans-medium text-[11px] uppercase tracking-wider text-ink-muted">
+        {label}
+      </Text>
+      <Text
+        className={
+          isMissing
+            ? 'font-sans text-[14px] leading-[20px] text-ink-muted'
+            : 'font-sans-medium text-[15px] leading-[21px] text-ink'
+        }
+      >
+        {value}
+      </Text>
     </View>
   );
 }
@@ -57,76 +60,111 @@ export function VisitDetailSheet({
   onDelete,
   onClose,
 }: Props) {
+  const theme = useRoleTheme();
   const notes = displayOrNotIndicated(visit.notes);
+  const hasNotes = notes !== NOT_INDICATED;
 
   return (
     <BottomSheetModal
       visible
       onClose={onClose}
-      backdropColor="rgba(0, 0, 0, 0.5)"
+      backdropColor="rgba(0, 0, 0, 0.48)"
       keyboardAvoiding={false}
-      sheetStyle={{ paddingTop: 12, backgroundColor: '#ffffff', maxHeight: '92%' }}
+      sheetStyle={{ paddingTop: 12, maxHeight: '92%' }}
     >
-      <View className="mb-3 h-1.5 w-10 self-center rounded-full bg-slate-300" />
+      <View className="mb-3 h-1.5 w-10 self-center rounded-full bg-brand-border/60" />
 
       <View className="mb-4 flex-row items-center justify-between gap-3">
-        <Text className="flex-1 text-lg font-bold text-[#08233f]" accessibilityRole="header">
+        <AppText
+          variant="subtitle"
+          tone="brandDark"
+          accessibilityRole="header"
+          className="flex-1"
+          numberOfLines={2}
+        >
           {visit.title}
-        </Text>
+        </AppText>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Cerrar detalle"
-          className="h-10 w-10 items-center justify-center rounded-lg bg-slate-100"
+          className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card-gray active:opacity-75"
           onPress={onClose}
         >
-          <X color="#475569" size={18} />
+          <X color={theme.neutral.ink} size={18} strokeWidth={iconStrokes.regular} />
         </Pressable>
       </View>
 
-      <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} contentContainerClassName="gap-4 pb-2">
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        style={{ flexGrow: 0, flexShrink: 1 }}
+        contentContainerClassName="gap-4 pb-2"
+      >
         {needsReview ? (
-          <View className="flex-row items-start gap-2 rounded-xl border border-amber-300 bg-amber-100 px-3 py-2">
-            <AlertTriangle color="#b45309" size={16} />
-            <Text className="flex-1 text-sm text-amber-900">
+          <View
+            accessibilityRole="alert"
+            className="flex-row items-start gap-2.5 rounded-compact border border-red-200 bg-red-50 px-3.5 py-2.5"
+          >
+            <AlertTriangle
+              color={theme.status.danger}
+              size={iconSizes.sm}
+              strokeWidth={iconStrokes.regular}
+              style={{ marginTop: 2 }}
+            />
+            <Text className="flex-1 font-sans text-[13px] leading-[19px] text-red-700">
               {ATTENDEE_REVIEW_MESSAGE}. Edítala y elige otra persona para poder sincronizarla.
             </Text>
           </View>
         ) : pendingSync ? (
-          <View className="flex-row items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
-            <CloudUpload color="#b45309" size={16} />
-            <Text className="flex-1 text-sm text-amber-900">Pendiente de sincronizar</Text>
-          </View>
+          <NoticeBanner
+            message="Pendiente de sincronizar"
+            icon={
+              <CloudUpload
+                color={theme.neutral.ink}
+                size={iconSizes.sm}
+                strokeWidth={iconStrokes.regular}
+              />
+            }
+          />
         ) : null}
 
-        <View className="overflow-hidden rounded-xl border border-[#dce5ef] bg-white">
+        <Card variant="muted" className="gap-3">
           <DetailRow
             label="Profesional o especialidad"
             value={displayOrNotIndicated(visit.professional)}
           />
+          <View className="h-px bg-surface" />
           <DetailRow label="Modalidad" value={formatModality(visit.modality)} />
+          <View className="h-px bg-surface" />
           <DetailRow label="Fecha" value={formatVisitLongDate(visit.visitDate, today)} />
+          <View className="h-px bg-surface" />
           <DetailRow label="Horario" value={formatVisitTimeRange(visit.startTime, visit.endTime)} />
+          <View className="h-px bg-surface" />
           <DetailRow label="Lugar" value={displayOrNotIndicated(visit.location)} />
-          <DetailRow label="Acompaña o recibe" value={attendeeLabel} last />
-        </View>
+          <View className="h-px bg-surface" />
+          <DetailRow label="Acompaña o recibe" value={attendeeLabel} />
+        </Card>
 
         <View
           accessibilityLabel={`Notas preparatorias: ${notes}`}
-          className={`gap-1 rounded-xl border px-4 py-3 ${
-            notes === NOT_INDICATED
-              ? 'border-slate-200 bg-slate-50'
-              : 'border-amber-400 bg-amber-50'
-          }`}
+          className={
+            hasNotes
+              ? 'gap-1.5 rounded-card border border-accent-yellow bg-accent-yellow-soft px-4 py-3.5'
+              : 'gap-1 rounded-card bg-card-gray px-4 py-3.5'
+          }
         >
           <Text
-            className={`text-xs font-bold uppercase ${
-              notes === NOT_INDICATED ? 'text-slate-500' : 'text-amber-800'
+            className={`font-sans-semibold text-[11px] uppercase tracking-wider ${
+              hasNotes ? 'text-ink' : 'text-ink-muted'
             }`}
           >
             Notas preparatorias
           </Text>
           <Text
-            className={`text-base ${notes === NOT_INDICATED ? 'text-slate-500' : 'text-amber-950'}`}
+            className={
+              hasNotes
+                ? 'font-sans text-[14px] leading-[20px] text-ink'
+                : 'font-sans text-[14px] leading-[20px] text-ink-muted'
+            }
           >
             {notes}
           </Text>
@@ -134,30 +172,36 @@ export function VisitDetailSheet({
       </ScrollView>
 
       {canEdit && editBlockedMessage ? (
-        <Text className="mt-4 text-sm text-slate-500">{editBlockedMessage}</Text>
+        <Text className="mt-3 font-sans text-[13px] leading-[18px] text-ink-muted">
+          {editBlockedMessage}
+        </Text>
       ) : null}
+
       {canEdit ? (
-        <View className={`${editBlockedMessage ? 'mt-2' : 'mt-4'} flex-row gap-3`}>
-          <Pressable
-            accessibilityRole="button"
+        <View className={`${editBlockedMessage ? 'mt-2.5' : 'mt-4'} flex-row gap-3`}>
+          <Button
+            label="Editar"
             accessibilityLabel="Editar visita"
-            accessibilityState={{ disabled: editBlockedMessage !== null }}
+            variant="outline"
+            size="md"
             disabled={editBlockedMessage !== null}
-            className={`min-h-12 flex-1 items-center justify-center rounded-xl border border-[#dce5ef] bg-slate-100 px-3 ${
-              editBlockedMessage ? 'opacity-50' : ''
-            }`}
+            leftIcon={
+              <Pencil size={15} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
+            }
             onPress={onEdit}
-          >
-            <Text className="text-base font-semibold text-slate-700">Editar</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
+            className="flex-1"
+          />
+          <Button
+            label="Eliminar"
             accessibilityLabel="Eliminar visita"
-            className="min-h-12 flex-1 items-center justify-center rounded-xl border border-red-300 bg-red-50 px-3"
+            variant="danger"
+            size="md"
+            leftIcon={
+              <Trash2 size={15} color={theme.status.danger} strokeWidth={iconStrokes.regular} />
+            }
             onPress={onDelete}
-          >
-            <Text className="text-base font-semibold text-red-700">Eliminar</Text>
-          </Pressable>
+            className="flex-1"
+          />
         </View>
       ) : null}
     </BottomSheetModal>

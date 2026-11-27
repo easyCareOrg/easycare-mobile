@@ -1,7 +1,8 @@
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
-import { RefreshCw, WifiOff } from 'lucide-react-native';
-import { ui } from '@/constants/theme';
+import { ActivityIndicator, Text, View } from 'react-native';
+import { AlertCircle, RefreshCw, WifiOff } from 'lucide-react-native';
+import { Button, Card, IconBadge } from '@/components/ds';
 import type { ElderlyLinkingPhase } from '@/domain/elderlyLinkingStatus';
+import { iconStrokes, useRoleTheme } from '@/theme';
 
 type Props = {
   phase: Exclude<ElderlyLinkingPhase, 'active'>;
@@ -11,64 +12,102 @@ type Props = {
 
 /** Shared linking gate for elderly Medicación and Tareas y visitas. */
 export function ElderlyLinkingStatusPanel({ phase, onRetry, onIntroduceCode }: Props) {
+  const theme = useRoleTheme();
+
   if (phase === 'checking') {
     return (
-      <View
-        accessibilityLabel="Comprobando tu vinculación"
-        className="items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-8"
-      >
-        <ActivityIndicator color="#0f766e" accessibilityLabel="Comprobando" />
-        <Text className="text-center text-base text-slate-600">Comprobando tu vinculación…</Text>
-      </View>
+      <Card variant="outlined" className="rounded-card px-5 py-8">
+        <View accessibilityLabel="Comprobando tu vinculación" className="items-center gap-3">
+          <ActivityIndicator color={theme.brand.primary} accessibilityLabel="Comprobando" />
+          <Text className="text-center font-sans text-[16px] leading-[23px] text-ink-muted">
+            Comprobando tu vinculación…
+          </Text>
+        </View>
+      </Card>
     );
   }
 
   if (phase === 'needs_connection') {
     return (
-      <View
-        accessibilityRole="alert"
-        className="flex-row items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3"
-      >
-        <WifiOff color="#475569" size={18} />
-        <Text className="flex-1 text-base leading-5 text-slate-700">
-          Se necesita conexión para comprobar tu vinculación.
-        </Text>
-      </View>
+      <Card variant="outlined" className="rounded-card p-4">
+        <View accessibilityRole="alert" className="flex-row items-center gap-3">
+          <IconBadge
+            tone="neutral"
+            size={40}
+            icon={
+              <WifiOff color={theme.neutral.muted} size={20} strokeWidth={iconStrokes.regular} />
+            }
+          />
+          <Text className="flex-1 font-sans text-[16px] leading-[23px] text-ink">
+            Se necesita conexión para comprobar tu vinculación.
+          </Text>
+        </View>
+      </Card>
     );
   }
 
   if (phase === 'sync_error') {
     return (
-      <View className="gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
-        <Text accessibilityRole="alert" className="text-base text-amber-950">
-          No se pudo comprobar tu vinculación. Reinténtalo.
-        </Text>
-        <Pressable
-          accessibilityRole="button"
+      <View className="gap-4 rounded-card border border-accent-yellow bg-accent-yellow-soft p-4">
+        <View className="flex-row items-start gap-3">
+          <IconBadge
+            tone="warning"
+            size={40}
+            className="bg-surface"
+            icon={
+              <AlertCircle color={theme.neutral.ink} size={20} strokeWidth={iconStrokes.regular} />
+            }
+          />
+          <Text
+            accessibilityRole="alert"
+            className="flex-1 font-sans-medium text-[16px] leading-[23px] text-ink"
+          >
+            No se pudo comprobar tu vinculación. Reinténtalo.
+          </Text>
+        </View>
+        <Button
+          variant="outline"
+          size="lg"
+          fullWidth
+          className="min-h-14"
+          label="Reintentar"
           accessibilityLabel="Reintentar comprobación de vinculación"
-          className="min-h-12 flex-row items-center justify-center gap-2 rounded-xl bg-white px-4"
+          leftIcon={
+            <RefreshCw color={theme.neutral.ink} size={18} strokeWidth={iconStrokes.regular} />
+          }
           onPress={onRetry}
-        >
-          <RefreshCw color="#92400e" size={16} />
-          <Text className="text-base font-semibold text-amber-950">Reintentar</Text>
-        </Pressable>
+        />
       </View>
     );
   }
 
   return (
-    <View className="gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
-      <Text accessibilityRole="alert" className="text-base text-amber-950">
-        Tu vinculación no está activa. Pide a tu coordinador familiar una nueva invitación e
-        introduce el código aquí.
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        className={`min-h-12 ${ui.primaryButton}`}
+    <View className="gap-4 rounded-card border border-accent-yellow bg-accent-yellow-soft p-4">
+      <View className="flex-row items-start gap-3">
+        <IconBadge
+          tone="warning"
+          size={40}
+          className="bg-surface"
+          icon={
+            <AlertCircle color={theme.neutral.ink} size={20} strokeWidth={iconStrokes.regular} />
+          }
+        />
+        <Text
+          accessibilityRole="alert"
+          className="flex-1 font-sans-medium text-[16px] leading-[23px] text-ink"
+        >
+          Tu vinculación no está activa. Pide a tu coordinador familiar una nueva invitación e
+          introduce el código aquí.
+        </Text>
+      </View>
+      <Button
+        variant="primary"
+        size="lg"
+        fullWidth
+        className="min-h-14"
+        label="Introducir código de invitación"
         onPress={onIntroduceCode}
-      >
-        <Text className={ui.buttonText}>Introducir código de invitación</Text>
-      </Pressable>
+      />
     </View>
   );
 }

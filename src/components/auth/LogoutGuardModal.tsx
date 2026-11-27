@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { AlertTriangle, CloudOff, ShieldAlert, Trash2, X } from 'lucide-react-native';
-import { ui } from '@/constants/theme';
+import { vars } from 'nativewind';
+import { AppText, Badge, Button, IconBadge, NoticeBanner } from '@/components/ds';
+import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
+import { iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 
 export type LogoutGuardState =
   | { visible: false }
@@ -55,8 +57,11 @@ function LogoutGuardModalSheet({
   onClose,
   onConfirmForceLogout,
 }: LogoutGuardModalSheetProps) {
+  const theme = useRoleTheme();
+  const cssVarsStyle = useMemo(() => vars(theme.cssVariables), [theme]);
   const [confirmStep, setConfirmStep] = useState<'initial' | 'double_confirm'>('initial');
   const isOffline = reason === 'blocked_offline';
+  const isDoubleConfirm = confirmStep === 'double_confirm';
 
   const handleDismiss = () => {
     if (isForcingLogout) {
@@ -66,136 +71,173 @@ function LogoutGuardModalSheet({
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={handleDismiss}>
-      <View className="flex-1 justify-end" style={{ backgroundColor: 'rgba(15, 23, 42, 0.5)' }}>
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          accessibilityRole="button"
-          accessibilityLabel="Cerrar aviso de cierre de sesión"
-          onPress={handleDismiss}
-        />
-        <SafeAreaView
-          edges={['bottom', 'left', 'right']}
-          className="rounded-t-3xl bg-white"
-          accessibilityViewIsModal
-          onAccessibilityEscape={handleDismiss}
-        >
-          <View className="flex-row items-center justify-between border-b border-slate-100 px-5 py-3">
-            <View className="flex-1 flex-row items-center gap-2.5 pr-2">
-              <View
-                className={`h-10 w-10 items-center justify-center rounded-xl ${
-                  confirmStep === 'double_confirm' ? 'bg-red-100' : 'bg-amber-100'
-                }`}
-              >
-                {confirmStep === 'double_confirm' ? (
-                  <ShieldAlert size={22} color="#b91c1c" />
+    <BottomSheetModal
+      visible
+      onClose={handleDismiss}
+      dismissDisabled={isForcingLogout}
+      dismissLabel="Cerrar aviso de cierre de sesión"
+      keyboardAvoiding={false}
+      maxHeight="85%"
+      sheetStyle={{ paddingTop: 14 }}
+    >
+      {/* Injects DS CSS variables inside the Modal portal even when mounted under AuthProvider. */}
+      <View style={cssVarsStyle} accessibilityViewIsModal onAccessibilityEscape={handleDismiss}>
+        <View className="mb-3 h-1.5 w-12 self-center rounded-full bg-card-gray" />
+
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="min-w-0 flex-1 flex-row items-center gap-3">
+            <IconBadge
+              size={44}
+              tone={isDoubleConfirm ? 'danger' : 'warning'}
+              icon={
+                isDoubleConfirm ? (
+                  <ShieldAlert
+                    size={22}
+                    color={theme.status.danger}
+                    strokeWidth={iconStrokes.regular}
+                  />
                 ) : isOffline ? (
-                  <CloudOff size={22} color="#b45309" />
+                  <CloudOff size={22} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
                 ) : (
-                  <AlertTriangle size={22} color="#b45309" />
-                )}
-              </View>
-              <Text className="flex-1 text-lg font-bold text-slate-900" accessibilityRole="header">
-                {confirmStep === 'double_confirm'
-                  ? 'Confirmar borrado definitivo'
-                  : isOffline
-                    ? 'Cambios pendientes sin conexión'
-                    : 'No se pudo sincronizar'}
-              </Text>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Cerrar modal"
-              disabled={isForcingLogout}
-              className="h-11 w-11 items-center justify-center rounded-xl active:bg-slate-100"
-              onPress={handleDismiss}
+                  <AlertTriangle
+                    size={22}
+                    color={theme.neutral.ink}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                )
+              }
+            />
+
+            <AppText
+              variant="subtitle"
+              tone={isDoubleConfirm ? 'danger' : 'brandDark'}
+              accessibilityRole="header"
+              className="flex-1"
             >
-              <X size={20} color="#475569" />
-            </Pressable>
+              {isDoubleConfirm
+                ? 'Confirmar borrado definitivo'
+                : isOffline
+                  ? 'Cambios pendientes sin conexión'
+                  : 'No se pudo sincronizar'}
+            </AppText>
           </View>
 
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar modal"
+            disabled={isForcingLogout}
+            hitSlop={6}
+            onPress={handleDismiss}
+            className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card-gray active:opacity-75 disabled:opacity-40"
+          >
+            <X size={18} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
+          </Pressable>
+        </View>
+
+        <ScrollView
+          className="mt-4"
+          style={{ flexGrow: 0 }}
+          contentContainerClassName="gap-4 pb-1"
+          showsVerticalScrollIndicator={false}
+        >
           {confirmStep === 'initial' ? (
-            <View className="gap-4 px-5 py-5">
-              <Text className="text-base leading-6 text-slate-700" accessibilityLiveRegion="polite">
+            <>
+              <Text
+                className="font-sans text-[14px] leading-[21px] text-ink"
+                accessibilityLiveRegion="polite"
+              >
                 {isOffline
                   ? 'Tienes registros de cuidados pendientes de subir y no tienes conexión. Espera a tener cobertura para cerrar sesión sin perderlos.'
                   : 'No se han podido subir tus registros de cuidados pendientes al servidor. Se ha cancelado el cierre de sesión para evitar que se pierdan.'}
               </Text>
 
-              {!isOffline && errorMessage ? (
-                <View className="rounded-xl border border-amber-200 bg-amber-50 p-3">
-                  <Text className="text-sm text-amber-900">{errorMessage}</Text>
-                </View>
-              ) : null}
+              {!isOffline && errorMessage ? <NoticeBanner message={errorMessage} /> : null}
 
-              <View className="mt-2 gap-3">
-                <Pressable
-                  accessibilityRole="button"
-                  className={ui.primaryButton}
+              <View className="mt-1 gap-3">
+                <Button
+                  variant="primary"
+                  size="lg"
+                  fullWidth
+                  label="Entendido, seguir trabajando"
+                  textClassName="shrink text-center"
                   onPress={handleDismiss}
-                >
-                  <Text className={ui.buttonText}>Entendido, seguir trabajando</Text>
-                </Pressable>
+                />
 
-                <Pressable
-                  accessibilityRole="button"
-                  className={ui.dangerButton}
+                <Button
+                  variant="danger"
+                  size="md"
+                  fullWidth
+                  label="Forzar cierre de sesión y borrar datos no guardados"
+                  leftIcon={
+                    <Trash2
+                      size={iconSizes.sm}
+                      color={theme.status.danger}
+                      strokeWidth={iconStrokes.regular}
+                    />
+                  }
+                  textClassName="shrink text-center"
                   onPress={() => setConfirmStep('double_confirm')}
-                >
-                  <Trash2 size={18} color="#b91c1c" />
-                  <Text className="text-center text-sm font-semibold text-red-700">
-                    Forzar cierre de sesión y borrar datos no guardados
-                  </Text>
-                </Pressable>
+                />
               </View>
-            </View>
+            </>
           ) : (
-            <View className="gap-4 px-5 py-5">
-              <View className="rounded-2xl border border-red-200 bg-red-50 p-4">
-                <Text className="text-base font-bold text-red-900">
+            <>
+              <Badge label="Salida de emergencia irreversible" tone="danger" />
+
+              <View className="gap-1.5 rounded-card border border-red-200 bg-red-50 p-4">
+                <Text className="font-serif-semibold text-[16px] leading-[22px] text-red-900">
                   ¿Estás completamente seguro/a?
                 </Text>
-                <Text className="mt-1.5 text-sm leading-5 text-red-800">
+                <Text className="font-sans text-[13px] leading-[19px] text-red-800">
                   Esta es una salida de emergencia irreversible. Se ejecutará el vaciado completo de
                   la base de datos local y todos los registros de cuidados no sincronizados se
                   perderán para siempre.
                 </Text>
               </View>
 
-              <View className="mt-2 gap-3">
-                <Pressable
-                  accessibilityRole="button"
+              <View className="mt-1 gap-3">
+                <Button
+                  variant="outline"
+                  size="lg"
+                  fullWidth
                   disabled={isForcingLogout}
-                  className={ui.secondaryButton}
+                  label="Cancelar y conservar mis datos"
+                  style={{ borderRadius: radii.pill }}
+                  textClassName="shrink text-center"
                   onPress={handleDismiss}
-                >
-                  <Text className="text-base font-semibold text-slate-800">
-                    Cancelar y conservar mis datos
-                  </Text>
-                </Pressable>
+                />
 
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityLabel="Sí, borrar datos no guardados y salir"
+                  accessibilityState={{ disabled: isForcingLogout, busy: isForcingLogout }}
                   disabled={isForcingLogout}
-                  className="min-h-12 flex-row items-center justify-center gap-2 rounded-xl bg-red-700 px-4 py-3 active:bg-red-800 disabled:opacity-50"
+                  style={({ pressed }) => [
+                    { transform: [{ scale: pressed && !isForcingLogout ? 0.98 : 1 }] },
+                  ]}
+                  className="min-h-[50px] w-full flex-row items-center justify-center gap-2.5 rounded-pill bg-red-600 px-5 py-3 active:bg-red-700 disabled:opacity-50"
                   onPress={onConfirmForceLogout}
                 >
                   {isForcingLogout ? (
-                    <ActivityIndicator color="#ffffff" size="small" />
+                    <ActivityIndicator color={palette.neutral.surface} size="small" />
                   ) : (
-                    <Trash2 size={18} color="#ffffff" />
+                    <Trash2
+                      size={18}
+                      color={palette.neutral.surface}
+                      strokeWidth={iconStrokes.regular}
+                    />
                   )}
-                  <Text className="text-base font-semibold text-white">
+                  <Text className="shrink text-center font-sans-semibold text-[15px] text-white">
                     {isForcingLogout
                       ? 'Borrando datos y saliendo…'
                       : 'Sí, borrar datos no guardados y salir'}
                   </Text>
                 </Pressable>
               </View>
-            </View>
+            </>
           )}
-        </SafeAreaView>
+        </ScrollView>
       </View>
-    </Modal>
+    </BottomSheetModal>
   );
 }

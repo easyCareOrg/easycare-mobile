@@ -1,6 +1,20 @@
 import { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from '@expo-google-fonts/inter';
+import {
+  SourceSerif4_400Regular,
+  SourceSerif4_500Medium,
+  SourceSerif4_500Medium_Italic,
+  SourceSerif4_600SemiBold,
+  SourceSerif4_700Bold,
+} from '@expo-google-fonts/source-serif-4';
 import { DatabaseProvider } from '@nozbe/watermelondb/react';
+import { useFonts } from 'expo-font';
 import { Slot, SplashScreen, useRouter, useSegments, type Href } from 'expo-router';
 import { warmUpServer } from '@/api';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
@@ -12,15 +26,17 @@ import {
 import { database } from '@/database';
 import { ELDERLY_HOME_HREF, OPERATIONAL_HOME_HREF } from '@/navigation/routes';
 import { SyncProvider } from '@/sync/SyncProvider';
+import { RoleThemeProvider, useRoleTheme } from '@/theme';
 import '../global.css';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
   // Splash may already be hidden in some environments
 });
 
-function RootNavigator() {
+function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const { isAuthenticated, isLoading, phase, screensHidden, user } = useAuth();
   const { isElderlyProfile, isLoading: membershipLoading } = useCurrentElderlyPermissions();
+  const theme = useRoleTheme();
   const segments = useSegments();
   const router = useRouter();
   const isElderlyAccount = isElderlyProfile || user?.role === 'ELDERLY';
@@ -30,7 +46,7 @@ function RootNavigator() {
   }, []);
 
   useEffect(() => {
-    if (isLoading || phase === 'closing' || membershipLoading) {
+    if (!fontsReady || isLoading || phase === 'closing' || membershipLoading) {
       return;
     }
 
@@ -67,6 +83,7 @@ function RootNavigator() {
       router.replace(OPERATIONAL_HOME_HREF);
     }
   }, [
+    fontsReady,
     isAuthenticated,
     isLoading,
     membershipLoading,
@@ -103,14 +120,15 @@ function RootNavigator() {
       !membershipLoading &&
       !isElderlyAccount &&
       inElderlyGroup);
-  const showGate = isLoading || phase === 'closing' || membershipLoading || redirecting;
+  const showGate =
+    !fontsReady || isLoading || phase === 'closing' || membershipLoading || redirecting;
 
   return (
     <View className="flex-1">
       <Slot />
       {showGate ? (
-        <View className="absolute inset-0 z-50 items-center justify-center bg-slate-50">
-          <ActivityIndicator size="large" color="#0f766e" />
+        <View className="absolute inset-0 z-50 items-center justify-center bg-surface">
+          <ActivityIndicator size="large" color={theme.brand.primary} />
         </View>
       ) : null}
     </View>
@@ -118,13 +136,28 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+    SourceSerif4_400Regular,
+    SourceSerif4_500Medium,
+    SourceSerif4_500Medium_Italic,
+    SourceSerif4_600SemiBold,
+    SourceSerif4_700Bold,
+  });
+  const fontsReady = fontsLoaded || Boolean(fontError);
+
   return (
     <DatabaseProvider database={database}>
       <AuthProvider>
         <SyncProvider>
           <ActiveElderlyProvider>
-            <NotificationResponseBridge />
-            <RootNavigator />
+            <RoleThemeProvider>
+              <NotificationResponseBridge />
+              <RootNavigator fontsReady={fontsReady} />
+            </RoleThemeProvider>
           </ActiveElderlyProvider>
         </SyncProvider>
       </AuthProvider>

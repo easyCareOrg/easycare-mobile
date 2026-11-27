@@ -7,7 +7,7 @@ import {
 import { database } from '../index';
 import { familyMessageReadId } from '../ids';
 import { writeLocal } from '../localWrites';
-import { CareMembership, FamilyMessage, FamilyMessageRead } from '../models';
+import { FamilyMessage, FamilyMessageRead } from '../models';
 
 export { FAMILY_CHAT_HISTORY_LIMIT, resolveDeliveryStatus, type MessageDeliveryStatus };
 
@@ -119,12 +119,4 @@ export async function pruneFamilyMessagesLocally(elderlyId: string): Promise<voi
       await message.destroyPermanently();
     }
   });
-}
-
-export async function fetchActiveMemberUserIds(elderlyId: string): Promise<string[]> {
-  const memberships = await database
-    .get<CareMembership>('care_memberships')
-    .query(Q.where('elderly_id', elderlyId), Q.where('status', 'ACTIVE'))
-    .fetch();
-  return memberships.map((row) => row.userId);
 }

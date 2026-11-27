@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -9,29 +9,39 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import {
   ArrowLeft,
-  CalendarDays,
-  ChevronDown,
-  ChevronLeft,
   ChevronRight,
-  Cloud,
+  CloudUpload,
   Plus,
+  ShieldAlert,
   Users,
   WifiOff,
+  X,
 } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { useAuth } from '@/auth/AuthContext';
-import { SyncStatusBadge } from '@/components/SyncStatusBadge';
+import {
+  AppText,
+  Badge,
+  Button,
+  Card,
+  DatePillSelector,
+  DualRoleGradientSurface,
+  FLOATING_TAB_BAR_CLEARANCE,
+  IconBadge,
+  NoticeBanner,
+  SectionHeader,
+  SegmentedControl,
+  SuccessToast,
+  type SegmentedControlOption,
+} from '@/components/ds';
 import { ShiftDetailSheet } from '@/components/shifts/ShiftDetailSheet';
 import { ShiftFormSheet } from '@/components/shifts/ShiftFormSheet';
-import SuccessToast from '@/components/screens/logbook/SuccessToast';
+import { ShiftWeekStrip } from '@/components/shifts/ShiftWeekStrip';
 import { DatePickerField } from '@/components/tasks/DatePickerField';
-import { ElderlyContextSwitcherSheet } from '@/components/ui/ElderlyContextSwitcherSheet';
-import { ElderlyFormModal } from '@/components/ui/ElderlyFormModal';
-import { JoinCircleModal } from '@/components/ui/JoinCircleModal';
 import { VisitsPanel } from '@/components/visits/VisitsPanel';
-import { colors } from '@/constants/theme';
 import type { CareShift } from '@/database/models';
 import { captureLocalWriteToken, type LocalWriteToken } from '@/database/localWrites';
 import {
@@ -48,18 +58,68 @@ import {
   shiftWeekNavDate,
   type ShiftAgendaRow,
 } from '@/domain/careShiftsPresentation';
-import { todayIso } from '@/domain/recurrence';
-import { formatLastUpdate } from '@/domain/visits';
+import { toIsoDate, todayIso } from '@/domain/recurrence';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { useCareMemberships } from '@/hooks/useCareMemberships';
 import { useCareShifts } from '@/hooks/useCareShifts';
 import { useVisits } from '@/hooks/useVisits';
 import { runSyncSafe } from '@/services/syncService';
 import { useSyncStatus } from '@/sync/SyncProvider';
-import { formatIsoDate } from '@/utils/time';
+import { iconSizes, iconStrokes, radii, useRoleTheme } from '@/theme';
+import { isoDateToDate } from '@/utils/time';
+
+type PickerModule = typeof import('@react-native-community/datetimepicker');
+
+function loadNativePicker(): PickerModule | null {
+  if (Platform.OS === 'web') {
+    return null;
+  }
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    return require('@react-native-community/datetimepicker') as PickerModule;
+  } catch {
+    return null;
+  }
+}
+
+const nativePicker = loadNativePicker();
+
+const MONTHS_SHORT_ES = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+] as const;
+
+function formatWeekRangePill(startIso: string, endIso: string, today: string): string {
+  const [startYear, startMonth, startDay] = startIso.split('-').map(Number);
+  const [endYear, endMonth, endDay] = endIso.split('-').map(Number);
+  const todayYear = Number(today.slice(0, 4));
+  const startMonthLabel = MONTHS_SHORT_ES[startMonth - 1] ?? '';
+  const endMonthLabel = MONTHS_SHORT_ES[endMonth - 1] ?? '';
+
+  if (startYear === endYear && startMonth === endMonth) {
+    const yearSuffix = startYear !== todayYear ? ` ${startYear}` : '';
+    return `${startDay} – ${endDay} ${startMonthLabel}${yearSuffix}`;
+  }
+  if (startYear === endYear) {
+    const yearSuffix = startYear !== todayYear ? ` ${startYear}` : '';
+    return `${startDay} ${startMonthLabel} – ${endDay} ${endMonthLabel}${yearSuffix}`;
+  }
+  return `${startDay} ${startMonthLabel} ${startYear} – ${endDay} ${endMonthLabel} ${endYear}`;
+}
 
 type Props = {
   canCoordinate: boolean;
+  canCaregive?: boolean;
 };
 
 type FormSheetState = {
@@ -97,6 +157,11 @@ function errorMessage(error: unknown, fallback: string): string {
 
 type CalendarTab = 'visits' | 'shifts';
 
+const TAB_OPTIONS: readonly SegmentedControlOption<CalendarTab>[] = [
+  { key: 'visits', label: 'Visitas', accessibilityLabel: 'Visitas' },
+  { key: 'shifts', label: 'Turnos', accessibilityLabel: 'Turnos' },
+];
+
 /** `tab` route param; visits is the default calendar. */
 function resolveInitialTab(raw: string | string[] | undefined): CalendarTab {
   const value = Array.isArray(raw) ? raw[0] : raw;
@@ -115,9 +180,13 @@ function resolveShiftsOrigin(raw: string | string[] | undefined): Href {
   return '/';
 }
 
-export default function ShiftsScreen({ canCoordinate }: Props) {
+export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Props) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const theme = useRoleTheme();
+  const isDualRole = canCoordinate && canCaregive;
+  const showDualEmptyIcon = isDualRole || (!canCoordinate && !canCaregive);
+
   const { from, tab: tabParam } = useLocalSearchParams<{
     from?: string | string[];
     tab?: string | string[];
@@ -129,6 +198,7 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
     setLastTabParam(tabParam);
     setTab(resolveInitialTab(tabParam));
   }
+
   const visitsState = useVisits();
   const { user } = useAuth();
   const sync = useSyncStatus();
@@ -143,20 +213,20 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
     accessDenied,
   } = useCareShifts();
   const { members, isLoading: membersLoading } = useCareMemberships(elderlyId);
-  const { elderlies, setActiveElderlyId, rolesByElderlyId } = useAvailableElderlies();
+  const { elderlies } = useAvailableElderlies();
 
+  const today = todayIso();
   const contextKey = userId && elderlyId ? `${userId}|${elderlyId}` : null;
   const [selectedDate, setSelectedDate] = useState(todayIso);
+  const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [formSheet, setFormSheet] = useState<FormSheetState | null>(null);
   const [detailSheet, setDetailSheet] = useState<DetailSheetState | null>(null);
   const [isSaving, setSaving] = useState(false);
   const [sheetError, setSheetError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [boundContextKey, setBoundContextKey] = useState(contextKey);
-  const [switcherOpen, setSwitcherOpen] = useState(false);
-  const [addElderlyOpen, setAddElderlyOpen] = useState(false);
-  const [joinCircleOpen, setJoinCircleOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
 
   // Close any open form/detail when the care context changes (render-time adjust).
   if (boundContextKey !== contextKey) {
@@ -166,7 +236,7 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
     setSheetError(null);
     setActionError(null);
     setSaving(false);
-    setSwitcherOpen(false);
+    setDatePickerOpen(false);
   }
 
   // Drop detail/form if the underlying shift disappeared.
@@ -193,6 +263,12 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
   );
 
   const range = useMemo(() => agendaRangeLabel(selectedDate), [selectedDate]);
+  const currentWeekRange = useMemo(() => agendaRangeLabel(today), [today]);
+  const isCurrentWeek = range.start === currentWeekRange.start;
+  const weekPillLabel = useMemo(
+    () => formatWeekRangePill(range.start, range.end, today),
+    [range.end, range.start, today],
+  );
 
   // Authorized elderly only — never fall back to another circle when active is invalid.
   const activeElderly = useMemo(
@@ -205,15 +281,25 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
 
   const offline = sync.connection === 'offline' || sync.connection === 'unavailable';
   const syncStatus = formatShiftSyncStatus({ offline, lastSyncedAt });
-  const lastUpdateLine =
-    tab === 'visits'
-      ? visitsState.lastSyncedAt !== null
-        ? `Última actualización: ${formatLastUpdate(visitsState.lastSyncedAt)}`
-        : 'Aún sin sincronizar'
-      : syncStatus.lastUpdateLine;
   const showNotDownloadedEmpty =
     !syncStatus.hasDownloaded && shifts.length === 0 && !accessDenied && elderlyId !== null;
   const pendingCount = sync.pendingCount ?? 0;
+
+  function handleOpenWeekDatePicker() {
+    if (Platform.OS === 'android' && nativePicker) {
+      nativePicker.DateTimePickerAndroid.open({
+        value: isoDateToDate(selectedDate),
+        mode: 'date',
+        onChange: (event: DateTimePickerEvent, date?: Date) => {
+          if (event.type === 'set' && date) {
+            setSelectedDate(toIsoDate(date));
+          }
+        },
+      });
+      return;
+    }
+    setDatePickerOpen((open) => !open);
+  }
 
   function openDetail(row: ShiftAgendaRow) {
     if (!userId || !elderlyId) {
@@ -253,12 +339,20 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
     setSaving(true);
     setSheetError(null);
     try {
+      const isEditing = Boolean(formSheet.shift);
       if (formSheet.shift) {
         await updateCareShift(user, formSheet.shift, draft, formSheet.token);
       } else {
         await createCareShift(user, elderlyId, draft, formSheet.token);
       }
       setFormSheet(null);
+      setToast(
+        offline
+          ? 'Turno guardado en el dispositivo. Pendiente de sincronizar.'
+          : isEditing
+            ? 'Turno actualizado.'
+            : 'Turno guardado.',
+      );
       void runSyncSafe();
     } catch (error) {
       setSheetError(errorMessage(error, 'No se pudo guardar el turno.'));
@@ -277,6 +371,7 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
     try {
       await deleteCareShift(user, shift, token);
       setFormSheet(null);
+      setToast(shift.rule.assignmentType === 'WEEKLY' ? 'Serie eliminada.' : 'Turno eliminado.');
       void runSyncSafe();
     } catch (error) {
       setActionError(errorMessage(error, 'No se pudo eliminar el turno.'));
@@ -287,138 +382,155 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
     router.replace(resolveShiftsOrigin(from));
   }
 
-  return (
-    <View className="flex-1 bg-[#f8fafc]" style={{ paddingTop: insets.top }}>
-      <ScrollView
-        contentContainerClassName="gap-4 px-5 pb-10 pt-3"
-        keyboardShouldPersistTaps="handled"
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Volver"
-          onPress={goBack}
-          hitSlop={4}
-          className="min-h-[44px] min-w-[44px] flex-row items-center gap-1.5 self-start rounded-xl pr-2 active:bg-slate-100"
+  const shiftsSubtitle = isDualRole
+    ? 'Planifica la cobertura y consulta tus turnos'
+    : canCoordinate
+      ? 'Planifica la cobertura del equipo'
+      : 'Tus turnos y los relevos del equipo';
+
+  const canRenderWeekStrip =
+    !isLoading && !accessDenied && elderlyId !== null && !showNotDownloadedEmpty;
+
+  const accessDeniedCard = (
+    <Card variant="outlined" className="items-center gap-3 rounded-card p-6">
+      {showDualEmptyIcon ? (
+        // TODO(dual-role-gradient): provisional, revisar estilo final
+        <DualRoleGradientSurface
+          tone="soft"
+          borderRadius={radii.full}
+          className="items-center justify-center"
+          style={{ width: 52, height: 52 }}
         >
-          <ArrowLeft size={22} color={colors.text} />
-          <Text className="text-base font-medium text-[#08233f]">Volver</Text>
-        </Pressable>
-
-        <View className="flex-row items-start justify-between gap-3">
-          <View className="min-w-0 flex-1 gap-1">
-            <Text className="text-2xl font-bold text-[#08233f]" accessibilityRole="header">
-              Calendarios
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                elderlyName
-                  ? `Persona mayor activa: ${elderlyName}. Pulsa para cambiar.`
-                  : 'Seleccionar persona mayor'
-              }
-              disabled={elderlies.length === 0}
-              onPress={() => setSwitcherOpen(true)}
-              className="flex-row items-center gap-1"
-            >
-              <Text className="flex-1 text-sm text-[#355370]" numberOfLines={2}>
-                {elderlyName
-                  ? `Visitas y coordinación del equipo de ${elderlyName}`
-                  : 'Selecciona una persona mayor para ver sus calendarios'}
-              </Text>
-              {elderlies.length > 0 ? <ChevronDown color="#355370" size={16} /> : null}
-            </Pressable>
+          <View style={{ position: 'relative', zIndex: 1 }}>
+            <ShieldAlert
+              size={iconSizes.md}
+              color={theme.brand.dark}
+              strokeWidth={iconStrokes.regular}
+            />
           </View>
-          <SyncStatusBadge variant="full" />
-        </View>
+        </DualRoleGradientSurface>
+      ) : (
+        <IconBadge
+          size={52}
+          tone="warning"
+          icon={
+            <ShieldAlert
+              size={iconSizes.md}
+              color={theme.neutral.ink}
+              strokeWidth={iconStrokes.regular}
+            />
+          }
+        />
+      )}
+      <AppText
+        variant="subtitle"
+        tone="brandDark"
+        accessibilityRole="header"
+        className="text-center"
+      >
+        Acceso no disponible
+      </AppText>
+      <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
+        No tienes acceso a esta persona. Selecciona otra en el círculo de cuidado.
+      </Text>
+    </Card>
+  );
 
-        <View className="flex-row items-center gap-2 rounded-xl border border-[#dce5ef] bg-white px-3 py-2.5">
-          <Cloud color={offline ? '#b45309' : '#0f7f7a'} size={18} />
-          <Text className="flex-1 text-sm text-slate-700" accessibilityLiveRegion="polite">
-            {lastUpdateLine}
-          </Text>
-        </View>
-
-        {syncStatus.offlineNotice ? (
-          <View
-            accessibilityLiveRegion="polite"
-            className="flex-row items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2"
+  return (
+    <View className="flex-1 bg-surface">
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerClassName="w-full max-w-3xl self-center gap-5 px-5 pt-3"
+        contentContainerStyle={{ paddingBottom: FLOATING_TAB_BAR_CLEARANCE + insets.bottom }}
+      >
+        {/* Cabecera editorial igual que Ficha de emergencia e Informes semanales */}
+        <View className="gap-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Volver"
+            hitSlop={8}
+            onPress={goBack}
+            className="flex-row items-center gap-1.5 self-start rounded-pill py-1 pr-3 active:opacity-70"
           >
-            <WifiOff color="#b45309" size={16} />
-            <Text className="flex-1 text-sm text-amber-900">{syncStatus.offlineNotice}</Text>
+            <ArrowLeft size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+            <Text className="font-sans-semibold text-[14px] leading-[18px] text-brand-dark">
+              Volver
+            </Text>
+          </Pressable>
+
+          <View className="gap-1">
+            <AppText variant="title" tone="brandDark" accessibilityRole="header">
+              Visitas y turnos
+            </AppText>
+            <Text className="font-sans-medium text-[13px] leading-[18px] text-ink-muted">
+              {elderlyName
+                ? `Agenda y cobertura de ${elderlyName}`
+                : 'Selecciona una persona mayor para consultar su agenda'}
+            </Text>
+          </View>
+        </View>
+
+        {/* Avisos contextuales de sincronización (solo si offline o hay pendientes) */}
+        {syncStatus.offlineNotice ? (
+          <View accessibilityLiveRegion="polite">
+            <NoticeBanner
+              message={syncStatus.offlineNotice}
+              icon={
+                <WifiOff
+                  size={iconSizes.sm}
+                  color={theme.neutral.ink}
+                  strokeWidth={iconStrokes.regular}
+                />
+              }
+            />
           </View>
         ) : null}
 
         {pendingCount > 0 ? (
-          <View className="flex-row items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2">
-            <Text className="flex-1 text-sm text-amber-900">
-              {pendingCount === 1
-                ? '1 cambio pendiente de sincronizar'
-                : `${pendingCount} cambios pendientes de sincronizar`}
-            </Text>
-            <Pressable
-              accessibilityRole="button"
+          <View
+            accessibilityLiveRegion="polite"
+            className="flex-row items-center justify-between gap-2.5 rounded-[14px] bg-accent-yellow-soft px-3 py-2"
+          >
+            <View className="min-w-0 flex-1 flex-row items-center gap-2">
+              <CloudUpload
+                size={iconSizes.sm}
+                color={theme.neutral.ink}
+                strokeWidth={iconStrokes.regular}
+              />
+              <Text className="flex-1 font-sans text-[12px] leading-[17px] text-ink">
+                {pendingCount === 1
+                  ? '1 cambio pendiente de sincronizar'
+                  : `${pendingCount} cambios pendientes de sincronizar`}
+              </Text>
+            </View>
+            <Button
+              label={sync.status === 'syncing' ? 'Sincronizando…' : 'Reintentar'}
               accessibilityLabel="Reintentar sincronización"
+              variant="ghost"
+              size="sm"
               disabled={sync.status === 'syncing'}
               onPress={() => void sync.retry()}
-            >
-              <Text className="text-sm font-semibold text-[#0f7f7a]">
-                {sync.status === 'syncing' ? 'Sincronizando…' : 'Reintentar'}
-              </Text>
-            </Pressable>
+              className="min-h-[30px] shrink-0 px-2 py-1"
+            />
           </View>
         ) : null}
 
-        <View
-          accessibilityRole="tablist"
-          className="flex-row gap-1 rounded-2xl border border-[#dce5ef] bg-slate-100 p-1"
-        >
-          {(
-            [
-              ['visits', 'Visitas', CalendarDays],
-              ['shifts', 'Turnos', Users],
-            ] as const
-          ).map(([value, label, Icon]) => {
-            const selected = tab === value;
-            return (
-              <Pressable
-                key={value}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                onPress={() => setTab(value)}
-                className={`min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl px-3 ${
-                  selected ? 'bg-white' : 'bg-transparent'
-                }`}
-                style={
-                  selected
-                    ? {
-                        shadowColor: '#0f172a',
-                        shadowOpacity: 0.08,
-                        shadowRadius: 4,
-                        shadowOffset: { width: 0, height: 1 },
-                        elevation: 1,
-                      }
-                    : undefined
-                }
-              >
-                <Icon color={selected ? '#0f7f7a' : '#475569'} size={18} />
-                <Text
-                  className={`text-base font-bold ${selected ? 'text-[#0f7f7a]' : 'text-slate-600'}`}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        {/* Selector de pestaña Visitas / Turnos */}
+        <SegmentedControl
+          options={TAB_OPTIONS}
+          value={tab}
+          onChange={setTab}
+          dualRole={isDualRole}
+        />
 
         {tab === 'visits' ? (
           accessDenied ? (
-            <Text className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center text-sm text-amber-900">
-              No tienes acceso a esta persona. Selecciona otra en el círculo de cuidado.
-            </Text>
+            accessDeniedCard
           ) : (
             <VisitsPanel
               canCoordinate={canCoordinate}
+              canCaregive={canCaregive}
               offline={offline}
               state={visitsState}
               members={members}
@@ -427,158 +539,354 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
             />
           )
         ) : (
-          <>
-            <View className="flex-row items-start justify-between gap-3">
-              <View className="min-w-0 flex-1 gap-0.5">
-                <Text className="text-lg font-bold text-[#08233f]">Cuadrante de turnos</Text>
-                <Text className="text-sm text-[#355370]">
-                  {canCoordinate
-                    ? 'Planifica la cobertura del equipo'
-                    : 'Tus turnos y los relevos del equipo'}
-                </Text>
-              </View>
+          <View className="gap-4">
+            <View className="flex-row flex-wrap items-center justify-between gap-3">
+              <SectionHeader
+                title="Cuadrante de turnos"
+                subtitle={shiftsSubtitle}
+                className="min-w-[180px] flex-1"
+              />
               {canCoordinate ? (
-                <Pressable
-                  accessibilityRole="button"
+                <Button
+                  label="Nuevo turno"
                   accessibilityLabel="Nuevo turno"
-                  className="min-h-11 flex-row items-center gap-1 rounded-xl bg-[#0f7f7a] px-3 py-2"
+                  variant="brand"
+                  size="sm"
+                  leftIcon={
+                    <Plus size={15} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+                  }
                   disabled={!elderlyId || isLoading || accessDenied}
                   onPress={() => openForm(null)}
-                >
-                  <Plus color="#ffffff" size={16} strokeWidth={2.5} />
-                  <Text className="text-sm font-semibold text-white">Nuevo turno</Text>
-                </Pressable>
+                />
               ) : null}
             </View>
 
-            <View className="flex-row items-center gap-2">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Semana anterior"
-                className="h-10 w-10 items-center justify-center rounded-xl border border-[#dce5ef] bg-white"
-                onPress={() => setSelectedDate((current) => shiftWeekNavDate(current, -1))}
-              >
-                <ChevronLeft color={colors.text} size={18} />
-              </Pressable>
-              <View className="min-w-0 flex-1">
-                <Text className="mb-1 text-center text-xs font-semibold text-slate-500">
-                  {formatIsoDate(range.start)} – {formatIsoDate(range.end)}
-                </Text>
-                <DatePickerField value={selectedDate} onChange={setSelectedDate} />
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Semana siguiente"
-                className="h-10 w-10 items-center justify-center rounded-xl border border-[#dce5ef] bg-white"
-                onPress={() => setSelectedDate((current) => shiftWeekNavDate(current, 1))}
-              >
-                <ChevronRight color={colors.text} size={18} />
-              </Pressable>
+            {/* Navegador semanal con DatePillSelector + acceso rápido a fecha y semana actual */}
+            <View className="gap-2">
+              <DatePillSelector
+                label={weekPillLabel}
+                fullWidth
+                dualRole={isDualRole}
+                prevAccessibilityLabel="Semana anterior"
+                nextAccessibilityLabel="Semana siguiente"
+                onPrev={() => setSelectedDate((current) => shiftWeekNavDate(current, -1))}
+                onNext={() => setSelectedDate((current) => shiftWeekNavDate(current, 1))}
+                onLabelPress={handleOpenWeekDatePicker}
+                labelAccessibilityLabel={`Semana del ${weekPillLabel}. Pulsa para elegir una fecha`}
+                labelAccessibilityHint="Abre el selector de fecha para ir a otra semana"
+              />
+
+              {!isCurrentWeek ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Volver a esta semana"
+                  hitSlop={6}
+                  onPress={() => {
+                    setSelectedDate(today);
+                    setDatePickerOpen(false);
+                  }}
+                  className="self-center rounded-pill px-3 py-1 active:opacity-70"
+                >
+                  <Text className="font-sans-medium text-[12px] leading-[16px] text-brand-dark">
+                    Volver a esta semana
+                  </Text>
+                </Pressable>
+              ) : null}
+
+              {datePickerOpen ? (
+                <Card variant="outlined" className="gap-2.5 rounded-card p-3.5">
+                  <View className="flex-row items-center justify-between gap-2">
+                    <Text className="font-sans-medium text-[13px] text-ink">
+                      Elegir fecha de referencia
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Cerrar selector de fecha"
+                      hitSlop={8}
+                      onPress={() => setDatePickerOpen(false)}
+                      className="h-7 w-7 items-center justify-center rounded-full bg-card-gray active:opacity-75"
+                    >
+                      <X size={14} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
+                    </Pressable>
+                  </View>
+                  <DatePickerField
+                    key={selectedDate}
+                    value={selectedDate}
+                    onChange={(nextDate) => {
+                      setSelectedDate(nextDate);
+                      setDatePickerOpen(false);
+                    }}
+                  />
+                </Card>
+              ) : null}
             </View>
 
+            {/* Tira visual semanal de 7 días (L–D) */}
+            {canRenderWeekStrip ? (
+              <ShiftWeekStrip
+                anchorDate={selectedDate}
+                selectedDate={selectedDate}
+                today={today}
+                records={records}
+                currentUserId={user?.userId ?? null}
+                canCoordinate={canCoordinate}
+                canCaregive={canCaregive}
+                onSelectDate={(nextDate) => {
+                  setSelectedDate(nextDate);
+                  setDatePickerOpen(false);
+                }}
+              />
+            ) : null}
+
             {actionError ? (
-              <Text className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-                {actionError}
-              </Text>
+              <View
+                accessibilityRole="alert"
+                className="rounded-compact border border-red-200 bg-red-50 px-3.5 py-2.5"
+              >
+                <AppText variant="body2" tone="danger">
+                  {actionError}
+                </AppText>
+              </View>
             ) : null}
 
             {isLoading ? (
-              <View className="items-center gap-3 py-12">
-                <ActivityIndicator color={colors.primary} />
-                <Text className="text-slate-500">Cargando turnos…</Text>
+              <View className="items-center gap-2.5 py-10">
+                <ActivityIndicator color={theme.brand.primary} />
+                <Text className="font-sans text-[13px] text-ink-muted">Cargando turnos…</Text>
               </View>
             ) : accessDenied ? (
-              <Text className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center text-sm text-amber-900">
-                No tienes acceso a esta persona. Selecciona otra en el círculo de cuidado.
-              </Text>
+              accessDeniedCard
             ) : elderlyId === null ? (
-              <Text className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center text-sm text-amber-900">
-                Selecciona una persona mayor para ver su calendario de turnos.
-              </Text>
+              <Card variant="outlined" className="items-center gap-3 rounded-card p-6">
+                {showDualEmptyIcon ? (
+                  // TODO(dual-role-gradient): provisional, revisar estilo final
+                  <DualRoleGradientSurface
+                    tone="soft"
+                    borderRadius={radii.full}
+                    className="items-center justify-center"
+                    style={{ width: 52, height: 52 }}
+                  >
+                    <View style={{ position: 'relative', zIndex: 1 }}>
+                      <Users
+                        size={iconSizes.md}
+                        color={theme.brand.dark}
+                        strokeWidth={iconStrokes.regular}
+                      />
+                    </View>
+                  </DualRoleGradientSurface>
+                ) : (
+                  <IconBadge
+                    size={52}
+                    tone="brand"
+                    icon={
+                      <Users
+                        size={iconSizes.md}
+                        color={theme.brand.dark}
+                        strokeWidth={iconStrokes.regular}
+                      />
+                    }
+                  />
+                )}
+                <AppText
+                  variant="subtitle"
+                  tone="brandDark"
+                  accessibilityRole="header"
+                  className="text-center"
+                >
+                  Sin persona mayor activa
+                </AppText>
+                <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
+                  Selecciona una persona mayor para ver su calendario de turnos.
+                </Text>
+              </Card>
             ) : showNotDownloadedEmpty ? (
-              <Text className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center text-sm text-amber-900">
-                {syncStatus.notDownloadedMessage}
-              </Text>
+              <Card variant="outlined" className="items-center gap-3 rounded-card p-6">
+                <IconBadge
+                  size={52}
+                  tone="warning"
+                  icon={
+                    <WifiOff
+                      size={iconSizes.md}
+                      color={theme.neutral.ink}
+                      strokeWidth={iconStrokes.regular}
+                    />
+                  }
+                />
+                <AppText
+                  variant="subtitle"
+                  tone="brandDark"
+                  accessibilityRole="header"
+                  className="text-center"
+                >
+                  Aún no hay datos descargados
+                </AppText>
+                <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
+                  {syncStatus.notDownloadedMessage}
+                </Text>
+              </Card>
             ) : agenda.length === 0 ? (
-              <Text className="py-10 text-center text-slate-500">
-                No hay turnos en esta semana.
-              </Text>
+              <Card variant="outlined" className="items-center gap-3 rounded-card p-6">
+                <IconBadge
+                  size={52}
+                  tone="brand"
+                  icon={
+                    <Users
+                      size={iconSizes.md}
+                      color={theme.brand.dark}
+                      strokeWidth={iconStrokes.regular}
+                    />
+                  }
+                />
+                <AppText
+                  variant="subtitle"
+                  tone="brandDark"
+                  accessibilityRole="header"
+                  className="text-center"
+                >
+                  Sin turnos esta semana
+                </AppText>
+                <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
+                  No hay turnos programados en el cuadrante para esta semana.
+                </Text>
+                {canCoordinate ? (
+                  <Button
+                    label="Nuevo turno"
+                    variant="brand"
+                    size="sm"
+                    leftIcon={
+                      <Plus size={15} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+                    }
+                    className="mt-1 self-center"
+                    onPress={() => openForm(null)}
+                  />
+                ) : null}
+              </Card>
             ) : (
               <View className="gap-4">
-                {agenda.map((group) => (
-                  <View key={group.date} className="gap-2">
-                    <Text className="text-sm font-semibold text-slate-500">{group.title}</Text>
-                    <View className="overflow-hidden rounded-xl border border-[#dce5ef] bg-white">
-                      {group.rows.map((row, index) => {
-                        const own = Boolean(user && row.caregiverId === user.userId);
-                        const name = resolveCaregiverFullName(row.caregiverId, lookup);
-                        const accent = own ? '#823df8' : '#0f7f7a';
-                        return (
-                          <Pressable
-                            key={row.key}
-                            accessibilityRole="button"
-                            accessibilityLabel={`Detalle del turno de ${name}`}
-                            onPress={() => openDetail(row)}
-                            className={`flex-row items-center gap-3 px-3 py-3 ${
-                              index > 0 ? 'border-t border-slate-100' : ''
-                            }`}
-                            style={{ backgroundColor: own ? '#f7f2ff' : '#ffffff' }}
-                          >
-                            <View className="w-14 items-start">
-                              <Text
-                                className="font-bold"
-                                style={{
-                                  color: accent,
-                                  fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-                                  fontSize: 13,
-                                }}
-                              >
-                                {row.startLabel}
-                              </Text>
-                              <Text
-                                className="font-bold"
-                                style={{
-                                  color: accent,
-                                  fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
-                                  fontSize: 13,
-                                }}
-                              >
-                                {row.endLabel}
-                              </Text>
-                              {row.timeHint ? (
-                                <Text className="mt-0.5 text-[10px] text-slate-500">
-                                  {row.timeHint}
-                                </Text>
-                              ) : null}
-                            </View>
-                            <View className="min-w-0 flex-1 gap-0.5">
-                              <View className="flex-row flex-wrap items-center gap-1.5">
+                {agenda.map((group) => {
+                  const isTodayGroup = group.date === today;
+                  const isSelectedGroup = group.date === selectedDate;
+                  return (
+                    <View key={group.date} className="gap-2">
+                      <View className="flex-row flex-wrap items-center gap-2">
+                        <Text
+                          accessibilityRole="header"
+                          className="font-serif-medium text-[16px] leading-[22px] text-brand-dark"
+                        >
+                          {group.title}
+                        </Text>
+                        {isTodayGroup ? (
+                          <Badge
+                            label="Hoy"
+                            tone="brand"
+                            className="px-2.5 py-0.5"
+                            textClassName="text-[11px] leading-[15px]"
+                          />
+                        ) : isSelectedGroup ? (
+                          <Badge
+                            label="Día seleccionado"
+                            tone="neutral"
+                            className="px-2.5 py-0.5"
+                            textClassName="text-[11px] leading-[15px]"
+                          />
+                        ) : null}
+                      </View>
+
+                      <Card variant="outlined" className="overflow-hidden rounded-card p-0">
+                        {group.rows.map((row, index) => {
+                          const own = Boolean(user && row.caregiverId === user.userId);
+                          const name = resolveCaregiverFullName(row.caregiverId, lookup);
+                          // En rol combinado, los turnos propios usan el tinte morado de Cuidador (opción A).
+                          const useDualCaregiverTint = own && isDualRole;
+                          const rowBgClass = useDualCaregiverTint
+                            ? 'bg-caregiver-soft active:opacity-90'
+                            : own
+                              ? 'bg-brand-soft active:opacity-90'
+                              : 'bg-surface active:bg-card-gray/50';
+                          const timeColorClass = useDualCaregiverTint
+                            ? 'text-caregiver-dark'
+                            : own || canCoordinate
+                              ? 'text-brand-dark'
+                              : 'text-ink';
+
+                          return (
+                            <Pressable
+                              key={row.key}
+                              accessibilityRole="button"
+                              accessibilityLabel={`Detalle del turno de ${name}`}
+                              onPress={() => openDetail(row)}
+                              className={`flex-row items-center gap-3 px-4 py-3.5 ${
+                                index > 0 ? 'border-t border-brand-border/35' : ''
+                              } ${rowBgClass}`}
+                            >
+                              <View className="min-w-[56px] shrink-0 items-start gap-0.5">
                                 <Text
-                                  className="text-base font-bold text-[#08233f]"
-                                  numberOfLines={1}
+                                  className={`font-sans-semibold text-[13px] leading-[17px] ${timeColorClass}`}
+                                  style={{ fontVariant: ['tabular-nums'] }}
                                 >
-                                  {name}
+                                  {row.startLabel}
                                 </Text>
-                                {own ? (
-                                  <Text className="rounded-md bg-[#ebe0ff] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#823df8]">
-                                    Tu turno
+                                <Text
+                                  className={`font-sans-semibold text-[13px] leading-[17px] ${timeColorClass}`}
+                                  style={{ fontVariant: ['tabular-nums'] }}
+                                >
+                                  {row.endLabel}
+                                </Text>
+                                {row.timeHint ? (
+                                  <Text className="mt-0.5 font-sans-medium text-[10px] leading-[13px] text-ink-muted">
+                                    {row.timeHint}
                                   </Text>
                                 ) : null}
                               </View>
-                              <Text className="text-xs leading-4 text-slate-500" numberOfLines={2}>
-                                {row.handoverLine}
-                              </Text>
-                            </View>
-                            <ChevronRight color="#94a3b8" size={18} />
-                          </Pressable>
-                        );
-                      })}
+
+                              <View className="min-w-0 flex-1 gap-1">
+                                <View className="flex-row flex-wrap items-center gap-2">
+                                  <Text
+                                    className="shrink font-sans-semibold text-[15px] leading-[20px] text-ink"
+                                    numberOfLines={1}
+                                  >
+                                    {name}
+                                  </Text>
+                                  {own ? (
+                                    useDualCaregiverTint ? (
+                                      <View className="self-start rounded-pill bg-caregiver-border/60 px-2.5 py-0.5">
+                                        <Text className="font-sans-semibold text-[11px] leading-[15px] text-caregiver-dark">
+                                          Tu turno
+                                        </Text>
+                                      </View>
+                                    ) : (
+                                      <Badge
+                                        label="Tu turno"
+                                        tone="brand"
+                                        className="px-2.5 py-0.5"
+                                        textClassName="text-[11px] leading-[15px] font-sans-semibold"
+                                      />
+                                    )
+                                  ) : null}
+                                </View>
+                                <Text
+                                  className="font-sans text-[12px] leading-[17px] text-ink-muted"
+                                  numberOfLines={2}
+                                >
+                                  {row.handoverLine}
+                                </Text>
+                              </View>
+
+                              <ChevronRight
+                                size={18}
+                                color={theme.neutral.muted}
+                                strokeWidth={iconStrokes.regular}
+                              />
+                            </Pressable>
+                          );
+                        })}
+                      </Card>
                     </View>
-                  </View>
-                ))}
+                  );
+                })}
               </View>
             )}
-          </>
+          </View>
         )}
       </ScrollView>
 
@@ -633,54 +941,7 @@ export default function ShiftsScreen({ canCoordinate }: Props) {
         />
       ) : null}
 
-      <ElderlyContextSwitcherSheet
-        visible={switcherOpen}
-        elderlies={elderlies}
-        activeElderlyId={elderlyId}
-        rolesByElderlyId={rolesByElderlyId}
-        canManageActiveCircle={Boolean(activeElderly && canCoordinate)}
-        canOpenFamilyChat={Boolean(activeElderly)}
-        onSelectElderly={(id) => {
-          setActiveElderlyId(id);
-          setSwitcherOpen(false);
-        }}
-        onOpenCareCircle={() => {
-          setSwitcherOpen(false);
-          router.push('/care-circle');
-        }}
-        onOpenFamilyChat={() => {
-          setSwitcherOpen(false);
-          router.push('/family-chat');
-        }}
-        onAddElderly={() => {
-          setSwitcherOpen(false);
-          setAddElderlyOpen(true);
-        }}
-        onJoinCircle={() => {
-          setSwitcherOpen(false);
-          setJoinCircleOpen(true);
-        }}
-        onClose={() => setSwitcherOpen(false)}
-      />
-
-      <ElderlyFormModal
-        visible={addElderlyOpen}
-        mode="create"
-        onSaved={() => setToast('Nuevo círculo de cuidado creado.')}
-        onClose={() => setAddElderlyOpen(false)}
-      />
-
-      <JoinCircleModal
-        visible={joinCircleOpen}
-        onJoined={(res) => setToast(`Te has unido al círculo de ${res.elderlyFirstName}.`)}
-        onClose={() => setJoinCircleOpen(false)}
-      />
-
-      <SuccessToast
-        message={toast ?? ''}
-        visible={toast !== null}
-        onDismiss={() => setToast(null)}
-      />
+      <SuccessToast message={toast ?? ''} visible={toast !== null} onDismiss={dismissToast} />
     </View>
   );
 }

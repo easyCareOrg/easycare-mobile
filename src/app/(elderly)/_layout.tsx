@@ -1,20 +1,26 @@
 import { Redirect, Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { CalendarDays, LogOut, Pill } from 'lucide-react-native';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { CalendarDays, Pill } from 'lucide-react-native';
+import { ActivityIndicator, View } from 'react-native';
+import { AppText, FloatingTabBar, NavProfileIcon } from '@/components/ds';
 import { ElderlyAppHeader } from '@/components/ui/ElderlyAppHeader';
-import { colors } from '@/constants/theme';
 import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 import { OPERATIONAL_HOME_HREF } from '@/navigation/routes';
+import { iconStrokes, useRoleTheme } from '@/theme';
+
+const ELDERLY_TAB_NAMES = new Set(['medication', 'agenda', 'session']);
 
 export default function ElderlyLayout() {
   const { isElderlyProfile, isLoading } = useCurrentElderlyPermissions();
+  const theme = useRoleTheme();
 
   if (isLoading) {
     return (
-      <View className="flex-1 items-center justify-center gap-3 bg-slate-50">
-        <ActivityIndicator color={colors.primary} />
-        <Text className="text-base text-slate-500">Preparando tu espacio…</Text>
+      <View className="flex-1 items-center justify-center gap-3 bg-surface">
+        <ActivityIndicator color={theme.brand.primary} />
+        <AppText variant="body1" tone="muted">
+          Preparando tu espacio…
+        </AppText>
       </View>
     );
   }
@@ -28,14 +34,13 @@ export default function ElderlyLayout() {
       <StatusBar style="dark" />
       <Tabs
         initialRouteName="medication"
+        tabBar={(props) => (
+          <FloatingTabBar {...props} visibleTabNames={ELDERLY_TAB_NAMES} showLabels />
+        )}
         screenOptions={{
           headerShown: true,
           header: () => <ElderlyAppHeader />,
-          sceneStyle: { backgroundColor: colors.background },
-          tabBarActiveTintColor: colors.primary,
-          tabBarInactiveTintColor: colors.muted,
-          tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-          tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+          sceneStyle: { backgroundColor: theme.neutral.surface },
         }}
       >
         <Tabs.Screen
@@ -48,21 +53,38 @@ export default function ElderlyLayout() {
           name="medication"
           options={{
             title: 'Medicación',
-            tabBarIcon: ({ color, size }) => <Pill color={color} size={size} />,
+            tabBarAccessibilityLabel: 'Medicación',
+            tabBarIcon: ({ color, size, focused }) => (
+              <Pill
+                color={color}
+                size={size}
+                strokeWidth={focused ? iconStrokes.active : iconStrokes.regular}
+              />
+            ),
           }}
         />
         <Tabs.Screen
           name="agenda"
           options={{
-            title: 'Tareas y visitas',
-            tabBarIcon: ({ color, size }) => <CalendarDays color={color} size={size} />,
+            title: 'Agenda',
+            tabBarAccessibilityLabel: 'Tareas y visitas',
+            tabBarIcon: ({ color, size, focused }) => (
+              <CalendarDays
+                color={color}
+                size={size}
+                strokeWidth={focused ? iconStrokes.active : iconStrokes.regular}
+              />
+            ),
           }}
         />
         <Tabs.Screen
           name="session"
           options={{
-            title: 'Cerrar sesión',
-            tabBarIcon: ({ color, size }) => <LogOut color={color} size={size} />,
+            title: 'Cuenta',
+            tabBarAccessibilityLabel: 'Tu cuenta y cerrar sesión',
+            tabBarIcon: ({ color, size, focused }) => (
+              <NavProfileIcon color={color} size={size} focused={focused} />
+            ),
           }}
         />
       </Tabs>

@@ -1,23 +1,12 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
-import {
-  Activity,
-  ArrowRight,
-  Check,
-  Droplet,
-  Info,
-  Plus,
-  ShieldAlert,
-  X,
-} from 'lucide-react-native';
-import {
-  goBackInOnboarding,
-  OnboardingHeader,
-  OnboardingScreenShell,
-} from '@/components/onboarding';
+import { ArrowRight, Check, Droplet, Plus, ShieldAlert, X } from 'lucide-react-native';
+import { Badge, Button, Card, Input, NoticeBanner } from '@/components/ds';
+import { OnboardingHeader, OnboardingScreenShell } from '@/components/onboarding';
 import { useOnboardingWizard } from '@/context/OnboardingWizardContext';
 import { joinList, listIncludes, parseList, toggleListItem } from '@/domain/textList';
+import { iconStrokes, useRoleTheme } from '@/theme';
 
 const BLOOD_ROW_1 = ['A+', 'A-', 'B+', 'B-'] as const;
 const BLOOD_ROW_2 = ['AB+', 'AB-', 'O+', 'O-'] as const;
@@ -33,26 +22,18 @@ const QUICK_ALLERGIES = [
 
 export default function ElderlyMedicalScreen() {
   const router = useRouter();
+  const theme = useRoleTheme();
   const { draft, setMedicalInfo, clearMedicalInfo } = useOnboardingWizard();
 
   const [bloodType, setBloodType] = useState<string | null>(draft.bloodType);
   const [allergies, setAllergies] = useState(draft.allergies ?? '');
-  const [isFocusedAllergies, setIsFocusedAllergies] = useState(false);
 
   function handleSelectBloodType(type: string) {
-    if (bloodType === type) {
-      setBloodType(null);
-    } else {
-      setBloodType(type);
-    }
+    setBloodType((current) => (current === type ? null : type));
   }
 
   function handleUnknownBloodType() {
-    if (bloodType === 'No lo sé') {
-      setBloodType(null);
-    } else {
-      setBloodType('No lo sé');
-    }
+    setBloodType((current) => (current === 'No lo sé' ? null : 'No lo sé'));
   }
 
   function isAllergySelected(tag: string): boolean {
@@ -84,7 +65,6 @@ export default function ElderlyMedicalScreen() {
         <OnboardingHeader
           step={2}
           totalSteps={4}
-          icon={Activity}
           title={personName ? `Ficha médica de ${personName}` : 'Información médica'}
           subtitle={
             personName
@@ -94,244 +74,190 @@ export default function ElderlyMedicalScreen() {
         />
       }
       footer={
-        <View className="gap-3">
-          <Pressable
-            accessibilityRole="button"
+        <View className="gap-2">
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            label="Continuar"
             accessibilityLabel="Continuar a tu rol"
+            rightIcon={
+              <ArrowRight
+                size={18}
+                color={theme.brand.onPrimary}
+                strokeWidth={iconStrokes.regular}
+              />
+            }
             onPress={() => goNext(false)}
-            style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
-            className="flex-row items-center justify-between rounded-2xl bg-teal-700 px-5 py-3.5 shadow-sm shadow-teal-700/25"
-          >
-            <View>
-              <Text className="text-base font-bold text-white">Continuar</Text>
-              <Text className="text-xs text-teal-100/90">Siguiente: Tu rol en el círculo</Text>
-            </View>
-            <View className="h-8 w-8 items-center justify-center rounded-full bg-white/20">
-              <ArrowRight size={16} color="#ffffff" strokeWidth={2.5} />
-            </View>
-          </Pressable>
+          />
 
-          <View className="flex-row gap-3">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Volver al paso anterior"
-              onPress={() => goBackInOnboarding(router)}
-              style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
-              className="flex-1 flex-row items-center justify-center rounded-2xl border border-slate-200 bg-white py-3"
-            >
-              <Text className="text-sm font-semibold text-slate-600">Volver</Text>
-            </Pressable>
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Omitir por ahora"
-              onPress={() => goNext(true)}
-              style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
-              className="flex-1 flex-row items-center justify-center rounded-2xl border border-slate-200 bg-white py-3"
-            >
-              <Text className="text-sm font-semibold text-slate-600">Omitir por ahora</Text>
-            </Pressable>
-          </View>
+          <Button
+            variant="ghost"
+            size="sm"
+            fullWidth
+            label="Omitir por ahora"
+            accessibilityLabel="Omitir por ahora"
+            onPress={() => goNext(true)}
+          />
         </View>
       }
     >
       <View className="w-full gap-4">
-        <View className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-          {/* Field: Blood Type */}
-          <View className="mb-5">
-            <View className="mb-2 flex-row items-center justify-between">
-              <View className="flex-row items-center gap-1.5">
-                <Droplet size={14} color="#0f766e" />
-                <Text className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                  Grupo sanguíneo
-                </Text>
-              </View>
-              <View className="rounded-full bg-slate-100 px-2 py-0.5">
-                <Text className="text-[11px] font-medium text-slate-500">Opcional</Text>
-              </View>
+        {/* Blood Type Card */}
+        <Card variant="outlined" className="gap-3.5 p-5">
+          <View className="flex-row items-center justify-between gap-2">
+            <View className="flex-row items-center gap-2">
+              <Droplet size={16} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              <Text className="font-sans-medium text-[14px] text-ink">Grupo sanguíneo</Text>
             </View>
-
-            {/*
-              NativeWind: keep shadow-* present in BOTH selected branches.
-              Toggling shadow-sm on/off mid-lifecycle remounts CssInterop.Pressable and
-              crashes with a misleading "Couldn't find a navigation context" error.
-            */}
-            <View className="gap-2">
-              <View className="flex-row gap-2">
-                {BLOOD_ROW_1.map((option) => {
-                  const selected = bloodType === option;
-                  return (
-                    <Pressable
-                      key={option}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Grupo sanguíneo ${option}`}
-                      accessibilityState={{ selected }}
-                      onPress={() => handleSelectBloodType(option)}
-                      style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.94 : 1 }] }]}
-                      className={`h-12 flex-1 items-center justify-center rounded-2xl border ${
-                        selected
-                          ? 'border-teal-700 bg-teal-700 shadow-sm shadow-teal-700/25'
-                          : 'border-slate-200 bg-slate-50 shadow-none'
-                      }`}
-                    >
-                      <Text
-                        className={`text-base font-bold ${
-                          selected ? 'text-white' : 'text-slate-700'
-                        }`}
-                      >
-                        {option}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              <View className="flex-row gap-2">
-                {BLOOD_ROW_2.map((option) => {
-                  const selected = bloodType === option;
-                  return (
-                    <Pressable
-                      key={option}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Grupo sanguíneo ${option}`}
-                      accessibilityState={{ selected }}
-                      onPress={() => handleSelectBloodType(option)}
-                      style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.94 : 1 }] }]}
-                      className={`h-12 flex-1 items-center justify-center rounded-2xl border ${
-                        selected
-                          ? 'border-teal-700 bg-teal-700 shadow-sm shadow-teal-700/25'
-                          : 'border-slate-200 bg-slate-50 shadow-none'
-                      }`}
-                    >
-                      <Text
-                        className={`text-base font-bold ${
-                          selected ? 'text-white' : 'text-slate-700'
-                        }`}
-                      >
-                        {option}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </View>
-
-            <View className="mt-2.5">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="No conozco el grupo sanguíneo"
-                accessibilityState={{ selected: bloodType === 'No lo sé' }}
-                onPress={handleUnknownBloodType}
-                style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
-                className={`flex-row items-center justify-center rounded-2xl border py-2.5 px-4 shadow-none ${
-                  bloodType === 'No lo sé'
-                    ? 'border-teal-700 bg-teal-50'
-                    : 'border-slate-200 bg-slate-50'
-                }`}
-              >
-                {bloodType === 'No lo sé' && (
-                  <View className="mr-1.5 h-4 w-4 items-center justify-center rounded-full bg-teal-700">
-                    <Check size={11} color="#ffffff" strokeWidth={3} />
-                  </View>
-                )}
-                <Text
-                  className={`text-xs font-semibold ${
-                    bloodType === 'No lo sé' ? 'text-teal-900' : 'text-slate-600'
-                  }`}
-                >
-                  No lo sé con certeza por ahora
-                </Text>
-              </Pressable>
-            </View>
+            <Badge
+              label="Opcional"
+              tone="neutral"
+              className="px-2.5 py-0.5"
+              textClassName="text-[11px]"
+            />
           </View>
 
-          {/* Field: Allergies */}
-          <View>
-            <View className="mb-2 flex-row items-center justify-between">
-              <View className="flex-row items-center gap-1.5">
-                <ShieldAlert size={14} color="#0f766e" />
-                <Text className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                  Alergias o intolerancias
-                </Text>
-              </View>
-              <View className="rounded-full bg-slate-100 px-2 py-0.5">
-                <Text className="text-[11px] font-medium text-slate-500">Opcional</Text>
-              </View>
-            </View>
-
-            <View className="mb-2.5 flex-row flex-wrap gap-1.5">
-              {QUICK_ALLERGIES.map((tag) => {
-                const selected = isAllergySelected(tag);
-                return (
-                  <Pressable
-                    key={tag}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Añadir alergia ${tag}`}
-                    onPress={() => toggleQuickAllergy(tag)}
-                    style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.95 : 1 }] }]}
-                    className={`flex-row items-center gap-1 rounded-xl border px-2.5 py-1.5 shadow-none ${
-                      selected ? 'border-teal-600 bg-teal-50' : 'border-slate-200 bg-slate-50'
-                    }`}
-                  >
-                    {selected ? (
-                      <Check size={12} color="#0f766e" strokeWidth={2.5} />
-                    ) : (
-                      <Plus size={12} color="#94a3b8" strokeWidth={2.5} />
-                    )}
-                    <Text
-                      className={`text-xs font-medium ${
-                        selected ? 'font-semibold text-teal-900' : 'text-slate-600'
-                      }`}
+          <View className="gap-2">
+            {[BLOOD_ROW_1, BLOOD_ROW_2].map((row, rowIndex) => (
+              <View key={rowIndex} className="flex-row gap-2">
+                {row.map((option) => {
+                  const selected = bloodType === option;
+                  return (
+                    <Pressable
+                      key={option}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Grupo sanguíneo ${option}`}
+                      accessibilityState={{ selected }}
+                      onPress={() => handleSelectBloodType(option)}
+                      style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.95 : 1 }] }]}
+                      className={[
+                        'h-12 flex-1 items-center justify-center rounded-compact border-[1.5px]',
+                        selected
+                          ? 'border-brand-dark bg-brand-dark'
+                          : 'border-brand-border bg-brand-soft/50',
+                      ].join(' ')}
                     >
-                      {tag}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+                      <Text
+                        className={[
+                          'font-sans-semibold text-[15px]',
+                          selected ? 'text-white' : 'text-ink',
+                        ].join(' ')}
+                      >
+                        {option}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ))}
+          </View>
 
-            <View
-              className={`min-h-[100px] rounded-2xl border p-3.5 ${
-                isFocusedAllergies ? 'border-teal-700 bg-white' : 'border-slate-200 bg-slate-50'
-              }`}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="No conozco el grupo sanguíneo"
+            accessibilityState={{ selected: bloodType === 'No lo sé' }}
+            onPress={handleUnknownBloodType}
+            style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
+            className={[
+              'min-h-[40px] flex-row items-center justify-center gap-2 rounded-pill border-[1.5px] px-4 py-2',
+              bloodType === 'No lo sé'
+                ? 'border-brand-dark bg-brand-soft'
+                : 'border-brand-border bg-surface',
+            ].join(' ')}
+          >
+            {bloodType === 'No lo sé' ? (
+              <View className="h-4 w-4 items-center justify-center rounded-full bg-brand-dark">
+                <Check size={11} color={theme.brand.onPrimary} strokeWidth={2.5} />
+              </View>
+            ) : null}
+            <Text
+              className={[
+                'font-sans-medium text-[12px]',
+                bloodType === 'No lo sé' ? 'text-brand-dark' : 'text-ink-muted',
+              ].join(' ')}
             >
-              <View className="flex-row items-start justify-between">
-                <TextInput
-                  className="min-h-[72px] flex-1 text-base text-slate-900"
-                  multiline
-                  textAlignVertical="top"
-                  placeholder="Ej. Penicilina, intolerancia a la lactosa, mariscos…"
-                  placeholderTextColor="#94a3b8"
-                  value={allergies}
-                  onChangeText={setAllergies}
-                  onFocus={() => setIsFocusedAllergies(true)}
-                  onBlur={() => setIsFocusedAllergies(false)}
-                />
-                {allergies.length > 0 && (
-                  <Pressable
-                    onPress={() => setAllergies('')}
-                    hitSlop={8}
-                    className="ml-2 rounded-full bg-slate-200 p-1"
-                  >
-                    <X size={12} color="#475569" />
-                  </Pressable>
-                )}
-              </View>
+              No lo sé con certeza por ahora
+            </Text>
+          </Pressable>
+        </Card>
+
+        {/* Allergies Card */}
+        <Card variant="outlined" className="gap-3.5 p-5">
+          <View className="flex-row items-center justify-between gap-2">
+            <View className="flex-row items-center gap-2">
+              <ShieldAlert size={16} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              <Text className="font-sans-medium text-[14px] text-ink">
+                Alergias o intolerancias
+              </Text>
             </View>
-
-            <Text className="mt-1.5 text-[11px] text-slate-400">
-              Indica cualquier alergia a fármacos, alimentos o condiciones relevantes.
-            </Text>
+            <Badge
+              label="Opcional"
+              tone="neutral"
+              className="px-2.5 py-0.5"
+              textClassName="text-[11px]"
+            />
           </View>
 
-          <View className="mt-4 flex-row items-start gap-2.5 rounded-2xl border border-teal-100/80 bg-teal-50/60 p-3">
-            <Info size={16} color="#0f766e" style={{ marginTop: 1 }} />
-            <Text className="flex-1 text-xs leading-relaxed text-teal-900">
-              Esta información es de referencia médica inmediata. Podrás editarla, adjuntar informes
-              o registrar tratamientos una vez creado el círculo.
-            </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {QUICK_ALLERGIES.map((tag) => {
+              const selected = isAllergySelected(tag);
+              return (
+                <Pressable
+                  key={tag}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Añadir alergia ${tag}`}
+                  accessibilityState={{ selected }}
+                  onPress={() => toggleQuickAllergy(tag)}
+                  style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.96 : 1 }] }]}
+                  className={[
+                    'flex-row items-center gap-1.5 rounded-pill border px-3 py-1.5',
+                    selected ? 'border-brand-dark bg-brand-soft' : 'border-brand-border bg-surface',
+                  ].join(' ')}
+                >
+                  {selected ? (
+                    <Check size={12} color={theme.brand.dark} strokeWidth={2.5} />
+                  ) : (
+                    <Plus size={12} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
+                  )}
+                  <Text
+                    className={[
+                      'text-[12px]',
+                      selected
+                        ? 'font-sans-semibold text-brand-dark'
+                        : 'font-sans-medium text-ink-muted',
+                    ].join(' ')}
+                  >
+                    {tag}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </View>
-        </View>
+
+          <Input
+            multiline
+            placeholder="Ej. Penicilina, intolerancia a la lactosa, mariscos…"
+            value={allergies}
+            onChangeText={setAllergies}
+            helperText="Indica cualquier alergia a fármacos, alimentos o condiciones relevantes."
+            rightAccessory={
+              allergies.length > 0 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Borrar alergias"
+                  onPress={() => setAllergies('')}
+                  hitSlop={8}
+                  className="mt-0.5 h-6 w-6 items-center justify-center rounded-full bg-card-gray active:opacity-75"
+                >
+                  <X size={13} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
+                </Pressable>
+              ) : null
+            }
+          />
+        </Card>
+
+        <NoticeBanner message="Esta información es de referencia médica inmediata. Podrás editarla, adjuntar informes o registrar tratamientos una vez creado el círculo." />
       </View>
     </OnboardingScreenShell>
   );

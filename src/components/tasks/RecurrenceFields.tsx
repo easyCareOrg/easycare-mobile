@@ -9,6 +9,7 @@ import {
   type IsoWeekday,
   type RecurrenceRule,
 } from '@/domain/recurrence';
+import { iconStrokes, useRoleTheme } from '@/theme';
 import { formatIsoDate } from '@/utils/time';
 
 interface RecurrenceFieldsProps {
@@ -33,7 +34,7 @@ function askEndOfMonth(day: number, onAnswer: (endOfMonth: boolean) => void) {
 }
 
 function Label({ children }: { children: string }) {
-  return <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">{children}</Text>;
+  return <Text className="mb-1.5 mt-4 font-sans-medium text-[13px] text-ink">{children}</Text>;
 }
 
 function Chip({
@@ -49,12 +50,16 @@ function Chip({
 }) {
   return (
     <Pressable
-      className={`items-center rounded-xl border py-2.5 ${wide ? 'w-full' : 'w-11'} ${
-        selected ? 'border-teal-700 bg-teal-700' : 'border-slate-200 bg-white active:bg-slate-100'
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      className={`items-center rounded-compact border-[1.5px] py-2 ${wide ? 'w-full' : 'w-11'} ${
+        selected
+          ? 'border-brand-dark bg-brand-dark'
+          : 'border-brand-border bg-surface active:bg-brand-soft/40'
       }`}
       onPress={onPress}
     >
-      <Text className={`text-base font-bold ${selected ? 'text-white' : 'text-slate-900'}`}>
+      <Text className={`font-sans-semibold text-[14px] ${selected ? 'text-white' : 'text-ink'}`}>
         {label}
       </Text>
     </Pressable>
@@ -70,21 +75,25 @@ function DropdownField({
   isPlaceholder: boolean;
   onPress: () => void;
 }) {
+  const theme = useRoleTheme();
+
   return (
     <Pressable
-      className="flex-row items-center justify-between rounded-xl border border-slate-200 px-3 py-3"
+      accessibilityRole="button"
+      className="min-h-[48px] flex-row items-center justify-between rounded-compact border-[1.5px] border-brand-border bg-surface px-3.5 py-2.5 active:bg-brand-soft/40"
       onPress={onPress}
     >
-      <Text className={`text-base ${isPlaceholder ? 'text-slate-400' : 'text-slate-900'}`}>
+      <Text className={`font-sans text-[15px] ${isPlaceholder ? 'text-ink-muted' : 'text-ink'}`}>
         {text}
       </Text>
-      <ChevronDown color="#0f172a" size={16} />
+      <ChevronDown color={theme.neutral.ink} size={16} strokeWidth={iconStrokes.regular} />
     </Pressable>
   );
 }
 
 /** Fields that depend on the recurrence type, plus the validity period. */
 export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProps) {
+  const theme = useRoleTheme();
   const [isOpen, setOpen] = useState(false);
   const [pendingDate, setPendingDate] = useState<string | null>(null);
 
@@ -139,7 +148,7 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
             }
           />
           {isOpen ? (
-            <View className="mt-2 flex-row flex-wrap justify-between gap-y-2 rounded-xl border border-slate-200 p-2">
+            <View className="mt-2 flex-row flex-wrap justify-between gap-y-2 rounded-compact border-[1.5px] border-brand-border bg-surface p-2.5">
               {ISO_WEEKDAYS.map((day) => (
                 <Chip
                   key={day}
@@ -168,7 +177,7 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
             }
           />
           {isOpen ? (
-            <View className="mt-2 flex-row flex-wrap gap-2 rounded-xl border border-slate-200 p-2">
+            <View className="mt-2 flex-row flex-wrap gap-2 rounded-compact border-[1.5px] border-brand-border bg-surface p-2.5">
               {MONTH_DAYS.map((day) => (
                 <Chip
                   key={day}
@@ -195,14 +204,18 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
         <>
           <Label>Fechas *</Label>
           {rule.specificDates.length > 0 ? (
-            <View className="mb-2 flex-row flex-wrap gap-2">
+            <View className="mb-2.5 flex-row flex-wrap gap-2">
               {rule.specificDates.map((date) => (
                 <View
                   key={date}
-                  className="flex-row items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-100 py-2 pl-3 pr-2"
+                  className="flex-row items-center gap-1.5 rounded-pill border border-brand-border bg-brand-soft py-1.5 pl-3 pr-2.5"
                 >
-                  <Text className="text-sm font-bold text-slate-700">{formatIsoDate(date)}</Text>
+                  <Text className="font-sans-medium text-[13px] text-brand-dark">
+                    {formatIsoDate(date)}
+                  </Text>
                   <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Quitar fecha ${formatIsoDate(date)}`}
                     hitSlop={8}
                     onPress={() =>
                       update({
@@ -210,7 +223,7 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
                       })
                     }
                   >
-                    <X color="#475569" size={14} />
+                    <X color={theme.brand.dark} size={14} strokeWidth={iconStrokes.regular} />
                   </Pressable>
                 </View>
               ))}
@@ -226,14 +239,23 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
               />
             </View>
             <Pressable
-              className={`flex-row items-center gap-1.5 rounded-xl px-4 ${
-                pendingDate ? 'bg-teal-700 active:bg-teal-800' : 'bg-slate-200'
+              accessibilityRole="button"
+              className={`min-h-[48px] flex-row items-center gap-1.5 rounded-pill px-4 ${
+                pendingDate ? 'bg-brand-dark active:opacity-90' : 'bg-card-gray'
               }`}
               disabled={!pendingDate}
               onPress={addPendingDate}
             >
-              <Plus color={pendingDate ? '#ffffff' : '#64748b'} size={16} strokeWidth={2.5} />
-              <Text className={`font-bold ${pendingDate ? 'text-white' : 'text-slate-500'}`}>
+              <Plus
+                color={pendingDate ? theme.brand.onPrimary : theme.neutral.muted}
+                size={16}
+                strokeWidth={2}
+              />
+              <Text
+                className={`font-sans-semibold text-[14px] ${
+                  pendingDate ? 'text-white' : 'text-ink-muted'
+                }`}
+              >
                 Añadir
               </Text>
             </Pressable>
@@ -258,7 +280,9 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
             />
             {rule.endDate ? (
               <Pressable className="mt-1.5 self-start" onPress={() => update({ endDate: null })}>
-                <Text className="text-sm font-bold text-teal-700">Quitar fecha de fin</Text>
+                <Text className="font-sans-medium text-[13px] text-brand-dark">
+                  Quitar fecha de fin
+                </Text>
               </Pressable>
             ) : null}
           </View>
