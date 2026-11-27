@@ -1,10 +1,19 @@
 import { Stack } from 'expo-router';
-import { colors } from '@/constants/theme';
+import { StatusBar } from 'expo-status-bar';
+import { useRoleTheme } from '@/theme';
 
 export default function AuthLayout() {
+  const theme = useRoleTheme();
+
   return (
-    <Stack
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}
-    />
+    <>
+      <StatusBar style="dark" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: theme.neutral.surface },
+        }}
+      />
+    </>
   );
 }

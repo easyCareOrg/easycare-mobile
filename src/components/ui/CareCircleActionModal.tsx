@@ -1,4 +1,5 @@
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   AlertTriangle,
@@ -9,9 +10,11 @@ import {
   UserMinus,
   X,
 } from 'lucide-react-native';
-import { ui } from '@/constants/theme';
+import { vars } from 'nativewind';
+import { AppText, Button } from '@/components/ds';
+import { iconStrokes, palette, useRoleTheme, type RoleTheme } from '@/theme';
 
-export type CareCircleModalTone = 'teal' | 'violet' | 'amber' | 'danger';
+export type CareCircleModalTone = 'brand' | 'coordinator' | 'caregiver' | 'warning' | 'danger';
 
 export type CareCircleModalIcon =
   'role' | 'warning' | 'suspend' | 'reactivate' | 'revoke' | 'error';
@@ -35,68 +38,90 @@ type Props = {
   onConfirm: () => void;
 };
 
-function toneStyles(tone: CareCircleModalTone) {
-  switch (tone) {
-    case 'violet':
-      return {
-        iconBg: 'bg-purple-100',
-        iconColor: '#7e22ce',
-        badgeBg: 'border-purple-200 bg-purple-50',
-        badgeText: 'text-purple-900',
-        confirmBtn: 'bg-purple-700 active:bg-purple-800',
-      };
-    case 'amber':
-      return {
-        iconBg: 'bg-amber-100',
-        iconColor: '#b45309',
-        badgeBg: 'border-amber-200 bg-amber-50',
-        badgeText: 'text-amber-900',
-        confirmBtn: 'bg-amber-600 active:bg-amber-700',
-      };
-    case 'danger':
-      return {
-        iconBg: 'bg-rose-100',
-        iconColor: '#dc2626',
-        badgeBg: 'border-rose-200 bg-rose-50',
-        badgeText: 'text-rose-900',
-        confirmBtn: 'bg-red-600 active:bg-red-700',
-      };
-    case 'teal':
-    default:
-      return {
-        iconBg: 'bg-teal-100',
-        iconColor: '#0f766e',
-        badgeBg: 'border-teal-200 bg-teal-50',
-        badgeText: 'text-teal-900',
-        confirmBtn: 'bg-teal-700 active:bg-teal-800',
-      };
+function resolveToneStyles(tone: CareCircleModalTone, theme: RoleTheme) {
+  if (tone === 'danger') {
+    return {
+      iconBg: palette.status.dangerSoft,
+      iconColor: palette.status.danger,
+      badgeBg: palette.status.dangerSoft,
+      badgeBorder: palette.status.dangerBorder,
+      badgeText: palette.status.danger,
+      confirmVariant: 'danger' as const,
+      confirmStyle: undefined,
+    };
   }
+  if (tone === 'warning') {
+    return {
+      iconBg: palette.accent.yellowSoft,
+      iconColor: palette.neutral.ink,
+      badgeBg: palette.accent.yellowSoft,
+      badgeBorder: palette.accent.yellow,
+      badgeText: palette.neutral.ink,
+      confirmVariant: 'accent' as const,
+      confirmStyle: undefined,
+    };
+  }
+  if (tone === 'coordinator') {
+    return {
+      iconBg: palette.coordinator.soft,
+      iconColor: palette.coordinator.dark,
+      badgeBg: palette.coordinator.soft,
+      badgeBorder: palette.coordinator.border,
+      badgeText: palette.coordinator.dark,
+      confirmVariant: 'primary' as const,
+      confirmStyle: { backgroundColor: palette.coordinator.dark },
+    };
+  }
+  if (tone === 'caregiver') {
+    return {
+      iconBg: palette.caregiver.soft,
+      iconColor: palette.caregiver.dark,
+      badgeBg: palette.caregiver.soft,
+      badgeBorder: palette.caregiver.border,
+      badgeText: palette.caregiver.dark,
+      confirmVariant: 'primary' as const,
+      confirmStyle: { backgroundColor: palette.caregiver.dark },
+    };
+  }
+
+  return {
+    iconBg: theme.brand.soft,
+    iconColor: theme.brand.dark,
+    badgeBg: theme.brand.soft,
+    badgeBorder: theme.brand.border,
+    badgeText: theme.brand.dark,
+    confirmVariant: 'primary' as const,
+    confirmStyle: undefined,
+  };
 }
 
 function renderIcon(icon: CareCircleModalIcon, color: string) {
   switch (icon) {
     case 'role':
-      return <ShieldCheck size={22} color={color} />;
+      return <ShieldCheck size={22} color={color} strokeWidth={iconStrokes.regular} />;
     case 'suspend':
-      return <PauseCircle size={22} color={color} />;
+      return <PauseCircle size={22} color={color} strokeWidth={iconStrokes.regular} />;
     case 'reactivate':
-      return <RotateCcw size={22} color={color} />;
+      return <RotateCcw size={22} color={color} strokeWidth={iconStrokes.regular} />;
     case 'revoke':
-      return <UserMinus size={22} color={color} />;
+      return <UserMinus size={22} color={color} strokeWidth={iconStrokes.regular} />;
     case 'error':
-      return <ShieldAlert size={22} color={color} />;
+      return <ShieldAlert size={22} color={color} strokeWidth={iconStrokes.regular} />;
     case 'warning':
     default:
-      return <AlertTriangle size={22} color={color} />;
+      return <AlertTriangle size={22} color={color} strokeWidth={iconStrokes.regular} />;
   }
 }
 
 export function CareCircleActionModal({ modal, isSubmitting, onClose, onConfirm }: Props) {
+  const theme = useRoleTheme();
+  const cssVarsStyle = useMemo(() => vars(theme.cssVariables), [theme]);
+
   if (!modal) {
     return null;
   }
 
-  const palette = toneStyles(modal.tone);
+  const toneStyle = resolveToneStyles(modal.tone, theme);
 
   const handleDismiss = () => {
     if (!isSubmitting) {
@@ -105,10 +130,17 @@ export function CareCircleActionModal({ modal, isSubmitting, onClose, onConfirm 
   };
 
   return (
-    <Modal visible transparent animationType="fade" onRequestClose={handleDismiss}>
+    <Modal
+      visible
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={handleDismiss}
+    >
       <View
         className="flex-1 items-center justify-center px-5"
-        style={{ backgroundColor: 'rgba(15, 23, 42, 0.5)' }}
+        style={[{ backgroundColor: 'rgba(0, 0, 0, 0.48)' }, cssVarsStyle]}
       >
         <Pressable
           style={StyleSheet.absoluteFill}
@@ -125,21 +157,29 @@ export function CareCircleActionModal({ modal, isSubmitting, onClose, onConfirm 
           <View
             accessibilityViewIsModal
             onAccessibilityEscape={handleDismiss}
-            className="w-full rounded-3xl bg-white p-5 shadow-xl"
+            className="w-full rounded-sheet bg-surface p-5 shadow-xl"
           >
             <View className="flex-row items-start justify-between gap-3">
               <View className="flex-1 flex-row items-center gap-3">
                 <View
-                  className={`h-11 w-11 items-center justify-center rounded-2xl ${palette.iconBg}`}
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 22,
+                    backgroundColor: toneStyle.iconBg,
+                  }}
+                  className="items-center justify-center"
                 >
-                  {renderIcon(modal.icon, palette.iconColor)}
+                  {renderIcon(modal.icon, toneStyle.iconColor)}
                 </View>
-                <Text
+                <AppText
+                  variant="subtitle"
+                  tone={modal.tone === 'danger' ? 'danger' : 'brandDark'}
                   accessibilityRole="header"
-                  className="flex-1 text-lg font-bold text-slate-900"
+                  className="flex-1"
                 >
                   {modal.title}
-                </Text>
+                </AppText>
               </View>
 
               <Pressable
@@ -147,57 +187,73 @@ export function CareCircleActionModal({ modal, isSubmitting, onClose, onConfirm 
                 accessibilityLabel="Cerrar"
                 disabled={isSubmitting}
                 onPress={handleDismiss}
-                className="h-9 w-9 items-center justify-center rounded-full bg-slate-100 active:bg-slate-200 disabled:opacity-50"
+                className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75 disabled:opacity-40"
               >
-                <X size={18} color="#475569" />
+                <X size={18} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
               </Pressable>
             </View>
 
             <Text
               accessibilityLiveRegion="polite"
-              className="mt-4 text-base leading-6 text-slate-700"
+              className="mt-4 font-sans text-[14px] leading-[21px] text-ink"
             >
               {modal.description}
             </Text>
 
             {modal.detailBadge ? (
-              <View className={`mt-3.5 rounded-xl border px-3.5 py-2.5 ${palette.badgeBg}`}>
-                <Text className={`text-sm font-semibold ${palette.badgeText}`}>
+              <View
+                style={{
+                  backgroundColor: toneStyle.badgeBg,
+                  borderColor: toneStyle.badgeBorder,
+                  borderWidth: 1,
+                }}
+                className="mt-3.5 rounded-compact px-3.5 py-2.5"
+              >
+                <Text
+                  style={{ color: toneStyle.badgeText }}
+                  className="font-sans-medium text-[13px] leading-[18px]"
+                >
                   {modal.detailBadge}
                 </Text>
               </View>
             ) : null}
 
             {modal.mode === 'notice' ? (
-              <Pressable
-                accessibilityRole="button"
-                onPress={handleDismiss}
-                className={`mt-5 min-h-12 flex-row items-center justify-center rounded-xl px-4 py-3 ${palette.confirmBtn}`}
-              >
-                <Text className={ui.buttonText}>{modal.confirmLabel}</Text>
-              </Pressable>
-            ) : (
-              <View className="mt-5 flex-row gap-3">
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={isSubmitting}
+              <View className="mt-5">
+                <Button
+                  label={modal.confirmLabel}
+                  variant={toneStyle.confirmVariant}
+                  style={toneStyle.confirmStyle}
+                  size="md"
+                  fullWidth
                   onPress={handleDismiss}
-                  className={`flex-1 ${ui.secondaryButton}`}
-                >
-                  <Text className="text-base font-semibold text-slate-700">
-                    {modal.cancelLabel ?? 'Cancelar'}
-                  </Text>
-                </Pressable>
+                />
+              </View>
+            ) : (
+              <View className="mt-5 flex-row gap-2.5">
+                <View className="flex-1">
+                  <Button
+                    label={modal.cancelLabel ?? 'Cancelar'}
+                    variant="outline"
+                    size="md"
+                    fullWidth
+                    disabled={isSubmitting}
+                    onPress={handleDismiss}
+                  />
+                </View>
 
-                <Pressable
-                  accessibilityRole="button"
-                  disabled={isSubmitting}
-                  onPress={onConfirm}
-                  className={`min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl px-4 py-3 disabled:opacity-50 ${palette.confirmBtn}`}
-                >
-                  {isSubmitting ? <ActivityIndicator size="small" color="#ffffff" /> : null}
-                  <Text className={ui.buttonText}>{modal.confirmLabel}</Text>
-                </Pressable>
+                <View className="flex-1">
+                  <Button
+                    label={modal.confirmLabel}
+                    variant={toneStyle.confirmVariant}
+                    style={toneStyle.confirmStyle}
+                    size="md"
+                    fullWidth
+                    loading={isSubmitting}
+                    disabled={isSubmitting}
+                    onPress={onConfirm}
+                  />
+                </View>
               </View>
             )}
           </View>

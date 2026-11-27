@@ -1,4 +1,5 @@
 import type { AudioProcessingStatus, AudioUrlType } from '@/database/models/HandoverAudio';
+import { palette } from '@/theme/tokens';
 
 export type VitalSignTypeKey =
   'BLOOD_PRESSURE' | 'OXYGEN_SATURATION' | 'HEART_RATE' | 'GLUCOSE' | 'TEMPERATURE';
@@ -71,7 +72,7 @@ export interface VitalSignItem {
   measuredAt?: Date;
 }
 
-export type LogbookCategoryTab = 'ALL' | 'VITALS' | 'INCIDENTS';
+export type LogbookCategoryTab = 'ALL' | 'VITALS' | 'INCIDENTS' | 'TURNOVERS';
 
 export interface TurnoverItem {
   id: string;
@@ -84,6 +85,7 @@ export interface TurnoverItem {
   urlType: AudioUrlType;
   processingStatus: AudioProcessingStatus;
   tags: string[];
+  summary?: string | null;
   excerpt: string | null;
   recordedAt?: Date;
 }
@@ -114,6 +116,32 @@ export const INCIDENT_SEVERITIES: IncidentSeverityDef[] = [
   { key: 'HIGH', label: 'Grave' },
   { key: 'CRITICAL', label: 'Urgente' },
 ];
+
+export const SEVERITY_SELECTED_STYLES: Record<
+  IncidentSeverityKey,
+  { borderColor: string; backgroundColor: string; textColor: string }
+> = {
+  LOW: {
+    borderColor: palette.status.success,
+    backgroundColor: palette.status.successSoft,
+    textColor: palette.status.success,
+  },
+  MEDIUM: {
+    borderColor: palette.accent.yellow,
+    backgroundColor: palette.accent.yellowSoft,
+    textColor: palette.neutral.ink,
+  },
+  HIGH: {
+    borderColor: palette.status.warningHigh,
+    backgroundColor: palette.status.warningHighSoft,
+    textColor: palette.status.warningHighText,
+  },
+  CRITICAL: {
+    borderColor: palette.status.danger,
+    backgroundColor: palette.status.dangerSoft,
+    textColor: palette.status.danger,
+  },
+};
 
 export interface IncidentItem {
   id: string;

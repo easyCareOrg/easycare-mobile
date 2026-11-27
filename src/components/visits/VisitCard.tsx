@@ -1,5 +1,6 @@
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { AlertTriangle, ChevronRight, CloudUpload } from 'lucide-react-native';
+import { Badge, Card, DualRoleGradientSurface } from '@/components/ds';
 import type { Visit } from '@/database/models';
 import {
   ATTENDEE_REVIEW_MESSAGE,
@@ -8,71 +9,110 @@ import {
   formatVisitDateBlock,
   formatVisitTimeRange,
 } from '@/domain/visits';
+import { iconStrokes, radii, useRoleTheme } from '@/theme';
 
 type Props = {
   visit: Visit;
   pendingSync: boolean;
   /** Held back from sync: its attendee is no longer an active member. */
   needsReview: boolean;
+  /** Applies provisional dual-role gradient to the date tile when user has both roles. */
+  dualRole?: boolean;
   onPress: () => void;
 };
 
-const MODALITY_BADGE = {
-  HOME: { text: 'text-emerald-800', bg: 'bg-emerald-100' },
-  EXTERNAL: { text: 'text-indigo-700', bg: 'bg-indigo-50' },
-} as const;
-
-export function VisitCard({ visit, pendingSync, needsReview, onPress }: Props) {
+export function VisitCard({ visit, pendingSync, needsReview, dualRole = false, onPress }: Props) {
+  const theme = useRoleTheme();
   const block = formatVisitDateBlock(visit.visitDate);
-  const badge = MODALITY_BADGE[visit.modality] ?? MODALITY_BADGE.EXTERNAL;
   const time = formatVisitTimeRange(visit.startTime, visit.endTime);
+  const modalityLabel = formatModality(visit.modality);
+  const locationLabel = displayOrNotIndicated(visit.location);
+  const professionalLabel = displayOrNotIndicated(visit.professional);
+
+  const dateTileContent = (
+    <View className="items-center justify-center" style={{ position: 'relative', zIndex: 1 }}>
+      <Text className="font-sans-semibold text-[11px] leading-[14px] uppercase text-brand-dark">
+        {block.month}
+      </Text>
+      <Text className="font-serif-semibold text-[22px] leading-[26px] text-brand-dark">
+        {block.day}
+      </Text>
+      <Text className="font-sans-medium text-[11px] leading-[14px] text-ink-muted">
+        {block.weekday}
+      </Text>
+    </View>
+  );
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${visit.title}, ${formatModality(visit.modality)}, ${block.weekday} ${block.day} ${block.month}, ${time}. Ver detalle.`}
+    <Card
+      variant="outlined"
+      accessibilityLabel={`${visit.title}, ${modalityLabel}, ${block.weekday} ${block.day} ${block.month}, ${time}. Ver detalle.`}
       onPress={onPress}
-      className="flex-row overflow-hidden rounded-2xl border border-[#dce5ef] bg-white active:bg-slate-50"
+      className="rounded-card p-3.5"
     >
-      <View className="w-[74px] items-center justify-center gap-0.5 border-r border-[#dce5ef] bg-slate-50 py-4">
-        <Text className="text-xs font-bold text-[#0f7f7a]">{block.month}</Text>
-        <Text className="text-2xl font-bold text-[#0f7f7a]">{block.day}</Text>
-        <Text className="text-xs font-semibold text-slate-500">{block.weekday}</Text>
-      </View>
-
-      <View className="min-w-0 flex-1 gap-1 px-4 py-3">
-        <View className="flex-row flex-wrap items-center gap-2">
-          <Text className="text-base font-bold text-[#08233f]" numberOfLines={2}>
-            {visit.title}
-          </Text>
-          <Text
-            className={`rounded-md px-2 py-0.5 text-xs font-semibold ${badge.bg} ${badge.text}`}
+      <View className="flex-row items-center gap-3.5">
+        {dualRole ? (
+          // TODO(dual-role-gradient): provisional, revisar estilo final
+          <DualRoleGradientSurface
+            tone="soft"
+            borderRadius={radii.compact}
+            className="min-w-[64px] shrink-0 items-center justify-center px-2 py-2.5"
           >
-            {formatModality(visit.modality)}
-          </Text>
-        </View>
-        <Text className="text-sm text-[#355370]">
-          {time} · {visit.location}
-        </Text>
-        <Text className="text-sm text-slate-400" numberOfLines={1}>
-          {displayOrNotIndicated(visit.professional)}
-        </Text>
-        {needsReview ? (
-          <View className="mt-1 flex-row items-center gap-1 self-start rounded-md bg-amber-100 px-2 py-0.5">
-            <AlertTriangle color="#b45309" size={12} />
-            <Text className="text-xs font-semibold text-amber-900">{ATTENDEE_REVIEW_MESSAGE}</Text>
+            {dateTileContent}
+          </DualRoleGradientSurface>
+        ) : (
+          <View className="min-w-[64px] shrink-0 items-center justify-center rounded-compact bg-brand-soft px-2 py-2.5">
+            {dateTileContent}
           </View>
-        ) : pendingSync ? (
-          <View className="mt-1 flex-row items-center gap-1 self-start rounded-md bg-amber-50 px-2 py-0.5">
-            <CloudUpload color="#b45309" size={12} />
-            <Text className="text-xs font-semibold text-amber-800">Pendiente de sincronizar</Text>
-          </View>
-        ) : null}
-      </View>
+        )}
 
-      <View className="justify-center pr-3">
-        <ChevronRight color="#94a3b8" size={18} />
+        <View className="min-w-0 flex-1 gap-1">
+          <View className="flex-row flex-wrap items-center gap-2">
+            <Text
+              className="shrink font-sans-semibold text-[15px] leading-[21px] text-ink"
+              numberOfLines={2}
+            >
+              {visit.title}
+            </Text>
+            <Badge
+              label={modalityLabel}
+              tone={visit.modality === 'HOME' ? 'brand' : 'neutral'}
+              className="px-2.5 py-0.5"
+              textClassName="text-[11px] leading-[15px]"
+            />
+          </View>
+
+          <Text className="font-sans-medium text-[13px] leading-[18px] text-ink" numberOfLines={2}>
+            {time} · {locationLabel}
+          </Text>
+
+          <Text className="font-sans text-[12px] leading-[17px] text-ink-muted" numberOfLines={1}>
+            {professionalLabel}
+          </Text>
+
+          {needsReview ? (
+            <View className="mt-1 flex-row items-center gap-1.5 self-start rounded-pill bg-red-50 px-2.5 py-1">
+              <AlertTriangle
+                size={12}
+                color={theme.status.danger}
+                strokeWidth={iconStrokes.regular}
+              />
+              <Text className="shrink font-sans-medium text-[11px] leading-[15px] text-red-700">
+                {ATTENDEE_REVIEW_MESSAGE}
+              </Text>
+            </View>
+          ) : pendingSync ? (
+            <View className="mt-1 flex-row items-center gap-1.5 self-start rounded-pill bg-accent-yellow-soft px-2.5 py-1">
+              <CloudUpload size={12} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
+              <Text className="font-sans-medium text-[11px] leading-[15px] text-ink">
+                Pendiente de sincronizar
+              </Text>
+            </View>
+          ) : null}
+        </View>
+
+        <ChevronRight size={18} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
       </View>
-    </Pressable>
+    </Card>
   );
 }

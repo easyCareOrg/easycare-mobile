@@ -1,8 +1,8 @@
 import { writeLocal } from '../localWrites';
 import { Q } from '@nozbe/watermelondb';
-import { occursOn } from '@/domain/recurrence';
+import { isIsoDate, occursOn, todayIso } from '@/domain/recurrence';
 import { database } from '../index';
-import { dailyTaskId } from '../ids';
+import { dailyTaskId, newUuid } from '../ids';
 import type { DailyTask, Routine } from '../models';
 
 // Watermelon requires prepared changes (`prepare*`) to be passed to `batch()`
@@ -140,4 +140,48 @@ export async function resolveTask(task: DailyTask, input: TaskOutcome): Promise<
       record.notes = note.length > 0 ? note : null;
     });
   });
+}
+
+export type StandaloneTaskInput = {
+  title: string;
+  /** "yyyy-MM-dd" */
+  scheduledDate: string;
+  notes?: string | null;
+};
+
+/**
+ * Crea una tarea puntual (sin rutina recurrente, `routine_id = null`) para un día concreto.
+ * Permitido tanto a coordinadores como a cuidadores según `SyncPushGuard`.
+ */
+export async function createStandaloneTask(
+  elderlyId: string,
+  input: StandaloneTaskInput,
+  today: string = todayIso(),
+): Promise<DailyTask> {
+  const title = input.title.trim();
+  if (title.length === 0) {
+    throw new Error('El nombre de la tarea es obligatorio.');
+  }
+  if (!isIsoDate(input.scheduledDate)) {
+    throw new Error('La fecha de la tarea no es válida.');
+  }
+  if (input.scheduledDate < today) {
+    throw new Error('No se pueden añadir tareas en fechas pasadas.');
+  }
+  const notes = input.notes?.trim() ?? '';
+  const id = newUuid();
+
+  return writeLocal(async () =>
+    database.get<DailyTask>('daily_tasks').create((record) => {
+      record._raw.id = id;
+      record.elderlyId = elderlyId;
+      record.routineId = null;
+      record.caregiverId = null;
+      record.title = title;
+      record.scheduledDate = input.scheduledDate;
+      record.status = 'PENDING';
+      record.completedAt = null;
+      record.notes = notes.length > 0 ? notes : null;
+    }),
+  );
 }

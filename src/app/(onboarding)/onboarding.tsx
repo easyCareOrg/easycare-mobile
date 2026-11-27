@@ -1,200 +1,316 @@
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
-import { ArrowRight, Heart, HeartHandshake, KeyRound, LogOut, Trash2 } from 'lucide-react-native';
+import { ArrowRight, HelpCircle, X } from 'lucide-react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useAuth } from '@/auth/AuthContext';
+import {
+  AppText,
+  BrandLogo,
+  Button,
+  CareCircleIcon,
+  CaregiverHandIcon,
+  IconBadge,
+  NoticeBanner,
+} from '@/components/ds';
+import { OnboardingAccountFooter } from '@/components/onboarding';
+import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
+import { fontFamilies, iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 
-const OPTIONS = [
+type RolePathOption = {
+  id: 'create-circle' | 'join-circle';
+  title: string;
+  accessibilityHint: string;
+  href: Href;
+  roleVariant: 'coordinator' | 'caregiver';
+};
+
+const ROLE_OPTIONS: readonly RolePathOption[] = [
   {
     id: 'create-circle',
     title: 'Quiero organizar el cuidado de un familiar',
-    description: 'Crearé la ficha del adulto mayor e invitaré a familiares o cuidadores.',
+    accessibilityHint: 'Crear la ficha del adulto sénior e invitar a familiares o cuidadores.',
     href: '/elderly-basic' as Href,
-    icon: HeartHandshake,
-    actionLabel: 'Comenzar configuración',
-    cardBorder: 'border-2 border-teal-600/30',
-    cardActiveBorder: 'active:border-teal-700',
-    iconBoxStyle: 'bg-teal-50 border-teal-100',
-    iconColor: '#0f766e',
-    buttonContainerStyle: 'bg-teal-700 shadow-sm shadow-teal-700/25 active:bg-teal-800',
-    buttonTextStyle: 'text-white',
-    buttonIconBoxStyle: 'bg-white/20',
-    buttonIconColor: '#ffffff',
+    roleVariant: 'coordinator',
   },
   {
     id: 'join-circle',
     title: 'Me han invitado a un círculo / Soy cuidador',
-    description: 'Tengo un código de invitación o quiero dejar lista mi cuenta profesional.',
+    accessibilityHint:
+      'Introducir un código de invitación, escanear un QR o ir a la sala de espera.',
     href: '/join-circle' as Href,
-    icon: KeyRound,
-    actionLabel: 'Introducir código de invitación',
-    cardBorder: 'border border-slate-200',
-    cardActiveBorder: 'active:border-teal-700',
-    iconBoxStyle: 'bg-teal-50/60 border-teal-100/60',
-    iconColor: '#0f766e',
-    buttonContainerStyle: 'border border-teal-200/80 bg-teal-50/70 active:bg-teal-100/70',
-    buttonTextStyle: 'text-teal-800',
-    buttonIconBoxStyle: 'bg-teal-200/60',
-    buttonIconColor: '#0f766e',
+    roleVariant: 'caregiver',
   },
-] as const;
+];
 
 export default function OnboardingWelcomeScreen() {
   const { user, logout, isLoggingOut, deleteAccount, isDeletingAccount } = useAuth();
   const router = useRouter();
-  const busy = isLoggingOut || isDeletingAccount;
+  const theme = useRoleTheme();
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const userInitial = (user?.firstName?.[0] || user?.email?.[0] || 'E').toUpperCase();
 
   return (
-    <SafeAreaView className="flex-1 bg-slate-50" edges={['top', 'bottom', 'left', 'right']}>
-      <ScrollView
-        className="flex-1"
-        contentContainerStyle={{ flexGrow: 1 }}
-        showsVerticalScrollIndicator={false}
-      >
-        <View className="w-full max-w-lg flex-1 self-center justify-between px-5 py-4">
-          {/* Top Brand Header */}
-          <View>
-            <View className="items-center justify-center py-2">
-              <View className="flex-row items-center gap-2.5">
-                <View className="h-9 w-9 items-center justify-center rounded-2xl bg-teal-700 shadow-sm shadow-teal-700/20">
-                  <Heart size={18} color="#ffffff" fill="#ffffff" />
-                </View>
-                <Text className="text-xl font-bold tracking-tight text-slate-900">easyCare</Text>
-              </View>
-            </View>
-
-            {/* Greeting */}
-            <View className="mt-2 mb-3 items-center">
-              <Text className="text-2xl font-bold tracking-tight text-slate-900 text-center">
-                {`Hola${user?.firstName ? `, ${user.firstName}` : ''}`}
-              </Text>
-              <Text className="mt-1 text-base text-slate-500 text-center">
-                ¿Cómo vas a empezar hoy en easyCare?
-              </Text>
-            </View>
-          </View>
-
-          {/* Option Cards centered with natural proportions */}
-          <View className="my-auto w-full gap-4 py-3">
-            {OPTIONS.map((option) => {
-              const Icon = option.icon;
-
-              return (
-                <Pressable
-                  key={option.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={option.title}
-                  accessibilityHint={option.description}
-                  onPress={() => {
-                    router.push(option.href);
-                  }}
-                  style={({ pressed }) => [
-                    {
-                      transform: [{ scale: pressed ? 0.985 : 1 }],
-                    },
-                  ]}
-                  className={`rounded-3xl bg-white p-5 shadow-sm active:bg-slate-50/50 ${option.cardBorder} ${option.cardActiveBorder}`}
-                >
-                  {/* Top: Icon */}
-                  <View
-                    pointerEvents="none"
-                    className={`h-12 w-12 items-center justify-center rounded-2xl border ${option.iconBoxStyle}`}
-                  >
-                    <Icon size={24} color={option.iconColor} />
-                  </View>
-
-                  {/* Body: Title & Description */}
-                  <View pointerEvents="none" className="mt-4 mb-5">
-                    <Text className="text-lg font-bold leading-snug text-slate-900">
-                      {option.title}
-                    </Text>
-                    <Text className="mt-1.5 text-sm leading-relaxed text-slate-500">
-                      {option.description}
-                    </Text>
-                  </View>
-
-                  {/* Bottom: Action Button with Arrow Indicator */}
-                  <View
-                    pointerEvents="none"
-                    className={`flex-row items-center justify-between rounded-2xl px-4 py-3 ${option.buttonContainerStyle}`}
-                  >
-                    <Text className={`text-sm font-semibold ${option.buttonTextStyle}`}>
-                      {option.actionLabel}
-                    </Text>
-                    <View
-                      pointerEvents="none"
-                      className={`h-6 w-6 items-center justify-center rounded-full ${option.buttonIconBoxStyle}`}
-                    >
-                      <ArrowRight size={14} color={option.buttonIconColor} strokeWidth={2.5} />
-                    </View>
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          {/* Bottom section: Account summary & Single Logout Button */}
-          <View className="border-t border-slate-200/80 pt-4">
-            <View className="flex-row items-center justify-between">
-              <View className="mr-3 flex-1 flex-row items-center gap-2.5">
-                <View className="h-9 w-9 items-center justify-center rounded-full bg-teal-700">
-                  <Text className="text-xs font-bold text-white">{userInitial}</Text>
-                </View>
-                <View className="flex-1">
-                  <Text className="text-[11px] font-medium text-slate-400">
-                    Sesión iniciada como
-                  </Text>
-                  <Text className="text-sm font-semibold text-slate-800" numberOfLines={1}>
-                    {user?.email ?? 'Usuario de easyCare'}
-                  </Text>
-                </View>
-              </View>
-
-              <View className="flex-row items-center gap-2">
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Borrar cuenta"
-                  disabled={busy}
-                  onPress={() => {
-                    void deleteAccount();
-                  }}
-                  className="flex-row items-center gap-1.5 rounded-xl border border-red-200 bg-red-50 px-3 py-2 active:bg-red-100 disabled:opacity-50"
-                >
-                  {isDeletingAccount ? (
-                    <ActivityIndicator size="small" color="#b91c1c" />
-                  ) : (
-                    <Trash2 size={14} color="#b91c1c" />
-                  )}
-                  <Text className="text-xs font-semibold text-red-700">
-                    {isDeletingAccount ? 'Borrando…' : 'Borrar'}
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Cerrar sesión"
-                  disabled={busy}
-                  onPress={() => {
-                    void logout();
-                  }}
-                  className="flex-row items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 active:bg-slate-100 disabled:opacity-50"
-                >
-                  {isLoggingOut ? (
-                    <ActivityIndicator size="small" color="#0f766e" />
-                  ) : (
-                    <LogOut size={15} color="#64748b" />
-                  )}
-                  <Text className="text-xs font-semibold text-slate-600">
-                    {isLoggingOut ? 'Cerrando…' : 'Salir'}
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-          </View>
+    <View className="flex-1 bg-surface">
+      {/* Upper welcome area with Figma `Inicio 1` bottom blue wash ending right above the white account bar */}
+      <View className="relative flex-1 overflow-hidden bg-surface">
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <Svg width="100%" height="100%" preserveAspectRatio="none">
+            <Defs>
+              <LinearGradient id="onboardingWelcomeBg" x1="0%" y1="0%" x2="0%" y2="100%">
+                <Stop offset="0%" stopColor={palette.neutral.surface} stopOpacity="1" />
+                <Stop offset="70%" stopColor={palette.brandAssets.welcomeWashMid} stopOpacity="1" />
+                <Stop
+                  offset="100%"
+                  stopColor={palette.brandAssets.welcomeWashAccent}
+                  stopOpacity="0.22"
+                />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100%" height="100%" fill="url(#onboardingWelcomeBg)" />
+          </Svg>
         </View>
-      </ScrollView>
-    </SafeAreaView>
+
+        <SafeAreaView className="flex-1" edges={['top', 'left', 'right']}>
+          <ScrollView
+            className="flex-1"
+            contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
+            showsVerticalScrollIndicator={false}
+          >
+            <View
+              className="w-full max-w-lg self-center items-center px-6"
+              style={{ paddingTop: 48, paddingBottom: 36 }}
+            >
+              {/* Hero greeting */}
+              <View className="w-full items-center px-2" style={{ gap: 10 }}>
+                <AppText
+                  variant="title"
+                  tone="ink"
+                  accessibilityRole="header"
+                  className="text-center"
+                >
+                  {`Hola${user?.firstName ? `, ${user.firstName}` : ''}`}
+                </AppText>
+                <Text className="text-center font-sans-medium text-[18px] leading-[24px] text-ink-muted">
+                  ¿Cómo quisieras comenzar?
+                </Text>
+              </View>
+
+              {/* Role path cards (Coordinator blue + Caregiver purple) */}
+              <View className="w-full" style={{ maxWidth: 312, marginTop: 44, gap: 20 }}>
+                {ROLE_OPTIONS.map((option) => {
+                  const isCoordinator = option.roleVariant === 'coordinator';
+                  const cardBg = isCoordinator ? palette.coordinator.soft : palette.caregiver.soft;
+                  const pillBg = isCoordinator
+                    ? palette.coordinator.border
+                    : palette.caregiver.border;
+                  const accentColor = isCoordinator
+                    ? palette.coordinator.dark
+                    : palette.caregiver.dark;
+
+                  return (
+                    <Pressable
+                      key={option.id}
+                      accessibilityRole="button"
+                      accessibilityLabel={option.title}
+                      accessibilityHint={option.accessibilityHint}
+                      onPress={() => {
+                        router.push(option.href);
+                      }}
+                      style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
+                      className="w-full"
+                    >
+                      <View
+                        style={{
+                          backgroundColor: cardBg,
+                          borderRadius: radii.card,
+                          minHeight: 142,
+                          padding: 18,
+                          gap: 18,
+                        }}
+                        className={[
+                          'w-full justify-between rounded-card',
+                          isCoordinator ? 'bg-coordinator-soft' : 'bg-caregiver-soft',
+                        ].join(' ')}
+                      >
+                        <View
+                          pointerEvents="none"
+                          className="flex-row items-center"
+                          style={{ gap: 16, paddingTop: 4 }}
+                        >
+                          <View className="h-7 w-7 shrink-0 items-center justify-center">
+                            {isCoordinator ? (
+                              <CaregiverHandIcon size={24} color={accentColor} />
+                            ) : (
+                              <CareCircleIcon size={24} color={accentColor} />
+                            )}
+                          </View>
+                          <Text className="flex-1 font-sans-medium text-[16px] leading-[22px] text-ink">
+                            {option.title}
+                          </Text>
+                        </View>
+
+                        <View pointerEvents="none" className="w-full items-end">
+                          <View
+                            style={{ backgroundColor: pillBg, gap: 8 }}
+                            className="flex-row items-center rounded-pill px-3.5 py-1.5"
+                          >
+                            <Text
+                              style={{ color: accentColor }}
+                              className="font-sans-medium text-[12px] leading-[16px]"
+                            >
+                              Continuar
+                            </Text>
+                            <ArrowRight
+                              size={14}
+                              color={accentColor}
+                              strokeWidth={iconStrokes.regular}
+                            />
+                          </View>
+                        </View>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              {/* Help link (Figma `Texto inicio ayuda`) */}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="¿Necesitas ayuda? Haz click para saber más"
+                hitSlop={8}
+                onPress={() => setHelpOpen(true)}
+                style={{ marginTop: 28 }}
+                className="px-2 py-1 active:opacity-70"
+              >
+                <Text className="text-center font-sans text-[12px] leading-[18px] text-ink">
+                  {'¿Necesitas ayuda? '}
+                  <Text className="font-sans-medium text-ink">Haz click para saber más</Text>
+                </Text>
+              </Pressable>
+
+              {/* Official Figma easyCare mark + italic/sans wordmark */}
+              <View
+                style={{ marginTop: 56, gap: 8 }}
+                className="flex-row items-center justify-center"
+              >
+                <BrandLogo size={32} variant="mark" />
+                <Text className="text-[24px] leading-[30px] text-ink">
+                  <Text style={{ fontFamily: fontFamilies.serifMediumItalic }}>easy</Text>
+                  <Text style={{ fontFamily: fontFamilies.sansMedium }}>Care</Text>
+                </Text>
+              </View>
+            </View>
+          </ScrollView>
+        </SafeAreaView>
+      </View>
+
+      {/* Solid white account bar sitting below the gradient */}
+      <SafeAreaView
+        edges={['bottom', 'left', 'right']}
+        className="bg-surface"
+        style={{ borderTopWidth: 1, borderTopColor: palette.neutral.border }}
+      >
+        <View className="w-full max-w-lg self-center px-5 pb-3 pt-3">
+          <OnboardingAccountFooter
+            email={user?.email}
+            initial={userInitial}
+            isLoggingOut={isLoggingOut}
+            isDeletingAccount={isDeletingAccount}
+            dualRoleAvatar
+            bordered={false}
+            onLogout={() => {
+              void logout();
+            }}
+            onDeleteAccount={() => {
+              void deleteAccount();
+            }}
+          />
+        </View>
+      </SafeAreaView>
+
+      {/* Help Bottom Sheet explaining Coordinator vs Caregiver paths */}
+      <BottomSheetModal
+        visible={helpOpen}
+        onClose={() => setHelpOpen(false)}
+        dismissLabel="Cerrar ayuda de inicio"
+        maxHeight="80%"
+        keyboardAvoiding={false}
+      >
+        <View className="mb-3 h-1.5 w-12 self-center rounded-full bg-card-gray" />
+
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="min-w-0 flex-1 flex-row items-center gap-3">
+            <IconBadge
+              size={40}
+              tone="brand"
+              icon={
+                <HelpCircle size={20} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              }
+            />
+            <View className="min-w-0 flex-1">
+              <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
+                ¿Qué opción debo elegir?
+              </AppText>
+              <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
+                Puedes cambiar o combinar roles más adelante
+              </Text>
+            </View>
+          </View>
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar"
+            onPress={() => setHelpOpen(false)}
+            className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
+          >
+            <X size={iconSizes.sm} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
+          </Pressable>
+        </View>
+
+        <View className="mt-4 gap-3">
+          <View className="gap-1.5 rounded-card bg-coordinator-soft p-4">
+            <View className="flex-row items-center gap-2.5">
+              <CaregiverHandIcon size={20} color={palette.coordinator.dark} />
+              <Text className="font-sans-semibold text-[14px] text-coordinator-dark">
+                Organizar el cuidado (Coordinador familiar)
+              </Text>
+            </View>
+            <Text className="font-sans text-[12px] leading-[18px] text-ink">
+              Elige esta opción si vas a crear la ficha médica de tu familiar, definir pautas y
+              rutinas e invitar al resto del equipo. También podrás activar el rol de cuidador
+              presencial si cuidas en persona.
+            </Text>
+          </View>
+
+          <View className="gap-1.5 rounded-card bg-caregiver-soft p-4">
+            <View className="flex-row items-center gap-2.5">
+              <CareCircleIcon size={20} color={palette.caregiver.dark} />
+              <Text className="font-sans-semibold text-[14px] text-caregiver-dark">
+                Unirme a un círculo (Cuidador o persona invitada)
+              </Text>
+            </View>
+            <Text className="font-sans text-[12px] leading-[18px] text-ink">
+              Elige esta opción si otro familiar ya ha creado el círculo y te ha compartido un
+              código de 6 caracteres o código QR (como cuidador, co-coordinador o adulto sénior). Si
+              aún no lo tienes, podrás esperar en la sala de espera.
+            </Text>
+          </View>
+
+          <NoticeBanner message="Si quieres iniciar sesión con otra cuenta o empezar de cero, puedes usar «Salir» o «Borrar» en la barra inferior." />
+
+          <Button
+            label="Entendido"
+            variant="primary"
+            size="md"
+            fullWidth
+            onPress={() => setHelpOpen(false)}
+            className="mt-1"
+          />
+        </View>
+      </BottomSheetModal>
+    </View>
   );
 }

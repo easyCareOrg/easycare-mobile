@@ -9,5 +9,8 @@ export {
   type OnboardingProgressBarProps,
   type OnboardingHeroProps,
 } from './OnboardingHeader';
-export { OnboardingChrome } from './OnboardingChrome';
+export {
+  OnboardingAccountFooter,
+  type OnboardingAccountFooterProps,
+} from './OnboardingAccountFooter';
 export { OnboardingScreenShell, type OnboardingScreenShellProps } from './OnboardingScreenShell';

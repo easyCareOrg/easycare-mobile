@@ -1,7 +1,10 @@
-import { SyncStatusBadge } from '@/components/SyncStatusBadge';
-import React, { useState, useMemo } from 'react';
-import { View, Text, Pressable, TouchableWithoutFeedback, StyleSheet } from 'react-native';
-import { ChevronLeft, ChevronRight, X, Calendar as CalendarIcon } from 'lucide-react-native';
+import { useMemo, useState } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react-native';
+import { vars } from 'nativewind';
+import { AppText, Button, IconBadge } from '@/components/ds';
+import { toLocalDateKey } from '@/domain/logbook';
+import { iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 
 interface LogbookCalendarModalProps {
   visible: boolean;
@@ -21,25 +24,19 @@ interface LogbookCalendarModalDialogProps {
 
 const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
-function toDateKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
 function LogbookCalendarModalDialog({
   selectedDate,
   onSelectDate,
   onClose,
   datesWithEntries,
 }: LogbookCalendarModalDialogProps) {
-  // Calendar viewing month/year state
+  const theme = useRoleTheme();
+  const cssVarsStyle = useMemo(() => vars(theme.cssVariables), [theme]);
   const [viewDate, setViewDate] = useState<Date>(() => new Date(selectedDate));
 
   const today = useMemo(() => new Date(), []);
-  const todayKey = useMemo(() => toDateKey(today), [today]);
-  const selectedKey = useMemo(() => toDateKey(selectedDate), [selectedDate]);
+  const todayKey = useMemo(() => toLocalDateKey(today), [today]);
+  const selectedKey = useMemo(() => toLocalDateKey(selectedDate), [selectedDate]);
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
@@ -56,8 +53,6 @@ function LogbookCalendarModalDialog({
     const firstDayOfMonth = new Date(year, month, 1);
     const lastDayOfMonth = new Date(year, month + 1, 0);
     const totalDays = lastDayOfMonth.getDate();
-
-    // Monday = 0, Sunday = 6
     const startDayIndex = (firstDayOfMonth.getDay() + 6) % 7;
 
     const days: {
@@ -70,7 +65,6 @@ function LogbookCalendarModalDialog({
       hasEntries: boolean;
     }[] = [];
 
-    // Empty cells before 1st day of month
     for (let i = 0; i < startDayIndex; i++) {
       days.push({
         dayNumber: null,
@@ -83,25 +77,23 @@ function LogbookCalendarModalDialog({
       });
     }
 
-    // Days of month
+    const todayMidnight = new Date(
+      today.getFullYear(),
+      today.getMonth(),
+      today.getDate(),
+    ).getTime();
     for (let d = 1; d <= totalDays; d++) {
       const date = new Date(year, month, d);
-      const key = toDateKey(date);
-      const isFuture =
-        new Date(year, month, d, 0, 0, 0).getTime() >
-        new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 0).getTime();
-      const isSelected = key === selectedKey;
-      const isToday = key === todayKey;
-      const hasEntries = datesWithEntries ? datesWithEntries.has(key) : false;
-
+      const key = toLocalDateKey(date);
+      const isFuture = date.getTime() > todayMidnight;
       days.push({
         dayNumber: d,
         date,
         key,
         isFuture,
-        isSelected,
-        isToday,
-        hasEntries,
+        isSelected: key === selectedKey,
+        isToday: key === todayKey,
+        hasEntries: datesWithEntries ? datesWithEntries.has(key) : false,
       });
     }
 
@@ -137,123 +129,139 @@ function LogbookCalendarModalDialog({
     year > today.getFullYear() || (year === today.getFullYear() && month >= today.getMonth());
 
   return (
-    <View style={styles.overlay}>
-      {/* Backdrop */}
-      <TouchableWithoutFeedback onPress={onClose}>
-        <View style={styles.backdrop} />
-      </TouchableWithoutFeedback>
+    <Modal
+      visible
+      transparent
+      animationType="fade"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onClose}
+    >
+      <View style={[styles.overlay, cssVarsStyle]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Cerrar calendario"
+          style={[StyleSheet.absoluteFill, styles.backdrop]}
+          onPress={onClose}
+        />
 
-      {/* Card Content */}
-      <View style={styles.card}>
-        {/* Header */}
-        <View className="mb-4 flex-row items-center justify-between border-b border-slate-100 pb-3">
-          <View className="mr-1 flex-1 flex-row items-center space-x-2">
-            <View className="mr-2 h-9 w-9 items-center justify-center rounded-xl bg-teal-50">
-              <CalendarIcon size={18} color="#0d9488" strokeWidth={2.2} />
+        <View style={styles.card} accessibilityViewIsModal onAccessibilityEscape={onClose}>
+          {/* Header */}
+          <View className="mb-4 flex-row items-center justify-between border-b border-brand-border/40 pb-3">
+            <View className="mr-2 flex-1 flex-row items-center gap-2.5">
+              <IconBadge
+                tone="brand"
+                size={34}
+                icon={
+                  <CalendarIcon
+                    size={17}
+                    color={theme.brand.dark}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                }
+              />
+              <AppText variant="subtitle" tone="brandDark" className="flex-1" numberOfLines={1}>
+                Seleccionar fecha
+              </AppText>
             </View>
-            <Text className="flex-1 text-lg font-bold text-slate-800" numberOfLines={2}>
-              Seleccionar fecha
-            </Text>
-          </View>
-          <View className="shrink-0 flex-row items-center gap-1">
-            <SyncStatusBadge variant="compact" />
             <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Cerrar calendario"
               onPress={onClose}
-              className="h-8 w-8 items-center justify-center rounded-full bg-slate-100 active:bg-slate-200"
+              className="h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card-gray active:opacity-75"
             >
-              <X size={16} color="#64748b" />
+              <X size={16} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
             </Pressable>
           </View>
-        </View>
 
-        {/* Month Navigation */}
-        <View className="mb-4 flex-row items-center justify-between px-1">
-          <Pressable
-            onPress={handlePrevMonth}
-            className="h-9 w-9 items-center justify-center rounded-xl bg-slate-50 active:bg-slate-100"
-          >
-            <ChevronLeft size={18} color="#334155" />
-          </Pressable>
-          <Text className="text-base font-bold text-slate-800">{monthLabel}</Text>
-          <Pressable
-            onPress={handleNextMonth}
-            disabled={isNextMonthDisabled}
-            className={`h-9 w-9 items-center justify-center rounded-xl ${
-              isNextMonthDisabled ? 'bg-slate-50 opacity-25' : 'bg-slate-50 active:bg-slate-100'
-            }`}
-          >
-            <ChevronRight size={18} color="#334155" />
-          </Pressable>
-        </View>
+          {/* Month Navigation */}
+          <View className="mb-4 flex-row items-center justify-between px-1">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Mes anterior"
+              onPress={handlePrevMonth}
+              className="h-9 w-9 items-center justify-center rounded-full bg-brand-soft active:opacity-75"
+            >
+              <ChevronLeft size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+            </Pressable>
+            <Text className="font-sans-semibold text-[15px] text-ink">{monthLabel}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Mes siguiente"
+              onPress={handleNextMonth}
+              disabled={isNextMonthDisabled}
+              className={`h-9 w-9 items-center justify-center rounded-full bg-brand-soft ${
+                isNextMonthDisabled ? 'opacity-30' : 'active:opacity-75'
+              }`}
+            >
+              <ChevronRight size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+            </Pressable>
+          </View>
 
-        {/* Weekday Headers */}
-        <View className="mb-2 flex-row justify-around">
-          {WEEKDAYS.map((w, idx) => (
-            <View key={idx} className="h-7 w-9 items-center justify-center">
-              <Text className="text-xs font-semibold text-slate-400">{w}</Text>
-            </View>
-          ))}
-        </View>
-
-        {/* Days Grid */}
-        <View className="flex-row flex-wrap justify-start">
-          {calendarDays.map((item) => {
-            if (item.dayNumber === null || !item.date) {
-              return <View key={item.key} className="h-10 w-[14.28%]" />;
-            }
-
-            return (
-              <View key={item.key} className="h-10 w-[14.28%] items-center justify-center p-0.5">
-                <Pressable
-                  disabled={item.isFuture}
-                  onPress={() => item.date && handleSelectDay(item.date)}
-                  className={`relative h-9 w-9 items-center justify-center rounded-full ${
-                    item.isSelected
-                      ? 'bg-teal-700 shadow-md shadow-teal-700/30'
-                      : item.isToday
-                        ? 'border border-teal-600 bg-teal-50/50'
-                        : 'active:bg-slate-100'
-                  } ${item.isFuture ? 'opacity-20' : ''}`}
-                >
-                  <Text
-                    className={`text-xs ${
-                      item.isSelected
-                        ? 'font-bold text-white'
-                        : item.isToday
-                          ? 'font-bold text-teal-800'
-                          : 'font-medium text-slate-700'
-                    }`}
-                  >
-                    {item.dayNumber}
-                  </Text>
-
-                  {/* Dot indicator if day has entries recorded */}
-                  {item.hasEntries && !item.isSelected && (
-                    <View className="absolute bottom-1 h-1 w-1 rounded-full bg-teal-600" />
-                  )}
-                </Pressable>
+          {/* Weekday Headers */}
+          <View className="mb-2 flex-row justify-around">
+            {WEEKDAYS.map((w, idx) => (
+              <View key={idx} className="h-7 w-9 items-center justify-center">
+                <Text className="font-sans-medium text-[12px] text-ink-muted">{w}</Text>
               </View>
-            );
-          })}
-        </View>
+            ))}
+          </View>
 
-        {/* Footer Actions */}
-        <View className="mt-5 flex-row items-center justify-between border-t border-slate-100 pt-3">
-          <Pressable
-            onPress={handlePickToday}
-            className="rounded-xl bg-teal-50 px-3.5 py-2 active:bg-teal-100"
-          >
-            <Text className="text-xs font-bold text-teal-700">Ir a hoy</Text>
-          </Pressable>
-          <Pressable
-            onPress={onClose}
-            className="rounded-xl bg-slate-100 px-4 py-2 active:bg-slate-200"
-          >
-            <Text className="text-xs font-semibold text-slate-600">Cerrar</Text>
-          </Pressable>
+          {/* Days Grid */}
+          <View className="flex-row flex-wrap justify-start">
+            {calendarDays.map((item) => {
+              if (item.dayNumber === null || !item.date) {
+                return <View key={item.key} className="h-10 w-[14.28%]" />;
+              }
+
+              return (
+                <View key={item.key} className="h-10 w-[14.28%] items-center justify-center p-0.5">
+                  <Pressable
+                    disabled={item.isFuture}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Día ${item.dayNumber}`}
+                    accessibilityState={{ selected: item.isSelected, disabled: item.isFuture }}
+                    onPress={() => item.date && handleSelectDay(item.date)}
+                    className={[
+                      'relative h-9 w-9 items-center justify-center rounded-full',
+                      item.isSelected
+                        ? 'bg-brand-dark'
+                        : item.isToday
+                          ? 'border border-brand-dark bg-brand-soft'
+                          : 'active:bg-brand-soft/60',
+                      item.isFuture ? 'opacity-25' : '',
+                    ].join(' ')}
+                  >
+                    <Text
+                      className={[
+                        'text-[12px]',
+                        item.isSelected
+                          ? 'font-sans-semibold text-white'
+                          : item.isToday
+                            ? 'font-sans-semibold text-brand-dark'
+                            : 'font-sans-medium text-ink',
+                      ].join(' ')}
+                    >
+                      {item.dayNumber}
+                    </Text>
+
+                    {item.hasEntries && !item.isSelected ? (
+                      <View className="absolute bottom-1 h-1 w-1 rounded-full bg-brand-dark" />
+                    ) : null}
+                  </Pressable>
+                </View>
+              );
+            })}
+          </View>
+
+          {/* Footer Actions */}
+          <View className="mt-5 flex-row items-center justify-between border-t border-brand-border/40 pt-3">
+            <Button label="Ir a hoy" variant="brand" size="sm" onPress={handlePickToday} />
+            <Button label="Cerrar" variant="ghost" size="sm" onPress={onClose} />
+          </View>
         </View>
       </View>
-    </View>
+    </Modal>
   );
 }
 
@@ -280,26 +288,24 @@ export default function LogbookCalendarModal({
 
 const styles = StyleSheet.create({
   overlay: {
-    ...StyleSheet.absoluteFill,
-    zIndex: 9999,
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 20,
   },
   backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.55)',
+    backgroundColor: 'rgba(0, 0, 0, 0.48)',
   },
   card: {
     width: '100%',
     maxWidth: 360,
-    backgroundColor: '#ffffff',
-    borderRadius: 24,
+    backgroundColor: palette.neutral.surface,
+    borderRadius: radii.sheet,
     padding: 20,
     elevation: 24,
     shadowColor: '#000000',
     shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.25,
+    shadowOpacity: 0.2,
     shadowRadius: 16,
   },
 });

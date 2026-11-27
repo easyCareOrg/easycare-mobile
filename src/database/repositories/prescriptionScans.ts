@@ -1,13 +1,11 @@
 import { Q } from '@nozbe/watermelondb';
 import { File } from 'expo-file-system';
-import { discardPrescriptionScan as discardPrescriptionScanApi } from '@/api/endpoints/prescriptionScans';
 import { database } from '../index';
 import { writeLocal } from '../localWrites';
 import type {
   PrescriptionScan,
   PrescriptionScanProcessingStatus,
 } from '../models/PrescriptionScan';
-import { isOnline } from '@/services/connectivity';
 
 const LOCAL_IMAGE_PLACEHOLDER = 'pending://local';
 
@@ -133,19 +131,4 @@ export async function deleteLocalImageBestEffort(scan: PrescriptionScan): Promis
   } catch {
     // Ignore
   }
-}
-
-/** Soft-delete locally and ask the server to discard remote image when online. */
-export async function discardPrescriptionScanLocally(scan: PrescriptionScan): Promise<void> {
-  await deleteLocalImageBestEffort(scan);
-  if (isOnline()) {
-    try {
-      await discardPrescriptionScanApi(scan.id);
-    } catch (error) {
-      console.warn('[prescriptionScans] discard API failed', scan.id, error);
-    }
-  }
-  await writeLocal(async () => {
-    await scan.markAsDeleted();
-  });
 }

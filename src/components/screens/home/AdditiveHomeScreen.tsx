@@ -1,32 +1,26 @@
-import { useCallback, useEffect, useId, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { File } from 'expo-file-system';
-import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
 import { Q } from '@nozbe/watermelondb';
 import {
-  Activity,
   ArrowRight,
-  CalendarClock,
-  Check,
-  ChevronRight,
-  Circle,
-  Clock3,
-  FilePlus,
   KeyRound,
-  Mic,
-  Pause,
   Pencil,
-  Pill,
-  Play,
   Plus,
+  ShieldAlert,
   TriangleAlert,
-  Users,
 } from 'lucide-react-native';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useAuth } from '@/auth/AuthContext';
+import {
+  AppText,
+  Button,
+  Card,
+  DualRoleGradientSurface,
+  FLOATING_TAB_BAR_CLEARANCE,
+  SuccessToast,
+} from '@/components/ds';
 import IncidentModal from '@/components/screens/logbook/IncidentModal';
-import SuccessToast from '@/components/screens/logbook/SuccessToast';
 import TurnoverRecordModal, {
   type TurnoverSavePayload,
 } from '@/components/screens/logbook/TurnoverRecordModal';
@@ -36,27 +30,29 @@ import type {
   IncidentTypeKey,
   VitalSignTypeKey,
 } from '@/components/screens/logbook/types';
+import { DoseRecordSheet } from '@/components/screens/medication/DoseRecordSheet';
+import { TaskActionSheet } from '@/components/tasks/TaskActionSheet';
 import { ElderlyFormModal } from '@/components/ui/ElderlyFormModal';
 import { JoinCircleModal } from '@/components/ui/JoinCircleModal';
-import { ScreenHeading } from '@/components/ui/ScreenHeading';
-import { colors, ui } from '@/constants/theme';
 import { database } from '@/database';
 import { writeLocal } from '@/database/localWrites';
 import type { Elderly, HandoverAudio, Incident, VitalSign } from '@/database/models';
 import { fetchElderlyIds } from '@/database/scope';
-import { caregiverHomeSummary, type HandoverAudioSummaryItem } from '@/domain/caregiverHome';
-import { formatDoseText } from '@/domain/medication';
+import { caregiverHomeSummary } from '@/domain/caregiverHome';
 import { parseList } from '@/domain/textList';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
-import { useCareMemberships } from '@/hooks/useCareMemberships';
 import { useCaregiverReminderSync } from '@/hooks/useCaregiverReminderSync';
+import { useDoseRecording } from '@/hooks/useDoseRecording';
+import { useLatestVitalSigns } from '@/hooks/useLatestVitalSigns';
+import { useTaskResolution } from '@/hooks/useTaskResolution';
 import { useTodayDoses } from '@/hooks/useTodayDoses';
 import { useTodayTasks } from '@/hooks/useTodayTasks';
-import {
-  drainHandoverAudioUploads,
-  resolveAndCacheHandoverAudio,
-} from '@/services/handoverAudioUploadWorker';
-import { dateToTime, formatTime, isoDateToDate } from '@/utils/time';
+import { drainHandoverAudioUploads } from '@/services/handoverAudioUploadWorker';
+import { iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
+import { isoDateToDate } from '@/utils/time';
+import { HomeLogbookSection } from './HomeLogbookSection';
+import { HomeMedicationSection } from './HomeMedicationSection';
+import { HomeTasksSection } from './HomeTasksSection';
 
 type Props = {
   canCoordinate: boolean;
@@ -85,245 +81,17 @@ function fullName(elderly: Elderly): string {
   return `${elderly.firstName} ${elderly.lastName}`.trim();
 }
 
-function localCacheExists(uri: string | null | undefined): boolean {
-  if (!uri || !uri.startsWith('file://')) {
-    return false;
-  }
-  try {
-    return new File(uri).exists;
-  } catch {
-    return false;
-  }
-}
-
-function formatAudioDuration(seconds: number | undefined): string | null {
-  if (typeof seconds !== 'number' || !Number.isFinite(seconds) || seconds <= 0) {
-    return null;
-  }
-  const totalSeconds = Math.max(1, Math.round(seconds));
-  const minutes = Math.floor(totalSeconds / 60);
-  const remainingSeconds = totalSeconds % 60;
-  return `${minutes}:${String(remainingSeconds).padStart(2, '0')}`;
-}
-
-function isSameCalendarDay(d1: Date, d2: Date): boolean {
-  return (
-    d1.getFullYear() === d2.getFullYear() &&
-    d1.getMonth() === d2.getMonth() &&
-    d1.getDate() === d2.getDate()
-  );
-}
-
-function isYesterdayCalendarDay(date: Date, now: Date): boolean {
-  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  return isSameCalendarDay(date, yesterday);
-}
-
-function formatRecordedDateTime(
-  value: Date | number | string | null | undefined,
-  durationLabel: string | null,
-): string {
-  if (!value) {
-    return durationLabel ? `Audio disponible · ${durationLabel}` : 'Audio disponible';
-  }
-  const date = value instanceof Date ? value : new Date(value);
-  if (!Number.isFinite(date.getTime())) {
-    return durationLabel ? `Audio disponible · ${durationLabel}` : 'Audio disponible';
-  }
-
-  const now = new Date();
-  const timeStr = dateToTime(date);
-  let dayStr: string;
-
-  if (isSameCalendarDay(date, now)) {
-    dayStr = 'Hoy';
-  } else if (isYesterdayCalendarDay(date, now)) {
-    dayStr = 'Ayer';
-  } else {
-    dayStr = date.toLocaleDateString('es-ES', {
-      day: 'numeric',
-      month: 'short',
-      ...(date.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
-    });
-  }
-
-  const dateAndTime = `${dayStr} · ${timeStr}`;
-  return durationLabel ? `${dateAndTime} · ${durationLabel}` : dateAndTime;
-}
-
-function formatHandoverPreview(audio: HandoverAudioSummaryItem): string | null {
-  const summary = audio.summaryText?.trim();
-  if (summary) {
-    return summary;
-  }
-  const excerpt = audio.transcriptionText?.trim();
-  if (excerpt) {
-    return excerpt;
-  }
-
-  if (
-    audio.processingStatus === 'PROCESSING' ||
-    audio.processingStatus === 'EXTRACTING' ||
-    audio.processingStatus === 'UPLOADING'
-  ) {
-    return 'Procesando traspaso...';
-  }
-
-  return null;
-}
-
-function LatestHandoverAudioRow({
-  audio,
-  onOpenDetail,
-  onOfflineError,
-}: {
-  audio: HandoverAudioSummaryItem;
-  onOpenDetail: () => void;
-  onOfflineError: (message: string) => void;
-}) {
-  const preferredLocalUri = useMemo(() => {
-    if (localCacheExists(audio.localAudioPath)) {
-      return audio.localAudioPath ?? null;
-    }
-    if (audio.urlType === 'LOCAL' && localCacheExists(audio.audioUrl)) {
-      return audio.audioUrl;
-    }
-    return null;
-  }, [audio.localAudioPath, audio.audioUrl, audio.urlType]);
-
-  const basePlayableUri = preferredLocalUri || audio.audioUrl || null;
-  const [signedUrlOverride, setSignedUrlOverride] = useState<string | null>(null);
-  const [prevBaseUri, setPrevBaseUri] = useState(basePlayableUri);
-  const [isResolvingUrl, setIsResolvingUrl] = useState(false);
-  const [offlineError, setOfflineError] = useState(false);
-
-  if (basePlayableUri !== prevBaseUri) {
-    setPrevBaseUri(basePlayableUri);
-    setSignedUrlOverride(null);
-    setOfflineError(false);
-  }
-
-  const playableUri = signedUrlOverride ?? basePlayableUri;
-  const player = useAudioPlayer(playableUri, { updateInterval: 250 });
-  const playerStatus = useAudioPlayerStatus(player);
-
-  useEffect(() => {
-    if (!preferredLocalUri && audio.id) {
-      void resolveAndCacheHandoverAudio(audio.id);
-    }
-  }, [audio.id, preferredLocalUri]);
-
-  useEffect(() => {
-    if (playerStatus.didJustFinish) {
-      player.pause();
-      void player.seekTo(0);
-    }
-  }, [playerStatus.didJustFinish, player]);
-
-  const handleTogglePlay = async () => {
-    if (!audio.audioUrl && !audio.localAudioPath) return;
-
-    if (playerStatus.playing) {
-      player.pause();
-      return;
-    }
-
-    if (preferredLocalUri) {
-      setOfflineError(false);
-      if (preferredLocalUri !== playableUri) {
-        setSignedUrlOverride(null);
-        player.replace(preferredLocalUri);
-      }
-      player.play();
-      return;
-    }
-
-    setIsResolvingUrl(true);
-    let resolvedUri: string | null = null;
-    try {
-      resolvedUri = await resolveAndCacheHandoverAudio(audio.id);
-    } finally {
-      setIsResolvingUrl(false);
-    }
-
-    if (!resolvedUri) {
-      setOfflineError(true);
-      onOfflineError('Sin conexión: este audio aún no está descargado en el dispositivo.');
-      return;
-    }
-
-    setOfflineError(false);
-    if (resolvedUri !== playableUri) {
-      setSignedUrlOverride(resolvedUri);
-      player.replace(resolvedUri);
-    }
-    player.play();
-  };
-
-  const durationLabel = formatAudioDuration(playerStatus.duration);
-  const dateTimeLabel = formatRecordedDateTime(audio.recordedAt, durationLabel);
-  const previewText = formatHandoverPreview(audio);
-
-  return (
-    <View className="flex-row items-center gap-3">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={
-          playerStatus.playing
-            ? 'Pausar último audio de relevo'
-            : 'Reproducir último audio de relevo'
-        }
-        disabled={isResolvingUrl}
-        onPress={() => {
-          void handleTogglePlay();
-        }}
-        className="h-11 w-11 items-center justify-center rounded-full border border-teal-200 bg-teal-50 active:bg-teal-100"
-      >
-        {isResolvingUrl ? (
-          <ActivityIndicator size="small" color={colors.primary} />
-        ) : playerStatus.playing ? (
-          <Pause size={17} color={colors.primary} fill={colors.primary} />
-        ) : (
-          <Play size={17} color={colors.primary} fill={colors.primary} className="ml-0.5" />
-        )}
-      </Pressable>
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Ver detalle del traspaso"
-        onPress={onOpenDetail}
-        className="flex-1 flex-row items-center justify-between gap-2"
-      >
-        <View className="flex-1">
-          <Text className="text-base font-bold text-slate-900">Último audio de relevo</Text>
-          <Text className="mt-0.5 text-xs font-semibold text-teal-800">{dateTimeLabel}</Text>
-          {offlineError ? (
-            <Text className="mt-0.5 text-xs font-medium text-amber-700">
-              Sin conexión para reproducir el audio remoto.
-            </Text>
-          ) : previewText ? (
-            <Text className="mt-0.5 text-sm text-slate-500" numberOfLines={1}>
-              {previewText}
-            </Text>
-          ) : null}
-        </View>
-        <ChevronRight size={18} color="#64748b" />
-      </Pressable>
-    </View>
-  );
-}
-
 export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props) {
   const { user } = useAuth();
   const router = useRouter();
-  const rawGradientId = useId();
-  const svgGradientId = `caregiver-person-${rawGradientId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const insets = useSafeAreaInsets();
+  const theme = useRoleTheme();
+  const isDualRole = canCoordinate && canCaregive;
+
   const { activeElderly, activeElderlyId, isLoading: elderlyLoading } = useAvailableElderlies();
-  const { activeCount: activeMembersCount } = useCareMemberships(
-    canCoordinate ? activeElderlyId : null,
-  );
   const todayTasks = useTodayTasks({ deleteExpiredRoutines: canCoordinate });
-  const { dosesByElderly, isLoading: dosesLoading } = useTodayDoses();
+  const { dosesByElderly, isLoading: dosesLoading, madridToday } = useTodayDoses();
+  const { items: latestVitals } = useLatestVitalSigns(canCoordinate ? activeElderlyId : null);
   useCaregiverReminderSync(canCaregive);
 
   const [loadedAudios, setLoadedAudios] = useState<{
@@ -373,6 +141,46 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
   const [isTurnoverModalOpen, setIsTurnoverModalOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
+
+  const showFeedbackToast = useCallback((message: string) => {
+    setToast(message);
+  }, []);
+
+  const handleTaskResolved = useCallback((outcome: 'COMPLETED' | 'SKIPPED') => {
+    setToast(
+      outcome === 'COMPLETED'
+        ? 'Tarea registrada como completada.'
+        : 'Tarea registrada como omitida.',
+    );
+  }, []);
+
+  const {
+    activeDose,
+    isSaving: isSavingDose,
+    errorMessage: doseErrorMessage,
+    openDoseSheet,
+    closeDoseSheet,
+    submitDose,
+    notifyAlreadyRecorded,
+  } = useDoseRecording({
+    caregiverId: user?.userId ?? null,
+    elderlyId: activeElderlyId,
+    madridToday,
+    onRecorded: showFeedbackToast,
+    onAlreadyRecorded: showFeedbackToast,
+  });
+
+  const {
+    taskSheet,
+    isSavingTask,
+    taskSheetError,
+    openTaskSheet,
+    closeTaskSheet,
+    submitTaskOutcome,
+  } = useTaskResolution({
+    caregiverId: user?.userId ?? null,
+    onResolved: handleTaskResolved,
+  });
 
   const handleSaveVitalSign = async (payload: {
     type: VitalSignTypeKey;
@@ -490,30 +298,82 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
       )
     : null;
 
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Buenos días' : hour < 20 ? 'Buenas tardes' : 'Buenas noches';
   const dateLabel = isoDateToDate(todayTasks.today).toLocaleDateString('es-ES', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   });
   const formattedDate = dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1);
+  const greetingTitle = `Hola${user?.firstName ? `, ${user.firstName}` : ''}`;
 
   const age = activeElderly ? ageInYears(activeElderly.birthDate) : null;
   const allergiesList = parseList(activeElderly?.allergies);
-  const initials = activeElderly
-    ? `${activeElderly.firstName.trim().charAt(0)}${activeElderly.lastName.trim().charAt(0)}`.toUpperCase() ||
-      '?'
-    : '';
+  const bloodTypeLabel = activeElderly?.bloodType?.trim()
+    ? `Grupo ${activeElderly.bloodType.trim()}`
+    : 'Grupo: no consta';
+  const profileMetaItems = [
+    'Adulto Sénior',
+    age !== null ? `${age} años` : 'Edad no consta',
+    bloodTypeLabel,
+  ];
 
   const isLoading = elderlyLoading || todayTasks.isLoading || dosesLoading;
 
-  const nextMedicationSubtitle = summary?.pendingDose
-    ? `Próxima toma: ${dateToTime(new Date(summary.pendingDose.scheduledTime))}`
-    : 'Sin tomas pendientes hoy';
+  const profileCardContent = activeElderly ? (
+    <View className="gap-3" style={{ position: 'relative', zIndex: 1 }}>
+      <View className="flex-row items-center justify-between gap-2">
+        <Text
+          accessibilityRole="header"
+          numberOfLines={1}
+          className="flex-1 font-sans-medium text-[20px] leading-[26px] text-brand-dark"
+        >
+          {fullName(activeElderly)}
+        </Text>
+
+        {canCoordinate ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Editar ficha médica de ${fullName(activeElderly)}`}
+            onPress={() => setElderlyModalMode('edit')}
+            className="flex-row items-center gap-1 rounded-pill bg-surface/80 px-3 py-1 active:opacity-75"
+          >
+            <Pencil size={12} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+            <Text className="font-sans-medium text-[12px] text-brand-dark">Editar</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      <View className="flex-row flex-wrap items-center gap-x-5 gap-y-1">
+        {profileMetaItems.map((item) => (
+          <Text key={item} className="font-sans text-[12px] leading-[17px] text-ink">
+            {item}
+          </Text>
+        ))}
+      </View>
+
+      {allergiesList.length > 0 ? (
+        <View className="flex-row items-start gap-2 rounded-[12px] bg-accent-yellow-soft px-3 py-2">
+          <TriangleAlert
+            size={14}
+            color={theme.neutral.ink}
+            strokeWidth={iconStrokes.regular}
+            style={{ marginTop: 1 }}
+          />
+          <Text className="flex-1 font-sans text-[12px] leading-[17px] text-ink">
+            <Text className="font-sans-medium">Alergias: </Text>
+            {allergiesList.join(', ')}
+          </Text>
+        </View>
+      ) : (
+        <Text className="font-sans text-[12px] leading-[16px] text-ink-muted">
+          Alergias: no consta información.
+        </Text>
+      )}
+    </View>
+  ) : null;
 
   return (
-    <View className={ui.screen}>
+    <View className="flex-1 bg-surface">
       <SuccessToast message={toast ?? ''} visible={toast !== null} onDismiss={dismissToast} />
 
       <ElderlyFormModal
@@ -555,253 +415,111 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
             onClose={() => setIsTurnoverModalOpen(false)}
             onSave={handleSaveTurnover}
           />
+
+          {activeDose ? (
+            <DoseRecordSheet
+              dose={activeDose}
+              isSaving={isSavingDose}
+              errorMessage={doseErrorMessage}
+              onClose={closeDoseSheet}
+              onSubmit={submitDose}
+            />
+          ) : null}
+
+          {taskSheet ? (
+            <TaskActionSheet
+              outcome={taskSheet.outcome}
+              isSaving={isSavingTask}
+              errorMessage={taskSheetError}
+              onClose={closeTaskSheet}
+              onSubmit={(note) => {
+                void submitTaskOutcome(note);
+              }}
+            />
+          ) : null}
         </>
       ) : null}
 
-      <ScrollView contentContainerClassName={ui.content}>
-        <ScreenHeading
-          title={
-            canCaregive ? `${greeting}${user?.firstName ? `, ${user.firstName}` : ''} 👋` : 'Inicio'
-          }
-          subtitle={canCaregive ? formattedDate : `Estado del cuidado · ${formattedDate}`}
-        />
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerClassName="w-full max-w-3xl self-center gap-6 px-5 pt-5"
+        contentContainerStyle={{ paddingBottom: FLOATING_TAB_BAR_CLEARANCE + insets.bottom }}
+      >
+        <View className="gap-1">
+          <Text
+            accessibilityRole="header"
+            className="font-serif-semibold text-[32px] leading-[38px] text-brand-dark"
+          >
+            {greetingTitle}
+          </Text>
+          <Text className="font-sans-medium text-[16px] leading-[22px] text-ink-muted">
+            {formattedDate}
+          </Text>
+        </View>
 
         {isLoading ? (
-          <View className="items-center gap-3 py-10">
-            <ActivityIndicator color={colors.primary} />
-            <Text className="text-base text-slate-500">Cargando información de cuidado…</Text>
+          <View className="items-center gap-3 py-12">
+            <ActivityIndicator color={theme.brand.primary} />
+            <AppText variant="body2" tone="muted">
+              Cargando información de cuidado…
+            </AppText>
           </View>
         ) : !activeElderly || !summary ? (
-          <View className={`${ui.card} gap-3`}>
-            <Text className="text-lg font-bold text-slate-900">
-              {canCoordinate ? 'Aún no hay una persona asociada' : 'No tienes personas asignadas'}
-            </Text>
-            <Text className="text-base leading-6 text-slate-500">
-              Crea un nuevo círculo de cuidado para un familiar mayor o únete a uno existente con un
-              código QR o código temporal.
-            </Text>
-            <View className="mt-1 flex-row flex-wrap gap-2.5">
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Añadir persona mayor"
-                onPress={() => setElderlyModalMode('create')}
-                className="min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl bg-teal-700 px-3.5 py-2.5 active:bg-teal-800"
-              >
-                <Plus size={16} color="#ffffff" />
-                <Text className="text-xs font-bold text-white">Añadir persona</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Unirme con código o QR"
-                onPress={() => setJoinCircleOpen(true)}
-                className="min-h-11 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 active:bg-slate-100"
-              >
-                <KeyRound size={16} color="#0f766e" />
-                <Text className="text-xs font-bold text-slate-800">Unirme (QR / Código)</Text>
-              </Pressable>
+          // TODO(dual-role-gradient): provisional, revisar estilo final
+          <DualRoleGradientSurface
+            tone="soft"
+            borderRadius={radii.card}
+            className="p-5"
+            style={{ borderWidth: 1.5, borderColor: palette.coordinator.border }}
+          >
+            <View className="gap-3.5" style={{ position: 'relative', zIndex: 1 }}>
+              <AppText variant="subtitle" tone="ink" accessibilityRole="header">
+                {canCoordinate ? 'Aún no hay una persona asociada' : 'No tienes personas asignadas'}
+              </AppText>
+              <AppText variant="body2" tone="muted">
+                Crea un nuevo círculo de cuidado para un familiar mayor o únete a uno existente con
+                un código QR o código temporal.
+              </AppText>
+              <View className="mt-1 flex-row flex-wrap gap-2.5">
+                <Button
+                  label="Añadir persona"
+                  variant="primary"
+                  size="md"
+                  leftIcon={<Plus size={16} color={theme.brand.onPrimary} strokeWidth={2} />}
+                  accessibilityLabel="Añadir persona mayor"
+                  onPress={() => setElderlyModalMode('create')}
+                  className="flex-1"
+                />
+                <Button
+                  label="Unirme (QR / Código)"
+                  variant="outline"
+                  size="md"
+                  leftIcon={
+                    <KeyRound
+                      size={16}
+                      color={theme.brand.dark}
+                      strokeWidth={iconStrokes.regular}
+                    />
+                  }
+                  accessibilityLabel="Unirme con código o QR"
+                  onPress={() => setJoinCircleOpen(true)}
+                  className="flex-1"
+                />
+              </View>
             </View>
-          </View>
+          </DualRoleGradientSurface>
         ) : (
           <>
-            {canCaregive ? (
-              <View
-                key="caregiver-hero-card"
-                collapsable={false}
-                className="relative mt-1 overflow-hidden rounded-3xl bg-violet-700"
-              >
-                <View pointerEvents="none" style={[StyleSheet.absoluteFill, { zIndex: 0 }]}>
-                  <Svg width="100%" height="100%">
-                    <Defs>
-                      <LinearGradient id={svgGradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-                        <Stop offset="0%" stopColor="#5b21b6" />
-                        <Stop offset="100%" stopColor="#7c3aed" />
-                      </LinearGradient>
-                    </Defs>
-                    <Rect width="100%" height="100%" fill={`url(#${svgGradientId})`} />
-                  </Svg>
-                </View>
-
-                <View
-                  collapsable={false}
-                  className="p-5"
-                  style={{ position: 'relative', zIndex: 1 }}
-                >
-                  <View className="flex-row items-center justify-between gap-2">
-                    <Text className="flex-1 text-sm font-bold uppercase tracking-wide text-violet-200">
-                      {canCoordinate ? 'Cuidando y coordinando hoy' : 'Persona a tu cargo hoy'}
-                    </Text>
-                    {canCoordinate ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={`Editar ficha médica de ${fullName(activeElderly)}`}
-                        onPress={() => setElderlyModalMode('edit')}
-                        className="flex-row items-center gap-1 rounded-full bg-white/20 px-3 py-1.5 active:bg-white/30"
-                      >
-                        <Pencil size={13} color="#ffffff" />
-                        <Text className="text-xs font-bold text-white">Editar ficha</Text>
-                      </Pressable>
-                    ) : null}
-                  </View>
-                  <Text accessibilityRole="header" className="mt-2 text-2xl font-bold text-white">
-                    {fullName(activeElderly)}
-                  </Text>
-
-                  <View className="mt-3.5 flex-row flex-wrap gap-2">
-                    {age !== null ? (
-                      <View className="rounded-full bg-white/20 px-3 py-1.5">
-                        <Text className="text-sm font-semibold text-white">{age} años</Text>
-                      </View>
-                    ) : null}
-                    <View className="rounded-full bg-white/20 px-3 py-1.5">
-                      <Text className="text-sm font-semibold text-white">
-                        {activeElderly.bloodType?.trim()
-                          ? `Grupo ${activeElderly.bloodType.trim()}`
-                          : 'Grupo sanguíneo: no consta'}
-                      </Text>
-                    </View>
-                    {allergiesList.length ? (
-                      allergiesList.map((allergy, index) => (
-                        <View
-                          key={`${allergy}-${index}`}
-                          className="flex-row items-center gap-1.5 rounded-full bg-white/20 px-3 py-1.5"
-                        >
-                          <TriangleAlert size={15} color="#ffffff" />
-                          <Text className="shrink text-sm font-semibold text-white">
-                            Alergias: {allergy}
-                          </Text>
-                        </View>
-                      ))
-                    ) : (
-                      <Text className="text-sm leading-6 text-violet-100">
-                        Alergias: no consta información.
-                      </Text>
-                    )}
-                  </View>
-
-                  {canCoordinate ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Gestionar miembros del círculo de cuidado"
-                      onPress={() => router.push('/care-circle')}
-                      className="mt-4 min-h-11 flex-row items-center justify-between rounded-2xl bg-white/15 px-4 py-2.5 active:bg-white/25"
-                    >
-                      <View className="flex-row items-center gap-2.5">
-                        <Users size={18} color="#ffffff" />
-                        <Text className="text-sm font-bold text-white">
-                          Círculo de cuidado
-                          {activeMembersCount > 0 ? ` · ${activeMembersCount} activos` : ''}
-                        </Text>
-                      </View>
-                      <ChevronRight size={18} color="#ffffff" />
-                    </Pressable>
-                  ) : null}
-                </View>
-              </View>
+            {isDualRole ? (
+              // TODO(dual-role-gradient): provisional, revisar estilo final
+              <DualRoleGradientSurface tone="soft" borderRadius={radii.card} className="p-4">
+                {profileCardContent}
+              </DualRoleGradientSurface>
             ) : (
-              <View key="coordinator-hero-card" className={ui.card}>
-                <View className="flex-row items-start gap-3">
-                  <View className="h-16 w-16 items-center justify-center rounded-full bg-teal-700">
-                    <Text className="text-2xl font-bold text-white">{initials}</Text>
-                  </View>
-                  <View className="flex-1">
-                    <View className="flex-row items-start justify-between gap-2">
-                      <Text
-                        accessibilityRole="header"
-                        className="flex-1 text-xl font-bold text-slate-900"
-                      >
-                        {fullName(activeElderly)}
-                      </Text>
-                      {canCoordinate ? (
-                        <Pressable
-                          accessibilityRole="button"
-                          accessibilityLabel={`Editar ficha médica de ${fullName(activeElderly)}`}
-                          onPress={() => setElderlyModalMode('edit')}
-                          className="flex-row items-center gap-1 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 active:bg-slate-100"
-                        >
-                          <Pencil size={13} color="#0f766e" />
-                          <Text className="text-xs font-bold text-teal-800">Editar ficha</Text>
-                        </Pressable>
-                      ) : null}
-                    </View>
-                    <View className="mt-2 flex-row flex-wrap gap-2">
-                      <View className="rounded-full bg-slate-100 px-3 py-1">
-                        <Text className="text-sm font-semibold text-slate-600">
-                          {age === null ? 'Edad: no consta' : `${age} años`}
-                        </Text>
-                      </View>
-                      <View className="rounded-full bg-rose-50 px-3 py-1">
-                        <Text className="text-sm font-semibold text-rose-700">
-                          {activeElderly.bloodType?.trim()
-                            ? `Grupo ${activeElderly.bloodType.trim()}`
-                            : 'Grupo sanguíneo: no consta'}
-                        </Text>
-                      </View>
-                    </View>
-                  </View>
-                </View>
-
-                <View className="mt-4 rounded-xl bg-amber-50 p-3">
-                  <View className="flex-row items-center gap-2">
-                    <TriangleAlert size={18} color="#92400e" />
-                    <Text className="text-sm font-bold text-amber-800">Alergias registradas</Text>
-                  </View>
-                  <Text className="mt-1 text-base leading-6 text-amber-900">
-                    {activeElderly.allergies?.trim() || 'No consta información sobre alergias.'}
-                  </Text>
-                </View>
-
-                {canCoordinate ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Gestionar miembros del círculo de cuidado"
-                    onPress={() => router.push('/care-circle')}
-                    className="mt-4 min-h-12 flex-row items-center justify-between rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 active:bg-teal-100"
-                  >
-                    <View className="flex-row items-center gap-2.5">
-                      <Users size={18} color="#0f766e" />
-                      <View>
-                        <Text className="text-sm font-bold text-teal-900">
-                          Círculo de cuidado y roles
-                        </Text>
-                        <Text className="text-xs text-teal-700">
-                          {activeMembersCount > 0
-                            ? `${activeMembersCount} miembros activos · Gestionar equipo`
-                            : 'Gestionar miembros y permisos'}
-                        </Text>
-                      </View>
-                    </View>
-                    <ChevronRight size={18} color="#0f766e" />
-                  </Pressable>
-                ) : null}
-              </View>
+              <Card variant="soft" className="p-4">
+                {profileCardContent}
+              </Card>
             )}
-
-            {canCaregive || canCoordinate ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Abrir calendarios de visitas y turnos"
-                onPress={() =>
-                  router.push({
-                    pathname: '/shifts',
-                    params: { from: 'home', tab: 'visits' },
-                  } as Href)
-                }
-                className="min-h-12 flex-row items-center gap-3 rounded-2xl border border-teal-200 bg-teal-50 p-4 active:bg-teal-100"
-              >
-                <View className="h-12 w-12 items-center justify-center rounded-xl bg-teal-100">
-                  <CalendarClock size={24} color="#0f766e" />
-                </View>
-                <View className="flex-1">
-                  <Text className="text-lg font-bold text-teal-950">Calendarios</Text>
-                  <Text className="mt-0.5 text-sm leading-5 text-teal-800">
-                    {canCoordinate
-                      ? 'Organiza visitas médicas y turnos del equipo'
-                      : 'Consulta las próximas visitas y los turnos'}
-                  </Text>
-                </View>
-                <ChevronRight size={22} color="#0f766e" />
-              </Pressable>
-            ) : null}
 
             {canCaregive || canCoordinate ? (
               <Pressable
@@ -809,352 +527,84 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                 accessibilityLabel={`Ficha de emergencia de ${fullName(activeElderly)}`}
                 accessibilityHint="Datos para urgencias. Funciona sin conexión."
                 onPress={() => router.push('/emergency-card' as Href)}
-                className="min-h-12 flex-row items-center gap-3 rounded-2xl bg-red-700 p-4 active:bg-red-800"
+                style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
+                className="flex-row items-center gap-3 rounded-card border-[1.5px] border-red-200 bg-red-50/75 px-4 py-3.5"
               >
-                <View className="h-12 w-12 items-center justify-center rounded-xl bg-white/15">
-                  <FilePlus size={24} color="#ffffff" />
+                <View className="h-9 w-9 items-center justify-center rounded-full bg-red-100">
+                  <ShieldAlert
+                    size={18}
+                    color={palette.status.danger}
+                    strokeWidth={iconStrokes.regular}
+                  />
                 </View>
-                <View className="flex-1">
-                  <Text className="text-lg font-bold text-white">Ficha de emergencia</Text>
-                  <Text className="mt-0.5 text-sm leading-5 text-red-100">
+                <View className="min-w-0 flex-1">
+                  <Text className="font-sans-semibold text-[15px] leading-[20px] text-red-900">
+                    Ficha de emergencia
+                  </Text>
+                  <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-red-700">
                     Datos para urgencias · Funciona sin conexión
                   </Text>
                 </View>
-                <ChevronRight size={22} color="#ffffff" />
+                <View className="h-7 w-7 items-center justify-center rounded-full bg-red-100">
+                  <ArrowRight
+                    size={iconSizes.sm - 1}
+                    color={palette.status.danger}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                </View>
               </Pressable>
             ) : null}
 
             {todayTasks.error ? (
-              <Text
+              <View
                 accessibilityRole="alert"
-                className="rounded-xl bg-red-50 p-3 text-base text-red-700"
+                className="rounded-compact border border-red-200 bg-red-50 px-3.5 py-2.5"
               >
-                {todayTasks.error}
-              </Text>
+                <AppText variant="body2" tone="danger">
+                  {todayTasks.error}
+                </AppText>
+              </View>
             ) : null}
 
-            {canCaregive ? (
-              <>
-                <View className="mt-3 gap-3">
-                  <Text accessibilityRole="header" className="text-lg font-bold text-slate-900">
-                    Acciones Rápidas
-                  </Text>
+            <HomeMedicationSection
+              doses={summary.featuredDoses}
+              canCoordinate={canCoordinate}
+              canCaregive={canCaregive}
+              onOpenMedication={() => router.push('/medication')}
+              onRecordDose={openDoseSheet}
+              onAlreadyRecordedPress={notifyAlreadyRecorded}
+            />
 
-                  <View className="flex-row gap-3">
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Registrar constante vital"
-                      onPress={() => setIsVitalSignModalOpen(true)}
-                      className="flex-1 rounded-2xl border border-teal-200/80 bg-teal-50/90 p-4 active:bg-teal-100/80"
-                    >
-                      <View className="h-10 w-10 items-center justify-center rounded-xl bg-teal-100/90">
-                        <Activity size={22} color="#0f766e" strokeWidth={2.3} />
-                      </View>
-                      <Text className="mt-3 text-base font-bold text-slate-900">
-                        Registrar Constante
-                      </Text>
-                      <Text className="mt-1 text-xs font-medium text-teal-800">
-                        Tensión, pulso, glucosa
-                      </Text>
-                    </Pressable>
+            <HomeTasksSection
+              tasks={summary.homeTasks}
+              completed={summary.completed}
+              total={summary.total}
+              percent={summary.percent}
+              canCoordinate={canCoordinate}
+              canCaregive={canCaregive}
+              onOpenActivities={() => router.push('/activities')}
+              onCompleteTask={(task) => openTaskSheet(task, 'COMPLETED')}
+            />
 
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Registrar incidencia"
-                      onPress={() => setIsIncidentModalOpen(true)}
-                      className="flex-1 rounded-2xl border border-amber-200/80 bg-amber-50/90 p-4 active:bg-amber-100/80"
-                    >
-                      <View className="h-10 w-10 items-center justify-center rounded-xl bg-amber-100/90">
-                        <TriangleAlert size={22} color="#d97706" />
-                      </View>
-                      <Text className="mt-3 text-base font-bold text-slate-900">
-                        Registrar Incidencia
-                      </Text>
-                      <Text className="mt-1 text-xs font-medium text-amber-800">
-                        Caídas, síntomas, avisos
-                      </Text>
-                    </Pressable>
-                  </View>
-
-                  <View className="flex-row gap-3">
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Grabar audio de traspaso de turno"
-                      onPress={() => setIsTurnoverModalOpen(true)}
-                      className="flex-1 rounded-2xl border border-purple-200/80 bg-purple-50/90 p-4 active:bg-purple-100/80"
-                    >
-                      <View className="h-10 w-10 items-center justify-center rounded-xl bg-purple-100/90">
-                        <Mic size={22} color="#7c3aed" />
-                      </View>
-                      <Text className="mt-3 text-base font-bold text-slate-900">
-                        Traspaso de Turno
-                      </Text>
-                      <Text className="mt-1 text-xs font-medium text-purple-800">
-                        Grabar audio de relevo
-                      </Text>
-                    </Pressable>
-
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={`Ver medicación. ${nextMedicationSubtitle}`}
-                      onPress={() => router.push('/medication')}
-                      className="flex-1 rounded-2xl border border-sky-200/80 bg-sky-50/90 p-4 active:bg-sky-100/80"
-                    >
-                      <View className="h-10 w-10 items-center justify-center rounded-xl bg-sky-100/90">
-                        <Pill size={22} color="#0284c7" />
-                      </View>
-                      <Text className="mt-3 text-base font-bold text-slate-900">
-                        Ver Medicación
-                      </Text>
-                      <Text className="mt-1 text-xs font-medium text-sky-800" numberOfLines={2}>
-                        {nextMedicationSubtitle}
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-
-                <View className="mt-4 gap-3">
-                  <Text accessibilityRole="header" className="text-lg font-bold text-slate-900">
-                    Resumen del turno
-                  </Text>
-
-                  <View className={`${ui.card} gap-3.5`}>
-                    {summary.latestHandoverAudio ? (
-                      <LatestHandoverAudioRow
-                        audio={summary.latestHandoverAudio}
-                        onOpenDetail={() =>
-                          router.push({
-                            pathname: '/handover-detail',
-                            params: { id: summary.latestHandoverAudio.id },
-                          } as Href)
-                        }
-                        onOfflineError={setToast}
-                      />
-                    ) : (
-                      <View className="flex-row items-center gap-3">
-                        <View className="h-11 w-11 items-center justify-center rounded-full bg-slate-100">
-                          <Mic size={18} color="#64748b" />
-                        </View>
-                        <View className="flex-1">
-                          <Text className="text-base font-bold text-slate-900">
-                            Último audio de relevo
-                          </Text>
-                          <Text className="mt-0.5 text-sm text-slate-500">
-                            Aún no hay audios de relevo registrados.
-                          </Text>
-                        </View>
-                      </View>
-                    )}
-
-                    <View className="h-px bg-slate-100" />
-
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Ver próximas tareas programadas"
-                      onPress={() => router.push('/activities')}
-                      className="gap-2.5 active:opacity-80"
-                    >
-                      <View className="flex-row items-center justify-between gap-2">
-                        <View className="flex-1 flex-row items-center gap-3">
-                          <View className="h-11 w-11 items-center justify-center rounded-full bg-teal-50">
-                            <Clock3 size={20} color="#0f766e" />
-                          </View>
-                          <View className="flex-1">
-                            <Text className="text-base font-bold text-slate-900">
-                              Próximas tareas
-                            </Text>
-                            <Text
-                              accessibilityLabel={`${summary.completed} de ${summary.total} actividades completadas hoy`}
-                              className="mt-0.5 text-xs font-semibold text-teal-800"
-                            >
-                              {summary.completed}/{summary.total} completadas hoy
-                            </Text>
-                          </View>
-                        </View>
-                        <View className="flex-row items-center gap-1">
-                          <Text className="text-sm font-semibold text-teal-800">Ver tareas</Text>
-                          <ArrowRight size={16} color="#0f766e" />
-                        </View>
-                      </View>
-
-                      <View
-                        accessibilityRole="progressbar"
-                        accessibilityValue={{ min: 0, max: 100, now: summary.percent }}
-                        accessibilityLabel="Actividades completadas hoy"
-                        className="h-2 overflow-hidden rounded-full bg-slate-100"
-                      >
-                        <View
-                          className="h-full rounded-full bg-teal-700"
-                          style={{ width: `${summary.percent}%` }}
-                        />
-                      </View>
-
-                      {summary.upcomingTasks.length > 0 ? (
-                        <View className="mt-0.5 gap-1.5">
-                          {summary.upcomingTasks.map(({ task, title, scheduledTime }) => (
-                            <View key={task.id} className="flex-row items-center gap-2">
-                              <View className="h-1.5 w-1.5 rounded-full bg-teal-700" />
-                              <Text className="min-w-11 text-xs font-bold text-teal-800">
-                                {scheduledTime ? formatTime(scheduledTime) : 'Sin hora'}
-                              </Text>
-                              <Text
-                                className="flex-1 text-sm font-medium text-slate-800"
-                                numberOfLines={1}
-                              >
-                                {title}
-                              </Text>
-                            </View>
-                          ))}
-                          {summary.remainingPendingTaskCount > 0 ? (
-                            <Text className="mt-0.5 text-xs font-semibold text-teal-800">
-                              +{summary.remainingPendingTaskCount}{' '}
-                              {summary.remainingPendingTaskCount === 1
-                                ? 'tarea pendiente'
-                                : 'tareas pendientes'}{' '}
-                              más
-                            </Text>
-                          ) : null}
-                        </View>
-                      ) : (
-                        <Text className="text-sm text-slate-500">
-                          {summary.total > 0
-                            ? 'No quedan tareas pendientes para hoy.'
-                            : 'Hoy no hay actividades programadas.'}
-                        </Text>
-                      )}
-                    </Pressable>
-                  </View>
-                </View>
-              </>
-            ) : (
-              <>
-                <View className="mt-3 gap-3">
-                  <View className="flex-row items-center justify-between gap-3">
-                    <Text
-                      accessibilityRole="header"
-                      className="text-base font-semibold uppercase text-slate-600"
-                    >
-                      Progreso del día
-                    </Text>
-                    <Text
-                      accessibilityLabel={`${summary.completed} de ${summary.total} actividades completadas`}
-                      className="text-lg font-bold text-slate-900"
-                    >
-                      {summary.completed}/{summary.total}
-                    </Text>
-                  </View>
-                  <View
-                    accessibilityRole="progressbar"
-                    accessibilityValue={{ min: 0, max: 100, now: summary.percent }}
-                    accessibilityLabel="Actividades completadas hoy"
-                    className="h-2.5 overflow-hidden rounded-full bg-slate-200"
-                  >
-                    <View
-                      className="h-full rounded-full bg-teal-700"
-                      style={{ width: `${summary.percent}%` }}
-                    />
-                  </View>
-                  {summary.total === 0 ? (
-                    <Text className="text-base text-slate-500">
-                      Hoy no hay actividades programadas.
-                    </Text>
-                  ) : null}
-                </View>
-
-                {summary.pendingDose ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityHint="Abre la medicación de esta persona"
-                    className="mt-3 flex-row items-center gap-3 rounded-2xl border border-amber-300 bg-amber-100 p-4 active:bg-amber-200"
-                    onPress={() => router.push('/medication')}
-                  >
-                    <Clock3 size={26} color="#b45309" />
-                    <View className="flex-1">
-                      <Text className="text-base font-bold text-amber-900">
-                        Medicación pendiente
-                      </Text>
-                      <Text className="mt-1 text-base leading-6 text-amber-800">
-                        {summary.pendingDose.medication?.name ?? 'Medicamento no disponible'} ·{' '}
-                        {dateToTime(new Date(summary.pendingDose.scheduledTime))} ·{' '}
-                        {formatDoseText(
-                          summary.pendingDose.prescription.doseAmount,
-                          summary.pendingDose.prescription.doseUnit,
-                        )}
-                      </Text>
-                      {summary.pendingDoseCount > 1 ? (
-                        <Text className="mt-1 text-sm text-amber-800">
-                          {summary.pendingDoseCount} tomas pendientes hoy
-                        </Text>
-                      ) : null}
-                    </View>
-                    <ChevronRight size={22} color="#b45309" />
-                  </Pressable>
-                ) : (
-                  <View className="mt-3 flex-row items-center gap-3 rounded-2xl bg-teal-50 p-4">
-                    <Check size={22} color={colors.primary} />
-                    <Text className="flex-1 text-base font-semibold text-teal-800">
-                      No hay tomas pendientes hoy.
-                    </Text>
-                  </View>
-                )}
-
-                {summary.latestHandoverAudio ? (
-                  <View className={`${ui.card} mt-3`}>
-                    <LatestHandoverAudioRow
-                      audio={summary.latestHandoverAudio}
-                      onOpenDetail={() =>
-                        router.push({
-                          pathname: '/handover-detail',
-                          params: { id: summary.latestHandoverAudio.id },
-                        } as Href)
-                      }
-                      onOfflineError={setToast}
-                    />
-                  </View>
-                ) : null}
-
-                <View className="mt-3 flex-row flex-wrap items-center justify-between gap-2">
-                  <Text
-                    accessibilityRole="header"
-                    className="text-base font-semibold uppercase text-slate-600"
-                  >
-                    Próximas tareas
-                  </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Ver todas las actividades"
-                    className="min-h-12 flex-row items-center justify-center gap-1 px-2"
-                    onPress={() => router.push('/activities')}
-                  >
-                    <Text className="text-base font-semibold text-teal-800">Ver todas</Text>
-                    <ArrowRight size={18} color="#0f766e" />
-                  </Pressable>
-                </View>
-
-                {summary.upcomingTasks.length > 0 ? (
-                  summary.upcomingTasks.map(({ task, title, scheduledTime }) => (
-                    <View key={task.id} className={`${ui.card} flex-row items-center gap-3`}>
-                      <View className="h-11 w-11 items-center justify-center rounded-xl bg-teal-50">
-                        <Circle size={22} color="#0f766e" />
-                      </View>
-                      <View className="flex-1">
-                        <Text className="text-base font-bold text-slate-900">{title}</Text>
-                        <Text className="mt-1 text-base text-slate-500">
-                          Pendiente
-                          {scheduledTime ? ` · ${formatTime(scheduledTime)}` : ' · Sin hora'}
-                        </Text>
-                      </View>
-                    </View>
-                  ))
-                ) : (
-                  <Text className="rounded-2xl bg-white p-4 text-base leading-6 text-slate-500">
-                    {summary.total > 0
-                      ? 'No quedan tareas pendientes para hoy.'
-                      : 'Las tareas aparecerán aquí cuando estén programadas.'}
-                  </Text>
-                )}
-              </>
-            )}
+            <HomeLogbookSection
+              elderlyFirstName={activeElderly.firstName}
+              canCoordinate={canCoordinate}
+              canCaregive={canCaregive}
+              vitalSigns={latestVitals}
+              latestHandoverAudio={summary.latestHandoverAudio}
+              onOpenLogbook={() => router.push('/logbook')}
+              onOpenMedication={() => router.push('/medication')}
+              onOpenVitalSignModal={() => setIsVitalSignModalOpen(true)}
+              onOpenIncidentModal={() => setIsIncidentModalOpen(true)}
+              onOpenTurnoverModal={() => setIsTurnoverModalOpen(true)}
+              onOpenHandoverDetail={(audioId) =>
+                router.push({
+                  pathname: '/handover-detail',
+                  params: { id: audioId },
+                } as Href)
+              }
+              onOfflineAudioError={setToast}
+            />
           </>
         )}
       </ScrollView>

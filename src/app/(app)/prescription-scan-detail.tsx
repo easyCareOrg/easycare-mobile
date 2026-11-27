@@ -2,20 +2,37 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Q } from '@nozbe/watermelondb';
 import * as ImagePicker from 'expo-image-picker';
-import { ArrowLeft } from 'lucide-react-native';
+import {
+  ArrowLeft,
+  ClipboardList,
+  ScanLine,
+  ShieldAlert,
+  TriangleAlert,
+} from 'lucide-react-native';
+import { retryPrescriptionScan } from '@/api/endpoints/prescriptionScans';
 import { useAuth } from '@/auth/AuthContext';
+import {
+  AppText,
+  Badge,
+  Button,
+  Card,
+  FLOATING_TAB_BAR_CLEARANCE,
+  IconBadge,
+  NoticeBanner,
+  type BadgeTone,
+} from '@/components/ds';
 import ScanItemReviewCard from '@/components/screens/medication/scan/ScanItemReviewCard';
-import { ScreenHeading } from '@/components/ui/ScreenHeading';
-import { colors, ui } from '@/constants/theme';
 import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
 import type { Medication } from '@/database/models/Medication';
@@ -44,11 +61,11 @@ import {
   payloadToPrescriptionDraft,
   type PrescriptionScanPayload,
 } from '@/domain/prescriptionScan';
-import { retryPrescriptionScan } from '@/api/endpoints/prescriptionScans';
 import { preparePrescriptionScanImage } from '@/services/prescriptionScanImagePrepare';
 import { applyServerPrescriptionScanUpdate } from '@/services/prescriptionScanRealtime';
 import { drainPrescriptionScanUploads } from '@/services/prescriptionScanUploadWorker';
 import { runSyncSafe } from '@/services/syncService';
+import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 
 type ItemDraftState = {
   selected: boolean;
@@ -56,10 +73,26 @@ type ItemDraftState = {
   confirmDuplicate: boolean;
 };
 
+function badgeToneForScan(
+  status: PrescriptionScan['processingStatus'],
+  isUnreadable: boolean,
+  isError: boolean,
+): BadgeTone {
+  if (isUnreadable || isError || status === 'ERROR') {
+    return 'danger';
+  }
+  if (status === 'PENDING') {
+    return 'warning';
+  }
+  return 'brand';
+}
+
 export default function PrescriptionScanDetailScreen() {
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const theme = useRoleTheme();
   const { user } = useAuth();
   const { canCoordinate } = useCurrentElderlyPermissions();
 
@@ -413,35 +446,83 @@ export default function PrescriptionScanDetailScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center gap-3 bg-slate-50">
-        <ActivityIndicator color={colors.primary} />
-        <Text className="text-base text-slate-500">Cargando escaneo…</Text>
+      <View className="flex-1 items-center justify-center gap-3 bg-surface px-6">
+        <ActivityIndicator color={theme.brand.primary} />
+        <AppText variant="body2" tone="muted" className="text-[14px]">
+          Cargando escaneo…
+        </AppText>
       </View>
     );
   }
 
   if (!scan) {
     return (
-      <View className="flex-1 items-center justify-center bg-slate-50 px-6">
-        <Text className="text-center text-base text-slate-600">
-          Este escaneo ya no está disponible.
-        </Text>
-        <Pressable className={`mt-4 ${ui.secondaryButton}`} onPress={() => router.back()}>
-          <Text className="font-semibold text-slate-800">Volver</Text>
-        </Pressable>
+      <View className="flex-1 justify-center bg-surface px-5">
+        <Card
+          variant="outlined"
+          className="w-full max-w-md items-center gap-3 self-center rounded-card p-6"
+        >
+          <IconBadge
+            size={52}
+            tone="brand"
+            icon={
+              <ScanLine
+                size={iconSizes.md}
+                color={theme.brand.dark}
+                strokeWidth={iconStrokes.regular}
+              />
+            }
+          />
+          <AppText variant="subtitle" tone="brandDark" className="text-center">
+            Escaneo no disponible
+          </AppText>
+          <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
+            Este escaneo ya no está disponible.
+          </Text>
+          <Button
+            label="Volver"
+            variant="outline"
+            size="md"
+            className="mt-1 self-center"
+            onPress={() => router.back()}
+          />
+        </Card>
       </View>
     );
   }
 
   if (!canCoordinate || (user?.userId && scan.coordinatorId !== user.userId)) {
     return (
-      <View className="flex-1 items-center justify-center bg-slate-50 px-6">
-        <Text className="text-center text-base text-slate-600">
-          Solo el familiar coordinador puede revisar escaneos de receta.
-        </Text>
-        <Pressable className={`mt-4 ${ui.secondaryButton}`} onPress={() => router.back()}>
-          <Text className="font-semibold text-slate-800">Volver</Text>
-        </Pressable>
+      <View className="flex-1 justify-center bg-surface px-5">
+        <Card
+          variant="outlined"
+          className="w-full max-w-md items-center gap-3 self-center rounded-card p-6"
+        >
+          <IconBadge
+            size={52}
+            tone="brand"
+            icon={
+              <ShieldAlert
+                size={iconSizes.md}
+                color={theme.brand.dark}
+                strokeWidth={iconStrokes.regular}
+              />
+            }
+          />
+          <AppText variant="subtitle" tone="brandDark" className="text-center">
+            Acceso restringido
+          </AppText>
+          <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
+            Solo el familiar coordinador puede revisar escaneos de receta.
+          </Text>
+          <Button
+            label="Volver"
+            variant="outline"
+            size="md"
+            className="mt-1 self-center"
+            onPress={() => router.back()}
+          />
+        </Card>
       </View>
     );
   }
@@ -455,94 +536,171 @@ export default function PrescriptionScanDetailScreen() {
   );
   const isReady =
     scan.processingStatus === 'COMPLETED' && !isUnreadable && reviewableItems.length > 0;
+  const statusLabel = isUnreadable
+    ? 'No legible'
+    : (SCAN_STATUS_LABELS[scan.processingStatus] ?? SCAN_STATUS_LABELS.PENDING);
+  const statusBadgeTone = badgeToneForScan(scan.processingStatus, isUnreadable, isError);
 
   return (
-    <View className="flex-1 bg-slate-50">
+    <KeyboardAvoidingView
+      className="flex-1 bg-surface"
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
       <ScrollView
-        contentContainerClassName={`${ui.content} pb-10`}
+        showsVerticalScrollIndicator={false}
+        className="flex-1"
+        contentContainerClassName="w-full max-w-3xl self-center gap-4 px-5 pt-3"
+        contentContainerStyle={{ paddingBottom: FLOATING_TAB_BAR_CLEARANCE + insets.bottom }}
         keyboardShouldPersistTaps="handled"
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Volver"
-          className="mb-3 h-11 w-11 items-center justify-center rounded-xl bg-slate-100"
-          onPress={() => router.back()}
-        >
-          <ArrowLeft color="#334155" size={20} />
-        </Pressable>
+        <View className="gap-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Volver"
+            hitSlop={8}
+            onPress={() => router.back()}
+            className="flex-row items-center gap-1.5 self-start rounded-pill py-1 pr-3 active:opacity-70"
+          >
+            <ArrowLeft size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+            <Text className="font-sans-semibold text-[14px] leading-[18px] text-brand-dark">
+              Volver
+            </Text>
+          </Pressable>
 
-        <ScreenHeading
-          title="Revisión de receta"
-          subtitle={SCAN_STATUS_LABELS[scan.processingStatus]}
-        />
-
-        <View className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
-          <Text className="text-sm font-semibold text-amber-950">{REVIEW_DISCLAIMER}</Text>
+          <View className="gap-2">
+            <AppText variant="title" tone="brandDark" accessibilityRole="header">
+              Revisión de receta
+            </AppText>
+            <View className="flex-row flex-wrap items-center gap-2">
+              <Badge label={statusLabel} tone={statusBadgeTone} />
+              {isReady ? (
+                <Badge
+                  label={
+                    reviewableItems.length === 1
+                      ? '1 por revisar'
+                      : `${reviewableItems.length} por revisar`
+                  }
+                  tone="warning"
+                />
+              ) : null}
+            </View>
+          </View>
         </View>
 
+        <NoticeBanner message={REVIEW_DISCLAIMER} />
+
         {actionError ? (
-          <Text className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-            {actionError}
-          </Text>
+          <View
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            className="rounded-compact border border-red-200 bg-red-50 px-3.5 py-2.5"
+          >
+            <Text className="font-sans-medium text-[13px] leading-[18px] text-red-700">
+              {actionError}
+            </Text>
+          </View>
         ) : null}
 
         {isProcessing ? (
-          <View className="mt-8 items-center gap-3">
-            <ActivityIndicator color={colors.primary} />
-            <Text className="text-center text-base text-slate-600">
+          <Card variant="muted" className="items-center gap-3 rounded-card px-5 py-8">
+            <ActivityIndicator color={theme.brand.primary} />
+            <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
               {SCAN_STATUS_LABELS[scan.processingStatus]}
             </Text>
-          </View>
+          </Card>
         ) : null}
 
         {isUnreadable || isError ? (
-          <View className="mt-6 gap-3">
-            <Text className="text-base text-slate-700">
-              {isUnreadable
-                ? UNREADABLE_MESSAGE
-                : (scan.failureMessage ?? 'Ha fallado el procesamiento. Puedes reintentarlo.')}
-            </Text>
-            <View className="flex-row gap-3">
-              <Pressable
-                className={`flex-1 ${ui.secondaryButton}`}
-                disabled={saving}
-                onPress={handleDiscard}
-              >
-                <Text className="font-semibold text-slate-800">Descartar</Text>
-              </Pressable>
-              <Pressable
-                className={`flex-1 ${ui.primaryButton}`}
-                disabled={saving}
-                onPress={() => void handleRetry()}
-              >
-                <Text className={ui.buttonText}>Reintentar</Text>
-              </Pressable>
+          <Card variant="outlined" className="gap-4 rounded-card p-5">
+            <View className="flex-row items-start gap-3">
+              <IconBadge
+                size={40}
+                tone="danger"
+                className="shrink-0"
+                icon={
+                  <TriangleAlert
+                    size={20}
+                    color={theme.status.danger}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                }
+              />
+              <View className="min-w-0 flex-1 gap-1">
+                <AppText variant="subtitle" tone="ink">
+                  {isUnreadable ? 'Receta no legible' : 'Error al procesar'}
+                </AppText>
+                <Text className="font-sans text-[14px] leading-[20px] text-ink-muted">
+                  {isUnreadable
+                    ? UNREADABLE_MESSAGE
+                    : (scan.failureMessage ?? 'Ha fallado el procesamiento. Puedes reintentarlo.')}
+                </Text>
+              </View>
             </View>
-          </View>
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <Button
+                  label="Descartar"
+                  variant="danger"
+                  size="md"
+                  fullWidth
+                  disabled={saving}
+                  onPress={handleDiscard}
+                />
+              </View>
+              <View className="flex-1">
+                <Button
+                  label="Reintentar"
+                  variant="primary"
+                  size="md"
+                  fullWidth
+                  disabled={saving}
+                  onPress={() => void handleRetry()}
+                />
+              </View>
+            </View>
+          </Card>
         ) : null}
 
         {scan.processingStatus === 'COMPLETED' && !isUnreadable && reviewableItems.length === 0 ? (
           syncingItems ? (
-            <View className="mt-8 items-center gap-3">
-              <ActivityIndicator color={colors.primary} />
-              <Text className="text-center text-base text-slate-600">
+            <Card variant="muted" className="items-center gap-3 rounded-card px-5 py-8">
+              <ActivityIndicator color={theme.brand.primary} />
+              <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
                 Cargando medicamentos detectados…
               </Text>
-            </View>
+            </Card>
           ) : (
-            <View className="mt-6 gap-3">
-              <Text className="text-base text-slate-600">
+            <Card variant="muted" className="items-center gap-3 rounded-card px-5 py-6">
+              <IconBadge
+                size={44}
+                tone="neutral"
+                className="bg-surface"
+                icon={
+                  <ClipboardList
+                    size={20}
+                    color={theme.neutral.muted}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                }
+              />
+              <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
                 No hay borradores pendientes de revisar.
               </Text>
-              <Pressable className={ui.secondaryButton} disabled={saving} onPress={handleDiscard}>
-                <Text className="font-semibold text-slate-800">Cerrar escaneo</Text>
-              </Pressable>
-            </View>
+              <Button
+                label="Cerrar escaneo"
+                variant="outline"
+                size="md"
+                disabled={saving}
+                className="self-center"
+                onPress={handleDiscard}
+              />
+            </Card>
           )
         ) : null}
 
-        {isReady
-          ? reviewableItems.map((item) => {
+        {isReady ? (
+          <View className="gap-4">
+            {reviewableItems.map((item) => {
               const draft = drafts[item.id];
               if (!draft) return null;
               const localDup = isDuplicateActivePrescription(activeMatchInputs, {
@@ -573,28 +731,36 @@ export default function PrescriptionScanDetailScreen() {
                   }
                 />
               );
-            })
-          : null}
+            })}
+          </View>
+        ) : null}
 
         {isReady ? (
-          <View className="mt-2 flex-row gap-3">
-            <Pressable
-              className={`flex-1 ${ui.secondaryButton}`}
-              disabled={saving || !allowed}
-              onPress={handleDiscard}
-            >
-              <Text className="font-semibold text-slate-800">Descartar todo</Text>
-            </Pressable>
-            <Pressable
-              className={`flex-1 ${ui.primaryButton}`}
-              disabled={saving || !allowed}
-              onPress={() => void handleSave()}
-            >
-              <Text className={ui.buttonText}>{saving ? 'Guardando…' : 'Guardar en eMAR'}</Text>
-            </Pressable>
+          <View className="mt-1 flex-row gap-3">
+            <View className="flex-1">
+              <Button
+                label="Descartar todo"
+                variant="outline"
+                size="md"
+                fullWidth
+                disabled={saving || !allowed}
+                onPress={handleDiscard}
+              />
+            </View>
+            <View className="flex-1">
+              <Button
+                label={saving ? 'Guardando…' : 'Guardar en eMAR'}
+                variant="primary"
+                size="md"
+                fullWidth
+                loading={saving}
+                disabled={saving || !allowed}
+                onPress={() => void handleSave()}
+              />
+            </View>
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

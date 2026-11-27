@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { X, ChevronDown, Check } from 'lucide-react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Check, ChevronDown, X } from 'lucide-react-native';
+import { AppText, Button, Input } from '@/components/ds';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
-import { colors, nativeUi } from '@/constants/theme';
+import { DOSE_STATUS_LABELS, type DoseOutcome } from '@/domain/emar';
 import {
   EXTRACTION_TYPE_LABELS,
   parsePayload,
@@ -13,10 +14,11 @@ import {
   type TaskPayload,
   type VitalSignPayload,
 } from '@/domain/handoverExtraction';
-import { DOSE_STATUS_LABELS, type DoseOutcome } from '@/domain/emar';
+import { iconStrokes, useRoleTheme } from '@/theme';
 import {
   INCIDENT_SEVERITIES,
   INCIDENT_TYPES,
+  SEVERITY_SELECTED_STYLES,
   VITAL_SIGN_TYPES,
   type IncidentSeverityKey,
   type IncidentTypeKey,
@@ -33,6 +35,14 @@ type Props = {
 
 const OUTCOMES: DoseOutcome[] = ['ADMINISTERED', 'OMITTED', 'REFUSED'];
 
+function isFiniteDecimalInput(raw: string): boolean {
+  const normalized = raw.trim().replace(',', '.');
+  if (!normalized) {
+    return false;
+  }
+  return Number.isFinite(Number(normalized));
+}
+
 export default function ExtractionEditModal({
   visible,
   type,
@@ -40,6 +50,7 @@ export default function ExtractionEditModal({
   onClose,
   onSave,
 }: Props) {
+  const theme = useRoleTheme();
   const basePayload = useMemo(
     () => parsePayload<Record<string, unknown>>(payloadJson),
     [payloadJson],
@@ -131,8 +142,8 @@ export default function ExtractionEditModal({
       return reason.trim().length > 0;
     }
     if (type === 'VITAL_SIGN') {
-      if (!valuePrimary.trim()) return false;
-      if (selectedVital.isDual && !valueSecondary.trim()) return false;
+      if (!isFiniteDecimalInput(valuePrimary)) return false;
+      if (selectedVital.isDual && !isFiniteDecimalInput(valueSecondary)) return false;
       return true;
     }
     return true;
@@ -168,434 +179,370 @@ export default function ExtractionEditModal({
   };
 
   const title = `Editar ${EXTRACTION_TYPE_LABELS[type] ?? 'borrador'}`;
+  const backdropColor =
+    theme.variant === 'caregiver' ? 'rgba(139, 111, 160, 0.72)' : 'rgba(49, 49, 49, 0.45)';
 
   return (
     <BottomSheetModal
       visible={visible}
       onClose={onClose}
-      backdropColor="rgba(0, 0, 0, 0.45)"
-      sheetStyle={{ paddingTop: 12 }}
+      backdropColor={backdropColor}
+      sheetStyle={{
+        backgroundColor: theme.neutral.surface,
+        borderTopLeftRadius: 30,
+        borderTopRightRadius: 30,
+        paddingTop: 12,
+      }}
     >
-      <View style={styles.handle} />
+      <View className="mb-4 h-[6px] w-[44px] self-center rounded-full bg-check-border/35" />
 
-      <View style={styles.headerRow}>
-        <Text style={[styles.title, { flex: 1, marginRight: 8 }]} numberOfLines={2}>
+      <View className="mb-4 flex-row items-center justify-between gap-2">
+        <AppText variant="subtitle" tone="brandDark" className="flex-1" numberOfLines={2}>
           {title}
-        </Text>
-        <View className="shrink-0 flex-row items-center gap-1">
+        </AppText>
+        <View className="shrink-0 flex-row items-center gap-1.5">
           <SyncStatusBadge variant="compact" />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Cerrar modal"
-            style={styles.closeButton}
             onPress={onClose}
+            className="h-8 w-8 items-center justify-center rounded-full bg-card-gray active:opacity-75"
           >
-            <X size={18} color="#64748b" />
+            <X size={16} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
           </Pressable>
         </View>
       </View>
 
       <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
-        {type === 'TASK' ? (
-          <>
-            <Text style={styles.sectionLabel}>Título</Text>
-            <TextInput
-              style={styles.input}
-              value={taskTitle}
-              onChangeText={setTaskTitle}
-              placeholder="Título de la tarea"
-              placeholderTextColor="#94a3b8"
-            />
-            <Text style={styles.sectionLabel}>Notas</Text>
-            <TextInput
-              style={[styles.input, styles.textarea]}
-              value={taskNotes}
-              onChangeText={setTaskNotes}
-              multiline
-              textAlignVertical="top"
-              placeholder="Observaciones al completar..."
-              placeholderTextColor="#94a3b8"
-            />
-          </>
-        ) : null}
+        <View className="gap-4 pb-2">
+          {type === 'TASK' ? (
+            <>
+              <Input
+                label="Título *"
+                value={taskTitle}
+                onChangeText={setTaskTitle}
+                placeholder="Título de la tarea"
+              />
+              <Input
+                label="Notas"
+                value={taskNotes}
+                onChangeText={setTaskNotes}
+                multiline
+                placeholder="Observaciones al completar..."
+              />
+            </>
+          ) : null}
 
-        {type === 'INCIDENT' ? (
-          <>
-            <Text style={styles.sectionLabel}>Nivel de gravedad</Text>
-            <View style={styles.chipGrid}>
-              {INCIDENT_SEVERITIES.map((item) => {
-                const selected = item.key === severity;
-                return (
-                  <Pressable
-                    key={item.key}
-                    style={[styles.chip, selected && styles.chipSelected]}
-                    onPress={() => setSeverity(item.key)}
-                  >
-                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                      {item.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            <Text style={styles.sectionLabel}>Tipo</Text>
-            <Pressable
-              style={styles.selectBox}
-              onPress={() => setTypeDropdownOpen((prev) => !prev)}
-            >
-              <Text style={styles.selectBoxText}>{selectedIncidentType.label}</Text>
-              <ChevronDown size={18} color="#64748b" />
-            </Pressable>
-            {typeDropdownOpen ? (
-              <View style={styles.dropdownMenu}>
-                {INCIDENT_TYPES.map((item) => {
-                  const selected = item.key === incidentType;
-                  return (
-                    <Pressable
-                      key={item.key}
-                      style={[styles.dropdownItem, selected && styles.dropdownItemSelected]}
-                      onPress={() => {
-                        setIncidentType(item.key);
-                        setTypeDropdownOpen(false);
-                      }}
-                    >
-                      <Text
-                        style={[
-                          styles.dropdownItemText,
-                          selected && styles.dropdownItemTextSelected,
-                        ]}
+          {type === 'INCIDENT' ? (
+            <>
+              <View className="gap-2">
+                <Text className="font-sans-medium text-[13px] text-ink">Nivel de gravedad</Text>
+                <View className="flex-row flex-wrap justify-between gap-y-2.5">
+                  {INCIDENT_SEVERITIES.map((item) => {
+                    const isSelected = item.key === severity;
+                    const activeStyle = SEVERITY_SELECTED_STYLES[item.key];
+                    return (
+                      <Pressable
+                        key={item.key}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Gravedad ${item.label}`}
+                        accessibilityState={{ selected: isSelected }}
+                        onPress={() => setSeverity(item.key)}
+                        style={
+                          isSelected
+                            ? {
+                                width: '48.5%',
+                                borderColor: activeStyle.borderColor,
+                                backgroundColor: activeStyle.backgroundColor,
+                                borderWidth: 1.5,
+                              }
+                            : {
+                                width: '48.5%',
+                                borderColor: theme.neutral.border,
+                                backgroundColor: theme.neutral.cardGray,
+                                borderWidth: 1,
+                              }
+                        }
+                        className="min-h-[44px] items-center justify-center rounded-compact px-3 py-2.5 active:opacity-80"
                       >
-                        {item.label}
-                      </Text>
-                      {selected ? <Check size={16} color="#0f766e" /> : null}
-                    </Pressable>
-                  );
-                })}
+                        <Text
+                          style={isSelected ? { color: activeStyle.textColor } : undefined}
+                          className={[
+                            'text-[14px]',
+                            isSelected ? 'font-sans-semibold' : 'font-sans-medium text-ink-muted',
+                          ].join(' ')}
+                        >
+                          {item.label}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
-            ) : null}
 
-            <Text style={styles.sectionLabel}>Descripción *</Text>
-            <TextInput
-              style={[styles.input, styles.textarea]}
-              value={description}
-              onChangeText={setDescription}
-              multiline
-              textAlignVertical="top"
-              placeholder="Describe lo ocurrido..."
-              placeholderTextColor="#94a3b8"
-            />
-
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: requiresMedicalAttention }}
-              style={styles.checkboxRow}
-              onPress={() => setRequiresMedicalAttention((prev) => !prev)}
-            >
-              <View style={[styles.checkbox, requiresMedicalAttention && styles.checkboxChecked]}>
-                {requiresMedicalAttention ? (
-                  <Check size={14} color="#ffffff" strokeWidth={3} />
+              <View className="gap-1.5">
+                <Text className="font-sans-medium text-[13px] text-ink">Tipo de incidencia</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Seleccionar tipo de incidencia"
+                  onPress={() => setTypeDropdownOpen((prev) => !prev)}
+                  className="min-h-[46px] flex-row items-center justify-between rounded-compact border-[1.5px] border-brand-border bg-surface px-4 py-2.5 active:bg-brand-soft/40"
+                >
+                  <Text className="flex-1 font-sans-medium text-[15px] text-ink">
+                    {selectedIncidentType.label}
+                  </Text>
+                  <ChevronDown
+                    size={18}
+                    color={theme.neutral.muted}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                </Pressable>
+                {typeDropdownOpen ? (
+                  <View className="overflow-hidden rounded-compact border-[1.5px] border-brand-border bg-surface">
+                    {INCIDENT_TYPES.map((item, index) => {
+                      const selected = item.key === incidentType;
+                      return (
+                        <Pressable
+                          key={item.key}
+                          onPress={() => {
+                            setIncidentType(item.key);
+                            setTypeDropdownOpen(false);
+                          }}
+                          className={[
+                            'flex-row items-center justify-between px-4 py-3 active:opacity-75',
+                            index > 0 ? 'border-t border-brand-border/40' : '',
+                            selected ? 'bg-brand-soft' : 'bg-surface',
+                          ].join(' ')}
+                        >
+                          <Text
+                            className={[
+                              'flex-1 text-[14px]',
+                              selected
+                                ? 'font-sans-semibold text-brand-dark'
+                                : 'font-sans text-ink',
+                            ].join(' ')}
+                          >
+                            {item.label}
+                          </Text>
+                          {selected ? (
+                            <Check
+                              size={16}
+                              color={theme.brand.dark}
+                              strokeWidth={iconStrokes.active}
+                            />
+                          ) : null}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                 ) : null}
               </View>
-              <Text style={styles.checkboxLabel}>Requiere atención médica</Text>
-            </Pressable>
-          </>
-        ) : null}
 
-        {type === 'MEDICATION_LOG' ? (
-          <>
-            <Text style={styles.sectionLabel}>Medicamento</Text>
-            <TextInput
-              style={styles.input}
-              value={medicationName}
-              onChangeText={setMedicationName}
-              placeholder="Nombre"
-              placeholderTextColor="#94a3b8"
-            />
-            <Text style={styles.sectionLabel}>Resultado</Text>
-            <View style={styles.chipGrid}>
-              {OUTCOMES.map((item) => {
-                const selected = item === outcome;
-                return (
-                  <Pressable
-                    key={item}
-                    style={[styles.chip, selected && styles.chipSelected]}
-                    onPress={() => setOutcome(item)}
-                  >
-                    <Text style={[styles.chipText, selected && styles.chipTextSelected]}>
-                      {DOSE_STATUS_LABELS[item]}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            <Text style={styles.sectionLabel}>Motivo{outcome === 'ADMINISTERED' ? '' : ' *'}</Text>
-            <TextInput
-              style={[styles.input, styles.textarea]}
-              value={reason}
-              onChangeText={setReason}
-              multiline
-              textAlignVertical="top"
-              placeholder="Motivo u observación..."
-              placeholderTextColor="#94a3b8"
-            />
-          </>
-        ) : null}
+              <Input
+                label="Descripción *"
+                value={description}
+                onChangeText={setDescription}
+                multiline
+                placeholder="Describe lo ocurrido..."
+              />
 
-        {type === 'VITAL_SIGN' ? (
-          <>
-            <Text style={styles.sectionLabel}>Tipo</Text>
-            <Pressable
-              style={styles.selectBox}
-              onPress={() => setVitalDropdownOpen((prev) => !prev)}
-            >
-              <Text style={styles.selectBoxText}>{selectedVital.label}</Text>
-              <ChevronDown size={18} color="#64748b" />
-            </Pressable>
-            {vitalDropdownOpen ? (
-              <View style={styles.dropdownMenu}>
-                {VITAL_SIGN_TYPES.map((item) => {
-                  const selected = item.key === vitalType;
-                  return (
-                    <Pressable
-                      key={item.key}
-                      style={[styles.dropdownItem, selected && styles.dropdownItemSelected]}
-                      onPress={() => {
-                        setVitalType(item.key);
-                        setUnit(item.unit);
-                        setVitalDropdownOpen(false);
-                        if (!item.isDual) setValueSecondary('');
-                      }}
-                    >
-                      <Text
-                        style={[
-                          styles.dropdownItemText,
-                          selected && styles.dropdownItemTextSelected,
-                        ]}
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: requiresMedicalAttention }}
+                accessibilityLabel="Requiere atención médica"
+                onPress={() => setRequiresMedicalAttention((prev) => !prev)}
+                className="flex-row items-center gap-3 py-1 active:opacity-80"
+              >
+                <View
+                  style={
+                    requiresMedicalAttention
+                      ? {
+                          borderColor: theme.brand.dark,
+                          backgroundColor: theme.brand.dark,
+                        }
+                      : {
+                          borderColor: theme.neutral.checkBorder,
+                          backgroundColor: theme.neutral.surface,
+                        }
+                  }
+                  className="h-[22px] w-[22px] items-center justify-center rounded-[6px] border-[1.5px]"
+                >
+                  {requiresMedicalAttention ? (
+                    <Check size={14} color={theme.brand.onPrimary} strokeWidth={3} />
+                  ) : null}
+                </View>
+                <Text className="flex-1 font-sans-medium text-[14px] text-ink">
+                  Requiere atención médica
+                </Text>
+              </Pressable>
+            </>
+          ) : null}
+
+          {type === 'MEDICATION_LOG' ? (
+            <>
+              <Input
+                label="Medicamento"
+                value={medicationName}
+                onChangeText={setMedicationName}
+                placeholder="Nombre del medicamento"
+              />
+
+              <View className="gap-2">
+                <Text className="font-sans-medium text-[13px] text-ink">Resultado</Text>
+                <View className="flex-row flex-wrap gap-2">
+                  {OUTCOMES.map((item) => {
+                    const selected = item === outcome;
+                    return (
+                      <Pressable
+                        key={item}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Resultado ${DOSE_STATUS_LABELS[item]}`}
+                        accessibilityState={{ selected }}
+                        onPress={() => setOutcome(item)}
+                        className={[
+                          'min-h-[40px] items-center justify-center rounded-pill px-4 py-2 active:opacity-80',
+                          selected
+                            ? 'border-[1.5px] border-brand-dark bg-brand-soft'
+                            : 'border border-brand-border/60 bg-card-gray',
+                        ].join(' ')}
                       >
-                        {item.label}
-                      </Text>
-                      {selected ? <Check size={16} color="#0f766e" /> : null}
-                    </Pressable>
-                  );
-                })}
+                        <Text
+                          className={[
+                            'text-[13px]',
+                            selected
+                              ? 'font-sans-semibold text-brand-dark'
+                              : 'font-sans-medium text-ink-muted',
+                          ].join(' ')}
+                        >
+                          {DOSE_STATUS_LABELS[item]}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
               </View>
-            ) : null}
 
-            <Text style={styles.sectionLabel}>{selectedVital.primaryLabel} *</Text>
-            <TextInput
-              style={styles.input}
-              value={valuePrimary}
-              onChangeText={setValuePrimary}
-              keyboardType="decimal-pad"
-              placeholder={selectedVital.primaryPlaceholder}
-              placeholderTextColor="#94a3b8"
-            />
-            {selectedVital.isDual ? (
-              <>
-                <Text style={styles.sectionLabel}>{selectedVital.secondaryLabel} *</Text>
-                <TextInput
-                  style={styles.input}
-                  value={valueSecondary}
-                  onChangeText={setValueSecondary}
+              <Input
+                label={`Motivo${outcome === 'ADMINISTERED' ? '' : ' *'}`}
+                value={reason}
+                onChangeText={setReason}
+                multiline
+                placeholder="Motivo u observación..."
+              />
+            </>
+          ) : null}
+
+          {type === 'VITAL_SIGN' ? (
+            <>
+              <View className="gap-1.5">
+                <Text className="font-sans-medium text-[13px] text-ink">Tipo de constante</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Seleccionar tipo de constante"
+                  onPress={() => setVitalDropdownOpen((prev) => !prev)}
+                  className="min-h-[46px] flex-row items-center justify-between rounded-compact border-[1.5px] border-brand-border bg-surface px-4 py-2.5 active:bg-brand-soft/40"
+                >
+                  <Text className="flex-1 font-sans-medium text-[15px] text-ink">
+                    {selectedVital.label}
+                  </Text>
+                  <ChevronDown
+                    size={18}
+                    color={theme.neutral.muted}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                </Pressable>
+                {vitalDropdownOpen ? (
+                  <View className="overflow-hidden rounded-compact border-[1.5px] border-brand-border bg-surface">
+                    {VITAL_SIGN_TYPES.map((item, index) => {
+                      const selected = item.key === vitalType;
+                      return (
+                        <Pressable
+                          key={item.key}
+                          onPress={() => {
+                            setVitalType(item.key);
+                            setUnit(item.unit);
+                            setVitalDropdownOpen(false);
+                            if (!item.isDual) setValueSecondary('');
+                          }}
+                          className={[
+                            'flex-row items-center justify-between px-4 py-3 active:opacity-75',
+                            index > 0 ? 'border-t border-brand-border/40' : '',
+                            selected ? 'bg-brand-soft' : 'bg-surface',
+                          ].join(' ')}
+                        >
+                          <Text
+                            className={[
+                              'flex-1 text-[14px]',
+                              selected
+                                ? 'font-sans-semibold text-brand-dark'
+                                : 'font-sans text-ink',
+                            ].join(' ')}
+                          >
+                            {item.label} ({item.unit})
+                          </Text>
+                          {selected ? (
+                            <Check
+                              size={16}
+                              color={theme.brand.dark}
+                              strokeWidth={iconStrokes.active}
+                            />
+                          ) : null}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                ) : null}
+              </View>
+
+              {selectedVital.isDual ? (
+                <View className="flex-row gap-3">
+                  <Input
+                    containerClassName="flex-1"
+                    label={`${selectedVital.primaryLabel} *`}
+                    value={valuePrimary}
+                    onChangeText={setValuePrimary}
+                    keyboardType="decimal-pad"
+                    placeholder={selectedVital.primaryPlaceholder}
+                  />
+                  <Input
+                    containerClassName="flex-1"
+                    label={`${selectedVital.secondaryLabel} *`}
+                    value={valueSecondary}
+                    onChangeText={setValueSecondary}
+                    keyboardType="decimal-pad"
+                    placeholder={selectedVital.secondaryPlaceholder}
+                  />
+                </View>
+              ) : (
+                <Input
+                  label={`${selectedVital.primaryLabel} *`}
+                  value={valuePrimary}
+                  onChangeText={setValuePrimary}
                   keyboardType="decimal-pad"
-                  placeholder={selectedVital.secondaryPlaceholder}
-                  placeholderTextColor="#94a3b8"
+                  placeholder={selectedVital.primaryPlaceholder}
                 />
-              </>
-            ) : null}
-            <Text style={styles.sectionLabel}>Unidad</Text>
-            <TextInput
-              style={styles.input}
-              value={unit}
-              onChangeText={setUnit}
-              placeholder={selectedVital.unit}
-              placeholderTextColor="#94a3b8"
-            />
-          </>
-        ) : null}
+              )}
 
-        <Pressable
-          accessibilityRole="button"
-          disabled={!isFormValid}
-          style={[
-            styles.submitButton,
-            isFormValid ? styles.submitButtonActive : styles.submitButtonDisabled,
-          ]}
-          onPress={handleSave}
-        >
-          <Text
-            style={[
-              styles.submitButtonText,
-              isFormValid ? styles.submitButtonTextActive : styles.submitButtonTextDisabled,
-            ]}
-          >
-            Guardar cambios
-          </Text>
-        </Pressable>
+              <Input
+                label="Unidad"
+                value={unit}
+                onChangeText={setUnit}
+                placeholder={selectedVital.unit}
+              />
+            </>
+          ) : null}
+
+          <Button
+            label="Guardar cambios"
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={!isFormValid}
+            onPress={handleSave}
+            className="mt-1"
+          />
+        </View>
       </ScrollView>
     </BottomSheetModal>
   );
 }
-
-const styles = StyleSheet.create({
-  handle: {
-    ...nativeUi.sheetHandle,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 18,
-  },
-  title: {
-    ...nativeUi.sheetTitle,
-  },
-  closeButton: {
-    ...nativeUi.closeButton,
-  },
-  sectionLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#475569',
-    marginBottom: 8,
-    marginTop: 4,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: '#1e293b',
-    marginBottom: 12,
-  },
-  textarea: {
-    minHeight: 96,
-  },
-  chipGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 12,
-  },
-  chip: {
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    backgroundColor: '#f8fafc',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  chipSelected: {
-    borderColor: '#0f766e',
-    backgroundColor: '#f0fdfa',
-  },
-  chipText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#475569',
-  },
-  chipTextSelected: {
-    color: '#0f766e',
-  },
-  selectBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    marginBottom: 12,
-  },
-  selectBoxText: {
-    fontSize: 15,
-    color: '#1e293b',
-    fontWeight: '500',
-  },
-  dropdownMenu: {
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
-    marginTop: -6,
-    marginBottom: 12,
-    overflow: 'hidden',
-  },
-  dropdownItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#f1f5f9',
-  },
-  dropdownItemSelected: {
-    backgroundColor: '#f0fdfa',
-  },
-  dropdownItemText: {
-    fontSize: 15,
-    color: '#334155',
-  },
-  dropdownItemTextSelected: {
-    color: '#0f766e',
-    fontWeight: '600',
-  },
-  checkboxRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-    marginBottom: 16,
-  },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: '#94a3b8',
-    backgroundColor: '#ffffff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  checkboxChecked: {
-    borderColor: '#0f766e',
-    backgroundColor: colors.primary,
-  },
-  checkboxLabel: {
-    fontSize: 15,
-    fontWeight: '500',
-    color: '#334155',
-  },
-  submitButton: {
-    ...nativeUi.submitButton,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 8,
-    marginBottom: 10,
-  },
-  submitButtonActive: {
-    backgroundColor: colors.primary,
-  },
-  submitButtonDisabled: {
-    backgroundColor: '#e2e8f0',
-  },
-  submitButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  submitButtonTextActive: {
-    color: '#ffffff',
-  },
-  submitButtonTextDisabled: {
-    color: '#64748b',
-  },
-});

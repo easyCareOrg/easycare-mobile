@@ -1,23 +1,43 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   FlatList,
+  Keyboard,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { Check, CheckCheck, Clock3, ImagePlus, Send, Trash2, X } from 'lucide-react-native';
+import {
+  Check,
+  CheckCheck,
+  Clock3,
+  ImagePlus,
+  MessageCircle,
+  Send,
+  Trash2,
+  X,
+} from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
-import { ScreenHeading } from '@/components/ui/ScreenHeading';
-import { colors } from '@/constants/theme';
-import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
-import { useFamilyChat, type FamilyChatMessageItem } from '@/hooks/useFamilyChat';
+import {
+  AppText,
+  Badge,
+  Button,
+  Card,
+  DualRoleGradientSurface,
+  FLOATING_TAB_BAR_CLEARANCE,
+  IconBadge,
+  SuccessToast,
+} from '@/components/ds';
+import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 import {
   markMessagesRead,
   pruneFamilyMessagesLocally,
@@ -26,14 +46,19 @@ import {
   softDeleteFamilyMessage,
 } from '@/database/repositories/familyChat';
 import type { MessageDeliveryStatus } from '@/domain/familyChatStatus';
+import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
+import { useFamilyChat, type FamilyChatMessageItem } from '@/hooks/useFamilyChat';
 import { prepareFamilyChatImage } from '@/services/familyChatImagePrepare';
 import {
   drainFamilyChatImageUploads,
   resolveFamilyChatImageUri,
 } from '@/services/familyChatImageUploadWorker';
 import { runSyncSafe, syncManager } from '@/services/syncService';
+import { iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
+import { AttachImageSourceSheet, DeleteMessageConfirmSheet } from './FamilyChatModals';
 
 const CHAT_OPEN_POLL_MS = 5_000;
+const FALLBACK_HEADER_HEIGHT = 56;
 
 function formatTime(value: Date): string {
   return value.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
@@ -49,12 +74,12 @@ function formatDay(value: Date): string {
 
 function StatusTicks({ status }: { status: MessageDeliveryStatus }) {
   if (status === 'pending') {
-    return <Clock3 size={14} color="#94a3b8" />;
+    return <Clock3 size={13} color="rgba(255, 255, 255, 0.72)" strokeWidth={iconStrokes.regular} />;
   }
   if (status === 'read') {
-    return <CheckCheck size={14} color="#38bdf8" />;
+    return <CheckCheck size={14} color={palette.accent.yellow} strokeWidth={iconStrokes.active} />;
   }
-  return <Check size={14} color="#94a3b8" />;
+  return <Check size={14} color="rgba(255, 255, 255, 0.78)" strokeWidth={iconStrokes.regular} />;
 }
 
 function MessageBubble({
@@ -66,6 +91,7 @@ function MessageBubble({
   onDelete: (item: FamilyChatMessageItem) => void;
   onOpenImage: (uri: string) => void;
 }) {
+  const theme = useRoleTheme();
   const { message, isMine, senderName, status } = item;
   const isImage = message.contentType === 'image';
   const [imageUri, setImageUri] = useState<string | null>(
@@ -101,13 +127,17 @@ function MessageBubble({
       }}
       accessibilityRole="text"
       accessibilityLabel={accessibilityLabel}
-      className={`mb-2 max-w-[82%] overflow-hidden rounded-2xl ${
-        isMine ? 'self-end bg-teal-700' : 'self-start border border-slate-200 bg-white'
+      accessibilityHint={isMine ? 'Mantén pulsado para eliminar este mensaje' : undefined}
+      className={`mb-2 max-w-[82%] overflow-hidden rounded-card ${
+        isMine
+          ? 'self-end rounded-br-[6px] bg-brand-dark'
+          : 'self-start rounded-bl-[6px] bg-card-gray'
       } ${isImage ? 'p-1.5' : 'px-3.5 py-2.5'}`}
     >
       {!isMine ? (
         <Text
-          className={`mb-1 text-[11px] font-bold uppercase tracking-wide text-teal-700 ${
+          numberOfLines={1}
+          className={`mb-1 font-sans-semibold text-[12px] leading-[16px] text-brand-dark ${
             isImage ? 'px-2 pt-1' : ''
           }`}
         >
@@ -126,7 +156,7 @@ function MessageBubble({
             }
           }}
         >
-          <View className="relative overflow-hidden rounded-xl bg-slate-200">
+          <View className="relative overflow-hidden rounded-compact bg-card-gray">
             {imageUri ? (
               <Image
                 source={{ uri: imageUri }}
@@ -135,13 +165,13 @@ function MessageBubble({
               />
             ) : (
               <View className="h-[220px] w-[220px] items-center justify-center">
-                <ActivityIndicator color={colors.primary} />
+                <ActivityIndicator color={theme.brand.primary} />
               </View>
             )}
             {uploading ? (
-              <View className="absolute inset-0 items-center justify-center bg-black/35">
-                <ActivityIndicator color="#ffffff" />
-                <Text className="mt-2 text-xs font-medium text-white">Subiendo…</Text>
+              <View className="absolute inset-0 items-center justify-center bg-black/40">
+                <ActivityIndicator color={palette.neutral.surface} />
+                <Text className="mt-2 font-sans-medium text-[12px] text-white">Subiendo…</Text>
               </View>
             ) : null}
           </View>
@@ -150,9 +180,9 @@ function MessageBubble({
 
       {message.body ? (
         <Text
-          className={`text-[15px] leading-5 ${isMine ? 'text-white' : 'text-slate-900'} ${
-            isImage ? 'px-2 pt-2' : ''
-          }`}
+          className={`font-sans text-[15px] leading-[21px] ${
+            isMine ? 'text-white' : 'text-ink'
+          } ${isImage ? 'px-2 pt-2' : ''}`}
         >
           {message.body}
         </Text>
@@ -161,7 +191,11 @@ function MessageBubble({
       <View
         className={`mt-1 flex-row items-center justify-end gap-1.5 ${isImage ? 'px-2 pb-1' : ''}`}
       >
-        <Text className={`text-[11px] ${isMine ? 'text-teal-100' : 'text-slate-400'}`}>
+        <Text
+          className={`font-sans text-[11px] leading-[14px] ${
+            isMine ? 'text-white' : 'text-ink-muted'
+          }`}
+        >
           {formatTime(message.createdAt)}
         </Text>
         {isMine ? <StatusTicks status={status} /> : null}
@@ -172,6 +206,12 @@ function MessageBubble({
 
 export default function FamilyChatScreen() {
   const { user } = useAuth();
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const theme = useRoleTheme();
+  const { canCoordinate, canCaregive } = useCurrentElderlyPermissions();
+  const isDualRole = canCoordinate && canCaregive;
+
   const { elderlyId: elderlyIdParam } = useLocalSearchParams<{ elderlyId?: string }>();
   const { activeElderly, activeElderlyId, setActiveElderlyId } = useAvailableElderlies();
   const deepLinkElderlyId =
@@ -188,10 +228,50 @@ export default function FamilyChatScreen() {
     user?.userId ?? null,
   );
   const [draft, setDraft] = useState('');
+  const [inputFocused, setInputFocused] = useState(false);
   const [sending, setSending] = useState(false);
   const [pendingImageUri, setPendingImageUri] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
+  const [attachSheetOpen, setAttachSheetOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<FamilyChatMessageItem | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const [fullscreenUri, setFullscreenUri] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
+
+  const [isKeyboardVisible, setIsKeyboardVisible] = useState(false);
+  const containerRef = useRef<View>(null);
+  const [measuredTopOffset, setMeasuredTopOffset] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      return undefined;
+    }
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () => setIsKeyboardVisible(true));
+    const hideSub = Keyboard.addListener(hideEvent, () => setIsKeyboardVisible(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
+
+  const handleContainerLayout = useCallback(() => {
+    if (Platform.OS === 'web') {
+      return;
+    }
+    containerRef.current?.measureInWindow((_x, y) => {
+      if (Number.isFinite(y) && y >= 0) {
+        setMeasuredTopOffset((prev) => (prev !== null && Math.abs(prev - y) < 1 ? prev : y));
+      }
+    });
+  }, []);
+
+  const keyboardVerticalOffset = measuredTopOffset ?? insets.top + FALLBACK_HEADER_HEIGHT;
+  const composerBottomPadding = isKeyboardVisible
+    ? 10
+    : Math.max(insets.bottom, 12) + (FLOATING_TAB_BAR_CLEARANCE - 16);
 
   const elderlyName = activeElderly
     ? `${activeElderly.firstName} ${activeElderly.lastName}`.trim()
@@ -231,6 +311,7 @@ export default function FamilyChatScreen() {
   const canSend = Boolean(pendingImageUri) || draft.trim().length > 0;
 
   const pickImage = useCallback(async (source: 'library' | 'camera') => {
+    setAttachSheetOpen(false);
     setPicking(true);
     try {
       const permission =
@@ -278,12 +359,9 @@ export default function FamilyChatScreen() {
   }, []);
 
   const onAttach = useCallback(() => {
-    Alert.alert('Enviar imagen', 'Elige el origen de la foto', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Galería', onPress: () => void pickImage('library') },
-      { text: 'Cámara', onPress: () => void pickImage('camera') },
-    ]);
-  }, [pickImage]);
+    Keyboard.dismiss();
+    setAttachSheetOpen(true);
+  }, []);
 
   const onSend = useCallback(async () => {
     if (!activeElderlyId || !user?.userId || sending || !canSend) {
@@ -323,150 +401,307 @@ export default function FamilyChatScreen() {
     }
   }, [activeElderlyId, canSend, draft, pendingImageUri, sending, user]);
 
-  const onDelete = useCallback((item: FamilyChatMessageItem) => {
-    Alert.alert('Eliminar mensaje', '¿Quieres eliminar este mensaje para el círculo?', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Eliminar',
-        style: 'destructive',
-        onPress: () => {
-          void softDeleteFamilyMessage(item.message).then(() => runSyncSafe());
-        },
-      },
-    ]);
+  const onRequestDelete = useCallback((item: FamilyChatMessageItem) => {
+    Keyboard.dismiss();
+    setDeleteTarget(item);
   }, []);
+
+  const onConfirmDelete = useCallback(async (item: FamilyChatMessageItem) => {
+    setDeleting(true);
+    try {
+      await softDeleteFamilyMessage(item.message);
+      setDeleteTarget(null);
+      setToast('Mensaje eliminado.');
+      void runSyncSafe();
+    } catch (error) {
+      Alert.alert(
+        'No se pudo eliminar',
+        error instanceof Error ? error.message : 'Inténtalo de nuevo.',
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }, []);
+
+  const renderEmptyStateIcon = (useDualGradient: boolean) => {
+    const icon = (
+      <MessageCircle
+        size={iconSizes.md}
+        color={theme.brand.dark}
+        strokeWidth={iconStrokes.regular}
+      />
+    );
+    if (useDualGradient) {
+      return (
+        // TODO(dual-role-gradient): provisional, revisar estilo final
+        <DualRoleGradientSurface
+          tone="soft"
+          borderRadius={radii.full}
+          className="items-center justify-center"
+          style={{ width: 52, height: 52 }}
+        >
+          <View style={{ position: 'relative', zIndex: 1 }}>{icon}</View>
+        </DualRoleGradientSurface>
+      );
+    }
+    return <IconBadge size={52} tone="brand" icon={icon} />;
+  };
 
   if (!activeElderlyId) {
     return (
-      <View className="flex-1 bg-slate-50 px-5 pt-4">
-        <ScreenHeading title="Chat familiar" subtitle="Selecciona un círculo activo para chatear" />
+      <View
+        className="flex-1 bg-surface"
+        style={{ paddingBottom: FLOATING_TAB_BAR_CLEARANCE + insets.bottom }}
+      >
+        <View className="w-full max-w-3xl self-center gap-6 px-5 pt-4">
+          <View className="gap-1.5">
+            <AppText variant="title" tone="brandDark" accessibilityRole="header">
+              Chat familiar
+            </AppText>
+            <Text className="font-sans-medium text-[12px] leading-[16px] text-ink-muted">
+              Selecciona un círculo activo para chatear
+            </Text>
+          </View>
+
+          <Card variant="outlined" className="items-center gap-3 rounded-card p-6">
+            {renderEmptyStateIcon(true)}
+            <AppText variant="subtitle" tone="brandDark" className="text-center">
+              Sin círculo activo
+            </AppText>
+            <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
+              Crea un círculo de cuidado o únete a uno existente para compartir mensajes y fotos con
+              el equipo.
+            </Text>
+            <View className="mt-1 w-full">
+              <Button
+                label="Ir a Círculo de cuidado"
+                variant="brand"
+                size="md"
+                fullWidth
+                onPress={() => router.push('/care-circle' as Href)}
+              />
+            </View>
+          </Card>
+        </View>
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-slate-50">
-      <View className="border-b border-slate-200 bg-white px-5 pb-3 pt-4">
-        <ScreenHeading
-          title="Chat familiar"
-          subtitle={elderlyName ? `Círculo de ${elderlyName}` : 'Mensajes del círculo'}
-        />
-      </View>
+    <View ref={containerRef} onLayout={handleContainerLayout} className="flex-1 bg-surface">
+      <SuccessToast message={toast ?? ''} visible={toast !== null} onDismiss={dismissToast} />
 
-      {isLoading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator color={colors.primary} />
-        </View>
-      ) : (
-        <FlatList
-          data={listData}
-          extraData={listExtraData}
-          inverted
-          keyExtractor={(item) => item.message.id}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 12 }}
-          ListEmptyComponent={
-            <View className="items-center px-6 py-16">
-              <Text className="text-center text-sm text-slate-500">
-                Todavía no hay mensajes. Escribe el primero o envía una foto al círculo.
-              </Text>
-            </View>
-          }
-          renderItem={({ item, index }) => {
-            const previous = listData[index + 1];
-            const showDay =
-              !previous ||
-              formatDay(previous.message.createdAt) !== formatDay(item.message.createdAt);
-            return (
-              <View>
-                {showDay ? (
-                  <Text className="mb-2 mt-3 self-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                    {formatDay(item.message.createdAt)}
-                  </Text>
-                ) : null}
-                <MessageBubble item={item} onDelete={onDelete} onOpenImage={setFullscreenUri} />
-              </View>
-            );
-          }}
-        />
-      )}
-
-      <View className="border-t border-slate-200 bg-white px-3 py-2.5">
-        {pendingImageUri ? (
-          <View className="mb-2 flex-row items-start gap-2">
-            <View className="relative overflow-hidden rounded-xl">
-              <Image
-                source={{ uri: pendingImageUri }}
-                style={{ width: 72, height: 72 }}
-                contentFit="cover"
-              />
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Quitar imagen"
-                onPress={() => setPendingImageUri(null)}
-                className="absolute right-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-black/60"
-              >
-                <X size={14} color="#ffffff" />
-              </Pressable>
-            </View>
-            <Text className="flex-1 pt-1 text-xs text-slate-500">
-              Caption opcional. Se enviará al círculo con la imagen.
+      <KeyboardAvoidingView
+        className="flex-1 bg-surface"
+        behavior={Platform.OS === 'web' ? undefined : 'padding'}
+        keyboardVerticalOffset={keyboardVerticalOffset}
+      >
+        {/* Header */}
+        <View className="bg-surface">
+          <View className="w-full max-w-3xl self-center gap-1 px-5 pb-2 pt-3">
+            <AppText variant="title" tone="brandDark" accessibilityRole="header">
+              Chat familiar
+            </AppText>
+            <Text
+              numberOfLines={1}
+              className="font-sans-medium text-[12px] leading-[16px] text-ink-muted"
+            >
+              {elderlyName ? `Círculo de ${elderlyName}` : 'Mensajes del círculo'}
             </Text>
           </View>
-        ) : null}
+        </View>
 
-        <View className="flex-row items-end gap-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Adjuntar imagen"
-            disabled={sending || picking}
-            onPress={onAttach}
-            className={`h-11 w-11 items-center justify-center rounded-full border border-slate-200 ${
-              sending || picking ? 'bg-slate-100' : 'bg-white active:bg-slate-50'
-            }`}
-          >
-            {picking ? (
-              <ActivityIndicator color={colors.primary} size="small" />
-            ) : (
-              <ImagePlus size={20} color="#0f766e" />
-            )}
-          </Pressable>
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            placeholder={pendingImageUri ? 'Añade un caption…' : 'Escribe un mensaje…'}
-            placeholderTextColor="#94a3b8"
-            multiline
-            maxLength={2000}
-            className="max-h-28 min-h-11 flex-1 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-[15px] text-slate-900"
+        {/* Feed / Loading / Empty */}
+        {isLoading ? (
+          <View className="flex-1 items-center justify-center gap-2.5 px-5">
+            <ActivityIndicator color={theme.brand.primary} />
+            <Text className="font-sans text-[13px] text-ink-muted">Cargando mensajes…</Text>
+          </View>
+        ) : listData.length === 0 ? (
+          <View className="flex-1 items-center justify-center px-5 py-6">
+            <Card
+              variant="outlined"
+              className="w-full max-w-md items-center gap-3 rounded-card p-6"
+            >
+              {renderEmptyStateIcon(isDualRole)}
+              <AppText variant="subtitle" tone="brandDark" className="text-center">
+                Aún no hay mensajes
+              </AppText>
+              <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
+                Escribe el primero o comparte una foto con el círculo de cuidado.
+              </Text>
+            </Card>
+          </View>
+        ) : (
+          <FlatList
+            data={listData}
+            extraData={listExtraData}
+            inverted
+            keyExtractor={(item) => item.message.id}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            showsVerticalScrollIndicator={false}
+            contentContainerClassName="w-full max-w-3xl self-center px-5 py-3"
+            renderItem={({ item, index }) => {
+              const previous = listData[index + 1];
+              const showDay =
+                !previous ||
+                formatDay(previous.message.createdAt) !== formatDay(item.message.createdAt);
+              return (
+                <View>
+                  {showDay ? (
+                    <Badge
+                      label={formatDay(item.message.createdAt)}
+                      tone="neutral"
+                      className="mb-2.5 mt-3 self-center px-3 py-1"
+                      textClassName="text-[11px] capitalize"
+                    />
+                  ) : null}
+                  <MessageBubble
+                    item={item}
+                    onDelete={onRequestDelete}
+                    onOpenImage={setFullscreenUri}
+                  />
+                </View>
+              );
+            }}
           />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Enviar mensaje"
-            disabled={sending || !canSend}
-            onPress={() => void onSend()}
-            className={`h-11 w-11 items-center justify-center rounded-full ${
-              sending || !canSend ? 'bg-slate-200' : 'bg-teal-700 active:bg-teal-800'
-            }`}
-          >
-            {sending ? (
-              <ActivityIndicator color="#ffffff" size="small" />
-            ) : (
-              <Send size={18} color="#ffffff" />
-            )}
-          </Pressable>
+        )}
+
+        {/* Composer dock */}
+        <View style={{ paddingBottom: composerBottomPadding }} className="bg-surface pt-2">
+          <View className="w-full max-w-3xl self-center px-4">
+            {pendingImageUri ? (
+              <View className="mb-2.5 flex-row items-center gap-3 rounded-compact bg-brand-soft p-2">
+                <View className="relative overflow-hidden rounded-[12px]">
+                  <Image
+                    source={{ uri: pendingImageUri }}
+                    style={{ width: 64, height: 64 }}
+                    contentFit="cover"
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Quitar imagen"
+                    onPress={() => setPendingImageUri(null)}
+                    className="absolute right-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-ink active:opacity-80"
+                  >
+                    <X size={13} color={palette.neutral.surface} strokeWidth={iconStrokes.active} />
+                  </Pressable>
+                </View>
+                <Text className="flex-1 font-sans text-[12px] leading-[17px] text-ink-muted">
+                  Pie de foto opcional. Se enviará al círculo junto con la imagen.
+                </Text>
+              </View>
+            ) : null}
+
+            <View className="flex-row items-end gap-2">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Adjuntar imagen"
+                disabled={sending || picking}
+                onPress={onAttach}
+                style={({ pressed }) => [
+                  { transform: [{ scale: pressed && !sending && !picking ? 0.95 : 1 }] },
+                ]}
+                className={`h-11 w-11 shrink-0 items-center justify-center rounded-full border-[1.5px] border-brand-border ${
+                  sending || picking ? 'bg-card-gray opacity-60' : 'bg-brand-soft active:opacity-85'
+                }`}
+              >
+                {picking ? (
+                  <ActivityIndicator color={theme.brand.dark} size="small" />
+                ) : (
+                  <ImagePlus size={20} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+                )}
+              </Pressable>
+
+              <View
+                style={{ borderRadius: 22 }}
+                className={`min-h-[44px] flex-1 justify-center overflow-hidden rounded-outlined border-[1.5px] bg-surface px-4 ${
+                  inputFocused ? 'border-brand-dark' : 'border-brand-border'
+                }`}
+              >
+                <TextInput
+                  value={draft}
+                  onChangeText={setDraft}
+                  onFocus={() => setInputFocused(true)}
+                  onBlur={() => setInputFocused(false)}
+                  placeholder={pendingImageUri ? 'Añade un pie de foto…' : 'Escribe un mensaje…'}
+                  placeholderTextColor={theme.neutral.muted}
+                  multiline
+                  maxLength={2000}
+                  textAlignVertical="center"
+                  style={{
+                    minHeight: 41,
+                    maxHeight: 112,
+                    paddingTop: 10,
+                    paddingBottom: 10,
+                    lineHeight: 20,
+                  }}
+                  className="font-sans text-[15px] text-ink"
+                />
+              </View>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Enviar mensaje"
+                disabled={sending || !canSend}
+                onPress={() => void onSend()}
+                style={({ pressed }) => [
+                  { transform: [{ scale: pressed && !sending && canSend ? 0.95 : 1 }] },
+                ]}
+                className={`h-11 w-11 shrink-0 items-center justify-center rounded-full ${
+                  sending
+                    ? 'bg-brand-dark opacity-80'
+                    : !canSend
+                      ? 'bg-card-gray'
+                      : 'bg-brand-dark active:opacity-90'
+                }`}
+              >
+                {sending ? (
+                  <ActivityIndicator color={theme.brand.onPrimary} size="small" />
+                ) : (
+                  <Send
+                    size={18}
+                    color={canSend ? theme.brand.onPrimary : theme.neutral.muted}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                )}
+              </Pressable>
+            </View>
+
+            {!isKeyboardVisible ? (
+              <View className="mt-1.5 flex-row items-center gap-1.5 px-1">
+                <Trash2 size={12} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
+                <Text className="flex-1 font-sans text-[11px] leading-[15px] text-ink-muted">
+                  Mantén pulsado un mensaje tuyo para eliminarlo
+                </Text>
+              </View>
+            ) : null}
+          </View>
         </View>
-        <View className="mt-1 flex-row items-center gap-1 px-1">
-          <Trash2 size={12} color="#94a3b8" />
-          <Text className="text-[11px] text-slate-400">
-            Mantén pulsado un mensaje tuyo para eliminarlo
-          </Text>
-        </View>
-      </View>
+      </KeyboardAvoidingView>
+
+      <AttachImageSourceSheet
+        visible={attachSheetOpen}
+        disabled={picking || sending}
+        onPickGallery={() => void pickImage('library')}
+        onPickCamera={() => void pickImage('camera')}
+        onClose={() => setAttachSheetOpen(false)}
+      />
+
+      <DeleteMessageConfirmSheet
+        item={deleteTarget}
+        isDeleting={deleting}
+        onConfirm={(item) => void onConfirmDelete(item)}
+        onClose={() => setDeleteTarget(null)}
+      />
 
       <Modal
         visible={Boolean(fullscreenUri)}
         transparent
         animationType="fade"
+        statusBarTranslucent
+        navigationBarTranslucent
         onRequestClose={() => setFullscreenUri(null)}
       >
         <View className="flex-1 bg-black">
@@ -474,9 +709,10 @@ export default function FamilyChatScreen() {
             accessibilityRole="button"
             accessibilityLabel="Cerrar imagen"
             onPress={() => setFullscreenUri(null)}
-            className="absolute right-4 top-12 z-10 h-10 w-10 items-center justify-center rounded-full bg-white/15"
+            style={{ top: Math.max(insets.top, 16) + 8 }}
+            className="absolute right-4 z-10 h-10 w-10 items-center justify-center rounded-full bg-white/15 active:opacity-80"
           >
-            <X size={22} color="#ffffff" />
+            <X size={22} color={palette.neutral.surface} strokeWidth={iconStrokes.regular} />
           </Pressable>
           {fullscreenUri ? (
             <Image

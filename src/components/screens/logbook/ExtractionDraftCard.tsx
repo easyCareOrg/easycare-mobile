@@ -1,18 +1,31 @@
 import { useMemo, useState } from 'react';
-import { View, Text, Pressable } from 'react-native';
-import type { HandoverExtraction } from '@/database/models/HandoverExtraction';
+import { Text, View } from 'react-native';
 import {
-  EXTRACTION_STATUS_LABELS,
+  Activity,
+  Check,
+  ClipboardCheck,
+  FileText,
+  Pencil,
+  Pill,
+  RotateCcw,
+  TriangleAlert,
+  X,
+} from 'lucide-react-native';
+import { Badge, Button, Card, IconBadge } from '@/components/ds';
+import type { HandoverExtraction } from '@/database/models/HandoverExtraction';
+import { DOSE_STATUS_LABELS, type DoseOutcome } from '@/domain/emar';
+import {
   EXTRACTION_TYPE_LABELS,
+  getExtractionStatusVisual,
   parsePayload,
-  type HandoverExtractionStatus,
   type HandoverExtractionType,
   type IncidentPayload,
   type MedicationLogPayload,
   type TaskPayload,
   type VitalSignPayload,
 } from '@/domain/handoverExtraction';
-import { DOSE_STATUS_LABELS, type DoseOutcome } from '@/domain/emar';
+import { isConfirmableExtractionType } from '@/domain/handoverExtractionHandlers';
+import { iconStrokes, palette, useRoleTheme } from '@/theme';
 import ExtractionEditModal from './ExtractionEditModal';
 import { INCIDENT_SEVERITIES, INCIDENT_TYPES, VITAL_SIGN_TYPES } from './types';
 
@@ -26,16 +39,22 @@ type Props = {
   onSavePayload: (payload: Record<string, unknown>) => void;
 };
 
-function statusBadge(status: HandoverExtractionStatus) {
-  switch (status) {
-    case 'PENDING_REVIEW':
-      return { bg: 'bg-amber-100', text: 'text-amber-800' };
-    case 'CONFIRMED':
-      return { bg: 'bg-emerald-100', text: 'text-emerald-800' };
-    case 'DISMISSED':
-      return { bg: 'bg-slate-200', text: 'text-slate-600' };
-    case 'DUPLICATE':
-      return { bg: 'bg-sky-100', text: 'text-sky-800' };
+type ActiveAction = 'confirm' | 'dismiss' | 'recover' | null;
+
+function ExtractionTypeIcon({ type, color }: { type: HandoverExtractionType; color: string }) {
+  const iconProps = { size: 18, color, strokeWidth: iconStrokes.regular };
+  switch (type) {
+    case 'TASK':
+      return <ClipboardCheck {...iconProps} />;
+    case 'INCIDENT':
+      return <TriangleAlert {...iconProps} />;
+    case 'MEDICATION_LOG':
+      return <Pill {...iconProps} />;
+    case 'VITAL_SIGN':
+      return <Activity {...iconProps} />;
+    case 'NOTE':
+    default:
+      return <FileText {...iconProps} />;
   }
 }
 
@@ -71,87 +90,196 @@ function summarize(extraction: HandoverExtraction): string {
 export default function ExtractionDraftCard({
   extraction,
   canReview,
-  busy,
+  busy = false,
   onConfirm,
   onDismiss,
   onRecover,
   onSavePayload,
 }: Props) {
+  const theme = useRoleTheme();
   const [editing, setEditing] = useState(false);
-  const badge = statusBadge(extraction.status);
-  const typeLabel =
-    EXTRACTION_TYPE_LABELS[extraction.type as HandoverExtractionType] ?? extraction.type;
-  const summary = useMemo(() => summarize(extraction), [extraction]);
+  const [lastAction, setLastAction] = useState<ActiveAction>(null);
 
-  const actionable =
-    canReview && (extraction.status === 'PENDING_REVIEW' || extraction.status === 'DUPLICATE');
+  const extractionType = extraction.type as HandoverExtractionType;
+  const confirmable = isConfirmableExtractionType(extractionType);
+  const statusVisual = getExtractionStatusVisual(extraction.status);
+  const typeLabel = EXTRACTION_TYPE_LABELS[extractionType] ?? extraction.type;
+  const { payloadJson, sourceExcerpt } = extraction;
+  const summary = useMemo(
+    () => summarize(extraction),
+    // WatermelonDB mutates model fields in place on the same reference; track columns explicitly.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [extraction, extractionType, payloadJson, sourceExcerpt],
+  );
+
+  const showPendingActions = canReview && extraction.status === 'PENDING_REVIEW';
+  const showRecoverAction = canReview && confirmable && extraction.status === 'DUPLICATE';
+  const hasActions = showPendingActions || showRecoverAction;
+  const isDismissed = extraction.status === 'DISMISSED';
+
+  const iconColor = statusVisual.isActionable ? theme.brand.dark : theme.neutral.muted;
+  const excerpt = extraction.sourceExcerpt?.trim();
+  const showExcerpt = Boolean(excerpt && !(extractionType === 'NOTE' && excerpt === summary));
 
   return (
-    <View className="mb-3 rounded-2xl border border-slate-200 bg-white p-3.5">
-      <View className="flex-row items-start justify-between gap-2">
-        <View className="flex-1">
-          <Text className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-            {typeLabel}
-          </Text>
-          <Text className="mt-1 text-sm font-medium text-slate-800">{summary}</Text>
-          {extraction.sourceExcerpt ? (
-            <Text className="mt-1 text-xs italic text-slate-500" numberOfLines={2}>
-              “{extraction.sourceExcerpt}”
+    <Card
+      variant={statusVisual.isActionable ? 'outlined' : 'muted'}
+      className={statusVisual.isActionable ? 'gap-3 rounded-card' : 'gap-2.5 rounded-card'}
+    >
+      <View className="flex-row items-start gap-3">
+        <IconBadge
+          size={36}
+          tone={statusVisual.isActionable ? 'brand' : 'neutral'}
+          className={statusVisual.isActionable ? 'mt-0.5 shrink-0' : 'mt-0.5 shrink-0 bg-surface'}
+          icon={<ExtractionTypeIcon type={extractionType} color={iconColor} />}
+        />
+
+        <View className="min-w-0 flex-1 gap-1.5">
+          <View className="flex-row flex-wrap items-center justify-between gap-2">
+            <Text
+              className={[
+                'shrink font-sans-semibold text-[11px] uppercase tracking-wider',
+                statusVisual.isActionable ? 'text-brand-dark' : 'text-ink-muted',
+              ].join(' ')}
+            >
+              {typeLabel}
             </Text>
-          ) : null}
-        </View>
-        <View className={`rounded-full px-2.5 py-0.5 ${badge.bg}`}>
-          <Text className={`text-[11px] font-semibold ${badge.text}`}>
-            {EXTRACTION_STATUS_LABELS[extraction.status]}
+
+            {statusVisual.tone === 'success' ? (
+              <View
+                style={{ backgroundColor: palette.status.successSoft }}
+                className="self-start rounded-pill px-2.5 py-0.5"
+              >
+                <Text
+                  style={{ color: palette.status.success }}
+                  className="font-sans-medium text-[11px] leading-[15px]"
+                >
+                  {statusVisual.label}
+                </Text>
+              </View>
+            ) : (
+              <Badge
+                label={statusVisual.label}
+                tone={statusVisual.tone}
+                className={[
+                  'px-2.5 py-0.5',
+                  !statusVisual.isActionable && statusVisual.tone === 'neutral' ? 'bg-surface' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                textClassName="text-[11px] leading-[15px]"
+              />
+            )}
+          </View>
+
+          <Text
+            className={[
+              'font-sans-medium text-[15px] leading-[21px]',
+              isDismissed ? 'text-ink-muted line-through' : 'text-ink',
+            ].join(' ')}
+          >
+            {summary}
           </Text>
+
+          {showExcerpt ? (
+            <View className="mt-0.5 border-l-2 border-brand-border pl-2.5">
+              <Text
+                className="font-sans text-[12px] leading-[18px] text-ink-muted"
+                numberOfLines={3}
+              >
+                “{excerpt}”
+              </Text>
+            </View>
+          ) : null}
         </View>
       </View>
 
-      {actionable ? (
-        <View className="mt-3 flex-row flex-wrap gap-2">
-          {extraction.status === 'PENDING_REVIEW' ? (
+      {hasActions ? (
+        <View className="flex-row flex-wrap items-center gap-2 border-t border-brand-border/40 pt-3">
+          {showPendingActions ? (
             <>
-              <Pressable
+              {confirmable ? (
+                <>
+                  <Button
+                    label="Confirmar"
+                    variant="primary"
+                    size="sm"
+                    loading={busy && lastAction === 'confirm'}
+                    disabled={busy}
+                    leftIcon={
+                      <Check
+                        size={14}
+                        color={theme.brand.onPrimary}
+                        strokeWidth={iconStrokes.active}
+                      />
+                    }
+                    onPress={() => {
+                      setLastAction('confirm');
+                      onConfirm();
+                    }}
+                  />
+                  <Button
+                    label="Editar"
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    leftIcon={
+                      <Pencil
+                        size={14}
+                        color={theme.neutral.ink}
+                        strokeWidth={iconStrokes.regular}
+                      />
+                    }
+                    onPress={() => setEditing(true)}
+                  />
+                </>
+              ) : null}
+
+              <Button
+                label="Descartar"
+                variant="danger"
+                size="sm"
+                loading={busy && lastAction === 'dismiss'}
                 disabled={busy}
-                onPress={onConfirm}
-                className="rounded-xl bg-teal-700 px-3 py-2 active:bg-teal-800"
-              >
-                <Text className="text-xs font-semibold text-white">Confirmar</Text>
-              </Pressable>
-              <Pressable
-                disabled={busy}
-                onPress={() => setEditing(true)}
-                className="rounded-xl bg-slate-100 px-3 py-2"
-              >
-                <Text className="text-xs font-semibold text-slate-700">Editar</Text>
-              </Pressable>
-              <Pressable
-                disabled={busy}
-                onPress={onDismiss}
-                className="rounded-xl bg-rose-50 px-3 py-2"
-              >
-                <Text className="text-xs font-semibold text-rose-700">Descartar</Text>
-              </Pressable>
+                leftIcon={
+                  <X size={14} color={theme.status.danger} strokeWidth={iconStrokes.regular} />
+                }
+                onPress={() => {
+                  setLastAction('dismiss');
+                  onDismiss();
+                }}
+              />
             </>
-          ) : (
-            <Pressable
+          ) : null}
+
+          {showRecoverAction ? (
+            <Button
+              label="Recuperar"
+              variant="brand"
+              size="sm"
+              loading={busy && lastAction === 'recover'}
               disabled={busy}
-              onPress={onRecover}
-              className="rounded-xl bg-sky-700 px-3 py-2 active:bg-sky-800"
-            >
-              <Text className="text-xs font-semibold text-white">Recuperar</Text>
-            </Pressable>
-          )}
+              leftIcon={
+                <RotateCcw size={14} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              }
+              onPress={() => {
+                setLastAction('recover');
+                onRecover();
+              }}
+            />
+          ) : null}
         </View>
       ) : null}
 
-      <ExtractionEditModal
-        visible={editing}
-        type={extraction.type as HandoverExtractionType}
-        payloadJson={extraction.payloadJson}
-        onClose={() => setEditing(false)}
-        onSave={onSavePayload}
-      />
-    </View>
+      {confirmable ? (
+        <ExtractionEditModal
+          visible={editing}
+          type={extractionType}
+          payloadJson={extraction.payloadJson}
+          onClose={() => setEditing(false)}
+          onSave={onSavePayload}
+        />
+      ) : null}
+    </Card>
   );
 }

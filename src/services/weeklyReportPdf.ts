@@ -16,14 +16,15 @@ import {
 } from '@/domain/weeklyReportPdf';
 import { formatRangeLabel, type Severity } from '@/domain/weeklyReport';
 import type { StoredWeeklyReport } from '@/services/weeklyReports';
+import { palette } from '@/theme';
 
 const LOGO_MODULE = require('../../assets/images/icon.png');
 
 const SEVERITY_STYLES: Record<Severity, { color: string; background: string }> = {
-  LOW: { color: '#047857', background: '#d1fae5' },
-  MEDIUM: { color: '#92400e', background: '#fef3c7' },
-  HIGH: { color: '#9a3412', background: '#ffedd5' },
-  CRITICAL: { color: '#9f1239', background: '#ffe4e6' },
+  LOW: { color: palette.coordinator.dark, background: palette.coordinator.soft },
+  MEDIUM: { color: palette.neutral.ink, background: palette.accent.yellowSoft },
+  HIGH: { color: palette.status.warningHighText, background: palette.status.warningHighSoft },
+  CRITICAL: { color: palette.status.danger, background: palette.status.dangerSoft },
 };
 
 const LABELS: WeeklyReportPdfLabels = {
@@ -75,7 +76,7 @@ async function addPageNumbers(pdfBytes: Uint8Array): Promise<Uint8Array> {
       y: 22,
       size,
       font,
-      color: rgb(0.39, 0.45, 0.55),
+      color: rgb(0.49, 0.49, 0.49),
     });
   });
   return document.save();

@@ -1,11 +1,11 @@
-import { ui } from '@/constants/theme';
-import { SyncStatusBadge } from '@/components/SyncStatusBadge';
-import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { X } from 'lucide-react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Plus, X } from 'lucide-react-native';
+import { AppText, Button, Input, SelectField, type SelectOption } from '@/components/ds';
+import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { DatePickerField } from '@/components/tasks/DatePickerField';
 import { TimePickerField } from '@/components/tasks/TimePickerField';
+import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import {
   DEFAULT_INTAKE_TIME,
   FORMAT_LABELS,
@@ -21,8 +21,8 @@ import {
   type PrescriptionDraft,
 } from '@/domain/medication';
 import { todayIso } from '@/domain/recurrence';
+import { iconStrokes, useRoleTheme } from '@/theme';
 import { formatTime } from '@/utils/time';
-import { SelectField, type SelectOption } from './SelectField';
 
 interface PrescriptionFormSheetProps {
   medications: Medication[];
@@ -30,6 +30,8 @@ interface PrescriptionFormSheetProps {
   prescription?: Prescription | null;
   /** Medicamento preseleccionado al venir de «Añadir y crear pauta». */
   initialMedicationId?: string | null;
+  /** Acceso directo opcional para crear un medicamento nuevo desde el formulario. */
+  onCreateMedication?: () => void;
   isSaving: boolean;
   errorMessage: string | null;
   onSubmit: (draft: PrescriptionDraft) => void;
@@ -63,7 +65,9 @@ function initialDraft(
 }
 
 function ErrorText({ message }: { message?: string }) {
-  return message ? <Text className="mt-1.5 text-sm text-red-700">{message}</Text> : null;
+  return message ? (
+    <Text className="mt-1.5 font-sans text-[12px] text-red-600">{message}</Text>
+  ) : null;
 }
 
 /** Se monta al abrir y se desmonta al cerrar, así cancelar descarta lo escrito. */
@@ -71,11 +75,13 @@ export function PrescriptionFormSheet({
   medications,
   prescription = null,
   initialMedicationId = null,
+  onCreateMedication,
   isSaving,
   errorMessage,
   onSubmit,
   onClose,
 }: PrescriptionFormSheetProps) {
+  const theme = useRoleTheme();
   const isEditing = prescription !== null;
   const [draft, setDraft] = useState<PrescriptionDraft>(() =>
     initialDraft(prescription, initialMedicationId),
@@ -119,40 +125,62 @@ export function PrescriptionFormSheet({
     label: frequencyLabel(hours),
   }));
 
-  const inputClass =
-    'min-h-12 rounded-xl border border-slate-200 px-3 py-3 text-base text-slate-900';
-
   return (
     <BottomSheetModal
       visible
       onClose={onClose}
-      backdropColor="rgba(0, 0, 0, 0.5)"
+      dismissDisabled={isSaving}
+      backdropColor="rgba(0, 0, 0, 0.45)"
       sheetStyle={{ paddingTop: 12 }}
     >
-      <View className="mb-4 h-1.5 w-10 self-center rounded-full bg-slate-200" />
+      <View className="mb-4 h-1.5 w-10 self-center rounded-full bg-brand-border/60" />
 
-      <View className="flex-row items-center justify-between">
-        <Text className="mr-2 flex-1 text-lg font-bold text-slate-900" numberOfLines={2}>
+      <View className="flex-row items-center justify-between gap-2">
+        <AppText
+          variant="subtitle"
+          tone="brandDark"
+          accessibilityRole="header"
+          className="flex-1"
+          numberOfLines={2}
+        >
           {isEditing ? 'Editar pauta médica' : 'Nueva pauta médica'}
-        </Text>
-        <View className="shrink-0 flex-row items-center gap-1">
+        </AppText>
+        <View className="shrink-0 flex-row items-center gap-1.5">
           <SyncStatusBadge variant="compact" />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Cerrar"
-            className="h-12 w-12 items-center justify-center rounded-xl bg-slate-100 active:bg-slate-200"
+            disabled={isSaving}
+            className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
             onPress={onClose}
           >
-            <X color="#334155" size={20} />
+            <X color={theme.neutral.ink} size={18} strokeWidth={iconStrokes.regular} />
           </Pressable>
         </View>
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled">
-        <Text className="mb-1.5 mt-5 text-sm font-bold text-slate-600">Medicamento *</Text>
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <View className="mb-1.5 mt-5 flex-row items-center justify-between gap-2">
+          <Text className="font-sans-medium text-[13px] text-ink">Medicamento *</Text>
+          {onCreateMedication ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Nuevo medicamento"
+              disabled={isSaving}
+              onPress={onCreateMedication}
+              className="flex-row items-center gap-1 rounded-pill bg-brand-soft px-2.5 py-1 active:opacity-75"
+            >
+              <Plus size={12} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              <Text className="font-sans-medium text-[12px] text-brand-dark">
+                Nuevo medicamento
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
         <SelectField
-          emptyMessage="Aún no hay medicamentos. Crea uno con «+ Med»."
+          emptyMessage="Aún no hay medicamentos. Crea uno con «+ Medicamento»."
           label="Medicamento"
+          hasError={showErrors && Boolean(errors.medicationId)}
           onChange={(value) => update('medicationId', value)}
           options={medicationOptions}
           placeholder="Selecciona un medicamento"
@@ -160,21 +188,21 @@ export function PrescriptionFormSheet({
         />
         {showErrors ? <ErrorText message={errors.medicationId} /> : null}
 
-        <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">Dosis *</Text>
-        <TextInput
+        <Input
+          containerClassName="mt-4"
+          label="Dosis *"
           accessibilityLabel="Dosis"
-          className={inputClass}
           maxLength={42}
+          error={showErrors ? errors.dose : null}
           onChangeText={(value) => update('dose', value)}
           placeholder="Ej: 10 mg"
-          placeholderTextColor="#94a3b8"
           value={draft.dose}
         />
-        {showErrors ? <ErrorText message={errors.dose} /> : null}
 
-        <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">Cada (horas) *</Text>
+        <Text className="mb-1.5 mt-4 font-sans-medium text-[13px] text-ink">Cada (horas) *</Text>
         <SelectField
           label="Cada (horas)"
+          hasError={showErrors && Boolean(errors.frequencyHours)}
           onChange={(value) => update('frequencyHours', value)}
           options={frequencyOptions}
           placeholder="Selecciona la frecuencia"
@@ -184,14 +212,14 @@ export function PrescriptionFormSheet({
 
         <View className="mt-4 flex-row gap-3">
           <View className="flex-1">
-            <Text className="mb-1.5 text-sm font-bold text-slate-600">Hora de toma *</Text>
+            <Text className="mb-1.5 font-sans-medium text-[13px] text-ink">Hora de toma *</Text>
             <TimePickerField
               onChange={(value) => update('intakeTime', value)}
               value={draft.intakeTime}
             />
           </View>
           <View className="flex-1">
-            <Text className="mb-1.5 text-sm font-bold text-slate-600">Fecha inicio *</Text>
+            <Text className="mb-1.5 font-sans-medium text-[13px] text-ink">Fecha inicio *</Text>
             <DatePickerField
               onChange={(value) => update('startDate', value)}
               value={draft.startDate}
@@ -201,7 +229,9 @@ export function PrescriptionFormSheet({
         {showErrors ? <ErrorText message={errors.intakeTime} /> : null}
         {showErrors ? <ErrorText message={errors.startDate} /> : null}
 
-        <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">Fecha fin (opcional)</Text>
+        <Text className="mb-1.5 mt-4 font-sans-medium text-[13px] text-ink">
+          Fecha fin (opcional)
+        </Text>
         <DatePickerField
           onChange={(value) => update('endDate', value)}
           onClear={() => update('endDate', null)}
@@ -209,48 +239,46 @@ export function PrescriptionFormSheet({
         />
         {showErrors ? <ErrorText message={errors.endDate} /> : null}
 
-        <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">
-          Instrucciones especiales (opcional)
-        </Text>
-        <TextInput
+        <Input
+          containerClassName="mt-4"
+          label="Instrucciones especiales (opcional)"
           accessibilityLabel="Instrucciones especiales"
-          className="h-24 rounded-xl border border-slate-200 px-3 py-3 text-base text-slate-900"
           maxLength={500}
           multiline
+          error={showErrors ? errors.instructions : null}
           onChangeText={(value) => update('instructions', value)}
-          placeholder="Ej: Tomar con el desayuno"
-          placeholderTextColor="#94a3b8"
-          textAlignVertical="top"
+          placeholder="Ej: En ayunas con un vaso de agua"
           value={draft.instructions}
         />
-        {showErrors ? <ErrorText message={errors.instructions} /> : null}
 
         {errorMessage ? (
-          <Text className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-            {errorMessage}
-          </Text>
+          <View
+            accessibilityRole="alert"
+            className="mt-4 rounded-compact border border-red-200 bg-red-50 px-3.5 py-2.5"
+          >
+            <AppText variant="body2" tone="danger">
+              {errorMessage}
+            </AppText>
+          </View>
         ) : null}
 
-        <View className="mt-5 flex-row gap-3">
-          <Pressable
-            accessibilityRole="button"
-            className={`flex-1 ${ui.secondaryButton}`}
-            onPress={onClose}
-          >
-            <Text className="text-base font-semibold text-slate-900">Cancelar</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            className={`flex-1 ${ui.primaryButton}`}
+        <View className="mt-5 flex-row gap-3 pb-1">
+          <Button
+            label="Cancelar"
+            variant="outline"
+            size="md"
             disabled={isSaving}
+            onPress={onClose}
+            className="flex-1"
+          />
+          <Button
+            label={isSaving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Añadir pauta'}
+            variant="primary"
+            size="md"
+            loading={isSaving}
             onPress={submit}
-          >
-            <Text
-              className={`text-base font-semibold ${isSaving ? 'text-slate-500' : 'text-white'}`}
-            >
-              {isSaving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Añadir pauta'}
-            </Text>
-          </Pressable>
+            className="flex-1"
+          />
         </View>
       </ScrollView>
     </BottomSheetModal>

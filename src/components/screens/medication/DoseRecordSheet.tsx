@@ -1,13 +1,14 @@
-import { ui } from '@/constants/theme';
 import { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Check, Minus, X } from 'lucide-react-native';
+import { AppText, Button, Input } from '@/components/ds';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
-import { Check, Minus, X } from 'lucide-react-native';
-import { formatDoseText } from '@/domain/medication';
 import { validateReason, type DoseOutcome } from '@/domain/emar';
+import { formatMadridTime } from '@/domain/madridTime';
+import { formatDoseText } from '@/domain/medication';
 import type { Dose } from '@/hooks/useTodayDoses';
-import { dateToTime } from '@/utils/time';
+import { iconStrokes, useRoleTheme } from '@/theme';
 
 type Props = {
   dose: Dose;
@@ -19,9 +20,11 @@ type Props = {
 
 /** Se monta al abrir y se desmonta al cerrar, así cancelar descarta el motivo escrito. */
 export function DoseRecordSheet({ dose, isSaving, errorMessage, onSubmit, onClose }: Props) {
+  const theme = useRoleTheme();
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | null>(null);
   const name = dose.medication?.name ?? 'Medicamento no disponible';
+  const scheduledLabel = formatMadridTime(dose.scheduledTime);
 
   function submit(outcome: DoseOutcome) {
     if (isSaving) {
@@ -38,107 +41,113 @@ export function DoseRecordSheet({ dose, isSaving, errorMessage, onSubmit, onClos
     <BottomSheetModal
       visible
       onClose={onClose}
-      backdropColor="rgba(0, 0, 0, 0.5)"
+      dismissDisabled={isSaving}
+      backdropColor="rgba(0, 0, 0, 0.45)"
       sheetStyle={{ paddingTop: 12 }}
     >
-      <View className="mb-4 h-1.5 w-10 self-center rounded-full bg-slate-200" />
+      <View className="mb-4 h-1.5 w-10 self-center rounded-full bg-brand-border/60" />
 
-      <View className="flex-row items-center justify-between">
-        <Text className="mr-2 flex-1 text-lg font-bold text-slate-900" numberOfLines={2}>
+      <View className="flex-row items-center justify-between gap-2">
+        <AppText
+          variant="subtitle"
+          tone="brandDark"
+          accessibilityRole="header"
+          className="flex-1"
+          numberOfLines={2}
+        >
           {name}
-        </Text>
-        <View className="shrink-0 flex-row items-center gap-1">
+        </AppText>
+        <View className="shrink-0 flex-row items-center gap-1.5">
           <SyncStatusBadge variant="compact" />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Cerrar"
-            className="h-12 w-12 items-center justify-center rounded-xl bg-slate-100 active:bg-slate-200"
+            disabled={isSaving}
+            className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
             onPress={onClose}
           >
-            <X color="#334155" size={20} />
+            <X color={theme.neutral.ink} size={18} strokeWidth={iconStrokes.regular} />
           </Pressable>
         </View>
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled">
-        <Text className="mt-2 text-base text-slate-600">
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <Text className="mt-2 font-sans text-[14px] leading-[20px] text-ink-muted">
           {formatDoseText(dose.prescription.doseAmount, dose.prescription.doseUnit)} · Programado a
-          las {dateToTime(new Date(dose.scheduledTime))}
+          las {scheduledLabel}
         </Text>
 
-        <View className="mt-5 gap-3">
-          <Pressable
-            accessibilityRole="button"
+        <View className="mt-5 gap-2.5">
+          <Button
+            label={isSaving ? 'Guardando…' : 'Tomado'}
             accessibilityLabel="Tomado"
-            className={`min-h-14 flex-row items-center justify-center gap-2 rounded-xl py-3 ${
-              isSaving ? 'bg-slate-200' : 'bg-green-700 active:bg-green-800'
-            }`}
-            disabled={isSaving}
+            variant="primary"
+            size="lg"
+            fullWidth
+            loading={isSaving}
+            leftIcon={<Check color={theme.brand.onPrimary} size={18} strokeWidth={2.5} />}
             onPress={() => submit('ADMINISTERED')}
-          >
-            <Check color={isSaving ? '#64748b' : '#ffffff'} size={20} strokeWidth={3} />
-            <Text
-              className={`text-base font-semibold ${isSaving ? 'text-slate-500' : 'text-white'}`}
-            >
-              {isSaving ? 'Guardando…' : 'Tomado'}
-            </Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
+          />
+
+          <Button
+            label="Omitido"
             accessibilityLabel="Omitido"
-            className="min-h-14 flex-row items-center justify-center gap-2 rounded-xl border border-orange-600 bg-white py-3 active:bg-orange-50"
+            variant="accent"
+            size="lg"
+            fullWidth
             disabled={isSaving}
+            leftIcon={<Minus color={theme.neutral.ink} size={18} strokeWidth={2.5} />}
             onPress={() => submit('OMITTED')}
-          >
-            <Minus color="#c2410c" size={20} strokeWidth={3} />
-            <Text className="text-base font-semibold text-orange-700">Omitido</Text>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
+          />
+
+          <Button
+            label="Rechazado"
             accessibilityLabel="Rechazado"
-            className="min-h-14 flex-row items-center justify-center gap-2 rounded-xl border border-red-600 bg-white py-3 active:bg-red-50"
+            variant="danger"
+            size="lg"
+            fullWidth
             disabled={isSaving}
+            leftIcon={<X color={theme.status.danger} size={18} strokeWidth={2.5} />}
             onPress={() => submit('REFUSED')}
-          >
-            <X color="#b91c1c" size={20} strokeWidth={3} />
-            <Text className="text-base font-semibold text-red-700">Rechazado</Text>
-          </Pressable>
+          />
         </View>
 
-        <Text className="mb-1.5 mt-5 text-sm font-bold text-slate-600">
-          Motivo de excepción (Omitido / Rechazado)
-        </Text>
-        <TextInput
+        <Input
+          containerClassName="mt-5"
+          label="Motivo de excepción (Omitido / Rechazado)"
           accessibilityLabel="Motivo de excepción"
-          className={`min-h-20 rounded-xl border px-3 py-3 text-base text-slate-900 ${
-            reasonError ? 'border-red-600' : 'border-slate-200'
-          }`}
           maxLength={500}
           multiline
+          error={reasonError}
           onChangeText={(text) => {
             setReason(text);
             setReasonError(null);
           }}
-          placeholder="Ej: Estaba dormido, náuseas previas…"
-          placeholderTextColor="#94a3b8"
-          textAlignVertical="top"
+          placeholder="Ej: Estaba dormido, se han acabado, náuseas previas…"
           value={reason}
         />
-        {reasonError ? <Text className="mt-1.5 text-sm text-red-700">{reasonError}</Text> : null}
 
         {errorMessage ? (
-          <Text className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-            {errorMessage}
-          </Text>
+          <View
+            accessibilityRole="alert"
+            className="mt-4 rounded-compact border border-red-200 bg-red-50 px-3.5 py-2.5"
+          >
+            <AppText variant="body2" tone="danger">
+              {errorMessage}
+            </AppText>
+          </View>
         ) : null}
 
-        <Pressable
-          accessibilityRole="button"
-          className={`mt-5 ${ui.secondaryButton}`}
-          onPress={onClose}
-        >
-          <Text className="text-base font-semibold text-slate-900">Cancelar</Text>
-        </Pressable>
+        <View className="mt-5 pb-1">
+          <Button
+            label="Cancelar"
+            variant="outline"
+            size="md"
+            fullWidth
+            disabled={isSaving}
+            onPress={onClose}
+          />
+        </View>
       </ScrollView>
     </BottomSheetModal>
   );

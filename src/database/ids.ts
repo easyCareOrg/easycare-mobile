@@ -1,4 +1,3 @@
-import { setGenerator } from '@nozbe/watermelondb/utils/common/randomId';
 import { v4 as uuidv4, v5 as uuidv5 } from 'uuid';
 
 /**
@@ -52,9 +51,4 @@ const FAMILY_MESSAGE_READ_NAMESPACE = 'a8c2e4f6-1b3d-4e5f-9a7c-6d8e0f1a2b3c';
  */
 export function familyMessageReadId(messageId: string, userId: string): string {
   return uuidv5(`${messageId}:${userId}`, FAMILY_MESSAGE_READ_NAMESPACE);
-}
-
-/** Makes WatermelonDB use UUID v4 for every record created locally. Call before creating records. */
-export function installIdGenerator(): void {
-  setGenerator(newUuid);
 }

@@ -1,9 +1,11 @@
-import { colors, nativeUi } from '@/constants/theme';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Check, ChevronDown, X } from 'lucide-react-native';
+import { AppText, Button } from '@/components/ds';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
-import { useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { X, ChevronDown, Check } from 'lucide-react-native';
+import { getVitalSignDisplayLabel } from '@/domain/logbook';
+import { iconStrokes, useRoleTheme } from '@/theme';
 import { VITAL_SIGN_TYPES, type VitalSignTypeDef, type VitalSignTypeKey } from './types';
 
 interface VitalSignModalProps {
@@ -20,6 +22,7 @@ interface VitalSignModalProps {
 }
 
 export default function VitalSignModal({ visible, onClose, onSave }: VitalSignModalProps) {
+  const theme = useRoleTheme();
   const [selectedKey, setSelectedKey] = useState<VitalSignTypeKey>('BLOOD_PRESSURE');
   const [primaryVal, setPrimaryVal] = useState('');
   const [secondaryVal, setSecondaryVal] = useState('');
@@ -72,247 +75,155 @@ export default function VitalSignModal({ visible, onClose, onSave }: VitalSignMo
     handleClose();
   };
 
+  const backdropColor =
+    theme.variant === 'caregiver' ? 'rgba(139, 111, 160, 0.72)' : 'rgba(49, 49, 49, 0.48)';
+
   return (
     <BottomSheetModal
       visible={visible}
       onClose={handleClose}
-      backdropColor="rgba(0, 0, 0, 0.5)"
-      sheetStyle={{ paddingTop: 12 }}
+      backdropColor={backdropColor}
+      sheetStyle={{
+        backgroundColor: theme.neutral.surface,
+        borderTopLeftRadius: 30,
+        borderTopRightRadius: 30,
+        paddingTop: 12,
+      }}
     >
-      {/* Sheet handle bar */}
-      <View style={styles.handle} />
+      <View className="mb-4 h-[6px] w-[44px] self-center rounded-full bg-check-border/35" />
 
-      {/* Title row */}
-      <View style={styles.headerRow}>
-        <Text style={[styles.title, { flex: 1, marginRight: 8 }]} numberOfLines={2}>
-          Constante vital
-        </Text>
-        <View className="shrink-0 flex-row items-center gap-1">
+      <View className="mb-4 flex-row items-center justify-between gap-2">
+        <AppText variant="subtitle" tone="brandDark" className="flex-1" numberOfLines={2}>
+          Registrar constante
+        </AppText>
+        <View className="shrink-0 flex-row items-center gap-1.5">
           <SyncStatusBadge variant="compact" />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Cerrar modal"
-            style={styles.closeButton}
             onPress={handleClose}
+            className="h-8 w-8 items-center justify-center rounded-full bg-card-gray active:opacity-75"
           >
-            <X size={18} color="#64748b" />
+            <X size={16} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
           </Pressable>
         </View>
       </View>
 
       <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
-        {/* Tipo de constante */}
-        <Text style={styles.label}>Tipo de constante</Text>
+        <View className="gap-4 pb-2">
+          <View className="gap-1.5">
+            <Text className="font-sans-medium text-[13px] text-ink-muted">Tipo de constante</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Seleccionar tipo de constante"
+              onPress={() => setIsDropdownOpen((prev) => !prev)}
+              className="min-h-[46px] flex-row items-center justify-between rounded-compact border-[1.5px] border-brand-border bg-surface px-4 py-2.5 active:bg-brand-soft/40"
+            >
+              <Text className="font-sans-medium text-[15px] text-ink">
+                {getVitalSignDisplayLabel(selectedType.key, selectedType.label)}
+              </Text>
+              <ChevronDown
+                size={18}
+                color={theme.neutral.muted}
+                strokeWidth={iconStrokes.regular}
+              />
+            </Pressable>
 
-        <Pressable style={styles.selectBox} onPress={() => setIsDropdownOpen((prev) => !prev)}>
-          <Text style={styles.selectBoxText}>{selectedType.label}</Text>
-          <ChevronDown size={16} color="#64748b" />
-        </Pressable>
-
-        {/* Dropdown list */}
-        {isDropdownOpen && (
-          <View style={styles.dropdownMenu}>
-            {VITAL_SIGN_TYPES.map((typeDef) => {
-              const isSelected = typeDef.key === selectedType.key;
-              return (
-                <Pressable
-                  key={typeDef.key}
-                  style={[styles.dropdownItem, isSelected && styles.dropdownItemSelected]}
-                  onPress={() => handleSelectType(typeDef)}
-                >
-                  <Text
-                    style={[styles.dropdownItemText, isSelected && styles.dropdownItemTextSelected]}
-                  >
-                    {typeDef.label} ({typeDef.unit})
-                  </Text>
-                  {isSelected && <Check size={18} color={colors.primary} />}
-                </Pressable>
-              );
-            })}
+            {isDropdownOpen ? (
+              <View className="overflow-hidden rounded-compact border-[1.5px] border-brand-border bg-surface">
+                {VITAL_SIGN_TYPES.map((typeDef, index) => {
+                  const isSelected = typeDef.key === selectedType.key;
+                  const displayLabel = getVitalSignDisplayLabel(typeDef.key, typeDef.label);
+                  return (
+                    <Pressable
+                      key={typeDef.key}
+                      onPress={() => handleSelectType(typeDef)}
+                      className={[
+                        'flex-row items-center justify-between px-4 py-3 active:opacity-75',
+                        index > 0 ? 'border-t border-brand-border/40' : '',
+                        isSelected ? 'bg-brand-soft' : 'bg-surface',
+                      ].join(' ')}
+                    >
+                      <Text
+                        className={[
+                          'text-[14px]',
+                          isSelected ? 'font-sans-semibold text-brand-dark' : 'font-sans text-ink',
+                        ].join(' ')}
+                      >
+                        {displayLabel} ({typeDef.unit})
+                      </Text>
+                      {isSelected ? (
+                        <Check
+                          size={16}
+                          color={theme.brand.dark}
+                          strokeWidth={iconStrokes.active}
+                        />
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
           </View>
-        )}
 
-        {/* Dynamic Inputs */}
-        {selectedType.isDual ? (
-          <View style={styles.twoColumns}>
-            <View style={styles.flexOne}>
-              <Text style={styles.label}>{selectedType.primaryLabel}</Text>
+          {selectedType.isDual ? (
+            <View className="flex-row gap-3">
+              <View className="flex-1 gap-1.5">
+                <Text className="font-sans-medium text-[13px] text-ink-muted">
+                  {selectedType.primaryLabel}
+                </Text>
+                <TextInput
+                  className="min-h-[46px] rounded-compact border-[1.5px] border-brand-border bg-surface px-4 py-2.5 font-sans text-[15px] text-ink"
+                  placeholder={selectedType.primaryPlaceholder}
+                  placeholderTextColor={theme.neutral.muted}
+                  keyboardType="numeric"
+                  value={primaryVal}
+                  onChangeText={setPrimaryVal}
+                />
+              </View>
+
+              <View className="flex-1 gap-1.5">
+                <Text className="font-sans-medium text-[13px] text-ink-muted">
+                  {selectedType.secondaryLabel}
+                </Text>
+                <TextInput
+                  className="min-h-[46px] rounded-compact border-[1.5px] border-brand-border bg-surface px-4 py-2.5 font-sans text-[15px] text-ink"
+                  placeholder={selectedType.secondaryPlaceholder}
+                  placeholderTextColor={theme.neutral.muted}
+                  keyboardType="numeric"
+                  value={secondaryVal}
+                  onChangeText={setSecondaryVal}
+                />
+              </View>
+            </View>
+          ) : (
+            <View className="gap-1.5">
+              <Text className="font-sans-medium text-[13px] text-ink-muted">
+                {selectedType.primaryLabel}
+              </Text>
               <TextInput
-                style={styles.input}
+                className="min-h-[46px] rounded-compact border-[1.5px] border-brand-border bg-surface px-4 py-2.5 font-sans text-[15px] text-ink"
                 placeholder={selectedType.primaryPlaceholder}
-                placeholderTextColor="#94a3b8"
+                placeholderTextColor={theme.neutral.muted}
                 keyboardType="numeric"
                 value={primaryVal}
                 onChangeText={setPrimaryVal}
               />
             </View>
+          )}
 
-            <View style={styles.flexOne}>
-              <Text style={styles.label}>{selectedType.secondaryLabel}</Text>
-              <TextInput
-                style={styles.input}
-                placeholder={selectedType.secondaryPlaceholder}
-                placeholderTextColor="#94a3b8"
-                keyboardType="numeric"
-                value={secondaryVal}
-                onChangeText={setSecondaryVal}
-              />
-            </View>
-          </View>
-        ) : (
-          <View style={styles.marginTop8}>
-            <Text style={styles.label}>{selectedType.primaryLabel}</Text>
-            <TextInput
-              style={styles.input}
-              placeholder={selectedType.primaryPlaceholder}
-              placeholderTextColor="#94a3b8"
-              keyboardType="numeric"
-              value={primaryVal}
-              onChangeText={setPrimaryVal}
-            />
-          </View>
-        )}
-
-        {/* Submit button */}
-        <Pressable
-          disabled={!isFormValid}
-          accessibilityRole="button"
-          accessibilityLabel="Guardar constante"
-          style={[
-            styles.submitButton,
-            isFormValid ? styles.submitButtonEnabled : styles.submitButtonDisabled,
-          ]}
-          onPress={handleSubmit}
-        >
-          <Text
-            style={[
-              styles.submitButtonText,
-              isFormValid ? styles.submitButtonTextEnabled : styles.submitButtonTextDisabled,
-            ]}
-          >
-            Guardar constante
-          </Text>
-        </Pressable>
+          <Button
+            label="Guardar constante"
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={!isFormValid}
+            accessibilityLabel="Guardar constante"
+            onPress={handleSubmit}
+            className="mt-2"
+          />
+        </View>
       </ScrollView>
     </BottomSheetModal>
   );
 }
-
-const styles = StyleSheet.create({
-  handle: {
-    ...nativeUi.sheetHandle,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  title: {
-    ...nativeUi.sheetTitle,
-  },
-  closeButton: {
-    ...nativeUi.closeButton,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#475569',
-    marginBottom: 6,
-  },
-  selectBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    marginBottom: 8,
-  },
-  selectBoxText: {
-    fontSize: 16,
-    color: '#1e293b',
-  },
-  dropdownMenu: {
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
-    marginBottom: 16,
-    elevation: 4,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    overflow: 'hidden',
-  },
-  dropdownItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
-  },
-  dropdownItemSelected: {
-    backgroundColor: '#f0fdfa',
-  },
-  dropdownItemText: {
-    fontSize: 15,
-    color: '#1e293b',
-  },
-  dropdownItemTextSelected: {
-    fontWeight: '700',
-    color: colors.primary,
-  },
-  twoColumns: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 8,
-  },
-  flexOne: {
-    flex: 1,
-  },
-  marginTop8: {
-    marginTop: 8,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: '#1e293b',
-  },
-  submitButton: {
-    ...nativeUi.submitButton,
-    marginTop: 24,
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-    paddingVertical: 14,
-  },
-  submitButtonEnabled: {
-    backgroundColor: colors.primary,
-  },
-  submitButtonDisabled: {
-    backgroundColor: '#e2e8f0',
-  },
-  submitButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  submitButtonTextEnabled: {
-    color: '#ffffff',
-  },
-  submitButtonTextDisabled: {
-    color: '#94a3b8',
-  },
-});

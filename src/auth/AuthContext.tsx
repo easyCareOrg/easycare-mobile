@@ -113,7 +113,7 @@ type AuthContextValue = SessionSnapshot & {
   loginWithGoogle: () => Promise<boolean>;
   logout: () => Promise<LogoutOutcome>;
   forceLogout: () => Promise<void>;
-  deleteAccount: () => Promise<void>;
+  deleteAccount: (options?: { skipConfirm?: boolean }) => Promise<void>;
   screensHidden: () => void;
   /**
    * Updates the authenticated user/tokens without wiping local data.
@@ -247,36 +247,41 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [session]);
 
-  const handleDeleteAccount = useCallback(async (): Promise<void> => {
-    const confirmed = await confirmDeleteAccount();
-    if (!confirmed) {
-      return;
-    }
-
-    setIsDeletingAccount(true);
-    try {
-      syncManager.pause();
-      await syncManager.waitForIdle();
-      await deleteMyAccount();
-      await session.forceLogout();
-      await signOutGoogle();
-      setLogoutGuard({ visible: false });
-    } catch (error) {
-      syncManager.start();
-      const errorMessage = isApiError(error)
-        ? error.message
-        : error instanceof Error
-          ? error.message
-          : 'No se pudo eliminar la cuenta.';
-      if (Platform.OS === 'web') {
-        window.alert(errorMessage);
-      } else {
-        Alert.alert('No se pudo borrar la cuenta', errorMessage);
+  const handleDeleteAccount = useCallback(
+    async (options?: { skipConfirm?: boolean }): Promise<void> => {
+      if (!options?.skipConfirm) {
+        const confirmed = await confirmDeleteAccount();
+        if (!confirmed) {
+          return;
+        }
       }
-    } finally {
-      setIsDeletingAccount(false);
-    }
-  }, [session]);
+
+      setIsDeletingAccount(true);
+      try {
+        syncManager.pause();
+        await syncManager.waitForIdle();
+        await deleteMyAccount();
+        await session.forceLogout();
+        await signOutGoogle();
+        setLogoutGuard({ visible: false });
+      } catch (error) {
+        syncManager.start();
+        const errorMessage = isApiError(error)
+          ? error.message
+          : error instanceof Error
+            ? error.message
+            : 'No se pudo eliminar la cuenta.';
+        if (Platform.OS === 'web') {
+          window.alert(errorMessage);
+        } else {
+          Alert.alert('No se pudo borrar la cuenta', errorMessage);
+        }
+      } finally {
+        setIsDeletingAccount(false);
+      }
+    },
+    [session],
+  );
 
   const value = useMemo(
     () => ({

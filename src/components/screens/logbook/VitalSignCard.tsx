@@ -1,34 +1,48 @@
-import { View, Text } from 'react-native';
-import { Activity } from 'lucide-react-native';
-import type { VitalSignItem } from './types';
+import { Activity, Droplet, HeartPulse, Thermometer, Wind } from 'lucide-react-native';
+import { InfoEntryCard } from '@/components/ds';
+import {
+  formatLogbookEntryMeta,
+  formatVitalValueWithUnit,
+  getVitalSignDisplayLabel,
+} from '@/domain/logbook';
+import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
+import type { VitalSignItem, VitalSignTypeKey } from './types';
 
 interface VitalSignCardProps {
   item: VitalSignItem;
 }
 
+function VitalSignIcon({ type, color }: { type: VitalSignTypeKey; color: string }) {
+  const size = iconSizes.md;
+  const strokeWidth = iconStrokes.regular;
+
+  switch (type) {
+    case 'TEMPERATURE':
+      return <Thermometer size={size} color={color} strokeWidth={strokeWidth} />;
+    case 'HEART_RATE':
+      return <HeartPulse size={size} color={color} strokeWidth={strokeWidth} />;
+    case 'BLOOD_PRESSURE':
+      return <Activity size={size} color={color} strokeWidth={strokeWidth} />;
+    case 'OXYGEN_SATURATION':
+      return <Wind size={size} color={color} strokeWidth={strokeWidth} />;
+    case 'GLUCOSE':
+      return <Droplet size={size} color={color} strokeWidth={strokeWidth} />;
+  }
+}
+
 export default function VitalSignCard({ item }: VitalSignCardProps) {
+  const theme = useRoleTheme();
+  const title = getVitalSignDisplayLabel(item.type, item.label);
+  const trailingValue = formatVitalValueWithUnit(item.valueDisplay, item.unit);
+  const meta = formatLogbookEntryMeta(item.userName, item.time);
+
   return (
-    <View className="mb-3 flex-row items-center justify-between rounded-2xl border border-slate-200 bg-white p-4">
-      <View className="flex-row items-center">
-        {/* ECG pulse icon container */}
-        <View className="mr-3.5 h-12 w-12 items-center justify-center rounded-xl bg-teal-50">
-          <Activity size={22} color="#0d9488" strokeWidth={2.3} />
-        </View>
-
-        {/* Title and metadata */}
-        <View>
-          <Text className="text-base font-bold text-slate-800">{item.label}</Text>
-          <Text className="mt-0.5 text-xs text-slate-400">
-            {item.userName} · {item.time}
-          </Text>
-        </View>
-      </View>
-
-      {/* Metric value and unit */}
-      <View className="flex-row items-baseline">
-        <Text className="text-2xl font-black text-teal-800">{item.valueDisplay}</Text>
-        <Text className="ml-1 text-sm font-semibold text-slate-500">{item.unit}</Text>
-      </View>
-    </View>
+    <InfoEntryCard
+      title={title}
+      meta={meta}
+      trailingValue={trailingValue}
+      leadingIcon={<VitalSignIcon type={item.type} color={theme.brand.dark} />}
+      className="rounded-card"
+    />
   );
 }
