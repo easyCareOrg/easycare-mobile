@@ -34,7 +34,6 @@ import {
   type DiscardReason,
   type LogoutOutcome,
 } from './SessionManager';
-import { LogoutGuardModal, type LogoutGuardState } from '@/components/auth/LogoutGuardModal';
 import { database } from '@/database';
 import { countPendingChanges, hasPendingChanges } from '@/database/pendingChanges';
 import { setLocalWritesEnabled } from '@/database/localWrites';
@@ -104,9 +103,20 @@ function confirmDeleteAccount(): Promise<boolean> {
   });
 }
 
+export type LogoutGuardState =
+  | { visible: false }
+  | {
+      visible: true;
+      reason: 'blocked_offline' | 'aborted_sync_error';
+      errorMessage?: string;
+    };
+
 type AuthContextValue = SessionSnapshot & {
   isAuthenticated: boolean;
   isDeletingAccount: boolean;
+  isForcingLogout: boolean;
+  logoutGuard: LogoutGuardState;
+  dismissLogoutGuard: () => void;
   login: (payload: LoginRequest) => Promise<void>;
   register: (payload: RegisterRequest) => Promise<void>;
   /** Returns false if the user cancelled the Google picker. */
@@ -283,11 +293,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [session],
   );
 
+  const dismissLogoutGuard = useCallback(() => {
+    setLogoutGuard({ visible: false });
+  }, []);
+
   const value = useMemo(
     () => ({
       ...snapshot,
       isAuthenticated: snapshot.phase === 'authenticated',
       isDeletingAccount,
+      isForcingLogout,
+      logoutGuard,
+      dismissLogoutGuard,
       login: async (payload: LoginRequest) => {
         clearDoseSyncNotices();
         await session.signIn(await loginRequest(payload));
@@ -317,19 +334,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         tokens?: { accessToken: string; refreshToken?: string | null },
       ) => session.updateAuthenticatedUser(nextUser, tokens),
     }),
-    [snapshot, session, isDeletingAccount, handleLogout, handleForceLogout, handleDeleteAccount],
+    [
+      snapshot,
+      session,
+      isDeletingAccount,
+      isForcingLogout,
+      logoutGuard,
+      dismissLogoutGuard,
+      handleLogout,
+      handleForceLogout,
+      handleDeleteAccount,
+    ],
   );
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-      <LogoutGuardModal
-        state={logoutGuard}
-        isForcingLogout={isForcingLogout}
-        onClose={() => setLogoutGuard({ visible: false })}
-        onConfirmForceLogout={() => void handleForceLogout()}
-      />
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthContextValue {

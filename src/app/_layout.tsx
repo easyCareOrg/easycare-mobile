@@ -18,6 +18,7 @@ import { useFonts } from 'expo-font';
 import { Slot, SplashScreen, useRouter, useSegments, type Href } from 'expo-router';
 import { warmUpServer } from '@/api';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
+import { LogoutGuardHost } from '@/components/auth/LogoutGuardModal';
 import { NotificationResponseBridge } from '@/components/NotificationResponseBridge';
 import {
   ActiveElderlyProvider,
@@ -157,6 +158,7 @@ export default function RootLayout() {
             <RoleThemeProvider>
               <NotificationResponseBridge />
               <RootNavigator fontsReady={fontsReady} />
+              <LogoutGuardHost />
             </RoleThemeProvider>
           </ActiveElderlyProvider>
         </SyncProvider>

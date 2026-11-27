@@ -204,6 +204,9 @@ export default function BitacoraScreen() {
 
   // Observe local users to show the real author name on each entry
   useEffect(() => {
+    if (viewIds.length === 0) {
+      return undefined;
+    }
     const subscription = database
       .get<User>('users')
       .query()
@@ -224,10 +227,13 @@ export default function BitacoraScreen() {
         },
       });
     return () => subscription.unsubscribe();
-  }, []);
+  }, [viewIds.length]);
 
   // Subscribe reactively to WatermelonDB vital_signs collection
   useEffect(() => {
+    if (viewIds.length === 0) {
+      return undefined;
+    }
     const query = database
       .get<VitalSign>('vital_signs')
       .query(Q.where('elderly_id', Q.oneOf(viewIds)), Q.sortBy('measured_at', Q.desc));
@@ -258,6 +264,9 @@ export default function BitacoraScreen() {
 
   // Subscribe reactively to WatermelonDB incidents collection
   useEffect(() => {
+    if (viewIds.length === 0) {
+      return undefined;
+    }
     const query = database
       .get<Incident>('incidents')
       .query(Q.where('elderly_id', Q.oneOf(viewIds)), Q.sortBy('occurred_at', Q.desc));
@@ -288,6 +297,9 @@ export default function BitacoraScreen() {
 
   // Subscribe reactively to WatermelonDB handover_audios collection
   useEffect(() => {
+    if (viewIds.length === 0) {
+      return undefined;
+    }
     const query = database
       .get<HandoverAudio>('handover_audios')
       .query(Q.where('elderly_id', Q.oneOf(viewIds)), Q.sortBy('recorded_at', Q.desc));

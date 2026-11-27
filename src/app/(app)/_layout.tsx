@@ -1,6 +1,7 @@
 import { Redirect, Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { useAuth } from '@/auth/AuthContext';
 import { FloatingTabBar } from '@/components/ds';
 import { AppHeader } from '@/components/ui/AppHeader';
 import {
@@ -15,10 +16,11 @@ import { ELDERLY_HOME_HREF } from '@/navigation/routes';
 import { useRoleTheme } from '@/theme';
 
 export default function AppLayout() {
+  const { phase } = useAuth();
   const { isElderlyProfile, isLoading } = useCurrentElderlyPermissions();
   const theme = useRoleTheme();
 
-  if (isLoading) {
+  if (phase !== 'authenticated' || isLoading) {
     return (
       <View className="flex-1 items-center justify-center gap-3 bg-surface">
         <ActivityIndicator color={theme.brand.primary} />
