@@ -2,23 +2,30 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { AlertTriangle, CloudOff, ShieldAlert, Trash2, X } from 'lucide-react-native';
 import { vars } from 'nativewind';
+import { useAuth, type LogoutGuardState } from '@/auth/AuthContext';
 import { AppText, Badge, Button, IconBadge, NoticeBanner } from '@/components/ds';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 
-export type LogoutGuardState =
-  | { visible: false }
-  | {
-      visible: true;
-      reason: 'blocked_offline' | 'aborted_sync_error';
-      errorMessage?: string;
-    };
+export type { LogoutGuardState };
 
 interface LogoutGuardModalProps {
   state: LogoutGuardState;
   isForcingLogout: boolean;
   onClose: () => void;
   onConfirmForceLogout: () => void;
+}
+
+export function LogoutGuardHost() {
+  const { logoutGuard, isForcingLogout, dismissLogoutGuard, forceLogout } = useAuth();
+  return (
+    <LogoutGuardModal
+      state={logoutGuard}
+      isForcingLogout={isForcingLogout}
+      onClose={dismissLogoutGuard}
+      onConfirmForceLogout={() => void forceLogout()}
+    />
+  );
 }
 
 export function LogoutGuardModal({

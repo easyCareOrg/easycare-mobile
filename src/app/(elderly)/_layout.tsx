@@ -2,6 +2,7 @@ import { Redirect, Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { CalendarDays, Pill } from 'lucide-react-native';
 import { ActivityIndicator, View } from 'react-native';
+import { useAuth } from '@/auth/AuthContext';
 import { AppText, FloatingTabBar, NavProfileIcon } from '@/components/ds';
 import { ElderlyAppHeader } from '@/components/ui/ElderlyAppHeader';
 import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
@@ -11,10 +12,11 @@ import { iconStrokes, useRoleTheme } from '@/theme';
 const ELDERLY_TAB_NAMES = new Set(['medication', 'agenda', 'session']);
 
 export default function ElderlyLayout() {
+  const { phase } = useAuth();
   const { isElderlyProfile, isLoading } = useCurrentElderlyPermissions();
   const theme = useRoleTheme();
 
-  if (isLoading) {
+  if (phase !== 'authenticated' || isLoading) {
     return (
       <View className="flex-1 items-center justify-center gap-3 bg-surface">
         <ActivityIndicator color={theme.brand.primary} />

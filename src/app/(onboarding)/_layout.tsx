@@ -3,9 +3,8 @@ import { OnboardingWizardProvider } from '@/context/OnboardingWizardContext';
 import { resolveOnboardingThemeVariant, RoleThemeProvider } from '@/theme';
 
 export default function OnboardingLayout() {
-  const segments = useSegments();
-  const screenSegment =
-    segments[0] === '(onboarding)' ? (segments[1] as string | undefined) : undefined;
+  const segments: readonly string[] = useSegments();
+  const screenSegment = segments[0] === '(onboarding)' ? segments[1] : undefined;
   const onboardingVariant = resolveOnboardingThemeVariant(screenSegment);
 
   return (
