@@ -128,7 +128,8 @@
       "handoverDetail": "Traspaso",
       "prescriptionScan": "Escaneo de receta",
       "weeklyReport": "Informes semanales",
-      "shifts": "Visitas y turnos"
+      "shifts": "Visitas y turnos",
+      "pantry": "Lista de despensa"
     },
     "switcher": {
       "dismiss": "Cerrar selector de adulto mayor",

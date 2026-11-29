@@ -20,6 +20,7 @@ export const NAMESPACES = [
   'emergencyCard',
   'weeklyReport',
   'notifications',
+  'pantry',
   'profile',
   'elderly',
   'errors',

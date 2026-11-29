@@ -52,6 +52,7 @@ export function Input({
           ref={inputRef}
           placeholderTextColor={theme.neutral.muted}
           multiline={multiline}
+          accessibilityLabel={label}
           textAlignVertical={multiline ? 'top' : 'center'}
           onFocus={(e) => {
             setFocused(true);
