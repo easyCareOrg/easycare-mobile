@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import {
   ArrowLeft,
@@ -26,6 +27,7 @@ import WeeklyReportView from '@/components/screens/weekly-report/WeeklyReportVie
 import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 import { formatRangeLabel, weekRange } from '@/domain/weeklyReport';
 import { useToday } from '@/hooks/useToday';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import {
   createWeeklyReport,
   listWeeklyReports,
@@ -38,7 +40,7 @@ import { iconSizes, iconStrokes, radii, useRoleTheme } from '@/theme';
 const TIME_ZONE = 'Europe/Madrid';
 
 function formatGeneratedAt(epochMs: number): string {
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(getDateBcp47Tag(), {
     timeZone: TIME_ZONE,
     day: 'numeric',
     month: 'short',
@@ -52,6 +54,7 @@ export default function WeeklyReportScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const theme = useRoleTheme();
+  const { t } = useTranslation(['weeklyReport', 'common']);
   const { generate } = useLocalSearchParams<{ generate?: string }>();
   const {
     activeElderlyId,
@@ -116,30 +119,33 @@ export default function WeeklyReportScreen() {
       setSelected(record);
     } catch (generationError) {
       console.warn('[weekly-report] Could not generate report', generationError);
-      setError('No se pudo generar el informe. Inténtalo de nuevo.');
+      setError(t('screen.errors.generate'));
     } finally {
       setGenerating(false);
     }
-  }, [activeElderlyId, generating, today]);
+  }, [activeElderlyId, generating, today, t]);
 
   // El ref evita un segundo menú de compartir si se pulsa de nuevo antes de que el estado se refresque.
-  const exportPdf = useCallback(async (record: StoredWeeklyReport) => {
-    if (exportingRef.current) {
-      return;
-    }
-    exportingRef.current = true;
-    setExporting(true);
-    setExportError(null);
-    try {
-      await exportWeeklyReportPdf(record);
-    } catch (exportFailure) {
-      console.warn('[weekly-report] Could not export PDF', exportFailure);
-      setExportError('No se pudo generar el PDF. Inténtalo de nuevo.');
-    } finally {
-      exportingRef.current = false;
-      setExporting(false);
-    }
-  }, []);
+  const exportPdf = useCallback(
+    async (record: StoredWeeklyReport) => {
+      if (exportingRef.current) {
+        return;
+      }
+      exportingRef.current = true;
+      setExporting(true);
+      setExportError(null);
+      try {
+        await exportWeeklyReportPdf(record);
+      } catch (exportFailure) {
+        console.warn('[weekly-report] Could not export PDF', exportFailure);
+        setExportError(t('screen.errors.export'));
+      } finally {
+        exportingRef.current = false;
+        setExporting(false);
+      }
+    },
+    [t],
+  );
 
   // Llegar desde el botón «Generar» genera el informe directamente.
   useEffect(() => {
@@ -166,7 +172,7 @@ export default function WeeklyReportScreen() {
     return (
       <View className="flex-1 items-center justify-center gap-2.5 bg-surface px-5">
         <ActivityIndicator size="large" color={theme.brand.primary} />
-        <Text className="font-sans text-[13px] text-ink-muted">Cargando informes…</Text>
+        <Text className="font-sans text-[13px] text-ink-muted">{t('screen.loading')}</Text>
       </View>
     );
   }
@@ -190,19 +196,19 @@ export default function WeeklyReportScreen() {
           <View className="gap-2">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Volver"
+              accessibilityLabel={t('common:actions.back')}
               hitSlop={8}
               onPress={goBack}
               className="flex-row items-center gap-1.5 self-start rounded-pill py-1 pr-3 active:opacity-70"
             >
               <ArrowLeft size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
               <Text className="font-sans-semibold text-[14px] leading-[18px] text-brand-dark">
-                Volver
+                {t('common:actions.back')}
               </Text>
             </Pressable>
 
             <AppText variant="title" tone="brandDark" accessibilityRole="header">
-              Informes semanales
+              {t('screen.titleList')}
             </AppText>
           </View>
 
@@ -227,15 +233,17 @@ export default function WeeklyReportScreen() {
               accessibilityRole="header"
               className="text-center"
             >
-              {!canCoordinate ? 'Acceso solo para coordinadores' : 'Sin persona mayor activa'}
+              {!canCoordinate
+                ? t('screen.access.coordinatorOnlyTitle')
+                : t('screen.access.noElderlyTitle')}
             </AppText>
             <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
               {!canCoordinate
-                ? 'Los informes semanales son solo para el coordinador familiar.'
-                : 'Selecciona una persona mayor para consultar o generar sus informes semanales.'}
+                ? t('screen.access.coordinatorOnlyMessage')
+                : t('screen.access.noElderlyMessage')}
             </Text>
             <Button
-              label="Volver a Inicio"
+              label={t('screen.access.backHome')}
               variant="brand"
               size="md"
               className="mt-1 self-center"
@@ -247,7 +255,8 @@ export default function WeeklyReportScreen() {
     );
   }
 
-  const currentRangeLabel = formatRangeLabel(weekRange(today));
+  const dateLocale = getDateBcp47Tag();
+  const currentRangeLabel = formatRangeLabel(weekRange(today), dateLocale);
   const showHeaderExport = Boolean(!generating && shownSelected && shownSelected.report.hasData);
 
   return (
@@ -261,38 +270,40 @@ export default function WeeklyReportScreen() {
         <View className="gap-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Volver"
+            accessibilityLabel={t('common:actions.back')}
             hitSlop={8}
             onPress={goBack}
             className="flex-row items-center gap-1.5 self-start rounded-pill py-1 pr-3 active:opacity-70"
           >
             <ArrowLeft size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
             <Text className="font-sans-semibold text-[14px] leading-[18px] text-brand-dark">
-              Volver
+              {t('common:actions.back')}
             </Text>
           </Pressable>
 
           <View className="flex-row flex-wrap items-end justify-between gap-3">
             <View className="min-w-[180px] flex-1 gap-1">
               <AppText variant="title" tone="brandDark" accessibilityRole="header">
-                {shownSelected ? 'Informe semanal' : 'Informes semanales'}
+                {shownSelected ? t('screen.titleDetail') : t('screen.titleList')}
               </AppText>
               <Text className="font-sans-medium text-[13px] leading-[18px] text-ink-muted">
                 {shownSelected
-                  ? `${shownSelected.elderlyName} · ${formatRangeLabel(shownSelected.report.range)}`
-                  : `Resumen de los últimos 7 días (${currentRangeLabel})`}
+                  ? `${shownSelected.elderlyName} · ${formatRangeLabel(shownSelected.report.range, dateLocale)}`
+                  : t('screen.subtitle', { range: currentRangeLabel })}
               </Text>
               {shownSelected ? (
                 <Text className="font-sans text-[12px] leading-[16px] text-ink-muted">
-                  Generado {formatGeneratedAt(shownSelected.generatedAt)}
+                  {t('shared.generated', { date: formatGeneratedAt(shownSelected.generatedAt) })}
                 </Text>
               ) : null}
             </View>
 
             {showHeaderExport && shownSelected ? (
               <Button
-                label={exporting ? 'PDF…' : 'Exportar PDF'}
-                accessibilityLabel={exporting ? 'Generando PDF' : 'Exportar informe en PDF'}
+                label={exporting ? t('screen.export.short') : t('screen.export.label')}
+                accessibilityLabel={
+                  exporting ? t('screen.export.a11yGenerating') : t('screen.export.a11y')
+                }
                 variant="brand"
                 size="sm"
                 loading={exporting}
@@ -309,7 +320,7 @@ export default function WeeklyReportScreen() {
         {connection === 'offline' ? (
           <View accessibilityLiveRegion="polite">
             <NoticeBanner
-              message="Sin conexión: se usan los datos guardados en el móvil"
+              message={t('screen.offline')}
               icon={
                 <WifiOff
                   size={iconSizes.sm}
@@ -326,10 +337,10 @@ export default function WeeklyReportScreen() {
           <Card variant="outlined" className="items-center gap-3 rounded-card px-6 py-10">
             <ActivityIndicator size="large" color={theme.brand.primary} />
             <AppText variant="subtitle" tone="brandDark" className="text-center">
-              Generando informe…
+              {t('screen.generating.title')}
             </AppText>
             <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
-              Recopilando tareas, medicación, constantes e incidencias
+              {t('screen.generating.subtitle')}
             </Text>
           </Card>
         ) : shownSelected ? (
@@ -342,8 +353,10 @@ export default function WeeklyReportScreen() {
             {shownSelected.report.hasData ? (
               <View className="gap-3">
                 <Button
-                  label={exporting ? 'Generando PDF…' : 'Exportar PDF'}
-                  accessibilityLabel={exporting ? 'Generando PDF' : 'Exportar informe en PDF'}
+                  label={exporting ? t('screen.export.generating') : t('screen.export.label')}
+                  accessibilityLabel={
+                    exporting ? t('screen.export.a11yGenerating') : t('screen.export.a11y')
+                  }
                   variant="primary"
                   size="lg"
                   fullWidth
@@ -391,16 +404,16 @@ export default function WeeklyReportScreen() {
                 />
                 <View className="min-w-0 flex-1 gap-0.5">
                   <Text className="font-serif-medium text-[17px] leading-[22px] text-brand-dark">
-                    Nuevo informe semanal
+                    {t('screen.newReport.title')}
                   </Text>
                   <Text className="font-sans text-[12px] leading-[17px] text-ink-muted">
-                    Periodo {currentRangeLabel} · Guardado solo en este dispositivo
+                    {t('screen.newReport.period', { range: currentRangeLabel })}
                   </Text>
                 </View>
               </View>
 
               <Button
-                label="Generar informe de esta semana"
+                label={t('screen.newReport.generate')}
                 variant="primary"
                 size="md"
                 fullWidth
@@ -430,7 +443,7 @@ export default function WeeklyReportScreen() {
             {/* Histórico de informes */}
             <View className="gap-3">
               <View className="flex-row flex-wrap items-center justify-between gap-2">
-                <SectionHeader title="Informes anteriores" className="min-w-0 flex-1" />
+                <SectionHeader title={t('screen.history.title')} className="min-w-0 flex-1" />
                 {records && records.length > 0 ? (
                   <Badge label={String(records.length)} tone="brand" />
                 ) : null}
@@ -440,7 +453,7 @@ export default function WeeklyReportScreen() {
                 <View className="items-center gap-2.5 py-8">
                   <ActivityIndicator color={theme.brand.primary} />
                   <Text className="font-sans text-[13px] text-ink-muted">
-                    Cargando informes guardados…
+                    {t('screen.history.loading')}
                   </Text>
                 </View>
               ) : records.length === 0 ? (
@@ -457,16 +470,16 @@ export default function WeeklyReportScreen() {
                     }
                   />
                   <AppText variant="subtitle" tone="brandDark" className="text-center">
-                    Sin informes guardados
+                    {t('screen.history.emptyTitle')}
                   </AppText>
                   <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
-                    Todavía no hay informes guardados en este dispositivo.
+                    {t('screen.history.emptyMessage')}
                   </Text>
                 </Card>
               ) : (
                 <View className="gap-3">
                   {records.map((record) => {
-                    const rangeLabel = formatRangeLabel(record.report.range);
+                    const rangeLabel = formatRangeLabel(record.report.range, dateLocale);
                     const incidentsCount = record.report.incidents.length;
                     const hasCriticalIncident = record.report.incidents.some(
                       (incident) =>
@@ -482,7 +495,7 @@ export default function WeeklyReportScreen() {
                       <Card
                         key={record.id}
                         variant="outlined"
-                        accessibilityLabel={`Informe del ${rangeLabel}`}
+                        accessibilityLabel={t('screen.history.itemA11y', { range: rangeLabel })}
                         onPress={() => {
                           setExportError(null);
                           setSelected(record);
@@ -515,25 +528,35 @@ export default function WeeklyReportScreen() {
                                 numberOfLines={1}
                                 className="font-sans text-[12px] leading-[16px] text-ink-muted"
                               >
-                                Generado {formatGeneratedAt(record.generatedAt)}
+                                {t('shared.generated', {
+                                  date: formatGeneratedAt(record.generatedAt),
+                                })}
                               </Text>
                             </View>
 
                             <View className="flex-row flex-wrap gap-1.5 pt-0.5">
                               <Badge
-                                label={`Tareas ${record.report.tasks.completed}/${record.report.tasks.scheduled}`}
+                                label={t('screen.history.badgeTasks', {
+                                  completed: record.report.tasks.completed,
+                                  scheduled: record.report.tasks.scheduled,
+                                })}
                                 tone="neutral"
                                 className="px-2.5 py-0.5"
                                 textClassName="text-[11px] leading-[15px]"
                               />
                               <Badge
-                                label={`Medicación ${record.report.medication.administered}/${record.report.medication.scheduled}`}
+                                label={t('screen.history.badgeMedication', {
+                                  administered: record.report.medication.administered,
+                                  scheduled: record.report.medication.scheduled,
+                                })}
                                 tone="neutral"
                                 className="px-2.5 py-0.5"
                                 textClassName="text-[11px] leading-[15px]"
                               />
                               <Badge
-                                label={`Incidencias ${incidentsCount}`}
+                                label={t('screen.history.badgeIncidents', {
+                                  total: incidentsCount,
+                                })}
                                 tone={incidentsTone}
                                 className="px-2.5 py-0.5"
                                 textClassName="text-[11px] leading-[15px]"

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Bell, Info, LogOut, User } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
+import { Bell, Globe, Info, LogOut, User } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
 import {
   AccessibilityCircleIcon,
@@ -11,10 +12,12 @@ import {
   FLOATING_TAB_BAR_CLEARANCE,
 } from '@/components/ds';
 import {
+  LanguagePreferenceSheet,
   MyProfileSheet,
   ProfilePlaceholderSheet,
 } from '@/components/screens/profile/ProfileModals';
 import { getUserFullName, getUserInitials, type ProfilePlaceholderKey } from '@/domain/profile';
+import { useI18n } from '@/i18n';
 import { iconStrokes, useRoleTheme } from '@/theme';
 
 /** Account screen for the adult-mayor shell, matching ProfileScreen layout with senior-scale controls. */
@@ -22,8 +25,11 @@ export default function ElderlySessionScreen() {
   const { user, logout, isLoggingOut } = useAuth();
   const theme = useRoleTheme();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation(['profile', 'elderly']);
+  const { language, languages } = useI18n();
 
   const [profileSheetOpen, setProfileSheetOpen] = useState(false);
+  const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
   const [placeholderKey, setPlaceholderKey] = useState<ProfilePlaceholderKey | null>(null);
 
   const fullName = getUserFullName(user);
@@ -42,7 +48,7 @@ export default function ElderlySessionScreen() {
       <MyProfileSheet
         visible={profileSheetOpen}
         user={user}
-        roleLabel="Adulto mayor"
+        roleLabel={t('roles.elderly')}
         activeElderlyName={null}
         isDualRole={false}
         onClose={() => setProfileSheetOpen(false)}
@@ -54,13 +60,18 @@ export default function ElderlySessionScreen() {
         onClose={() => setPlaceholderKey(null)}
       />
 
+      <LanguagePreferenceSheet
+        visible={languageSheetOpen}
+        onClose={() => setLanguageSheetOpen(false)}
+      />
+
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerClassName="w-full max-w-3xl self-center gap-6 px-5 pt-4"
         contentContainerStyle={{ paddingBottom: FLOATING_TAB_BAR_CLEARANCE + insets.bottom }}
       >
         <AppText variant="title" tone="brandDark" accessibilityRole="header">
-          Tu cuenta
+          {t('elderly:session.title')}
         </AppText>
 
         {/* Centered user identity block matching ProfileScreen with senior legibility */}
@@ -87,7 +98,7 @@ export default function ElderlySessionScreen() {
           </View>
 
           <Badge
-            label="Adulto mayor"
+            label={t('roles.elderly')}
             tone="brand"
             className="mt-1 self-center"
             textClassName="font-sans-semibold text-[14px]"
@@ -102,12 +113,12 @@ export default function ElderlySessionScreen() {
             accessibilityRole="header"
             className="text-[20px] leading-[26px]"
           >
-            Ajustes generales
+            {t('sections.general')}
           </AppText>
 
           <View className="gap-3">
             <ActionRowCard
-              label="Mi perfil"
+              label={t('rows.myProfile')}
               className="min-h-14 py-3"
               textClassName="text-[16px] leading-[22px]"
               leadingIcon={
@@ -117,7 +128,22 @@ export default function ElderlySessionScreen() {
             />
 
             <ActionRowCard
-              label="Notificaciones"
+              label={t('language.rowLabel')}
+              className="min-h-14 py-3"
+              textClassName="text-[16px] leading-[22px]"
+              leadingIcon={
+                <Globe size={20} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              }
+              trailing={
+                <Text className="font-sans-medium text-[14px] leading-[20px] text-ink-muted">
+                  {languages[language].nativeName}
+                </Text>
+              }
+              onPress={() => setLanguageSheetOpen(true)}
+            />
+
+            <ActionRowCard
+              label={t('rows.notifications')}
               className="min-h-14 py-3"
               textClassName="text-[16px] leading-[22px]"
               leadingIcon={
@@ -127,7 +153,7 @@ export default function ElderlySessionScreen() {
             />
 
             <ActionRowCard
-              label="Accesibilidad"
+              label={t('rows.accessibility')}
               className="min-h-14 py-3"
               textClassName="text-[16px] leading-[22px]"
               leadingIcon={<AccessibilityCircleIcon size={20} color={theme.brand.dark} />}
@@ -135,7 +161,7 @@ export default function ElderlySessionScreen() {
             />
 
             <ActionRowCard
-              label="Ayuda y FAQ"
+              label={t('elderly:session.helpFaq')}
               className="min-h-14 py-3"
               textClassName="text-[16px] leading-[22px]"
               leadingIcon={
@@ -154,13 +180,13 @@ export default function ElderlySessionScreen() {
             accessibilityRole="header"
             className="text-[20px] leading-[26px]"
           >
-            Sesión
+            {t('elderly:session.sessionSection')}
           </AppText>
 
           <ActionRowCard
             tone="danger"
-            label={isLoggingOut ? 'Comprobando cambios…' : 'Cerrar sesión'}
-            accessibilityLabel="Cerrar sesión"
+            label={isLoggingOut ? t('rows.loggingOut') : t('rows.logout')}
+            accessibilityLabel={t('rows.logout')}
             disabled={isLoggingOut}
             className="min-h-14 py-3"
             textClassName="font-sans-semibold text-[16px] leading-[22px]"

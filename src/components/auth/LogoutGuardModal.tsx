@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { AlertTriangle, CloudOff, ShieldAlert, Trash2, X } from 'lucide-react-native';
 import { vars } from 'nativewind';
+import { useTranslation } from 'react-i18next';
 import { useAuth, type LogoutGuardState } from '@/auth/AuthContext';
 import { AppText, Badge, Button, IconBadge, NoticeBanner } from '@/components/ds';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
@@ -64,6 +65,7 @@ function LogoutGuardModalSheet({
   onClose,
   onConfirmForceLogout,
 }: LogoutGuardModalSheetProps) {
+  const { t } = useTranslation(['auth', 'common']);
   const theme = useRoleTheme();
   const cssVarsStyle = useMemo(() => vars(theme.cssVariables), [theme]);
   const [confirmStep, setConfirmStep] = useState<'initial' | 'double_confirm'>('initial');
@@ -82,7 +84,7 @@ function LogoutGuardModalSheet({
       visible
       onClose={handleDismiss}
       dismissDisabled={isForcingLogout}
-      dismissLabel="Cerrar aviso de cierre de sesión"
+      dismissLabel={t('logoutGuard.dismissLabel')}
       keyboardAvoiding={false}
       maxHeight="85%"
       sheetStyle={{ paddingTop: 14 }}
@@ -122,16 +124,16 @@ function LogoutGuardModalSheet({
               className="flex-1"
             >
               {isDoubleConfirm
-                ? 'Confirmar borrado definitivo'
+                ? t('logoutGuard.titleDoubleConfirm')
                 : isOffline
-                  ? 'Cambios pendientes sin conexión'
-                  : 'No se pudo sincronizar'}
+                  ? t('logoutGuard.titleOffline')
+                  : t('logoutGuard.titleSyncError')}
             </AppText>
           </View>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Cerrar modal"
+            accessibilityLabel={t('common:a11y.closeModal')}
             disabled={isForcingLogout}
             hitSlop={6}
             onPress={handleDismiss}
@@ -153,9 +155,7 @@ function LogoutGuardModalSheet({
                 className="font-sans text-[14px] leading-[21px] text-ink"
                 accessibilityLiveRegion="polite"
               >
-                {isOffline
-                  ? 'Tienes registros de cuidados pendientes de subir y no tienes conexión. Espera a tener cobertura para cerrar sesión sin perderlos.'
-                  : 'No se han podido subir tus registros de cuidados pendientes al servidor. Se ha cancelado el cierre de sesión para evitar que se pierdan.'}
+                {isOffline ? t('logoutGuard.bodyOffline') : t('logoutGuard.bodySyncError')}
               </Text>
 
               {!isOffline && errorMessage ? <NoticeBanner message={errorMessage} /> : null}
@@ -165,7 +165,7 @@ function LogoutGuardModalSheet({
                   variant="primary"
                   size="lg"
                   fullWidth
-                  label="Entendido, seguir trabajando"
+                  label={t('logoutGuard.keepWorking')}
                   textClassName="shrink text-center"
                   onPress={handleDismiss}
                 />
@@ -174,7 +174,7 @@ function LogoutGuardModalSheet({
                   variant="danger"
                   size="md"
                   fullWidth
-                  label="Forzar cierre de sesión y borrar datos no guardados"
+                  label={t('logoutGuard.forceLogout')}
                   leftIcon={
                     <Trash2
                       size={iconSizes.sm}
@@ -189,16 +189,14 @@ function LogoutGuardModalSheet({
             </>
           ) : (
             <>
-              <Badge label="Salida de emergencia irreversible" tone="danger" />
+              <Badge label={t('logoutGuard.irreversibleBadge')} tone="danger" />
 
               <View className="gap-1.5 rounded-card border border-red-200 bg-red-50 p-4">
                 <Text className="font-serif-semibold text-[16px] leading-[22px] text-red-900">
-                  ¿Estás completamente seguro/a?
+                  {t('logoutGuard.areYouSure')}
                 </Text>
                 <Text className="font-sans text-[13px] leading-[19px] text-red-800">
-                  Esta es una salida de emergencia irreversible. Se ejecutará el vaciado completo de
-                  la base de datos local y todos los registros de cuidados no sincronizados se
-                  perderán para siempre.
+                  {t('logoutGuard.irreversibleBody')}
                 </Text>
               </View>
 
@@ -208,7 +206,7 @@ function LogoutGuardModalSheet({
                   size="lg"
                   fullWidth
                   disabled={isForcingLogout}
-                  label="Cancelar y conservar mis datos"
+                  label={t('logoutGuard.cancelKeepData')}
                   style={{ borderRadius: radii.pill }}
                   textClassName="shrink text-center"
                   onPress={handleDismiss}
@@ -216,7 +214,7 @@ function LogoutGuardModalSheet({
 
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Sí, borrar datos no guardados y salir"
+                  accessibilityLabel={t('logoutGuard.confirmForce')}
                   accessibilityState={{ disabled: isForcingLogout, busy: isForcingLogout }}
                   disabled={isForcingLogout}
                   style={({ pressed }) => [
@@ -235,9 +233,7 @@ function LogoutGuardModalSheet({
                     />
                   )}
                   <Text className="shrink text-center font-sans-semibold text-[15px] text-white">
-                    {isForcingLogout
-                      ? 'Borrando datos y saliendo…'
-                      : 'Sí, borrar datos no guardados y salir'}
+                    {isForcingLogout ? t('logoutGuard.forcing') : t('logoutGuard.confirmForce')}
                   </Text>
                 </Pressable>
               </View>

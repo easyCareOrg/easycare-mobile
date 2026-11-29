@@ -3,6 +3,9 @@
  * Civil dates/times stay local (yyyy-MM-dd / HH:mm); never convert calendar fields to UTC.
  */
 
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
+import { t } from '@/i18n/core';
+
 export type CareShiftAssignmentType = 'ONCE' | 'WEEKLY';
 
 /** ISO 8601 weekday: 1 = Monday … 7 = Sunday. */
@@ -10,15 +13,31 @@ export type IsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export const ISO_WEEKDAYS: readonly IsoWeekday[] = [1, 2, 3, 4, 5, 6, 7];
 
-export const WEEKDAY_LABELS: Record<IsoWeekday, string> = {
-  1: 'Lun',
-  2: 'Mar',
-  3: 'Mié',
-  4: 'Jue',
-  5: 'Vie',
-  6: 'Sáb',
-  7: 'Dom',
-};
+export const WEEKDAY_KEYS = {
+  1: 'mon',
+  2: 'tue',
+  3: 'wed',
+  4: 'thu',
+  5: 'fri',
+  6: 'sat',
+  7: 'sun',
+} as const satisfies Record<IsoWeekday, string>;
+
+/** Live weekday labels (`short` "Lun", `initial` "L", `long` "Lunes") in the active language. */
+export function weekdayLabels(
+  form: 'short' | 'initial' | 'long',
+): Readonly<Record<IsoWeekday, string>> {
+  const labels = {} as Record<IsoWeekday, string>;
+  for (const day of ISO_WEEKDAYS) {
+    Object.defineProperty(labels, day, {
+      enumerable: true,
+      get: () => t(`shifts:weekdays.${form}.${WEEKDAY_KEYS[day]}`),
+    });
+  }
+  return labels;
+}
+
+export const WEEKDAY_LABELS = weekdayLabels('short');
 
 export const NOTES_MAX_LENGTH = 2000;
 
@@ -249,39 +268,39 @@ export function normalizeRule(rule: CareShiftRule): CareShiftRule {
 /** Field errors that must block save. Returns null when valid. */
 export function validateRule(rule: CareShiftRule): string | null {
   if (!isIsoDate(rule.startDate)) {
-    return 'La fecha de inicio no es válida.';
+    return t('shifts:validation.invalidStartDate');
   }
   if (!isValidTime(rule.startTime) || !isValidTime(rule.endTime)) {
-    return 'Las horas deben tener el formato HH:mm.';
+    return t('shifts:validation.invalidTimeFormat');
   }
   if (rule.startTime === rule.endTime) {
-    return 'La hora de fin debe ser distinta de la de inicio.';
+    return t('shifts:validation.sameStartEnd');
   }
   if (rule.assignmentType === 'ONCE') {
     if (rule.endDate != null) {
-      return 'Un turno puntual no debe tener fecha de fin.';
+      return t('shifts:validation.onceWithEndDate');
     }
     if (rule.weekDays != null && rule.weekDays.length > 0) {
-      return 'Un turno puntual no debe tener días de la semana.';
+      return t('shifts:validation.onceWithWeekDays');
     }
     return null;
   }
   if (rule.assignmentType !== 'WEEKLY') {
-    return 'El tipo de asignación no es válido.';
+    return t('shifts:validation.invalidAssignmentType');
   }
   const days = rule.weekDays ?? [];
   if (days.length === 0) {
-    return 'Selecciona al menos un día de la semana.';
+    return t('shifts:validation.weekDaysRequired');
   }
   if (days.some((day) => day < 1 || day > 7)) {
-    return 'Los días de la semana no son válidos.';
+    return t('shifts:validation.invalidWeekDays');
   }
   if (rule.endDate != null) {
     if (!isIsoDate(rule.endDate)) {
-      return 'La fecha de fin no es válida.';
+      return t('shifts:validation.invalidEndDate');
     }
     if (compareIsoDates(rule.endDate, rule.startDate) < 0) {
-      return 'La fecha de fin no puede ser anterior a la de inicio.';
+      return t('shifts:validation.endBeforeStart');
     }
   }
   return null;
@@ -292,7 +311,7 @@ export function validateNotes(notes: string | null | undefined): string | null {
     return null;
   }
   if (notes.length > NOTES_MAX_LENGTH) {
-    return `Las notas no pueden superar ${NOTES_MAX_LENGTH} caracteres.`;
+    return t('shifts:validation.notesTooLong', { max: NOTES_MAX_LENGTH });
   }
   return null;
 }
@@ -543,7 +562,7 @@ export function formatDuplicateShiftMessage(
   startTime: string,
   endTime: string,
 ): string {
-  return `Ya existe un turno repetido para este cuidador el ${date} con el mismo horario (${startTime}–${endTime}).`;
+  return t('shifts:validation.duplicate', { date, startTime, endTime });
 }
 
 /**
@@ -738,7 +757,11 @@ export function detectOverlapWarnings(
             date: overlapDay,
             draftLabel: labelInterval(a.startDate, a.startTime, a.endDate, a.endTime),
             otherLabel: labelInterval(b.startDate, b.startTime, b.endDate, b.endTime),
-            message: `Solape el ${overlapDay}: tu turno (${labelInterval(a.startDate, a.startTime, a.endDate, a.endTime)}) coincide con otro (${labelInterval(b.startDate, b.startTime, b.endDate, b.endTime)}).`,
+            message: t('shifts:warnings.overlap', {
+              date: overlapDay,
+              draft: labelInterval(a.startDate, a.startTime, a.endDate, a.endTime),
+              other: labelInterval(b.startDate, b.startTime, b.endDate, b.endTime),
+            }),
           });
           reported = true;
           break;
@@ -805,7 +828,7 @@ export function detectGapWarningsForDay(
       date,
       fromLabel,
       toLabel,
-      message: `Hueco el ${date} entre ${fromLabel} y ${toLabel}.`,
+      message: t('shifts:warnings.gap', { date, from: fromLabel, to: toLabel }),
     });
   }
   return warnings;
@@ -1145,19 +1168,19 @@ export function formatShiftSyncStatus(options: {
   const { offline, lastSyncedAt } = options;
   const hasDownloaded = lastSyncedAt != null;
   const lastUpdateLine = hasDownloaded
-    ? `Última actualización: ${new Date(lastSyncedAt).toLocaleString('es-ES', {
-        day: '2-digit',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      })}`
-    : 'Aún sin sincronizar';
+    ? t('shifts:sync.lastUpdate', {
+        value: new Date(lastSyncedAt).toLocaleString(getDateBcp47Tag(), {
+          day: '2-digit',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+      })
+    : t('shifts:sync.neverSynced');
   return {
     lastUpdateLine,
-    offlineNotice: offline ? 'Sin conexión · Mostrando los datos guardados' : null,
-    notDownloadedMessage: hasDownloaded
-      ? null
-      : 'Aún no hay datos descargados. Conéctate a Internet para sincronizar',
+    offlineNotice: offline ? t('shifts:sync.offline') : null,
+    notDownloadedMessage: hasDownloaded ? null : t('shifts:sync.notDownloaded'),
     hasDownloaded,
   };
 }

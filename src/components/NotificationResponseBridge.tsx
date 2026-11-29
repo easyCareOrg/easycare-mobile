@@ -4,7 +4,9 @@ import * as Notifications from 'expo-notifications';
 import * as Linking from 'expo-linking';
 import { useAuth } from '@/auth/AuthContext';
 import { useOptionalActiveElderly } from '@/context/ActiveElderlyContext';
+import { useI18n } from '@/i18n';
 import { ELDERLY_HOME_HREF } from '@/navigation/routes';
+import { ensureNotificationChannels } from '@/services/pushNotifications';
 
 function routeFromData(
   data: Record<string, unknown> | undefined,
@@ -50,9 +52,19 @@ function routeFromData(
 export function NotificationResponseBridge() {
   const router = useRouter();
   const { user } = useAuth();
+  const { isReady: i18nReady, language } = useI18n();
   const elderlyContext = useOptionalActiveElderly();
   const isElderlyProfile = Boolean(elderlyContext?.isElderlyProfile || user?.role === 'ELDERLY');
   const handledResponse = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!i18nReady) {
+      return;
+    }
+    void ensureNotificationChannels().catch(() => {
+      // Best-effort: channel update only applies on Android native builds.
+    });
+  }, [i18nReady, language]);
 
   useEffect(() => {
     const open = (response: Notifications.NotificationResponse | null) => {

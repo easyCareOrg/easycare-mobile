@@ -1,4 +1,5 @@
 import type { AudioProcessingStatus, AudioUrlType } from '@/database/models/HandoverAudio';
+import { t } from '@/i18n/core';
 import { palette } from '@/theme/tokens';
 
 export type VitalSignTypeKey =
@@ -15,48 +16,86 @@ export interface VitalSignTypeDef {
   secondaryPlaceholder?: string;
 }
 
+function examplePlaceholder(value: string): string {
+  return t('logbook:vitalTypes.examplePlaceholder', { value });
+}
+
 export const VITAL_SIGN_TYPES: VitalSignTypeDef[] = [
   {
     key: 'BLOOD_PRESSURE',
-    label: 'Tensión arterial',
+    get label() {
+      return t('logbook:vitalTypes.bloodPressure.label');
+    },
     unit: 'mmHg',
     isDual: true,
-    primaryLabel: 'Sistólica',
-    primaryPlaceholder: 'Ej: 120',
-    secondaryLabel: 'Diastólica',
-    secondaryPlaceholder: 'Ej: 80',
+    get primaryLabel() {
+      return t('logbook:vitalTypes.bloodPressure.primaryLabel');
+    },
+    get primaryPlaceholder() {
+      return examplePlaceholder('120');
+    },
+    get secondaryLabel() {
+      return t('logbook:vitalTypes.bloodPressure.secondaryLabel');
+    },
+    get secondaryPlaceholder() {
+      return examplePlaceholder('80');
+    },
   },
   {
     key: 'OXYGEN_SATURATION',
-    label: 'Saturación O₂',
+    get label() {
+      return t('logbook:vitalTypes.oxygenSaturation.label');
+    },
     unit: '%',
     isDual: false,
-    primaryLabel: 'Saturación (%)',
-    primaryPlaceholder: 'Ej: 97',
+    get primaryLabel() {
+      return t('logbook:vitalTypes.oxygenSaturation.primaryLabel');
+    },
+    get primaryPlaceholder() {
+      return examplePlaceholder('97');
+    },
   },
   {
     key: 'HEART_RATE',
-    label: 'Pulso',
+    get label() {
+      return t('logbook:vitalTypes.heartRate.label');
+    },
     unit: 'lpm',
     isDual: false,
-    primaryLabel: 'Frecuencia cardíaca (lpm)',
-    primaryPlaceholder: 'Ej: 74',
+    get primaryLabel() {
+      return t('logbook:vitalTypes.heartRate.primaryLabel');
+    },
+    get primaryPlaceholder() {
+      return examplePlaceholder('74');
+    },
   },
   {
     key: 'GLUCOSE',
-    label: 'Glucosa',
+    get label() {
+      return t('logbook:vitalTypes.glucose.label');
+    },
     unit: 'mg/dL',
     isDual: false,
-    primaryLabel: 'Nivel de glucosa (mg/dL)',
-    primaryPlaceholder: 'Ej: 105',
+    get primaryLabel() {
+      return t('logbook:vitalTypes.glucose.primaryLabel');
+    },
+    get primaryPlaceholder() {
+      return examplePlaceholder('105');
+    },
   },
   {
     key: 'TEMPERATURE',
-    label: 'Temperatura',
+    get label() {
+      return t('logbook:vitalTypes.temperature.label');
+    },
     unit: 'ºC',
     isDual: false,
-    primaryLabel: 'Temperatura (ºC)',
-    primaryPlaceholder: 'Ej: 36.5',
+    get primaryLabel() {
+      return t('logbook:vitalTypes.temperature.primaryLabel');
+    },
+    get primaryPlaceholder() {
+      return examplePlaceholder('36.5');
+    },
   },
 ];
 
@@ -99,10 +138,30 @@ export interface IncidentTypeDef {
 }
 
 export const INCIDENT_TYPES: IncidentTypeDef[] = [
-  { key: 'FALL', label: 'Caída' },
-  { key: 'BEHAVIORAL_CHANGE', label: 'Cambio de conducta' },
-  { key: 'MEDICAL_SITUATION', label: 'Situación médica' },
-  { key: 'OTHER', label: 'Otra' },
+  {
+    key: 'FALL',
+    get label() {
+      return t('logbook:incidentTypes.fall');
+    },
+  },
+  {
+    key: 'BEHAVIORAL_CHANGE',
+    get label() {
+      return t('logbook:incidentTypes.behavioralChange');
+    },
+  },
+  {
+    key: 'MEDICAL_SITUATION',
+    get label() {
+      return t('logbook:incidentTypes.medicalSituation');
+    },
+  },
+  {
+    key: 'OTHER',
+    get label() {
+      return t('logbook:incidentTypes.other');
+    },
+  },
 ];
 
 export interface IncidentSeverityDef {
@@ -111,10 +170,30 @@ export interface IncidentSeverityDef {
 }
 
 export const INCIDENT_SEVERITIES: IncidentSeverityDef[] = [
-  { key: 'LOW', label: 'Leve' },
-  { key: 'MEDIUM', label: 'Moderada' },
-  { key: 'HIGH', label: 'Grave' },
-  { key: 'CRITICAL', label: 'Urgente' },
+  {
+    key: 'LOW',
+    get label() {
+      return t('logbook:severities.low');
+    },
+  },
+  {
+    key: 'MEDIUM',
+    get label() {
+      return t('logbook:severities.medium');
+    },
+  },
+  {
+    key: 'HIGH',
+    get label() {
+      return t('logbook:severities.high');
+    },
+  },
+  {
+    key: 'CRITICAL',
+    get label() {
+      return t('logbook:severities.critical');
+    },
+  },
 ];
 
 export const SEVERITY_SELECTED_STYLES: Record<

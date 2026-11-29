@@ -1,4 +1,5 @@
 import type { Role } from '@/api/types';
+import { t } from '@/i18n/core';
 
 export type ProfilePlaceholderKey = 'notifications' | 'accessibility' | 'faq';
 export type ProfileCircleActionKey = 'care-circle' | 'join-circle';
@@ -10,28 +11,25 @@ export type ProfilePlaceholderMeta = {
   description: string;
 };
 
+function createPlaceholderMeta(key: ProfilePlaceholderKey): ProfilePlaceholderMeta {
+  return {
+    key,
+    get title() {
+      return t(`profile:placeholders.${key}.title`);
+    },
+    get badge() {
+      return t('profile:placeholders.badge');
+    },
+    get description() {
+      return t(`profile:placeholders.${key}.description`);
+    },
+  };
+}
+
 export const PROFILE_PLACEHOLDERS: Record<ProfilePlaceholderKey, ProfilePlaceholderMeta> = {
-  notifications: {
-    key: 'notifications',
-    title: 'Notificaciones',
-    badge: 'Próximamente',
-    description:
-      'Muy pronto podrás configurar aquí tus preferencias de recordatorios, avisos de medicación y alertas del círculo de cuidado.',
-  },
-  accessibility: {
-    key: 'accessibility',
-    title: 'Accesibilidad',
-    badge: 'Próximamente',
-    description:
-      'Muy pronto podrás personalizar el tamaño de texto, el contraste y otras ayudas visuales de easyCare.',
-  },
-  faq: {
-    key: 'faq',
-    title: 'FAQ',
-    badge: 'Próximamente',
-    description:
-      'Muy pronto encontrarás aquí guías rápidas y respuestas a las dudas más frecuentes sobre el uso de easyCare.',
-  },
+  notifications: createPlaceholderMeta('notifications'),
+  accessibility: createPlaceholderMeta('accessibility'),
+  faq: createPlaceholderMeta('faq'),
 };
 
 export const DELETE_ACCOUNT_COUNTDOWN_SECONDS = 3;
@@ -41,13 +39,13 @@ export function getDeleteAccountConfirmLabel(
   isDeleting: boolean,
 ): string {
   if (isDeleting) {
-    return 'Borrando cuenta…';
+    return t('profile:deleteAccount.deleting');
   }
   const safeRemaining = Math.max(0, Math.ceil(remainingSeconds));
   if (safeRemaining > 0) {
-    return `Borrar cuenta (${safeRemaining}s)`;
+    return t('profile:deleteAccount.confirmCountdown', { seconds: safeRemaining });
   }
-  return 'Borrar cuenta definitivamente';
+  return t('profile:deleteAccount.confirmFinal');
 }
 
 export type ProfileUserIdentity = {
@@ -58,10 +56,10 @@ export type ProfileUserIdentity = {
 
 export function getUserFullName(user: ProfileUserIdentity | null | undefined): string {
   if (!user) {
-    return 'Cargando perfil…';
+    return t('profile:identity.loading');
   }
   const full = `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
-  return full || user.email?.trim() || 'Cuenta en easyCare';
+  return full || user.email?.trim() || t('profile:identity.accountFallback');
 }
 
 export function getUserInitials(user: ProfileUserIdentity | null | undefined): string {
@@ -100,35 +98,35 @@ export function formatProfileRolesLabel(
       contextualRoles.includes('ELDERLY') &&
       contextualRoles.every((role) => role === 'ELDERLY')
     ) {
-      return 'Adulto mayor';
+      return t('profile:roles.elderly');
     }
     const hasCoordinator = contextualRoles.includes('FAMILY_COORDINATOR');
     const hasCaregiver = contextualRoles.includes('CAREGIVER');
     if (hasCoordinator && hasCaregiver) {
-      return 'Coordinador y Cuidador';
+      return t('profile:roles.coordinatorAndCaregiver');
     }
     if (hasCoordinator) {
-      return 'Coordinador familiar';
+      return t('profile:roles.coordinator');
     }
     if (hasCaregiver) {
-      return 'Cuidador/a';
+      return t('profile:roles.caregiver');
     }
     if (contextualRoles.includes('ELDERLY')) {
-      return 'Adulto mayor';
+      return t('profile:roles.elderly');
     }
-    return 'Sin rol activo';
+    return t('profile:roles.none');
   }
 
   if (fallbackRole === 'FAMILY_COORDINATOR') {
-    return 'Coordinador familiar';
+    return t('profile:roles.coordinator');
   }
   if (fallbackRole === 'CAREGIVER') {
-    return 'Cuidador/a';
+    return t('profile:roles.caregiver');
   }
   if (fallbackRole === 'ELDERLY') {
-    return 'Adulto mayor';
+    return t('profile:roles.elderly');
   }
-  return 'Cuenta en easyCare';
+  return t('profile:identity.accountFallback');
 }
 
 /**

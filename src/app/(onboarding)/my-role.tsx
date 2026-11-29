@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { AlertCircle, ArrowRight, Check } from 'lucide-react-native';
 import { createCircle, isApiError } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
@@ -21,18 +22,19 @@ import { authUserFromAuthResponse, useOnboardingWizard } from '@/context/Onboard
 import { iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 
 const COORDINATOR_CAPABILITIES = [
-  'Pautas y rutinas',
-  'Invitar cuidadores',
-  'Avisos de emergencia',
+  'myRole.capabilities.routines',
+  'myRole.capabilities.inviteCaregivers',
+  'myRole.capabilities.emergencyAlerts',
 ] as const;
 
 const CAREGIVER_CAPABILITIES = [
-  'Registro de turnos',
-  'Bitácora operativa diaria',
-  'Check de medicación',
+  'myRole.capabilities.shifts',
+  'myRole.capabilities.logbook',
+  'myRole.capabilities.medicationCheck',
 ] as const;
 
 export default function MyRoleScreen() {
+  const { t } = useTranslation('onboarding');
   const router = useRouter();
   const theme = useRoleTheme();
   const { updateAuthenticatedUser } = useAuth();
@@ -46,7 +48,7 @@ export default function MyRoleScreen() {
 
   async function handleCreateCircle() {
     if (!draft.firstName || !draft.lastName) {
-      setError('Faltan los datos básicos del adulto mayor.');
+      setError(t('myRole.errors.missingBasics'));
       return;
     }
     if (inFlightRef.current) {
@@ -79,7 +81,7 @@ export default function MyRoleScreen() {
 
       router.push('/invite-circle' as Href);
     } catch (err) {
-      setError(isApiError(err) ? err.message : 'No se pudo crear el círculo de cuidado.');
+      setError(isApiError(err) ? err.message : t('myRole.errors.createFailed'));
     } finally {
       inFlightRef.current = false;
       setSubmitting(false);
@@ -103,12 +105,12 @@ export default function MyRoleScreen() {
           </View>
           <View className="min-w-0 flex-1">
             <Text className="font-sans-medium text-[16px] leading-[22px] text-ink">
-              ¿También cuidas en persona?
+              {t('myRole.alsoCaregiver.title')}
             </Text>
             <Text className="mt-1 font-sans text-[13px] leading-[19px] text-ink-muted">
               {personName
-                ? `Actívalo si vas a acudir presencialmente a asistir a ${personName} y registrar tareas diarias.`
-                : 'Actívalo si vas a acudir presencialmente a asistir y registrar tareas diarias.'}
+                ? t('myRole.alsoCaregiver.bodyWithName', { name: personName })
+                : t('myRole.alsoCaregiver.body')}
             </Text>
           </View>
         </View>
@@ -116,11 +118,13 @@ export default function MyRoleScreen() {
         <View className="shrink-0 items-end gap-1.5">
           {alsoCaregiver ? (
             <View className="rounded-pill bg-caregiver-border/70 px-2.5 py-0.5">
-              <Text className="font-sans-semibold text-[11px] text-caregiver-dark">Doble rol</Text>
+              <Text className="font-sans-semibold text-[11px] text-caregiver-dark">
+                {t('myRole.alsoCaregiver.dualRole')}
+              </Text>
             </View>
           ) : (
             <Badge
-              label="Opcional"
+              label={t('myRole.alsoCaregiver.optional')}
               tone="neutral"
               className="px-2.5 py-0.5"
               textClassName="text-[11px]"
@@ -143,9 +147,9 @@ export default function MyRoleScreen() {
           alsoCaregiver ? 'border-caregiver-border/60' : 'border-brand-border/40',
         ].join(' ')}
       >
-        {CAREGIVER_CAPABILITIES.map((label) => (
+        {CAREGIVER_CAPABILITIES.map((labelKey) => (
           <View
-            key={label}
+            key={labelKey}
             className={[
               'flex-row items-center gap-1.5 rounded-pill border px-3 py-1',
               alsoCaregiver
@@ -166,7 +170,7 @@ export default function MyRoleScreen() {
                   : 'font-sans-medium text-ink-muted',
               ].join(' ')}
             >
-              {label}
+              {t(labelKey)}
             </Text>
           </View>
         ))}
@@ -181,11 +185,9 @@ export default function MyRoleScreen() {
           step={3}
           totalSteps={4}
           backDisabled={submitting}
-          title="Tu rol en el círculo"
+          title={t('myRole.title')}
           subtitle={
-            personName
-              ? `Como creador del círculo, liderarás la coordinación del cuidado de ${personName}.`
-              : 'Como creador del círculo, liderarás la coordinación y asistencia diaria.'
+            personName ? t('myRole.subtitleWithName', { name: personName }) : t('myRole.subtitle')
           }
         />
       }
@@ -207,11 +209,15 @@ export default function MyRoleScreen() {
                 className="flex-row items-center gap-1.5 px-3.5 py-1"
               >
                 <Text className="font-sans-medium text-[12px] text-coordinator-dark">
-                  Coordinador
+                  {t('myRole.dualRoleChip.coordinator')}
                 </Text>
                 <Text className="font-sans-medium text-[12px] text-ink-muted">+</Text>
-                <Text className="font-sans-medium text-[12px] text-caregiver-dark">Cuidador</Text>
-                <Text className="font-sans text-[12px] text-ink-muted">· Siguiente: Invitar</Text>
+                <Text className="font-sans-medium text-[12px] text-caregiver-dark">
+                  {t('myRole.dualRoleChip.caregiver')}
+                </Text>
+                <Text className="font-sans text-[12px] text-ink-muted">
+                  {t('myRole.dualRoleChip.nextInvite')}
+                </Text>
               </View>
             </DualRoleGradientSurface>
           ) : null}
@@ -222,8 +228,8 @@ export default function MyRoleScreen() {
             fullWidth
             loading={submitting}
             disabled={submitting}
-            label={submitting ? 'Creando círculo…' : 'Crear Círculo de Cuidado'}
-            accessibilityLabel="Crear Círculo de Cuidado"
+            label={submitting ? t('myRole.submitting') : t('myRole.submit')}
+            accessibilityLabel={t('myRole.submit')}
             rightIcon={
               <ArrowRight
                 size={18}
@@ -251,15 +257,15 @@ export default function MyRoleScreen() {
               />
               <View className="min-w-0 flex-1">
                 <Text className="font-sans-medium text-[16px] leading-[22px] text-ink">
-                  Coordinador Familiar
+                  {t('myRole.coordinatorCard.title')}
                 </Text>
                 <Text className="font-sans-medium text-[12px] leading-[16px] text-brand-dark">
-                  Rol principal del creador
+                  {t('myRole.coordinatorCard.subtitle')}
                 </Text>
               </View>
             </View>
             <Badge
-              label="Asignado"
+              label={t('myRole.coordinatorCard.assigned')}
               tone="brand"
               className="bg-surface px-2.5 py-0.5"
               textClassName="text-[11px]"
@@ -268,18 +274,18 @@ export default function MyRoleScreen() {
 
           <Text className="font-sans text-[13px] leading-[19px] text-ink">
             {personName
-              ? `Supervisarás la asistencia de ${personName}, gestionarás las pautas médicas y coordinarás al equipo.`
-              : 'Supervisarás toda la asistencia, gestionarás las pautas médicas y coordinarás al equipo de cuidado.'}
+              ? t('myRole.coordinatorCard.bodyWithName', { name: personName })
+              : t('myRole.coordinatorCard.body')}
           </Text>
 
           <View className="flex-row flex-wrap gap-2 border-t border-brand-border/50 pt-3">
-            {COORDINATOR_CAPABILITIES.map((label) => (
+            {COORDINATOR_CAPABILITIES.map((labelKey) => (
               <View
-                key={label}
+                key={labelKey}
                 className="flex-row items-center gap-1.5 rounded-pill border border-brand-border bg-surface px-3 py-1"
               >
                 <Check size={12} color={theme.brand.dark} strokeWidth={2.5} />
-                <Text className="font-sans-medium text-[12px] text-brand-dark">{label}</Text>
+                <Text className="font-sans-medium text-[12px] text-brand-dark">{t(labelKey)}</Text>
               </View>
             ))}
           </View>
@@ -289,7 +295,7 @@ export default function MyRoleScreen() {
         <Pressable
           accessibilityRole="switch"
           accessibilityState={{ checked: alsoCaregiver }}
-          accessibilityLabel="¿También realizas turnos de cuidado presencial?"
+          accessibilityLabel={t('myRole.alsoCaregiver.a11y')}
           disabled={submitting}
           onPress={() => setAlsoCaregiver((prev) => !prev)}
           style={({ pressed }) => [{ transform: [{ scale: pressed && !submitting ? 0.985 : 1 }] }]}
@@ -311,7 +317,7 @@ export default function MyRoleScreen() {
           )}
         </Pressable>
 
-        <NoticeBanner message="En el siguiente paso podrás invitar a otros familiares o cuidadores. Siempre podrás reajustar los roles desde los ajustes del círculo." />
+        <NoticeBanner message={t('myRole.notice')} />
 
         <ColdStartNotice activeAction={submitting} />
 

@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import {
   Bell,
   CheckCheck,
@@ -78,6 +79,7 @@ export function AlertCard({
   onToggleRead,
 }: AlertCardProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('notifications');
   const priorityMeta = getNotificationPriorityMeta(alert.priority);
   const typeMeta = getNotificationTypeMeta(alert.type);
   const eventTimeLabel = formatNotificationDateTime(alert.eventAt);
@@ -99,8 +101,8 @@ export function AlertCard({
         accessibilityRole="button"
         accessibilityState={{ expanded }}
         accessibilityLabel={`${alert.title}. ${priorityMeta.label}. ${typeMeta.label}. ${
-          isRead ? 'Leída' : 'Sin leer'
-        }. ${expanded ? 'Pulsa para cerrar detalle' : 'Pulsa para ver detalle'}`}
+          isRead ? t('card.read') : t('card.unread')
+        }. ${expanded ? t('card.collapseHint') : t('card.expandHint')}`}
         onPress={onToggleExpand}
         className="flex-row items-start gap-3 active:opacity-80"
       >
@@ -149,7 +151,7 @@ export function AlertCard({
             ].join(' ')}
             numberOfLines={expanded ? undefined : 2}
           >
-            {alert.body || 'No indicado'}
+            {alert.body || t('card.notProvided')}
           </Text>
         </View>
 
@@ -166,7 +168,7 @@ export function AlertCard({
         <View className="mt-3.5 gap-3 border-t border-brand-border/50 pt-3.5">
           {alert.connectivityUncertain ? (
             <NoticeBanner
-              message="Posible falta de conexión en el domicilio"
+              message={t('card.connectivityUncertain')}
               icon={
                 <WifiOff
                   size={iconSizes.sm}
@@ -178,19 +180,23 @@ export function AlertCard({
           ) : null}
 
           <View className="gap-2 rounded-compact bg-card-gray px-3.5 py-3">
-            <DetailRow label="Motivo" value={reasonText ?? 'No indicado'} muted={!reasonText} />
             <DetailRow
-              label="Cuidador"
-              value={caregiverText ?? 'No indicado'}
+              label={t('card.reason')}
+              value={reasonText ?? t('card.notProvided')}
+              muted={!reasonText}
+            />
+            <DetailRow
+              label={t('card.caregiver')}
+              value={caregiverText ?? t('card.notProvided')}
               muted={!caregiverText}
             />
-            <DetailRow label="Hora del suceso" value={eventTimeLabel} />
-            <DetailRow label="Hora de recepción" value={receivedTimeLabel} />
+            <DetailRow label={t('card.eventTime')} value={eventTimeLabel} />
+            <DetailRow label={t('card.receivedTime')} value={receivedTimeLabel} />
           </View>
 
           <Button
-            label={isRead ? 'Marcar como no leída' : 'Marcar como leída'}
-            accessibilityLabel={isRead ? 'Marcar como no leída' : 'Marcar como leída'}
+            label={isRead ? t('card.markUnread') : t('card.markRead')}
+            accessibilityLabel={isRead ? t('card.markUnread') : t('card.markRead')}
             variant="outline"
             size="sm"
             leftIcon={

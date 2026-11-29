@@ -2,8 +2,10 @@ import { useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react-native';
 import { vars } from 'nativewind';
+import { useTranslation } from 'react-i18next';
 import { AppText, Button, IconBadge } from '@/components/ds';
 import { toLocalDateKey } from '@/domain/logbook';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 
 interface LogbookCalendarModalProps {
@@ -22,14 +24,13 @@ interface LogbookCalendarModalDialogProps {
   datesWithEntries?: Set<string>;
 }
 
-const WEEKDAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
-
 function LogbookCalendarModalDialog({
   selectedDate,
   onSelectDate,
   onClose,
   datesWithEntries,
 }: LogbookCalendarModalDialogProps) {
+  const { t, i18n } = useTranslation(['logbook', 'common']);
   const theme = useRoleTheme();
   const cssVarsStyle = useMemo(() => vars(theme.cssVariables), [theme]);
   const [viewDate, setViewDate] = useState<Date>(() => new Date(selectedDate));
@@ -41,13 +42,23 @@ function LogbookCalendarModalDialog({
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
 
+  const weekdayLabels = useMemo(() => {
+    const formatter = new Intl.DateTimeFormat(getDateBcp47Tag(i18n.language), {
+      weekday: 'narrow',
+    });
+    return Array.from({ length: 7 }, (_, index) => {
+      const label = formatter.format(new Date(2024, 0, 1 + index));
+      return label.charAt(0).toUpperCase() + label.slice(1);
+    });
+  }, [i18n.language]);
+
   const monthLabel = useMemo(() => {
-    const formatted = new Intl.DateTimeFormat('es-ES', {
+    const formatted = new Intl.DateTimeFormat(getDateBcp47Tag(i18n.language), {
       month: 'long',
       year: 'numeric',
     }).format(viewDate);
     return formatted.charAt(0).toUpperCase() + formatted.slice(1);
-  }, [viewDate]);
+  }, [viewDate, i18n.language]);
 
   const calendarDays = useMemo(() => {
     const firstDayOfMonth = new Date(year, month, 1);
@@ -140,7 +151,7 @@ function LogbookCalendarModalDialog({
       <View style={[styles.overlay, cssVarsStyle]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar calendario"
+          accessibilityLabel={t('calendar.closeA11y')}
           style={[StyleSheet.absoluteFill, styles.backdrop]}
           onPress={onClose}
         />
@@ -161,12 +172,12 @@ function LogbookCalendarModalDialog({
                 }
               />
               <AppText variant="subtitle" tone="brandDark" className="flex-1" numberOfLines={1}>
-                Seleccionar fecha
+                {t('calendar.title')}
               </AppText>
             </View>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Cerrar calendario"
+              accessibilityLabel={t('calendar.closeA11y')}
               onPress={onClose}
               className="h-8 w-8 shrink-0 items-center justify-center rounded-full bg-card-gray active:opacity-75"
             >
@@ -178,7 +189,7 @@ function LogbookCalendarModalDialog({
           <View className="mb-4 flex-row items-center justify-between px-1">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Mes anterior"
+              accessibilityLabel={t('calendar.prevMonth')}
               onPress={handlePrevMonth}
               className="h-9 w-9 items-center justify-center rounded-full bg-brand-soft active:opacity-75"
             >
@@ -187,7 +198,7 @@ function LogbookCalendarModalDialog({
             <Text className="font-sans-semibold text-[15px] text-ink">{monthLabel}</Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Mes siguiente"
+              accessibilityLabel={t('calendar.nextMonth')}
               onPress={handleNextMonth}
               disabled={isNextMonthDisabled}
               className={`h-9 w-9 items-center justify-center rounded-full bg-brand-soft ${
@@ -200,7 +211,7 @@ function LogbookCalendarModalDialog({
 
           {/* Weekday Headers */}
           <View className="mb-2 flex-row justify-around">
-            {WEEKDAYS.map((w, idx) => (
+            {weekdayLabels.map((w, idx) => (
               <View key={idx} className="h-7 w-9 items-center justify-center">
                 <Text className="font-sans-medium text-[12px] text-ink-muted">{w}</Text>
               </View>
@@ -219,7 +230,7 @@ function LogbookCalendarModalDialog({
                   <Pressable
                     disabled={item.isFuture}
                     accessibilityRole="button"
-                    accessibilityLabel={`Día ${item.dayNumber}`}
+                    accessibilityLabel={t('calendar.dayA11y', { day: item.dayNumber })}
                     accessibilityState={{ selected: item.isSelected, disabled: item.isFuture }}
                     onPress={() => item.date && handleSelectDay(item.date)}
                     className={[
@@ -256,8 +267,13 @@ function LogbookCalendarModalDialog({
 
           {/* Footer Actions */}
           <View className="mt-5 flex-row items-center justify-between border-t border-brand-border/40 pt-3">
-            <Button label="Ir a hoy" variant="brand" size="sm" onPress={handlePickToday} />
-            <Button label="Cerrar" variant="ghost" size="sm" onPress={onClose} />
+            <Button
+              label={t('calendar.goToToday')}
+              variant="brand"
+              size="sm"
+              onPress={handlePickToday}
+            />
+            <Button label={t('common:actions.close')} variant="ghost" size="sm" onPress={onClose} />
           </View>
         </View>
       </View>

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Platform,
@@ -51,11 +52,6 @@ const cameraModule = loadCameraModule();
 
 type TabMode = 'manual' | 'qr';
 
-const JOIN_TABS: readonly SegmentedControlOption<TabMode>[] = [
-  { key: 'manual', label: 'Introducir código' },
-  { key: 'qr', label: 'Escanear QR' },
-];
-
 type Props = {
   visible: boolean;
   onJoined?: (response: OnboardingCircleResponse) => void;
@@ -64,6 +60,14 @@ type Props = {
 
 function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['careCircle', 'common']);
+  const joinTabs = useMemo<readonly SegmentedControlOption<TabMode>[]>(
+    () => [
+      { key: 'manual', label: t('join.tabs.manual') },
+      { key: 'qr', label: t('join.tabs.qr') },
+    ],
+    [t],
+  );
   const { updateAuthenticatedUser } = useAuth();
   const activeElderlyContext = useOptionalActiveElderly();
   const isDualRole = Boolean(
@@ -132,9 +136,7 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
       onClose();
     } catch (err) {
       scanLockRef.current = false;
-      setError(
-        isApiError(err) ? err.message : 'No se pudo unir al círculo. Revisa el código e inténtalo.',
-      );
+      setError(isApiError(err) ? err.message : t('join.errors.joinFailed'));
     } finally {
       setSubmitting(false);
     }
@@ -143,7 +145,7 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
   function handleManualSubmit() {
     const normalized = sanitizeManualInviteCode(code);
     if (normalized.length < INVITATION_CODE_LENGTH) {
-      setError('Introduce el código completo de 6 caracteres.');
+      setError(t('join.errors.incompleteCode'));
       inputRef.current?.focus();
       return;
     }
@@ -156,7 +158,7 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
     }
     const parsed = parseInvitationCodeFromInput(result.data);
     if (!parsed) {
-      setError('El código QR escaneado no corresponde a una invitación válida de easyCare.');
+      setError(t('join.errors.invalidQr'));
       return;
     }
     scanLockRef.current = true;
@@ -173,7 +175,7 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
       visible
       onClose={onClose}
       dismissDisabled={submitting}
-      dismissLabel="Cerrar ventana para unirse a un círculo"
+      dismissLabel={t('join.closeA11y')}
       maxHeight="88%"
       sheetStyle={{ paddingTop: 14 }}
     >
@@ -188,17 +190,17 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
           />
           <View className="min-w-0 flex-1">
             <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-              Unirme a un círculo
+              {t('join.title')}
             </AppText>
             <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
-              Introduce el código de 6 caracteres o escanea el código QR
+              {t('join.subtitle')}
             </Text>
           </View>
         </View>
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar"
+          accessibilityLabel={t('common:actions.close')}
           disabled={submitting}
           onPress={onClose}
           className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75 disabled:opacity-40"
@@ -209,7 +211,7 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
 
       <View className="mt-4">
         <SegmentedControl
-          options={JOIN_TABS}
+          options={joinTabs}
           value={tab}
           dualRole={isDualRole}
           onChange={(nextTab) => {
@@ -233,16 +235,21 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
           <Card variant="muted" className="p-4">
             <View className="mb-3 flex-row items-center justify-between">
               <Text className="font-sans-semibold text-[11px] uppercase tracking-wider text-ink-muted">
-                Código temporal <Text className="text-brand-dark">*</Text>
+                {t('join.codeLabel')} <Text className="text-brand-dark">*</Text>
               </Text>
               {isComplete ? (
                 <View className="flex-row items-center gap-1 rounded-pill bg-brand-soft px-2.5 py-0.5">
                   <Check size={12} color={theme.brand.dark} strokeWidth={2.5} />
-                  <Text className="font-sans-semibold text-[11px] text-brand-dark">Completo</Text>
+                  <Text className="font-sans-semibold text-[11px] text-brand-dark">
+                    {t('join.complete')}
+                  </Text>
                 </View>
               ) : (
                 <Badge
-                  label={`${code.length}/${INVITATION_CODE_LENGTH} caracteres`}
+                  label={t('join.charCount', {
+                    current: code.length,
+                    total: INVITATION_CODE_LENGTH,
+                  })}
                   tone="neutral"
                   className="bg-surface px-2.5 py-0.5"
                   textClassName="text-[11px]"
@@ -252,7 +259,7 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
 
             <Pressable
               accessibilityRole="none"
-              accessibilityLabel="Campo de código de invitación de 6 caracteres"
+              accessibilityLabel={t('join.codeFieldA11y')}
               onPress={() => inputRef.current?.focus()}
               className="relative w-full"
             >
@@ -317,12 +324,12 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
 
             <View className="mt-3 flex-row items-center justify-between">
               <Text className="font-sans text-[11px] text-ink-muted">
-                No distingue mayúsculas ni minúsculas.
+                {t('join.caseInsensitive')}
               </Text>
               {code.length > 0 && !submitting ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Borrar código"
+                  accessibilityLabel={t('join.clearCode')}
                   onPress={() => {
                     setCode('');
                     setError(null);
@@ -331,7 +338,9 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
                   className="flex-row items-center gap-1 rounded-pill bg-surface px-2.5 py-1 active:opacity-75"
                 >
                   <X size={12} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
-                  <Text className="font-sans-medium text-[11px] text-ink-muted">Borrar</Text>
+                  <Text className="font-sans-medium text-[11px] text-ink-muted">
+                    {t('join.clear')}
+                  </Text>
                 </Pressable>
               ) : null}
             </View>
@@ -344,14 +353,13 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
               icon={<Camera size={24} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />}
             />
             <Text className="text-center font-sans-semibold text-[14px] text-ink">
-              Escáner de cámara no disponible en este entorno
+              {t('join.cameraUnavailable.title')}
             </Text>
             <Text className="text-center font-sans text-[12px] leading-[18px] text-ink-muted">
-              Puedes introducir directamente el código manual de 6 caracteres que aparece debajo del
-              QR de invitación.
+              {t('join.cameraUnavailable.body')}
             </Text>
             <Button
-              label="Usar código manual"
+              label={t('join.cameraUnavailable.useManual')}
               variant="brand"
               size="sm"
               onPress={() => setTab('manual')}
@@ -366,15 +374,14 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
               icon={<Camera size={24} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />}
             />
             <Text className="text-center font-sans-semibold text-[14px] text-ink">
-              Permiso de cámara necesario
+              {t('join.cameraPermission.title')}
             </Text>
             <Text className="text-center font-sans text-[12px] leading-[18px] text-ink-muted">
-              Autoriza el acceso a la cámara para escanear el código QR mostrado por el coordinador
-              familiar.
+              {t('join.cameraPermission.body')}
             </Text>
             <Button
-              label="Permitir cámara"
-              accessibilityLabel="Permitir acceso a la cámara"
+              label={t('join.cameraPermission.allow')}
+              accessibilityLabel={t('join.cameraPermission.allowA11y')}
               variant="primary"
               size="sm"
               onPress={() => {
@@ -386,7 +393,9 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
         ) : cameraGranted === null ? (
           <View className="items-center gap-2 py-8">
             <ActivityIndicator color={theme.brand.primary} />
-            <Text className="font-sans text-[12px] text-ink-muted">Preparando cámara…</Text>
+            <Text className="font-sans text-[12px] text-ink-muted">
+              {t('join.preparingCamera')}
+            </Text>
           </View>
         ) : (
           <View className="overflow-hidden rounded-card border-[1.5px] border-brand-border bg-ink">
@@ -400,9 +409,7 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
             </View>
             <View className="bg-ink px-4 py-3">
               <Text className="text-center font-sans-medium text-[12px] text-white">
-                {submitting
-                  ? 'Código detectado · Vinculando círculo…'
-                  : 'Apunta al código QR generado desde «Invitar al círculo»'}
+                {submitting ? t('join.scanDetected') : t('join.scanHint')}
               </Text>
             </View>
           </View>
@@ -422,8 +429,8 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
 
         {tab === 'manual' ? (
           <Button
-            label={submitting ? 'Vinculando círculo…' : 'Unirme al círculo'}
-            accessibilityLabel="Unirme al círculo"
+            label={submitting ? t('join.linking') : t('join.submit')}
+            accessibilityLabel={t('join.submit')}
             variant="primary"
             size="lg"
             fullWidth

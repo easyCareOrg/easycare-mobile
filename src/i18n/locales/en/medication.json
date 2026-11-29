@@ -1,0 +1,307 @@
+{
+  "doseStatus": {
+    "pending": "Pending",
+    "administered": "Taken",
+    "omitted": "Skipped",
+    "refused": "Refused"
+  },
+  "elderlyDoseStatus": {
+    "pending": "Pending",
+    "administered": "Recorded",
+    "notAdministered": "Not taken"
+  },
+  "format": {
+    "pill": "Tablet",
+    "liquid": "Liquid",
+    "injection": "Injection",
+    "drops": "Drops"
+  },
+  "frequency": {
+    "short": "every {{hours}}h"
+  },
+  "validation": {
+    "nameRequired": "Enter the medication's brand name.",
+    "nameTooLong": "The name cannot exceed {{max}} characters.",
+    "activeIngredientTooLong": "The active ingredient cannot exceed {{max}} characters.",
+    "formatRequired": "Choose the medication form.",
+    "medicationRequired": "Choose a medication.",
+    "doseRequired": "Enter the dose to give, for example 10 mg.",
+    "dosePositive": "The dose must be greater than zero.",
+    "doseFormat": "The dose must include a number and its unit, for example 10 mg or 0.5 tablets.",
+    "unitTooLong": "The unit cannot exceed {{max}} characters.",
+    "frequencyRequired": "Choose how many hours apart it is taken.",
+    "frequencyInteger": "The frequency must be a whole number of hours, greater than zero.",
+    "frequencyTooHigh": "The frequency cannot exceed {{max}} hours.",
+    "intakeTimeInvalid": "The dose time is not valid.",
+    "startDateInvalid": "The start date is not valid.",
+    "endDateInvalid": "The end date is not valid.",
+    "endDateBeforeStart": "The end date cannot be before the start date.",
+    "instructionsTooLong": "The instructions cannot exceed {{max}} characters.",
+    "reasonOmittedRequired": "Enter the reason the dose was skipped.",
+    "reasonRefusedRequired": "Enter the reason the dose was refused.",
+    "reasonTooLong": "The reason cannot exceed {{max}} characters."
+  },
+  "errors": {
+    "loadFailed": "Couldn't load the medication.",
+    "invalidMedication": "Check the medication details.",
+    "invalidPrescription": "Check the prescription details.",
+    "medicationUnavailable": "The selected medication is no longer available.",
+    "doseAlreadyRecorded": "This dose has already been recorded.",
+    "doseWrongDay": "This dose doesn't belong to the day you are viewing.",
+    "doseNoLongerScheduled": "This dose is no longer scheduled in the prescription.",
+    "scanFormatRequired": "Choose the medication form for every selected item.",
+    "scanMedicationIncomplete": "Check the medication details: some fields are incomplete.",
+    "scanPrescriptionIncomplete": "Check the prescriptions: some required fields are incomplete.",
+    "scanConfirmDuplicates": "Explicitly confirm the duplicate medications before saving."
+  },
+  "doseRecording": {
+    "success": {
+      "administered": "Dose recorded as taken.",
+      "omitted": "Dose recorded as skipped.",
+      "refused": "Dose recorded as refused."
+    },
+    "alreadyAdministeredAt": "This dose was already recorded as taken at {{time}}. The original record has been kept.",
+    "alreadyAdministered": "This dose was already recorded as taken. The original record has been kept.",
+    "alreadyNotAdministered": "This dose was already recorded as not taken. The original record has been kept."
+  },
+  "health": {
+    "title": "Health",
+    "loading": "Loading health…",
+    "offline": {
+      "caregiver": "You're offline. You can view what's already downloaded and record doses; they'll be sent once you're back online.",
+      "coordinator": "You're offline. You can view and manage saved prescriptions; they'll sync once you're back online."
+    },
+    "noElderly": {
+      "title": "No older person assigned",
+      "coordinator": "There are no older people in your circle yet. They'll appear here once they sync.",
+      "caregiver": "You don't have any older person assigned on this device."
+    },
+    "prescriptionsSection": "Prescriptions",
+    "stats": {
+      "taken": "Taken",
+      "pending": "Pending",
+      "total": "Total"
+    },
+    "newMedicationRecord": "Add new medication",
+    "medicationButton": "Medication",
+    "newMedicationA11y": "New medication",
+    "noDosesToday": "No doses scheduled today.",
+    "otherPrescriptions": "Other prescriptions set up",
+    "noPrescriptions": "This older person doesn't have any prescriptions yet.",
+    "saveError": "Couldn't save. Your details are still here, please try again.",
+    "saveErrorWithReason": "Couldn't save: {{reason}} Your details are still here, please try again.",
+    "deleteConfirm": {
+      "title": "Delete prescription",
+      "message": "Do you want to delete the prescription for “{{name}}”?"
+    },
+    "everyHours": "Every {{hours}}h",
+    "permission": {
+      "title": "Permission required",
+      "camera": "Allow camera access to scan prescriptions.",
+      "library": "Allow photo library access to scan prescriptions."
+    },
+    "captureFailed": "Couldn't capture the image. Please try again.",
+    "scanPicker": {
+      "title": "Scan prescription",
+      "message": "Choose where the photo comes from",
+      "library": "Photo library",
+      "camera": "Camera"
+    },
+    "toast": {
+      "medicationAdded": "Medication added.",
+      "prescriptionUpdated": "Prescription updated.",
+      "prescriptionAdded": "Prescription added.",
+      "prescriptionDeleted": "Prescription deleted.",
+      "medicalRecordUpdated": "Medical record updated."
+    },
+    "thisMedication": "this medication",
+    "deleteFailed": "Couldn't delete the prescription. Please try again.",
+    "editPrescriptionA11y": "Edit prescription for {{name}}",
+    "medicationUnavailable": "Medication unavailable",
+    "activeIngredient": "Active ingredient: {{value}}",
+    "dose": {
+      "exceptionA11y": "{{name}}, {{status}}. View record details",
+      "recordAtA11y": "Record {{name}} dose due at {{time}}",
+      "alreadyRecordedA11y": "{{name}} already recorded as {{status}}",
+      "accordionA11y": "{{name}}, {{dose}}, due at {{time}}, {{status}}",
+      "takenAt": "Taken · {{time}}",
+      "record": "Record dose",
+      "recordA11y": "Record {{name}} dose"
+    },
+    "prescription": {
+      "accordionA11y": "{{name}}, {{dose}}, every {{hours}} hours, at {{time}}",
+      "edit": "Edit prescription"
+    }
+  },
+  "doseSheet": {
+    "scheduled": "{{dose}} · Scheduled for {{time}}",
+    "reasonLabel": "Reason for exception (Skipped / Refused)",
+    "reasonA11y": "Reason for exception",
+    "reasonPlaceholder": "E.g. was asleep, ran out, nausea beforehand…"
+  },
+  "elderly": {
+    "title": "Today's medication",
+    "subtitle": "Check your doses and confirm once you've taken them.",
+    "loading": "Loading medication…",
+    "downloading": "Downloading your medication…",
+    "empty": "You have no doses scheduled for today",
+    "medicationFallback": "Medication",
+    "doseA11y": "{{name}}, {{dose}}, at {{time}}, {{status}}",
+    "recordedAt": "Recorded at {{time}}",
+    "recordA11y": "Record {{name}} dose",
+    "closeNotice": "Close notice",
+    "confirmSheet": {
+      "title": "Confirm dose",
+      "body": "You're about to record <bold>{{name}}</bold>, {{dose}}, due at {{time}}."
+    },
+    "toast": {
+      "recorded": "Dose recorded.",
+      "alreadyRecorded": "This dose was already recorded.",
+      "alreadyNotAdministered": "This dose was already recorded as not taken.",
+      "rejoinedCircle": "You've rejoined the care circle."
+    }
+  },
+  "history": {
+    "title": "Medical history",
+    "manageDocs": "Manage documents",
+    "documentation": "Documents",
+    "idCard": "Identification record",
+    "idCardA11y": "Open identification record in the emergency card",
+    "allergyCard": "Allergy card",
+    "allergyCardA11y": "Open allergy card in the emergency card",
+    "allergyCardWithCountA11y": "Open allergy card, {{summary}}",
+    "allergiesCount_one": "{{count}} allergy recorded",
+    "allergiesCount_other": "{{count}} allergies recorded",
+    "view": "View",
+    "prescriptions": "Prescriptions",
+    "pendingReview_one": "{{count}} to review",
+    "pendingReview_other": "{{count}} to review",
+    "scanning": "Scanning…",
+    "noScans": "No prescriptions scanned yet. Use “Scan prescription” to digitise one and create its schedules automatically.",
+    "reports": "Medical reports",
+    "noReports": "No weekly reports saved on this device yet.",
+    "openReportA11y": "Open weekly report for {{range}}",
+    "exportReportA11y": "Export report for {{range}} as PDF",
+    "reportSummary": "Medication {{medsDone}}/{{medsTotal}} · Tasks {{tasksDone}}/{{tasksTotal}}",
+    "reportNoData": "This report has no entries to export as PDF.",
+    "pdfFailed": "Couldn't generate the PDF. Please try again.",
+    "generateReport": "Generate report",
+    "viewAll": "View all"
+  },
+  "historyActions": {
+    "title": "Documents and history",
+    "subtitle": "Choose what you'd like to do with the medical documents.",
+    "scan": "Scan prescription",
+    "scanning": "Scanning prescription…",
+    "scanDescription": "Digitise a prescription from the camera or photo library",
+    "weeklyReport": "Generate weekly report",
+    "weeklyReportDescription": "Create a summary of the last 7 days and export it as PDF",
+    "editMedical": "Edit medical details",
+    "editMedicalDescription": "Update allergies, conditions, SIP number and GP",
+    "emergencyCard": "View emergency card",
+    "emergencyCardDescription": "Check identification, allergies and contacts offline"
+  },
+  "medicationForm": {
+    "nameLabel": "Brand name *",
+    "nameA11y": "Brand name",
+    "namePlaceholder": "E.g. Paracetamol Cinfa",
+    "activeIngredientLabel": "Active ingredient (optional)",
+    "activeIngredientA11y": "Active ingredient",
+    "activeIngredientPlaceholder": "E.g. Paracetamol",
+    "formatLabel": "Form *",
+    "formatA11y": "Form",
+    "saveAndPrescribe": "Add and create prescription →",
+    "saveOnly": "Just add"
+  },
+  "prescriptionForm": {
+    "newTitle": "New prescription",
+    "editTitle": "Edit prescription",
+    "medicationLabel": "Medication *",
+    "medicationA11y": "Medication",
+    "medicationPlaceholder": "Select a medication",
+    "noMedications": "No medications yet. Create one with “+ Medication”.",
+    "doseLabel": "Dose *",
+    "doseA11y": "Dose",
+    "dosePlaceholder": "E.g. 10 mg",
+    "frequencyLabel": "Every (hours) *",
+    "frequencyA11y": "Every (hours)",
+    "frequencyPlaceholder": "Select the frequency",
+    "intakeTimeLabel": "Dose time *",
+    "startDateLabel": "Start date *",
+    "endDateLabel": "End date (optional)",
+    "instructionsLabel": "Special instructions (optional)",
+    "instructionsA11y": "Special instructions",
+    "instructionsPlaceholder": "E.g. On an empty stomach with a glass of water",
+    "saveChanges": "Save changes",
+    "add": "Add prescription"
+  },
+  "scan": {
+    "notDetected": "Not detected",
+    "reviewDisclaimer": "Review and confirm each medication against the paper prescription before saving. This tool is for administrative support only",
+    "unreadableMessage": "No medications could be read from the image. Try a sharper photo",
+    "unreadable": "Unreadable",
+    "duplicateBanner": "There is already an active prescription for this medication",
+    "duplicateHint": "If you confirm, an additional prescription will be created.",
+    "status": {
+      "pending": "Waiting to upload",
+      "uploading": "Uploading...",
+      "uploaded": "Uploaded to server",
+      "processing": "Processing...",
+      "extracting": "Extracting medications...",
+      "completed": "Ready to review",
+      "error": "Error"
+    },
+    "fields": {
+      "name": "Name *",
+      "start": "Start *",
+      "end": "End (optional)",
+      "instructions": "Instructions"
+    },
+    "card": {
+      "title": "Prescription scan",
+      "openA11y": "Open prescription scan details"
+    }
+  },
+  "scanDetail": {
+    "title": "Prescription review",
+    "loading": "Loading scan…",
+    "loadingItems": "Loading detected medications…",
+    "unavailable": {
+      "title": "Scan unavailable",
+      "message": "This scan is no longer available."
+    },
+    "restricted": {
+      "title": "Restricted access",
+      "message": "Only the coordinating family member can review prescription scans."
+    },
+    "permission": {
+      "camera": "Allow camera access to scan again.",
+      "library": "Allow photo library access to scan again."
+    },
+    "newPhoto": {
+      "title": "New photo",
+      "message": "Choose where the photo comes from to try again"
+    },
+    "retryFailed": "Couldn't retry. Please try again.",
+    "discard": "Discard",
+    "discardAll": "Discard all",
+    "discardFailed": "Couldn't discard the scan.",
+    "discardConfirm": {
+      "title": "Discard scan",
+      "message": "Discard this scan and all its drafts?"
+    },
+    "completeRequired": "Fill in the required fields marked “Not detected”.",
+    "saveFailed": "Couldn't save the prescriptions.",
+    "duplicateConfirm": {
+      "title": "Duplicate prescription",
+      "message": "There is already an active prescription for at least one medication. Create an additional prescription?",
+      "confirm": "Create anyway"
+    },
+    "unreadableTitle": "Prescription unreadable",
+    "errorTitle": "Processing error",
+    "errorMessage": "Processing failed. You can try again.",
+    "noDrafts": "No drafts waiting for review.",
+    "closeScan": "Close scan",
+    "saveToEmar": "Save to eMAR"
+  }
+}

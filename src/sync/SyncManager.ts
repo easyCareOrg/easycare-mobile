@@ -1,3 +1,5 @@
+import { t } from '@/i18n/core';
+
 export type SyncSnapshot = {
   connection: 'checking' | 'online' | 'offline' | 'unavailable';
   status: 'idle' | 'pending' | 'syncing' | 'synced' | 'error';
@@ -223,7 +225,7 @@ export class SyncManager {
         this.update({
           status: 'error',
           pendingCount: null,
-          error: 'No se pudo comprobar el almacenamiento local.',
+          error: t('errors:sync.localStorageCheckFailed'),
         });
       }
       return null;
@@ -312,13 +314,12 @@ export class SyncManager {
         status: 'error',
         error:
           phase === 'storage'
-            ? 'No se pudo comprobar el almacenamiento local.'
+            ? t('errors:sync.localStorageCheckFailed')
             : kind === 'unauthorized'
-              ? 'Inicia sesión de nuevo para sincronizar.'
+              ? t('errors:sync.signInAgain')
               : kind === 'network'
-                ? 'No se pudo conectar con el servidor. Se reintentará automáticamente.'
-                : (detail ??
-                  'No se pudo sincronizar. Los cambios pendientes se conservan en el dispositivo.'),
+                ? t('errors:sync.serverUnreachable')
+                : (detail ?? t('errors:sync.failedKeepPending')),
       });
       await this.refreshPending();
       retry = kind === 'network';

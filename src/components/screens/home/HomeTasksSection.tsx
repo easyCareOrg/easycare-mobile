@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { CircleCheck, CircleMinus, ClipboardList, ClockFading } from 'lucide-react-native';
 import { Card, CheckCircle, ProgressBar, SectionHeader } from '@/components/ds';
 import type { DailyTask } from '@/database/models';
@@ -28,24 +29,23 @@ export function HomeTasksSection({
   onCompleteTask,
 }: Props) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('home');
   const isDualRole = canCoordinate && canCaregive;
 
   return (
     <View className="gap-3.5">
       <SectionHeader
-        title="Tareas Pendientes"
+        title={t('tasks.title')}
         dualRole={isDualRole}
         onActionPress={onOpenActivities}
-        actionAccessibilityLabel="Ver todas las actividades"
+        actionAccessibilityLabel={t('tasks.seeAll')}
       />
 
       <ProgressBar completed={completed} total={total} percent={percent} dualRole={isDualRole} />
 
       {tasks.length === 0 ? (
         <Card variant="muted" onPress={onOpenActivities} className="px-4 py-3.5">
-          <Text className="font-sans text-[13px] text-ink-muted">
-            Hoy no hay actividades programadas.
-          </Text>
+          <Text className="font-sans text-[13px] text-ink-muted">{t('tasks.empty')}</Text>
         </Card>
       ) : (
         <View className="gap-3.5 pt-0.5">
@@ -54,7 +54,11 @@ export function HomeTasksSection({
             const isCompleted = task.status === 'COMPLETED';
             const isSkipped = task.status === 'SKIPPED';
             const timeSuffix = scheduledTime ? `, ${formatTime(scheduledTime)}` : '';
-            const statusText = isCompleted ? 'completada' : isSkipped ? 'omitida' : 'pendiente';
+            const statusText = isCompleted
+              ? t('tasks.status.completed')
+              : isSkipped
+                ? t('tasks.status.skipped')
+                : t('tasks.status.pending');
 
             const handleRowPress = () => {
               if (canCaregive && isPending) {
@@ -101,7 +105,9 @@ export function HomeTasksSection({
                         size={iconSizes.md}
                         disabled={!isPending}
                         accessibilityLabel={
-                          isPending ? `Marcar ${title} como completada` : `${title} ya completada`
+                          isPending
+                            ? t('tasks.markCompletedA11y', { title })
+                            : t('tasks.alreadyCompletedA11y', { title })
                         }
                         onToggle={
                           isPending

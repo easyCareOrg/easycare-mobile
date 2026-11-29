@@ -1,4 +1,6 @@
 import { addDays, occursOn, type RecurrenceRule, type TaskStatus } from '@/domain/recurrence';
+import { t } from '@/i18n/core';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 
 export type ActivityDayRelation = 'past' | 'today' | 'future';
 
@@ -54,51 +56,20 @@ export type ActivitiesDaySummary<
   percent: number;
 };
 
-const WEEKDAYS_LONG_ES = [
-  'Domingo',
-  'Lunes',
-  'Martes',
-  'Miércoles',
-  'Jueves',
-  'Viernes',
-  'Sábado',
-] as const;
-
-const WEEKDAYS_SHORT_ES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'] as const;
-
-const MONTHS_LONG_ES = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-] as const;
-
-const MONTHS_SHORT_ES = [
-  'ene',
-  'feb',
-  'mar',
-  'abr',
-  'may',
-  'jun',
-  'jul',
-  'ago',
-  'sep',
-  'oct',
-  'nov',
-  'dic',
-] as const;
-
 function parseLocalDate(isoDate: string): Date {
   const [year, month, day] = isoDate.split('-').map(Number);
   return new Date(year, (month || 1) - 1, day || 1);
+}
+
+function capitalize(value: string): string {
+  return value.charAt(0).toLocaleUpperCase(getDateBcp47Tag()) + value.slice(1);
+}
+
+function formatDateParts(date: Date, weekday: 'long' | 'short', month: 'long' | 'short'): string {
+  const locale = getDateBcp47Tag();
+  const weekdayLabel = new Intl.DateTimeFormat(locale, { weekday }).format(date);
+  const dayMonth = new Intl.DateTimeFormat(locale, { day: 'numeric', month }).format(date);
+  return `${capitalize(weekdayLabel)} ${dayMonth}`;
 }
 
 /** Compares `selectedDate` against `today` ("yyyy-MM-dd"). */
@@ -117,10 +88,7 @@ export function getActivityDayRelation(selectedDate: string, today: string): Act
  * e.g. "Miércoles 11 de noviembre".
  */
 export function formatActivityHeaderDate(isoDate: string): string {
-  const date = parseLocalDate(isoDate);
-  const weekday = WEEKDAYS_LONG_ES[date.getDay()] ?? '';
-  const month = MONTHS_LONG_ES[date.getMonth()] ?? '';
-  return `${weekday} ${date.getDate()} de ${month}`;
+  return formatDateParts(parseLocalDate(isoDate), 'long', 'long');
 }
 
 /**
@@ -128,18 +96,15 @@ export function formatActivityHeaderDate(isoDate: string): string {
  */
 export function formatActivityPillLabel(selectedDate: string, today: string): string {
   if (selectedDate === today) {
-    return 'Hoy';
+    return t('activities:dates.today');
   }
   if (selectedDate === addDays(today, -1)) {
-    return 'Ayer';
+    return t('activities:dates.yesterday');
   }
   if (selectedDate === addDays(today, 1)) {
-    return 'Mañana';
+    return t('activities:dates.tomorrow');
   }
-  const date = parseLocalDate(selectedDate);
-  const weekday = WEEKDAYS_SHORT_ES[date.getDay()] ?? '';
-  const month = MONTHS_SHORT_ES[date.getMonth()] ?? '';
-  return `${weekday} ${date.getDate()} ${month}`;
+  return formatDateParts(parseLocalDate(selectedDate), 'short', 'short');
 }
 
 function compareActivities<
@@ -164,7 +129,7 @@ function compareActivities<
     return 1;
   }
 
-  return a.title.localeCompare(b.title, 'es');
+  return a.title.localeCompare(b.title, getDateBcp47Tag());
 }
 
 /**
@@ -183,6 +148,7 @@ export function buildActivitiesForDate<
   today: string,
   routines: readonly TRoutine[],
   tasks: readonly TTask[],
+  fallbackTitle: string = t('activities:fallbackTitle'),
 ): ActivitiesDaySummary<TTask, TRoutine> {
   const relation = getActivityDayRelation(selectedDate, today);
   const dayTasks = tasks.filter((task) => task.scheduledDate === selectedDate);
@@ -197,7 +163,7 @@ export function buildActivitiesForDate<
       key: `task:${task.id}`,
       task,
       routine,
-      title: routine?.title ?? task.title ?? 'Actividad',
+      title: routine?.title ?? task.title ?? fallbackTitle,
       description: routine?.description ?? null,
       scheduledTime: routine?.scheduledTime ?? null,
       isCritical: Boolean(routine?.isCritical),
@@ -248,10 +214,10 @@ export function buildActivitiesForDate<
 export function validateStandaloneTaskTitle(title: string): string | null {
   const trimmed = title.trim();
   if (trimmed.length === 0) {
-    return 'El nombre de la tarea es obligatorio.';
+    return t('activities:errors.taskNameRequired');
   }
   if (trimmed.length > 120) {
-    return 'El nombre no puede superar 120 caracteres.';
+    return t('activities:errors.taskNameTooLong');
   }
   return null;
 }

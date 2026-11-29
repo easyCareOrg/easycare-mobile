@@ -1,11 +1,20 @@
 import type { DoseStatus } from '@/domain/emar';
+import { t } from '@/i18n/core';
 
 /** Labels for the adult-mayor medication screen (state not color-only). */
 export const ELDERLY_DOSE_STATUS_LABELS: Record<DoseStatus, string> = {
-  PENDING: 'Pendiente',
-  ADMINISTERED: 'Registrada',
-  OMITTED: 'No administrada',
-  REFUSED: 'No administrada',
+  get PENDING() {
+    return t('medication:elderlyDoseStatus.pending');
+  },
+  get ADMINISTERED() {
+    return t('medication:elderlyDoseStatus.administered');
+  },
+  get OMITTED() {
+    return t('medication:elderlyDoseStatus.notAdministered');
+  },
+  get REFUSED() {
+    return t('medication:elderlyDoseStatus.notAdministered');
+  },
 };
 
 export function elderlyDoseStatusLabel(status: DoseStatus): string {

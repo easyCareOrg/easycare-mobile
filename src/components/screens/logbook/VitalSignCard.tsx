@@ -1,4 +1,5 @@
 import { Activity, Droplet, HeartPulse, Thermometer, Wind } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { InfoEntryCard } from '@/components/ds';
 import {
   formatLogbookEntryMeta,
@@ -31,6 +32,7 @@ function VitalSignIcon({ type, color }: { type: VitalSignTypeKey; color: string 
 }
 
 export default function VitalSignCard({ item }: VitalSignCardProps) {
+  useTranslation('logbook');
   const theme = useRoleTheme();
   const title = getVitalSignDisplayLabel(item.type, item.label);
   const trailingValue = formatVitalValueWithUnit(item.valueDisplay, item.unit);

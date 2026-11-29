@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { User, X } from 'lucide-react-native';
 import {
@@ -48,6 +49,7 @@ function DetailRow({ label, value, selectable = false }: DetailRowProps) {
  */
 export function MemberProfileSheet({ member, elderlyName, onClose }: MemberProfileSheetProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['careCircle', 'common']);
 
   if (!member) {
     return null;
@@ -63,7 +65,7 @@ export function MemberProfileSheet({ member, elderlyName, onClose }: MemberProfi
     <BottomSheetModal
       visible
       onClose={onClose}
-      dismissLabel={`Cerrar perfil de ${member.fullName}`}
+      dismissLabel={t('profileSheet.closeA11y', { name: member.fullName })}
       keyboardAvoiding={false}
       maxHeight="85%"
       sheetStyle={{ paddingTop: 14 }}
@@ -73,13 +75,13 @@ export function MemberProfileSheet({ member, elderlyName, onClose }: MemberProfi
       <View className="flex-row items-center justify-between gap-3">
         <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
           <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-            {member.isCurrentUser ? 'Mi perfil' : 'Perfil del miembro'}
+            {member.isCurrentUser ? t('profileSheet.myProfile') : t('profileSheet.memberProfile')}
           </AppText>
-          <Badge label="Próximamente" tone="warning" />
+          <Badge label={t('profileSheet.comingSoon')} tone="warning" />
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar"
+          accessibilityLabel={t('common:actions.close')}
           onPress={onClose}
           className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
         >
@@ -123,7 +125,7 @@ export function MemberProfileSheet({ member, elderlyName, onClose }: MemberProfi
               </Text>
               {member.isCurrentUser ? (
                 <Badge
-                  label="Tú"
+                  label={t('member.you')}
                   tone="brand"
                   className="px-2 py-0.5"
                   textClassName="text-[11px]"
@@ -137,30 +139,36 @@ export function MemberProfileSheet({ member, elderlyName, onClose }: MemberProfi
         </View>
 
         <Card variant="muted" className="gap-3.5">
-          <DetailRow label="Nombre completo" value={member.fullName} />
+          <DetailRow label={t('profileSheet.fullName')} value={member.fullName} />
           {member.email ? (
             <>
               <View className="h-px bg-surface" />
-              <DetailRow label="Correo electrónico" value={member.email} selectable />
+              <DetailRow label={t('profileSheet.email')} value={member.email} selectable />
             </>
           ) : null}
           <View className="h-px bg-surface" />
-          <DetailRow label="Rol en este círculo" value={rolesLabel} />
+          <DetailRow label={t('profileSheet.roleInCircle')} value={rolesLabel} />
           <View className="h-px bg-surface" />
-          <DetailRow label="Estado" value={statusMeta.sentenceLabel} />
+          <DetailRow label={t('profileSheet.status')} value={statusMeta.sentenceLabel} />
           <View className="h-px bg-surface" />
-          <DetailRow label="Círculo activo" value={elderlyName} />
+          <DetailRow label={t('profileSheet.activeCircle')} value={elderlyName} />
         </Card>
 
         <NoticeBanner
           message={
             member.isCurrentUser
-              ? 'Próximamente podrás editar tus datos personales, contraseña y foto de perfil desde aquí.'
-              : 'Próximamente podrás consultar y editar más detalles del perfil de este miembro desde aquí.'
+              ? t('profileSheet.comingSoonSelf')
+              : t('profileSheet.comingSoonOther')
           }
         />
 
-        <Button label="Entendido" variant="brand" size="md" fullWidth onPress={onClose} />
+        <Button
+          label={t('common:actions.understood')}
+          variant="brand"
+          size="md"
+          fullWidth
+          onPress={onClose}
+        />
       </ScrollView>
     </BottomSheetModal>
   );

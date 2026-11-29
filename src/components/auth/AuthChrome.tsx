@@ -1,8 +1,48 @@
 import { Pressable, Text, View } from 'react-native';
-import { AlertCircle, Eye, EyeOff } from 'lucide-react-native';
+import { useRouter, type Href } from 'expo-router';
+import { AlertCircle, ArrowLeft, Eye, EyeOff } from 'lucide-react-native';
 import Svg, { Path } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 import { AppText, BrandLogo, Button, DualRoleGradientSurface } from '@/components/ds';
-import { iconStrokes, palette, radii, useRoleTheme } from '@/theme';
+import { iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
+
+type AuthBackButtonProps = {
+  fallbackHref?: Href;
+};
+
+/**
+ * Subtle DS pill back control for `(auth)` screens returning to the welcome screen.
+ */
+export function AuthBackButton({ fallbackHref = '/welcome' as Href }: AuthBackButtonProps) {
+  const router = useRouter();
+  const theme = useRoleTheme();
+  const { t } = useTranslation('common');
+
+  return (
+    <View className="flex-row items-center">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('actions.back')}
+        hitSlop={8}
+        onPress={() => {
+          if (router.canGoBack()) {
+            router.back();
+          } else {
+            router.replace(fallbackHref);
+          }
+        }}
+        className="flex-row items-center gap-1.5 self-start rounded-pill bg-card-gray px-3.5 py-2 active:opacity-75"
+      >
+        <ArrowLeft
+          size={iconSizes.sm}
+          color={theme.neutral.ink}
+          strokeWidth={iconStrokes.regular}
+        />
+        <Text className="font-sans-medium text-[13px] text-ink">{t('actions.back')}</Text>
+      </Pressable>
+    </View>
+  );
+}
 
 type AuthBrandHeaderProps = {
   title: string;
@@ -79,6 +119,7 @@ type AuthGoogleButtonProps = {
 };
 
 export function AuthGoogleButton({ loading, disabled, onPress }: AuthGoogleButtonProps) {
+  const { t } = useTranslation('auth');
   return (
     <Button
       variant="outline"
@@ -86,7 +127,7 @@ export function AuthGoogleButton({ loading, disabled, onPress }: AuthGoogleButto
       fullWidth
       loading={loading}
       disabled={disabled}
-      label="Continuar con Google"
+      label={t('google.continue')}
       leftIcon={<GoogleLogoIcon size={18} />}
       style={{ borderRadius: radii.pill }}
       textClassName="shrink text-center"
@@ -95,11 +136,14 @@ export function AuthGoogleButton({ loading, disabled, onPress }: AuthGoogleButto
   );
 }
 
-export function AuthDivider({ label = 'o' }: { label?: string }) {
+export function AuthDivider({ label }: { label?: string }) {
+  const { t } = useTranslation('auth');
   return (
     <View className="my-0.5 flex-row items-center gap-3">
       <View className="h-px flex-1 bg-brand-border/60" />
-      <Text className="font-sans-medium text-[12px] text-ink-muted">{label}</Text>
+      <Text className="font-sans-medium text-[12px] text-ink-muted">
+        {label ?? t('chrome.divider')}
+      </Text>
       <View className="h-px flex-1 bg-brand-border/60" />
     </View>
   );
@@ -134,11 +178,12 @@ export function PasswordVisibilityButton({
   onToggle,
 }: PasswordVisibilityButtonProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('auth');
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+      accessibilityLabel={visible ? t('chrome.hidePassword') : t('chrome.showPassword')}
       accessibilityState={{ selected: visible, disabled }}
       disabled={disabled}
       hitSlop={8}

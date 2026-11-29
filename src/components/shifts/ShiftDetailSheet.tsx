@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Pencil, X } from 'lucide-react-native';
 import { AppText, Button, Card } from '@/components/ds';
@@ -30,10 +31,15 @@ type Props = {
   onClose: () => void;
 };
 
-const NOT_INDICATED = 'No indicado';
-
-function DetailRow({ label, value }: { label: string; value: string }) {
-  const isMissing = value === NOT_INDICATED;
+function DetailRow({
+  label,
+  value,
+  isMissing = false,
+}: {
+  label: string;
+  value: string;
+  isMissing?: boolean;
+}) {
   return (
     <View className="gap-0.5">
       <Text className="font-sans-medium text-[11px] uppercase tracking-wider text-ink-muted">
@@ -61,8 +67,10 @@ export function ShiftDetailSheet({
   onClose,
 }: Props) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['shifts', 'common']);
   const caregiverName = resolveCaregiverFullName(shift.caregiverId, lookup);
-  const notes = shift.notes?.trim() ? shift.notes.trim() : NOT_INDICATED;
+  const trimmedNotes = shift.notes?.trim() ?? '';
+  const notes = trimmedNotes || t('visits.notIndicated');
   const isWeekly = shift.rule.assignmentType === 'WEEKLY';
   const schedule = formatDetailSchedule({
     startDate: occurrence.absoluteStartDate,
@@ -83,11 +91,11 @@ export function ShiftDetailSheet({
 
       <View className="mb-4 flex-row items-center justify-between gap-3">
         <AppText variant="subtitle" tone="brandDark" accessibilityRole="header" className="flex-1">
-          Detalle del turno
+          {t('detail.title')}
         </AppText>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar detalle"
+          accessibilityLabel={t('detail.close')}
           className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card-gray active:opacity-75"
           onPress={onClose}
         >
@@ -102,21 +110,24 @@ export function ShiftDetailSheet({
         contentContainerClassName="pb-2"
       >
         <Card variant="muted" className="gap-3">
-          <DetailRow label="Cuidador asignado" value={caregiverName} />
+          <DetailRow label={t('detail.assignedCaregiver')} value={caregiverName} />
           <View className="h-px bg-surface" />
           <DetailRow
-            label="Tipo de asignación"
+            label={t('form.assignmentType')}
             value={formatAssignmentTypeLabel(shift.rule.assignmentType)}
           />
           <View className="h-px bg-surface" />
-          <DetailRow label="Fecha" value={formatShiftDetailDate(occurrence.occurrenceStartDate)} />
+          <DetailRow
+            label={t('form.date')}
+            value={formatShiftDetailDate(occurrence.occurrenceStartDate)}
+          />
           <View className="h-px bg-surface" />
-          <DetailRow label="Horario" value={schedule} />
+          <DetailRow label={t('detail.schedule')} value={schedule} />
           {isWeekly ? (
             <>
               <View className="h-px bg-surface" />
               <DetailRow
-                label="Vigencia"
+                label={t('detail.validity')}
                 value={formatPatternValidity({
                   startDate: shift.rule.startDate,
                   endDate: shift.rule.endDate,
@@ -126,14 +137,14 @@ export function ShiftDetailSheet({
             </>
           ) : null}
           <View className="h-px bg-surface" />
-          <DetailRow label="Notas de cobertura" value={notes} />
+          <DetailRow label={t('form.notes')} value={notes} isMissing={!trimmedNotes} />
         </Card>
       </ScrollView>
 
       {canCoordinate ? (
         <Button
-          label={isWeekly ? 'Editar patrón' : 'Editar turno'}
-          accessibilityLabel={isWeekly ? 'Editar patrón' : 'Editar turno'}
+          label={isWeekly ? t('detail.editPattern') : t('form.editTitle')}
+          accessibilityLabel={isWeekly ? t('detail.editPattern') : t('form.editTitle')}
           variant="primary"
           size="md"
           fullWidth

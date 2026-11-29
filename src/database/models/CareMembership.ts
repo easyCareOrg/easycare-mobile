@@ -2,6 +2,7 @@ import { Model } from '@nozbe/watermelondb';
 import { date, field, readonly, writer } from '@nozbe/watermelondb/decorators';
 import type { Role } from '@/api/types';
 import { isRole } from '@/domain/roles';
+import { t } from '@/i18n/core';
 
 export type MembershipStatus = 'ACTIVE' | 'INACTIVE' | 'REVOKED';
 
@@ -49,23 +50,23 @@ export class CareMembership extends Model {
 
   static formatRolesLabel(roles: readonly Role[]): string {
     if (roles.includes('ELDERLY') && roles.every((role) => role === 'ELDERLY')) {
-      return 'Adulto mayor';
+      return t('careCircle:roles.elderly');
     }
     const hasCoordinator = roles.includes('FAMILY_COORDINATOR');
     const hasCaregiver = roles.includes('CAREGIVER');
     if (hasCoordinator && hasCaregiver) {
-      return 'Coordinador y Cuidador';
+      return t('careCircle:roles.coordinatorAndCaregiver');
     }
     if (hasCoordinator) {
-      return 'Coordinador familiar';
+      return t('careCircle:roles.familyCoordinator');
     }
     if (hasCaregiver) {
-      return 'Cuidador/a';
+      return t('careCircle:roles.caregiverInclusive');
     }
     if (roles.includes('ELDERLY')) {
-      return 'Adulto mayor';
+      return t('careCircle:roles.elderly');
     }
-    return 'Sin rol activo';
+    return t('careCircle:roles.none');
   }
 
   get parsedRoles(): Role[] {
@@ -79,7 +80,7 @@ export class CareMembership extends Model {
   @writer async updateRoles(newRoles: Role[]): Promise<void> {
     const serialized = CareMembership.serializeRoles(newRoles);
     if (serialized === '[]') {
-      throw new Error('Selecciona al menos un rol válido.');
+      throw new Error(t('careCircle:errors.roleRequired'));
     }
     await this.update((record) => {
       record.roles = serialized;

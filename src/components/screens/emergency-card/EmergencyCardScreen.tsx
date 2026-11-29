@@ -11,6 +11,7 @@ import {
   type TextStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
 import {
   ArrowLeft,
@@ -40,7 +41,7 @@ import {
 } from '@/components/ds';
 import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 import {
-  NOT_PROVIDED,
+  notProvided,
   type CardText,
   type EmergencyCardNotDownloaded,
   type EmergencyCardReady,
@@ -49,18 +50,18 @@ import {
   type EmergencyPhone,
 } from '@/domain/emergencyCard';
 import { useEmergencyCard } from '@/hooks/useEmergencyCard';
+import { t as translate } from '@/i18n/core';
 import { iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 
 async function call(telUri: string) {
   try {
     await Linking.openURL(telUri);
   } catch {
-    Alert.alert('No se pudo abrir el marcador', 'Marca el número manualmente desde el teléfono.');
+    Alert.alert(
+      translate('emergencyCard:dialerError.title'),
+      translate('emergencyCard:dialerError.message'),
+    );
   }
-}
-
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
 }
 
 /** "No indicado" is shown in muted regular weight so it never reads as real data. */
@@ -122,20 +123,21 @@ function MedicationIcon({ format }: { format: string | null }) {
 
 function MedicationBlock({ items }: { items: EmergencyMedicationItem[] }) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('emergencyCard');
 
   return (
     <View className="gap-3">
       <View className="flex-row flex-wrap items-center justify-between gap-2">
-        <SectionHeader title="Medicación actual" className="min-w-0 flex-1" />
+        <SectionHeader title={t('medication.title')} className="min-w-0 flex-1" />
         {items.length > 0 ? (
-          <Badge label={plural(items.length, 'pauta', 'pautas')} tone="brand" />
+          <Badge label={t('medication.count', { count: items.length })} tone="brand" />
         ) : null}
       </View>
 
       {items.length === 0 ? (
         <EmptyBlock
           icon={<Pill size={20} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />}
-          message="Sin pautas de medicación activas"
+          message={t('medication.empty')}
         />
       ) : (
         <Card variant="outlined" className="py-1.5">
@@ -171,13 +173,14 @@ function MedicationBlock({ items }: { items: EmergencyMedicationItem[] }) {
 
 function Last24hBlock({ items }: { items: EmergencyLogItem[] }) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('emergencyCard');
 
   return (
     <View className="gap-3">
       <View className="flex-row flex-wrap items-center justify-between gap-2">
-        <SectionHeader title="Últimas 24 horas" className="min-w-0 flex-1" />
+        <SectionHeader title={t('last24h.title')} className="min-w-0 flex-1" />
         {items.length > 0 ? (
-          <Badge label={plural(items.length, 'registro', 'registros')} tone="brand" />
+          <Badge label={t('last24h.count', { count: items.length })} tone="brand" />
         ) : null}
       </View>
 
@@ -186,7 +189,7 @@ function Last24hBlock({ items }: { items: EmergencyLogItem[] }) {
           icon={
             <FileText size={20} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
           }
-          message="Sin registros en las últimas 24 h"
+          message={t('last24h.empty')}
         />
       ) : (
         <View className="gap-2.5">
@@ -196,9 +199,13 @@ function Last24hBlock({ items }: { items: EmergencyLogItem[] }) {
               <View
                 key={item.key}
                 accessible
-                accessibilityLabel={`${item.dayLabel} a las ${item.timeLabel}. ${
-                  isIncident ? 'Incidencia' : 'Constante'
-                }: ${item.text}. Registrado por ${item.author}`}
+                accessibilityLabel={t('last24h.itemA11y', {
+                  day: item.dayLabel,
+                  time: item.timeLabel,
+                  kind: isIncident ? t('last24h.kindIncident') : t('last24h.kindVitalSign'),
+                  text: item.text,
+                  author: item.author,
+                })}
               >
                 <Card variant="outlined" className="gap-2 rounded-card">
                   <View className="flex-row flex-wrap items-center justify-between gap-2">
@@ -235,6 +242,7 @@ function Last24hBlock({ items }: { items: EmergencyLogItem[] }) {
 
 function CallButton({ name, phone }: { name: string; phone: EmergencyPhone }) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('emergencyCard');
   if (!phone.telUri) {
     return null;
   }
@@ -242,8 +250,8 @@ function CallButton({ name, phone }: { name: string; phone: EmergencyPhone }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Llamar a ${name}`}
-      accessibilityHint={`Abre el marcador con el número ${phone.text}`}
+      accessibilityLabel={t('contacts.callA11y', { name })}
+      accessibilityHint={t('contacts.callHint', { phone: phone.text })}
       onPress={() => void call(telUri)}
       hitSlop={4}
       style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.94 : 1 }] }]}
@@ -263,6 +271,7 @@ function PersonRow({
   phone: EmergencyPhone;
   detail?: string;
 }) {
+  const { t } = useTranslation('emergencyCard');
   if (!name.provided && !phone.provided) {
     return (
       <Value value={name} className="font-sans-semibold text-[15px] leading-[21px] text-ink" />
@@ -280,7 +289,7 @@ function PersonRow({
           <Text className={phone.provided ? undefined : 'font-sans'}>{phone.text}</Text>
         </Text>
       </View>
-      <CallButton name={name.provided ? name.text : 'este contacto'} phone={phone} />
+      <CallButton name={name.provided ? name.text : t('contacts.thisContact')} phone={phone} />
     </View>
   );
 }
@@ -340,7 +349,7 @@ function NotDownloaded({
   isDualRole: boolean;
 }) {
   const theme = useRoleTheme();
-  const whose = 'la ficha de emergencia';
+  const { t } = useTranslation('emergencyCard');
   const downloadIcon = (
     <Download
       size={iconSizes.md}
@@ -370,12 +379,10 @@ function NotDownloaded({
         accessibilityRole="header"
         className="text-center"
       >
-        Aún no hay datos descargados
+        {t('notDownloaded.title')}
       </AppText>
       <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
-        {card.offline
-          ? `Conéctate a Internet para sincronizar ${whose}.`
-          : `Se descargará ${whose} en cuanto termine la sincronización.`}
+        {card.offline ? t('notDownloaded.offline') : t('notDownloaded.pending')}
       </Text>
     </Card>
   );
@@ -383,6 +390,7 @@ function NotDownloaded({
 
 function ReadyCard({ card, isDualRole }: { card: EmergencyCardReady; isDualRole: boolean }) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('emergencyCard');
 
   const heroContent = (
     <View className="gap-4" style={{ position: 'relative', zIndex: 1 }}>
@@ -399,7 +407,9 @@ function ReadyCard({ card, isDualRole }: { card: EmergencyCardReady; isDualRole:
           </Text>
           <View className="flex-row flex-wrap gap-2">
             <Badge
-              label={card.age.provided ? card.age.text : `Edad: ${NOT_PROVIDED}`}
+              label={
+                card.age.provided ? card.age.text : t('hero.ageMissing', { value: notProvided() })
+              }
               tone="neutral"
               className="bg-surface px-3 py-1"
               textClassName={
@@ -411,8 +421,8 @@ function ReadyCard({ card, isDualRole }: { card: EmergencyCardReady; isDualRole:
             <Badge
               label={
                 card.bloodType.provided
-                  ? `Grupo ${card.bloodType.text}`
-                  : `Grupo sanguíneo: ${NOT_PROVIDED}`
+                  ? t('hero.bloodType', { value: card.bloodType.text })
+                  : t('hero.bloodTypeMissing', { value: notProvided() })
               }
               tone={card.bloodType.provided ? 'danger' : 'neutral'}
               className={
@@ -430,11 +440,11 @@ function ReadyCard({ card, isDualRole }: { card: EmergencyCardReady; isDualRole:
 
       <View
         accessible
-        accessibilityLabel={`Número SIP: ${card.sipNumber.text}`}
+        accessibilityLabel={t('hero.sipA11y', { value: card.sipNumber.text })}
         className="flex-row flex-wrap items-center justify-between gap-2 rounded-compact border-[1.5px] border-brand-border bg-surface px-4 py-3.5"
       >
         <Text className="font-sans-semibold text-[13px] uppercase tracking-wider text-brand-dark">
-          Nº SIP
+          {t('hero.sipLabel')}
         </Text>
         <Value
           value={card.sipNumber}
@@ -471,8 +481,8 @@ function ReadyCard({ card, isDualRole }: { card: EmergencyCardReady; isDualRole:
             className="shrink font-sans-medium text-[12px] leading-[16px]"
           >
             {card.lastSyncedLabel
-              ? `Datos actualizados ${card.lastSyncedLabel}`
-              : 'Hora de sincronización no disponible, espere un momento'}
+              ? t('syncPill.updated', { when: card.lastSyncedLabel })
+              : t('syncPill.unavailable')}
           </Text>
         </View>
       ) : null}
@@ -505,7 +515,7 @@ function ReadyCard({ card, isDualRole }: { card: EmergencyCardReady; isDualRole:
             }
           />
           <AppText variant="subtitle" tone="ink" accessibilityRole="header" className="flex-1">
-            Alergias
+            {t('allergies')}
           </AppText>
         </View>
 
@@ -531,7 +541,7 @@ function ReadyCard({ card, isDualRole }: { card: EmergencyCardReady; isDualRole:
 
       {/* Patologías conocidas */}
       <View className="gap-3">
-        <SectionHeader title="Patologías conocidas" />
+        <SectionHeader title={t('pathologies')} />
         <Card variant="outlined" className="py-1.5">
           {card.pathologies.map((pathology, index) => (
             <View
@@ -560,7 +570,7 @@ function ReadyCard({ card, isDualRole }: { card: EmergencyCardReady; isDualRole:
 
       {/* Contactos de emergencia (Médico de cabecera + Contactos familiares) */}
       <View className="gap-3">
-        <SectionHeader title="Contactos de emergencia" />
+        <SectionHeader title={t('contacts.title')} />
         <Card variant="outlined" className="gap-4">
           <View className="gap-2.5">
             <View className="flex-row items-center gap-2">
@@ -569,7 +579,7 @@ function ReadyCard({ card, isDualRole }: { card: EmergencyCardReady; isDualRole:
                 accessibilityRole="header"
                 className="font-sans-semibold text-[12px] uppercase tracking-wider text-brand-dark"
               >
-                Médico de cabecera
+                {t('contacts.doctor')}
               </Text>
             </View>
             <PersonRow name={card.doctor.name} phone={card.doctor.phone} />
@@ -584,7 +594,7 @@ function ReadyCard({ card, isDualRole }: { card: EmergencyCardReady; isDualRole:
                 accessibilityRole="header"
                 className="font-sans-semibold text-[12px] uppercase tracking-wider text-brand-dark"
               >
-                Contactos familiares
+                {t('contacts.family')}
               </Text>
             </View>
             <View className="gap-3">
@@ -613,6 +623,7 @@ export default function EmergencyCardScreen() {
   const theme = useRoleTheme();
   const { canCoordinate, canCaregive } = useCurrentElderlyPermissions();
   const { card, allowed, isLoading } = useEmergencyCard();
+  const { t } = useTranslation(['emergencyCard', 'common']);
 
   const isDualRole = canCoordinate && canCaregive;
   const showDualUnavailableIcon = isDualRole || (!canCoordinate && !canCaregive);
@@ -629,19 +640,19 @@ export default function EmergencyCardScreen() {
   if (card?.kind === 'not_downloaded') {
     banner = (
       <OfflineBanner
-        title={card.offline ? 'Sin conexión' : 'Sincronizando'}
-        subtitle="Todavía no se ha sincronizado este dispositivo"
+        title={card.offline ? t('banner.offline') : t('banner.syncing')}
+        subtitle={t('banner.notSynced')}
       />
     );
   } else if (card?.kind === 'ready' && card.offline) {
     banner = (
       <OfflineBanner
-        title="Sin conexión"
-        titleDetail="Mostrando los datos guardados"
+        title={t('banner.offline')}
+        titleDetail={t('banner.showingSaved')}
         subtitle={
           card.lastSyncedLabel
-            ? `Última sincronización: ${card.lastSyncedLabel}`
-            : 'Última sincronización: no disponible. Conéctate a Internet para actualizar'
+            ? t('banner.lastSync', { when: card.lastSyncedLabel })
+            : t('banner.lastSyncUnavailable')
         }
       />
     );
@@ -663,23 +674,23 @@ export default function EmergencyCardScreen() {
         <View className="gap-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Volver"
+            accessibilityLabel={t('common:actions.back')}
             hitSlop={8}
             onPress={goBack}
             className="flex-row items-center gap-1.5 self-start rounded-pill py-1 pr-3 active:opacity-70"
           >
             <ArrowLeft size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
             <Text className="font-sans-semibold text-[14px] leading-[18px] text-brand-dark">
-              Volver
+              {t('common:actions.back')}
             </Text>
           </Pressable>
 
           <View className="gap-1">
             <AppText variant="title" tone="brandDark" accessibilityRole="header">
-              Ficha de emergencia
+              {t('header.title')}
             </AppText>
             <Text className="font-sans-medium text-[13px] leading-[18px] text-ink-muted">
-              Datos críticos para actuar con rapidez
+              {t('header.subtitle')}
             </Text>
           </View>
         </View>
@@ -687,9 +698,7 @@ export default function EmergencyCardScreen() {
         {isLoading ? (
           <View className="items-center gap-3 py-12">
             <ActivityIndicator color={theme.brand.primary} />
-            <Text className="font-sans text-[14px] text-ink-muted">
-              Cargando ficha de emergencia…
-            </Text>
+            <Text className="font-sans text-[14px] text-ink-muted">{t('header.loading')}</Text>
           </View>
         ) : !allowed ? (
           <Card variant="outlined" className="items-center gap-3 rounded-card p-6">
@@ -712,14 +721,13 @@ export default function EmergencyCardScreen() {
               accessibilityRole="header"
               className="text-center"
             >
-              Ficha no disponible
+              {t('unavailable.title')}
             </AppText>
             <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
-              Selecciona una persona de la que seas cuidador o coordinador familiar para ver su
-              ficha de emergencia.
+              {t('unavailable.message')}
             </Text>
             <Button
-              label="Volver a Inicio"
+              label={t('unavailable.backHome')}
               variant="brand"
               size="md"
               className="mt-1 self-center"

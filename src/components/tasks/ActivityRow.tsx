@@ -7,8 +7,9 @@ import {
   ClockFading,
   X,
 } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { Badge, CheckCircle, NoticeBanner } from '@/components/ds';
-import { TASK_STATUS_LABELS } from '@/constants/routines';
+import { taskStatusLabel } from '@/constants/routines';
 import type { TaskStatus } from '@/domain/recurrence';
 import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 import { dateToTime, formatTime } from '@/utils/time';
@@ -52,6 +53,7 @@ export function ActivityRow({
   onSkip,
 }: ActivityRowProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('activities');
   const isPending = status === 'PENDING';
   const isCompleted = status === 'COMPLETED';
   const isSkipped = status === 'SKIPPED';
@@ -69,9 +71,9 @@ export function ActivityRow({
 
   const rowAccessibilityLabel = [
     title,
-    scheduledTime ? `a las ${formatTime(scheduledTime)}` : null,
-    isCritical ? 'crítica' : null,
-    TASK_STATUS_LABELS[status],
+    scheduledTime ? t('row.atTime', { time: formatTime(scheduledTime) }) : null,
+    isCritical ? t('row.criticalA11y') : null,
+    taskStatusLabel(status),
   ]
     .filter(Boolean)
     .join(', ');
@@ -121,7 +123,7 @@ export function ActivityRow({
 
             {isCritical ? (
               <Badge
-                label="Crítica"
+                label={t('row.critical')}
                 tone="warning"
                 className="px-2 py-0.5"
                 textClassName="text-[11px]"
@@ -135,7 +137,9 @@ export function ActivityRow({
             ) : null}
 
             {showCoordinatorContext && isStandalone ? (
-              <Text className="font-sans text-[12px] leading-[16px] text-ink-muted">Puntual</Text>
+              <Text className="font-sans text-[12px] leading-[16px] text-ink-muted">
+                {t('row.standalone')}
+              </Text>
             ) : null}
 
             {isCompleted && completedAt ? (
@@ -146,7 +150,9 @@ export function ActivityRow({
 
             {isSkipped ? (
               <Text className="font-sans-medium text-[12px] leading-[16px] text-ink-muted">
-                {completedAt ? `✕ ${dateToTime(completedAt)} · Omitida` : 'Omitida'}
+                {completedAt
+                  ? t('row.skippedAt', { time: dateToTime(completedAt) })
+                  : taskStatusLabel('SKIPPED')}
               </Text>
             ) : null}
           </View>
@@ -170,7 +176,7 @@ export function ActivityRow({
               {onSkip ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Omitir ${title}`}
+                  accessibilityLabel={t('row.skipA11y', { title })}
                   hitSlop={8}
                   onPress={(event) => {
                     event.stopPropagation?.();
@@ -195,7 +201,7 @@ export function ActivityRow({
               <CheckCircle
                 checked={false}
                 size={iconSizes.md}
-                accessibilityLabel={`Marcar ${title} como completada`}
+                accessibilityLabel={t('row.completeA11y', { title })}
                 onToggle={
                   onComplete
                     ? (event) => {
@@ -211,7 +217,7 @@ export function ActivityRow({
               checked
               disabled
               size={iconSizes.md}
-              accessibilityLabel={`${title} completada`}
+              accessibilityLabel={t('row.completedA11y', { title })}
             />
           ) : (
             <CircleMinus
@@ -248,7 +254,7 @@ export function ActivityRow({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={rowAccessibilityLabel}
-        accessibilityHint="Pulsa para registrar como completada u omitida"
+        accessibilityHint={t('row.resolveHint')}
         onPress={onPressRow}
         className="active:opacity-75"
       >

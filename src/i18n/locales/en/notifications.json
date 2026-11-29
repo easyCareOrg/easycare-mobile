@@ -1,0 +1,75 @@
+{
+  "screen": {
+    "title": "Notifications",
+    "loading": "Loading notifications…",
+    "markAll": "Mark all",
+    "markAllA11y": "Mark all as read",
+    "noData": {
+      "title": "No data downloaded yet",
+      "description": "Connect to the internet to sync supervision alerts."
+    },
+    "empty": {
+      "title": "No notifications",
+      "description": "Supervision alerts will appear here."
+    },
+    "allCaughtUp": {
+      "title": "All caught up",
+      "description": "You have no unread notifications.",
+      "seeAll": "View all"
+    }
+  },
+  "card": {
+    "read": "Read",
+    "unread": "Unread",
+    "expandHint": "Tap to view details",
+    "collapseHint": "Tap to close details",
+    "notProvided": "Not provided",
+    "connectivityUncertain": "Possible loss of connection at home",
+    "reason": "Reason",
+    "caregiver": "Carer",
+    "eventTime": "Time of event",
+    "receivedTime": "Time received",
+    "markRead": "Mark as read",
+    "markUnread": "Mark as unread"
+  },
+  "priority": {
+    "critical": "Critical",
+    "warning": "Warning"
+  },
+  "type": {
+    "incident": "Incident",
+    "doseOmitted": "Dose omitted",
+    "doseRefused": "Dose refused",
+    "doseOverdue": "Dose unconfirmed",
+    "taskCriticalSkipped": "Critical task skipped",
+    "taskCriticalIncomplete": "Critical task incomplete",
+    "general": "Alert"
+  },
+  "subtitle": {
+    "empty": "Supervision by exception",
+    "count_one": "{{count}} notification",
+    "count_other": "{{count}} notifications",
+    "read_one": "Read",
+    "read_other": "All read",
+    "unread": "{{count}} unread"
+  },
+  "filters": {
+    "all": "All ({{count}})",
+    "allA11y": "All notifications ({{count}})",
+    "unread": "Unread ({{count}})",
+    "unreadA11y": "Unread notifications ({{count}})"
+  },
+  "channels": {
+    "careAlerts": "Care alerts",
+    "familyChat": "Family chat",
+    "reminders": "Reminders"
+  },
+  "reminders": {
+    "medicationFallback": "Medication",
+    "notProvided": "Not provided",
+    "doseTitle": "Medication: {{name}}",
+    "taskFallback": "Task",
+    "taskTitle": "Task: {{label}}",
+    "taskBody": "Review and confirm the task"
+  }
+}

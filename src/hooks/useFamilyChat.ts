@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Q } from '@nozbe/watermelondb';
 import { database } from '@/database';
 import { resolveDeliveryStatus, type MessageDeliveryStatus } from '@/domain/familyChatStatus';
@@ -33,6 +34,7 @@ async function fetchCircleReads(elderlyId: string): Promise<FamilyMessageRead[]>
 export function useFamilyChat(elderlyId: string | null, currentUserId: string | null) {
   const loadKey = elderlyId && currentUserId ? `${elderlyId}:${currentUserId}` : null;
   const sync = useSyncStatus();
+  const { t } = useTranslation('common');
   const [messages, setMessages] = useState<Loaded<FamilyMessage> | null>(null);
   const [reads, setReads] = useState<Loaded<FamilyMessageRead> | null>(null);
   const [memberships, setMemberships] = useState<Loaded<CareMembership> | null>(null);
@@ -183,8 +185,8 @@ export function useFamilyChat(elderlyId: string | null, currentUserId: string | 
     return currentMessages.map((message) => {
       const sender = usersById.get(message.senderId);
       const senderName = sender
-        ? `${sender.firstName} ${sender.lastName}`.trim() || 'Miembro'
-        : 'Miembro';
+        ? `${sender.firstName} ${sender.lastName}`.trim() || t('member.fallbackName')
+        : t('member.fallbackName');
       const isSynced = message._raw._status === 'synced';
       return {
         message,
@@ -200,7 +202,7 @@ export function useFamilyChat(elderlyId: string | null, currentUserId: string | 
         }),
       };
     });
-  }, [activeMembers, currentMessages, currentUserId, readsByMessageId, statusTick, usersById]);
+  }, [activeMembers, currentMessages, currentUserId, readsByMessageId, statusTick, t, usersById]);
 
   const unreadMessageIds = useMemo(() => {
     if (!currentUserId) {

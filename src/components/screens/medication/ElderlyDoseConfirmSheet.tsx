@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+import { Trans, useTranslation } from 'react-i18next';
 import { Info } from 'lucide-react-native';
 import { AppText, Button } from '@/components/ds';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
@@ -22,8 +23,9 @@ export function ElderlyDoseConfirmSheet({
   onConfirm,
   onCancel,
 }: Props) {
+  const { t } = useTranslation(['medication', 'common']);
   const theme = useRoleTheme();
-  const name = dose.medication?.name ?? 'Medicamento';
+  const name = dose.medication?.name ?? t('elderly.medicationFallback');
   const doseText = formatDoseText(dose.prescription.doseAmount, dose.prescription.doseUnit);
   const scheduled = formatMadridTime(dose.scheduledTime);
 
@@ -37,11 +39,15 @@ export function ElderlyDoseConfirmSheet({
     >
       <View className="mb-4 h-1.5 w-10 self-center rounded-full bg-brand-border/60" />
       <AppText variant="sectionTitle" tone="brandDark" accessibilityRole="header">
-        Confirmar toma
+        {t('elderly.confirmSheet.title')}
       </AppText>
       <Text className="mt-2 font-sans text-[17px] leading-[25px] text-ink">
-        Vas a registrar <Text className="font-sans-semibold text-ink">{name}</Text>, {doseText},
-        prevista a las {scheduled}.
+        <Trans
+          t={t}
+          i18nKey="elderly.confirmSheet.body"
+          values={{ name, dose: doseText, time: scheduled }}
+          components={{ bold: <Text className="font-sans-semibold text-ink" /> }}
+        />
       </Text>
       {dose.prescription.instructions ? (
         <View className="mt-3 flex-row items-start gap-2.5 rounded-compact border border-accent-yellow bg-accent-yellow-soft px-3.5 py-2.5">
@@ -74,8 +80,8 @@ export function ElderlyDoseConfirmSheet({
           size="lg"
           fullWidth
           className="min-h-14"
-          label={isSaving ? 'Guardando…' : 'Confirmar toma'}
-          accessibilityLabel="Confirmar toma"
+          label={isSaving ? t('common:status.saving') : t('elderly.confirmSheet.title')}
+          accessibilityLabel={t('elderly.confirmSheet.title')}
           loading={isSaving}
           onPress={onConfirm}
         />
@@ -84,8 +90,8 @@ export function ElderlyDoseConfirmSheet({
           size="lg"
           fullWidth
           className="min-h-14"
-          label="Cancelar"
-          accessibilityLabel="Cancelar"
+          label={t('common:actions.cancel')}
+          accessibilityLabel={t('common:actions.cancel')}
           disabled={isSaving}
           onPress={onCancel}
         />

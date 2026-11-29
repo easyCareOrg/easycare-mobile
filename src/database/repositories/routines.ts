@@ -1,5 +1,6 @@
 import { writeLocal } from '../localWrites';
 import { Q } from '@nozbe/watermelondb';
+import { recurrenceErrorMessage } from '@/constants/routines';
 import {
   isExpired,
   normalizeRule,
@@ -11,6 +12,7 @@ import {
   type RecurrenceRule,
   type RoutineRecurrence,
 } from '@/domain/recurrence';
+import { t } from '@/i18n/core';
 import { database } from '../index';
 import { newUuid } from '../ids';
 import type { Routine } from '../models';
@@ -35,15 +37,15 @@ export type RoutineInput = {
  */
 function assertValid(input: RoutineInput, original: RecurrenceRule | null, today: string): void {
   if (input.title.trim().length === 0) {
-    throw new Error('El nombre de la actividad es obligatorio.');
+    throw new Error(t('activities:errors.activityNameRequired'));
   }
   if (input.description.trim().length === 0) {
-    throw new Error('La descripción es obligatoria.');
+    throw new Error(t('activities:errors.descriptionRequired'));
   }
   const ruleError =
     validateRule(input.rule) ?? validateNotPast(normalizeRule(input.rule), original, today);
   if (ruleError) {
-    throw new Error(ruleError);
+    throw new Error(recurrenceErrorMessage(ruleError));
   }
 }
 

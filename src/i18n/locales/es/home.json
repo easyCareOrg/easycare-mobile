@@ -1,0 +1,160 @@
+{
+  "loadingHome": "Cargando inicio…",
+  "loadingCare": "Cargando información de cuidado…",
+  "greeting": {
+    "default": "Hola",
+    "withName": "Hola, {{name}}"
+  },
+  "toasts": {
+    "taskCompleted": "Tarea registrada como completada.",
+    "taskSkipped": "Tarea registrada como omitida.",
+    "selectElderlyBeforeSaving": "Selecciona un adulto mayor antes de guardar.",
+    "vitalSaved": "Constante registrada con éxito.",
+    "vitalSaveFailed": "Error al guardar la constante.",
+    "incidentSaved": "Incidencia registrada con éxito.",
+    "incidentSaveFailed": "Error al guardar la incidencia.",
+    "handoverSaved": "Traspaso de turno guardado en el dispositivo.",
+    "handoverSaveFailed": "Error al guardar el traspaso de turno.",
+    "circleCreated": "Nuevo círculo de cuidado creado.",
+    "medicalRecordUpdated": "Ficha médica actualizada.",
+    "joinedCircle": "Te has unido al círculo de {{name}}."
+  },
+  "profileCard": {
+    "seniorLabel": "Adulto Sénior",
+    "age_one": "{{count}} año",
+    "age_other": "{{count}} años",
+    "ageUnknown": "Edad no consta",
+    "bloodType": "Grupo {{bloodType}}",
+    "bloodTypeUnknown": "Grupo: no consta",
+    "editA11y": "Editar ficha médica de {{name}}",
+    "allergiesLabel": "Alergias: ",
+    "allergiesUnknown": "Alergias: no consta información."
+  },
+  "empty": {
+    "titleCoordinator": "Aún no hay una persona asociada",
+    "titleCaregiver": "No tienes personas asignadas",
+    "description": "Crea un nuevo círculo de cuidado para un familiar mayor o únete a uno existente con un código QR o código temporal.",
+    "addPerson": "Añadir persona",
+    "addPersonA11y": "Añadir persona mayor",
+    "join": "Unirme (QR / Código)",
+    "joinA11y": "Unirme con código o QR"
+  },
+  "emergency": {
+    "title": "Ficha de emergencia",
+    "subtitle": "Datos para urgencias · Funciona sin conexión",
+    "a11yLabel": "Ficha de emergencia de {{name}}",
+    "a11yHint": "Datos para urgencias. Funciona sin conexión."
+  },
+  "medication": {
+    "title": "Próxima medicación",
+    "goTo": "Ir a medicación",
+    "empty": "Hoy no hay tomas programadas.",
+    "unavailable": "Medicamento no disponible",
+    "everyHours": "Cada {{hours}}h",
+    "exceptionA11y": "{{name}}, {{status}}. Ver detalle del registro",
+    "recordA11y": "Registrar toma de {{name}} de las {{time}}",
+    "alreadyRecordedA11y": "{{name}} ya registrada como {{status}}",
+    "noteLabel": "Nota: "
+  },
+  "tasks": {
+    "title": "Tareas Pendientes",
+    "seeAll": "Ver todas las actividades",
+    "empty": "Hoy no hay actividades programadas.",
+    "status": {
+      "completed": "completada",
+      "skipped": "omitida",
+      "pending": "pendiente"
+    },
+    "markCompletedA11y": "Marcar {{title}} como completada",
+    "alreadyCompletedA11y": "{{title}} ya completada"
+  },
+  "logbook": {
+    "title": "Bitácora",
+    "goTo": "Ir a la bitácora",
+    "subtitleDualRole": "Registro y seguimiento de {{name}}",
+    "subtitleCaregiver": "Cuenta cómo está {{name}}",
+    "subtitleCoordinator": "Último registro de {{name}}",
+    "quickActions": {
+      "vitals": "Constantes",
+      "recordAudio": "Grabar un audio",
+      "incident": "Incidencia",
+      "medication": "Medicación"
+    },
+    "noVitals": "Aún no hay constantes registradas para {{name}}."
+  },
+  "handoverAudio": {
+    "title": "Último audio de relevo",
+    "available": "Audio disponible",
+    "availableWithDuration": "Audio disponible · {{duration}}",
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "processing": "Procesando traspaso…",
+    "openDetailA11y": "Ver detalle del traspaso de turno",
+    "offlineError": "Sin conexión para reproducir el audio remoto.",
+    "pauseA11y": "Pausar último audio de relevo",
+    "playA11y": "Reproducir último audio de relevo",
+    "pause": "Pausar",
+    "listen": "Escuchar",
+    "recordFirstA11y": "Grabar primer audio de relevo",
+    "empty": "Aún no hay audios registrados. Pulsa para grabar uno."
+  },
+  "header": {
+    "activeElderlyA11y": "Adulto mayor activo: {{name}}. Pulsa para cambiar.",
+    "linkOrAddElderlyA11y": "Vincular o añadir persona mayor",
+    "addCircle": "Añadir círculo",
+    "familyChatA11y": "Chat familiar",
+    "familyChatUnreadA11y": "Chat familiar, {{count}} sin leer",
+    "notificationsA11y": "Notificaciones",
+    "notificationsUnreadA11y": "Notificaciones, {{count}} sin leer",
+    "variants": {
+      "compact": "Opción 1 · Compacto (actual)",
+      "centeredBrand": "Opción 2 · Branding centrado + fila actual",
+      "brandActionsTop": "Opción 3 · Branding + iconos / Pill cuidado"
+    }
+  },
+  "shell": {
+    "tabs": {
+      "home": "Inicio",
+      "activities": "Actividades",
+      "health": "Salud",
+      "logbook": "Bitácora",
+      "profile": "Perfil"
+    },
+    "titles": {
+      "careCircle": "Círculo de cuidado",
+      "notifications": "Notificaciones",
+      "familyChat": "Chat familiar",
+      "emergencyCard": "Ficha de emergencia",
+      "handoverDetail": "Traspaso",
+      "prescriptionScan": "Escaneo de receta",
+      "weeklyReport": "Informes semanales",
+      "shifts": "Visitas y turnos"
+    },
+    "switcher": {
+      "dismiss": "Cerrar selector de adulto mayor",
+      "title": "Cambiar persona mayor",
+      "subtitle": "Selecciona el círculo de cuidado activo en la aplicación",
+      "empty": "Todavía no tienes ninguna persona mayor vinculada. Crea un círculo nuevo o únete con un código de invitación.",
+      "coordinatorChip": "Coordinador",
+      "caregiverChip": "Cuidador",
+      "familyChat": "Chat familiar",
+      "familyChatA11y": "Abrir chat familiar del círculo activo",
+      "manageMembers": "Gestionar miembros del círculo activo",
+      "manageMembersA11y": "Gestionar miembros y permisos del círculo actual",
+      "addPerson": "Añadir persona",
+      "addPersonA11y": "Añadir nueva persona mayor",
+      "join": "Unirme (QR)",
+      "joinA11y": "Unirme a otro círculo con código o QR"
+    },
+    "linking": {
+      "checkingA11y": "Comprobando tu vinculación",
+      "checkingShort": "Comprobando",
+      "checking": "Comprobando tu vinculación…",
+      "needsConnection": "Se necesita conexión para comprobar tu vinculación.",
+      "syncError": "No se pudo comprobar tu vinculación. Reinténtalo.",
+      "retryA11y": "Reintentar comprobación de vinculación",
+      "inactive": "Tu vinculación no está activa. Pide a tu coordinador familiar una nueva invitación e introduce el código aquí.",
+      "enterCode": "Introducir código de invitación"
+    }
+  }
+}

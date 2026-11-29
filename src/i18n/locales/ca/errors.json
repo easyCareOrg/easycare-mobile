@@ -1,0 +1,34 @@
+{
+  "generic": {
+    "saveFailed": "No s'ha pogut guardar. Torna-ho a intentar.",
+    "saveFailedWithReason": "No s'ha pogut guardar: {{reason}}",
+    "saveFailedShort": "No s'ha pogut guardar",
+    "elderlyUnavailable": "Esta persona major ja no està disponible al teu compte.",
+    "elderlyUnidentified": "No s'ha pogut identificar la persona major.",
+    "imageRequired": "La imatge és obligatòria.",
+    "invalidSession": "Sessió no vàlida"
+  },
+  "network": {
+    "unreachable": "No s'ha pogut connectar amb el servidor. Si estava en repòs, pot tardar fins a 1 minut a iniciar-se; torna-ho a intentar d'ací a uns segons.",
+    "serverError": "Error del servidor ({{status}})",
+    "serverUnavailable": "Servidor no disponible."
+  },
+  "localWrite": {
+    "signInBeforeSaving": "Inicia la sessió abans de guardar canvis.",
+    "sessionChanged": "La sessió ha canviat.",
+    "careContextChanged": "El context de cura ha canviat."
+  },
+  "sync": {
+    "cancelled": "Sincronització cancel·lada.",
+    "pending": "La sincronització està pendent.",
+    "localStorageCheckFailed": "No s'ha pogut comprovar l'emmagatzematge local.",
+    "signInAgain": "Torna a iniciar la sessió per a sincronitzar.",
+    "serverUnreachable": "No s'ha pogut connectar amb el servidor. Es tornarà a intentar automàticament.",
+    "failedKeepPending": "No s'ha pogut sincronitzar. Els canvis pendents es conserven al dispositiu."
+  },
+  "doseSync": {
+    "noLongerScheduled": "No s'ha pogut sincronitzar eixa confirmació: eixa presa ja no està prevista.",
+    "alreadyRecorded": "No s'ha pogut sincronitzar eixa confirmació: la presa ja estava registrada en un altre dispositiu.",
+    "generic": "No s'ha pogut sincronitzar eixa confirmació de presa."
+  }
+}

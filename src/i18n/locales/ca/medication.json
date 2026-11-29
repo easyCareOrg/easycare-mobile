@@ -1,0 +1,307 @@
+{
+  "doseStatus": {
+    "pending": "Pendent",
+    "administered": "Pres",
+    "omitted": "Omés",
+    "refused": "Rebutjat"
+  },
+  "elderlyDoseStatus": {
+    "pending": "Pendent",
+    "administered": "Registrada",
+    "notAdministered": "No administrada"
+  },
+  "format": {
+    "pill": "Pastilla",
+    "liquid": "Líquid",
+    "injection": "Injecció",
+    "drops": "Gotes"
+  },
+  "frequency": {
+    "short": "c/{{hours}}h"
+  },
+  "validation": {
+    "nameRequired": "Escriu el nom comercial del medicament.",
+    "nameTooLong": "El nom no pot superar els {{max}} caràcters.",
+    "activeIngredientTooLong": "El principi actiu no pot superar els {{max}} caràcters.",
+    "formatRequired": "Tria el format del medicament.",
+    "medicationRequired": "Tria un medicament.",
+    "doseRequired": "Escriu la dosi que cal administrar, per exemple 10 mg.",
+    "dosePositive": "La dosi ha de ser major que zero.",
+    "doseFormat": "La dosi ha de portar un número i la seua unitat, per exemple 10 mg o 0,5 comprimits.",
+    "unitTooLong": "La unitat no pot superar els {{max}} caràcters.",
+    "frequencyRequired": "Tria cada quantes hores es pren.",
+    "frequencyInteger": "La freqüència ha de ser un nombre enter d'hores, major que zero.",
+    "frequencyTooHigh": "La freqüència no pot superar les {{max}} hores.",
+    "intakeTimeInvalid": "L'hora de presa no és vàlida.",
+    "startDateInvalid": "La data d'inici no és vàlida.",
+    "endDateInvalid": "La data de fi no és vàlida.",
+    "endDateBeforeStart": "La data de fi no pot ser anterior a l'inici.",
+    "instructionsTooLong": "Les instruccions no poden superar els {{max}} caràcters.",
+    "reasonOmittedRequired": "Escriu el motiu pel qual s'ha omés la presa.",
+    "reasonRefusedRequired": "Escriu el motiu pel qual s'ha rebutjat la presa.",
+    "reasonTooLong": "El motiu no pot superar els {{max}} caràcters."
+  },
+  "errors": {
+    "loadFailed": "No s'ha pogut carregar la medicació.",
+    "invalidMedication": "Revisa les dades del medicament.",
+    "invalidPrescription": "Revisa les dades de la pauta mèdica.",
+    "medicationUnavailable": "El medicament triat ja no està disponible.",
+    "doseAlreadyRecorded": "Esta presa ja s'ha registrat.",
+    "doseWrongDay": "Esta presa no correspon al dia que estàs consultant.",
+    "doseNoLongerScheduled": "Esta presa ja no està prevista en la pauta.",
+    "scanFormatRequired": "Tria el format del medicament en tots els elements seleccionats.",
+    "scanMedicationIncomplete": "Revisa les dades del medicament: hi ha camps sense completar.",
+    "scanPrescriptionIncomplete": "Revisa les pautes: hi ha camps obligatoris sense completar.",
+    "scanConfirmDuplicates": "Confirma explícitament els medicaments duplicats abans de guardar."
+  },
+  "doseRecording": {
+    "success": {
+      "administered": "Presa registrada com a administrada.",
+      "omitted": "Presa registrada com a omesa.",
+      "refused": "Presa registrada com a rebutjada."
+    },
+    "alreadyAdministeredAt": "Esta presa ja es va registrar com a administrada a les {{time}}. Es conserva el registre original.",
+    "alreadyAdministered": "Esta presa ja es va registrar com a administrada. Es conserva el registre original.",
+    "alreadyNotAdministered": "Esta presa ja es va registrar com a no administrada. Es conserva el registre original."
+  },
+  "health": {
+    "title": "Salut",
+    "loading": "Carregant salut…",
+    "offline": {
+      "caregiver": "Sense connexió. Pots consultar el que ja s'ha descarregat i registrar preses; s'enviaran quan es recupere la xarxa.",
+      "coordinator": "Sense connexió. Pots consultar i gestionar les pautes guardades; se sincronitzaran quan es recupere la xarxa."
+    },
+    "noElderly": {
+      "title": "Sense persona major assignada",
+      "coordinator": "Encara no hi ha persones majors en el teu cercle. Apareixeran ací quan se sincronitzen.",
+      "caregiver": "No tens cap persona major assignada en este dispositiu."
+    },
+    "prescriptionsSection": "Pautes mèdiques",
+    "stats": {
+      "taken": "Preses",
+      "pending": "Pendents",
+      "total": "Total"
+    },
+    "newMedicationRecord": "Registrar nova medicació",
+    "medicationButton": "Medicament",
+    "newMedicationA11y": "Nou medicament",
+    "noDosesToday": "Hui no hi ha preses programades.",
+    "otherPrescriptions": "Altres pautes configurades",
+    "noPrescriptions": "Esta persona major encara no té pautes mèdiques.",
+    "saveError": "No s'ha pogut guardar. Les teues dades continuen ací, torna-ho a provar.",
+    "saveErrorWithReason": "No s'ha pogut guardar: {{reason}} Les teues dades continuen ací, torna-ho a provar.",
+    "deleteConfirm": {
+      "title": "Eliminar pauta",
+      "message": "Vols eliminar la pauta de «{{name}}»?"
+    },
+    "everyHours": "Cada {{hours}}h",
+    "permission": {
+      "title": "Permís necessari",
+      "camera": "Activa l'accés a la càmera per a escanejar receptes.",
+      "library": "Activa l'accés a la galeria per a escanejar receptes."
+    },
+    "captureFailed": "No s'ha pogut capturar la imatge. Torna-ho a provar.",
+    "scanPicker": {
+      "title": "Escanejar recepta",
+      "message": "Tria l'origen de la foto",
+      "library": "Galeria",
+      "camera": "Càmera"
+    },
+    "toast": {
+      "medicationAdded": "Medicament afegit.",
+      "prescriptionUpdated": "Pauta mèdica actualitzada.",
+      "prescriptionAdded": "Pauta mèdica afegida.",
+      "prescriptionDeleted": "Pauta mèdica eliminada.",
+      "medicalRecordUpdated": "Fitxa mèdica actualitzada."
+    },
+    "thisMedication": "este medicament",
+    "deleteFailed": "No s'ha pogut eliminar la pauta. Torna-ho a provar.",
+    "editPrescriptionA11y": "Editar la pauta de {{name}}",
+    "medicationUnavailable": "Medicament no disponible",
+    "activeIngredient": "Principi actiu: {{value}}",
+    "dose": {
+      "exceptionA11y": "{{name}}, {{status}}. Vore el detall del registre",
+      "recordAtA11y": "Registrar l'administració de {{name}} de les {{time}}",
+      "alreadyRecordedA11y": "{{name}} ja registrada com a {{status}}",
+      "accordionA11y": "{{name}}, {{dose}}, prevista a les {{time}}, {{status}}",
+      "takenAt": "Pres · {{time}}",
+      "record": "Registrar presa",
+      "recordA11y": "Registrar l'administració de {{name}}"
+    },
+    "prescription": {
+      "accordionA11y": "{{name}}, {{dose}}, cada {{hours}} hores, a les {{time}}",
+      "edit": "Editar pauta"
+    }
+  },
+  "doseSheet": {
+    "scheduled": "{{dose}} · Programada a les {{time}}",
+    "reasonLabel": "Motiu d'excepció (Omés / Rebutjat)",
+    "reasonA11y": "Motiu d'excepció",
+    "reasonPlaceholder": "Ex.: Estava dormit, s'han acabat, nàusees prèvies…"
+  },
+  "elderly": {
+    "title": "Medicació de hui",
+    "subtitle": "Consulta les teues preses i confirma quan les hages preses.",
+    "loading": "Carregant medicació…",
+    "downloading": "Descarregant la teua medicació…",
+    "empty": "No tens preses previstes per a hui",
+    "medicationFallback": "Medicament",
+    "doseA11y": "{{name}}, {{dose}}, a les {{time}}, {{status}}",
+    "recordedAt": "Registrada a les {{time}}",
+    "recordA11y": "Registrar la presa de {{name}}",
+    "closeNotice": "Tancar avís",
+    "confirmSheet": {
+      "title": "Confirmar presa",
+      "body": "Registraràs <bold>{{name}}</bold>, {{dose}}, prevista a les {{time}}."
+    },
+    "toast": {
+      "recorded": "Presa registrada.",
+      "alreadyRecorded": "Esta presa ja estava registrada.",
+      "alreadyNotAdministered": "Esta presa ja es va registrar com a no administrada.",
+      "rejoinedCircle": "T'has tornat a unir al cercle de cura."
+    }
+  },
+  "history": {
+    "title": "Historial mèdic",
+    "manageDocs": "Gestionar documentació",
+    "documentation": "Documentació",
+    "idCard": "Fitxa d'identificació",
+    "idCardA11y": "Obrir la fitxa d'identificació en la fitxa d'emergència",
+    "allergyCard": "Carnet d'al·lèrgies",
+    "allergyCardA11y": "Obrir el carnet d'al·lèrgies en la fitxa d'emergència",
+    "allergyCardWithCountA11y": "Obrir el carnet d'al·lèrgies, {{summary}}",
+    "allergiesCount_one": "{{count}} al·lèrgia registrada",
+    "allergiesCount_other": "{{count}} al·lèrgies registrades",
+    "view": "Vore",
+    "prescriptions": "Receptes mèdiques",
+    "pendingReview_one": "{{count}} per revisar",
+    "pendingReview_other": "{{count}} per revisar",
+    "scanning": "Escanejant…",
+    "noScans": "Encara no hi ha receptes escanejades. Usa «Escanejar recepta» per a digitalitzar-ne una i crear-ne les pautes automàticament.",
+    "reports": "Informes mèdics",
+    "noReports": "Encara no hi ha informes setmanals guardats en este dispositiu.",
+    "openReportA11y": "Obrir l'informe setmanal del {{range}}",
+    "exportReportA11y": "Exportar l'informe del {{range}} en PDF",
+    "reportSummary": "Medicació {{medsDone}}/{{medsTotal}} · Tasques {{tasksDone}}/{{tasksTotal}}",
+    "reportNoData": "Este informe no té registres per a exportar en PDF.",
+    "pdfFailed": "No s'ha pogut generar el PDF. Torna-ho a provar.",
+    "generateReport": "Generar informe",
+    "viewAll": "Vore'ls tots"
+  },
+  "historyActions": {
+    "title": "Documentació i historial",
+    "subtitle": "Tria quina acció vols fer sobre la documentació mèdica.",
+    "scan": "Escanejar recepta",
+    "scanning": "Escanejant recepta…",
+    "scanDescription": "Digitalitza una recepta des de la càmera o la galeria",
+    "weeklyReport": "Generar informe setmanal",
+    "weeklyReportDescription": "Crea el resum dels últims 7 dies i exporta'l en PDF",
+    "editMedical": "Editar dades mèdiques",
+    "editMedicalDescription": "Actualitza al·lèrgies, patologies, núm. SIP i metge de capçalera",
+    "emergencyCard": "Vore la fitxa d'emergència",
+    "emergencyCardDescription": "Consulta identificació, al·lèrgies i contactes sense connexió"
+  },
+  "medicationForm": {
+    "nameLabel": "Nom comercial *",
+    "nameA11y": "Nom comercial",
+    "namePlaceholder": "Ex.: Paracetamol Cinfa",
+    "activeIngredientLabel": "Principi actiu (opcional)",
+    "activeIngredientA11y": "Principi actiu",
+    "activeIngredientPlaceholder": "Ex.: Paracetamol",
+    "formatLabel": "Format *",
+    "formatA11y": "Format",
+    "saveAndPrescribe": "Afegir i crear pauta →",
+    "saveOnly": "Només afegir"
+  },
+  "prescriptionForm": {
+    "newTitle": "Nova pauta mèdica",
+    "editTitle": "Editar pauta mèdica",
+    "medicationLabel": "Medicament *",
+    "medicationA11y": "Medicament",
+    "medicationPlaceholder": "Selecciona un medicament",
+    "noMedications": "Encara no hi ha medicaments. Crea'n un amb «+ Medicament».",
+    "doseLabel": "Dosi *",
+    "doseA11y": "Dosi",
+    "dosePlaceholder": "Ex.: 10 mg",
+    "frequencyLabel": "Cada (hores) *",
+    "frequencyA11y": "Cada (hores)",
+    "frequencyPlaceholder": "Selecciona la freqüència",
+    "intakeTimeLabel": "Hora de presa *",
+    "startDateLabel": "Data d'inici *",
+    "endDateLabel": "Data de fi (opcional)",
+    "instructionsLabel": "Instruccions especials (opcional)",
+    "instructionsA11y": "Instruccions especials",
+    "instructionsPlaceholder": "Ex.: En dejú amb un got d'aigua",
+    "saveChanges": "Guardar canvis",
+    "add": "Afegir pauta"
+  },
+  "scan": {
+    "notDetected": "No detectat",
+    "reviewDisclaimer": "Revisa i confirma cada medicament amb la recepta física abans de guardar. Esta ferramenta és només de suport administratiu",
+    "unreadableMessage": "No s'han pogut llegir medicaments en la imatge. Prova amb una foto més nítida",
+    "unreadable": "No llegible",
+    "duplicateBanner": "Ja existeix una pauta activa per a este medicament",
+    "duplicateHint": "Si ho confirmes, es crearà una pauta addicional.",
+    "status": {
+      "pending": "Pendent de pujar",
+      "uploading": "Pujant...",
+      "uploaded": "Pujat al servidor",
+      "processing": "Processant...",
+      "extracting": "Extraient medicaments...",
+      "completed": "Llesta per a revisar",
+      "error": "Error"
+    },
+    "fields": {
+      "name": "Nom *",
+      "start": "Inici *",
+      "end": "Fi (opcional)",
+      "instructions": "Instruccions"
+    },
+    "card": {
+      "title": "Escaneig de recepta",
+      "openA11y": "Obrir el detall de l'escaneig de recepta"
+    }
+  },
+  "scanDetail": {
+    "title": "Revisió de recepta",
+    "loading": "Carregant escaneig…",
+    "loadingItems": "Carregant medicaments detectats…",
+    "unavailable": {
+      "title": "Escaneig no disponible",
+      "message": "Este escaneig ja no està disponible."
+    },
+    "restricted": {
+      "title": "Accés restringit",
+      "message": "Només el familiar coordinador pot revisar escanejos de receptes."
+    },
+    "permission": {
+      "camera": "Activa l'accés a la càmera per a tornar a escanejar.",
+      "library": "Activa l'accés a la galeria per a tornar a escanejar."
+    },
+    "newPhoto": {
+      "title": "Nova foto",
+      "message": "Tria l'origen de la foto per a reintentar-ho"
+    },
+    "retryFailed": "No s'ha pogut reintentar. Torna-ho a provar.",
+    "discard": "Descartar",
+    "discardAll": "Descartar-ho tot",
+    "discardFailed": "No s'ha pogut descartar l'escaneig.",
+    "discardConfirm": {
+      "title": "Descartar escaneig",
+      "message": "Vols descartar este escaneig i tots els seus esborranys?"
+    },
+    "completeRequired": "Completa els camps obligatoris marcats com a «No detectat».",
+    "saveFailed": "No s'han pogut guardar les pautes.",
+    "duplicateConfirm": {
+      "title": "Pauta duplicada",
+      "message": "Ja existeix una pauta activa per a almenys un medicament. Vols crear una pauta addicional?",
+      "confirm": "Crear igualment"
+    },
+    "unreadableTitle": "Recepta no llegible",
+    "errorTitle": "Error en processar",
+    "errorMessage": "Ha fallat el processament. Pots tornar-ho a provar.",
+    "noDrafts": "No hi ha esborranys pendents de revisar.",
+    "closeScan": "Tancar escaneig",
+    "saveToEmar": "Guardar en eMAR"
+  }
+}

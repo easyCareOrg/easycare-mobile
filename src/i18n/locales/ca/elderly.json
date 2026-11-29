@@ -1,0 +1,69 @@
+{
+  "layout": {
+    "preparing": "Preparant el teu espai…"
+  },
+  "tabs": {
+    "medication": "Medicació",
+    "medicationA11y": "Medicació",
+    "agenda": "Agenda",
+    "agendaA11y": "Tasques i visites",
+    "account": "Compte",
+    "accountA11y": "El teu compte i tancar la sessió"
+  },
+  "header": {
+    "role": "Persona major",
+    "roleWithName": "{{name}} · Persona major"
+  },
+  "session": {
+    "title": "El teu compte",
+    "helpFaq": "Ajuda i preguntes freqüents",
+    "sessionSection": "Sessió"
+  },
+  "agenda": {
+    "loading": "Carregant l'agenda…",
+    "title": "Tasques i visites",
+    "subtitle": "Consulta el que està previst per al dia que tries.",
+    "offline": "Sense connexió. Pots consultar el que ja s'ha descarregat; les visites noves s'actualitzaran quan es recupere la xarxa.",
+    "previousDay": "Dia anterior",
+    "nextDay": "Dia següent",
+    "selectedDateA11y": "Data seleccionada: {{date}}. Prem per a obrir el calendari.",
+    "relative": {
+      "today": "Hui",
+      "yesterday": "Ahir",
+      "tomorrow": "Demà",
+      "selected": "Data seleccionada"
+    },
+    "quickDayA11y": "{{label}}, {{date}}",
+    "pickOtherDate": "Triar una altra data en el calendari",
+    "tasks": "Tasques",
+    "retryTasksA11y": "Tornar a carregar les tasques",
+    "loadingTasks": "Carregant tasques…",
+    "noTasks": "No hi ha tasques per a esta data.",
+    "taskFallbackTitle": "Activitat",
+    "taskA11y": "{{title}}, {{status}}",
+    "taskWithTimeA11y": "{{title}}, a les {{time}}, {{status}}",
+    "noTime": "Sense hora prevista",
+    "visits": "Visites",
+    "retryVisitsA11y": "Tornar a carregar les visites",
+    "downloadingVisits": "Descarregant visites…",
+    "visitsNeverDownloaded": "Encara no s'han descarregat les visites en este dispositiu. Connecta't per a sincronitzar-les.",
+    "loadingVisits": "Carregant visites…",
+    "noVisits": "No hi ha visites per a esta data.",
+    "professional": "Professional: {{name}}",
+    "professionalMissing": "Professional: no indicat",
+    "visitA11y": "Visita {{title}}, {{date}} a les {{time}}, {{professional}}",
+    "taskStatus": {
+      "PENDING": "Pendent",
+      "COMPLETED": "Completada",
+      "SKIPPED": "Omesa"
+    }
+  },
+  "calendar": {
+    "title": "Triar data",
+    "close": "Tancar el calendari",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes següent",
+    "todayA11y": "{{date}}, hui",
+    "goToday": "Anar a hui"
+  }
+}

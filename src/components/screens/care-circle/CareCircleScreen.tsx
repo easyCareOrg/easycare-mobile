@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -62,18 +63,23 @@ import {
 } from '@/domain/careCircle';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { useCareMemberships, type CareCircleMemberItem } from '@/hooks/useCareMemberships';
+import { t as translate } from '@/i18n/core';
 import { runSyncSafe } from '@/services/syncService';
 import { iconStrokes, radii, useRoleTheme } from '@/theme';
 import { MemberProfileSheet } from './MemberProfileSheet';
 
 function fullNameOfElderly(elderly: Elderly): string {
-  return `${elderly.firstName} ${elderly.lastName}`.trim() || 'Adulto sénior';
+  return (
+    `${elderly.firstName} ${elderly.lastName}`.trim() || translate('careCircle:elderlyFallback')
+  );
 }
 
 export default function CareCircleScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const theme = useRoleTheme();
+  const { t, i18n } = useTranslation(['careCircle', 'common']);
+  const language = i18n.language;
 
   const {
     elderlies,
@@ -161,7 +167,8 @@ export default function CareCircleScreen() {
         inactiveCount,
         revokedCount,
       }),
-    [activeCount, pendingInvitations.length, inactiveCount, revokedCount],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- filter labels follow the language
+    [activeCount, pendingInvitations.length, inactiveCount, revokedCount, language],
   );
 
   const filteredMembers = useMemo(
@@ -183,16 +190,18 @@ export default function CareCircleScreen() {
     [members, profileMemberId],
   );
 
-  const elderlyName = activeElderly ? fullNameOfElderly(activeElderly) : 'Adulto sénior';
+  const elderlyName = activeElderly
+    ? fullNameOfElderly(activeElderly)
+    : t('careCircle:elderlyFallback');
 
   function showErrorNotice(message: string) {
     setModal({
       mode: 'notice',
       tone: 'danger',
       icon: 'error',
-      title: 'No se pudo completar la acción',
+      title: t('actionFailed'),
       description: message,
-      confirmLabel: 'Entendido',
+      confirmLabel: t('common:actions.understood'),
     });
   }
 
@@ -210,10 +219,9 @@ export default function CareCircleScreen() {
         mode: 'notice',
         tone: 'warning',
         icon: 'warning',
-        title: 'Coordinador obligatorio',
-        description:
-          'Debe haber al menos un Coordinador Familiar activo en este círculo. Asigna primero el rol de coordinador a otro miembro antes de retirarlo.',
-        confirmLabel: 'Entendido',
+        title: t('modals.coordinatorRequired.title'),
+        description: t('modals.coordinatorRequired.description'),
+        confirmLabel: t('common:actions.understood'),
       });
       return;
     }
@@ -231,14 +239,14 @@ export default function CareCircleScreen() {
         mode: 'notice',
         tone: 'warning',
         icon: 'warning',
-        title: 'Al menos un rol obligatorio',
-        description: `No puedes dejar a ${
-          item.isCurrentUser ? 'tu propia cuenta' : item.fullName
-        } sin ningún rol asignado mientras su membresía esté activa.`,
+        title: t('modals.roleRequired.title'),
+        description: item.isCurrentUser
+          ? t('modals.roleRequired.descriptionSelf')
+          : t('modals.roleRequired.description', { name: item.fullName }),
         detailBadge: item.isCurrentUser
-          ? 'Si quieres abandonar este círculo de cuidado de forma definitiva, usa «Desvincular».'
-          : 'Si quieres pausar su acceso temporalmente usa «Suspender», o si ya no va a colaborar más usa «Desvincular».',
-        confirmLabel: 'Entendido',
+          ? t('modals.roleRequired.hintSelf')
+          : t('modals.roleRequired.hint'),
+        confirmLabel: t('common:actions.understood'),
       });
       return;
     }
@@ -250,18 +258,20 @@ export default function CareCircleScreen() {
       icon: 'role',
       title: copy.title,
       description: copy.description,
-      detailBadge: `Permisos tras el cambio: ${CareMembership.formatRolesLabel(nextRoles)}`,
-      confirmLabel: 'Confirmar cambio',
+      detailBadge: t('modals.roleChange.badge', {
+        roles: CareMembership.formatRolesLabel(nextRoles),
+      }),
+      confirmLabel: t('modals.roleChange.confirm'),
       onConfirm: async () => {
         setBusyId(item.membership.id);
         try {
           await updateCareMembershipRoles(item.membership, nextRoles);
           setModal(null);
-          setToast('Permisos actualizados.');
+          setToast(t('toast.permissionsUpdated'));
           void runSyncSafe();
         } catch (error) {
           showErrorNotice(
-            error instanceof Error ? error.message : 'No se pudieron actualizar los permisos.',
+            error instanceof Error ? error.message : t('errors.updatePermissionsFailed'),
           );
         } finally {
           setBusyId(null);
@@ -279,21 +289,19 @@ export default function CareCircleScreen() {
       mode: 'confirm',
       tone: 'warning',
       icon: 'suspend',
-      title: 'Suspender acceso temporalmente',
-      description: `¿Quieres suspender de forma provisional a ${item.fullName}? Su acceso quedará en pausa, pero se conservará el historial y su configuración de roles para una futura reactivación rápida.`,
-      detailBadge: `Roles conservados: ${rolesLabel}`,
-      confirmLabel: 'Suspender',
+      title: t('modals.suspend.title'),
+      description: t('modals.suspend.description', { name: item.fullName }),
+      detailBadge: t('modals.suspend.badge', { roles: rolesLabel }),
+      confirmLabel: t('actions.suspend'),
       onConfirm: async () => {
         setBusyId(item.membership.id);
         try {
           await suspendCareMembership(item.membership);
           setModal(null);
-          setToast(`Acceso de ${item.fullName} suspendido temporalmente.`);
+          setToast(t('toast.suspended', { name: item.fullName }));
           void runSyncSafe();
         } catch (error) {
-          showErrorNotice(
-            error instanceof Error ? error.message : 'No se pudo suspender la membresía.',
-          );
+          showErrorNotice(error instanceof Error ? error.message : t('errors.suspendFailed'));
         } finally {
           setBusyId(null);
         }
@@ -307,23 +315,21 @@ export default function CareCircleScreen() {
       mode: 'confirm',
       tone: 'danger',
       icon: 'revoke',
-      title: 'Desvincular definitivamente',
-      description: `¿Quieres desvincular de forma definitiva a ${
-        item.isCurrentUser ? 'tu cuenta' : item.fullName
-      }? Se cortará la relación con ${elderlyName}, se limpiarán los datos locales de su dispositivo al sincronizar y no podrá reactivarse desde aquí.`,
-      detailBadge: `Roles conservados en el historial: ${rolesLabel}`,
-      confirmLabel: 'Desvincular',
+      title: t('modals.revoke.title'),
+      description: item.isCurrentUser
+        ? t('modals.revoke.descriptionSelf', { elderly: elderlyName })
+        : t('modals.revoke.description', { name: item.fullName, elderly: elderlyName }),
+      detailBadge: t('modals.revoke.badge', { roles: rolesLabel }),
+      confirmLabel: t('actions.revoke'),
       onConfirm: async () => {
         setBusyId(item.membership.id);
         try {
           await revokeCareMembership(item.membership);
           setModal(null);
-          setToast(`${item.fullName} ha sido desvinculado/a definitivamente.`);
+          setToast(t('toast.revoked', { name: item.fullName }));
           void runSyncSafe();
         } catch (error) {
-          showErrorNotice(
-            error instanceof Error ? error.message : 'No se pudo desvincular al miembro.',
-          );
+          showErrorNotice(error instanceof Error ? error.message : t('errors.revokeFailed'));
         } finally {
           setBusyId(null);
         }
@@ -337,21 +343,24 @@ export default function CareCircleScreen() {
       mode: 'confirm',
       tone: 'brand',
       icon: 'reactivate',
-      title: 'Reactivar acceso',
-      description: `¿Quieres reactivar el acceso de ${item.fullName} al círculo de cuidado de ${elderlyName}? Volverá a sincronizar los datos del paciente con sus roles conservados.`,
-      detailBadge: `Permisos a restaurar: ${CareMembership.formatRolesLabel(rolesToRestore)}`,
-      confirmLabel: 'Reactivar acceso',
+      title: t('actions.reactivate'),
+      description: t('modals.reactivate.description', {
+        name: item.fullName,
+        elderly: elderlyName,
+      }),
+      detailBadge: t('modals.reactivate.badge', {
+        roles: CareMembership.formatRolesLabel(rolesToRestore),
+      }),
+      confirmLabel: t('actions.reactivate'),
       onConfirm: async () => {
         setBusyId(item.membership.id);
         try {
           await reactivateCareMembership(item.membership);
           setModal(null);
-          setToast(`Acceso reactivado para ${item.fullName}.`);
+          setToast(t('toast.reactivated', { name: item.fullName }));
           void runSyncSafe();
         } catch (error) {
-          showErrorNotice(
-            error instanceof Error ? error.message : 'No se pudo reactivar la membresía.',
-          );
+          showErrorNotice(error instanceof Error ? error.message : t('errors.reactivateFailed'));
         } finally {
           setBusyId(null);
         }
@@ -368,11 +377,14 @@ export default function CareCircleScreen() {
       mode: 'confirm',
       tone: 'danger',
       icon: 'revoke',
-      title: 'Cancelar invitación pendiente',
-      description: `¿Quieres anular el código ${invitation.code}? Nadie podrá utilizar este QR ni este código temporal para unirse a ${elderlyName}.`,
-      detailBadge: `Perfil invitado: ${rolesLabel}`,
-      confirmLabel: 'Anular código',
-      cancelLabel: 'Volver',
+      title: t('modals.cancelInvitation.title'),
+      description: t('modals.cancelInvitation.description', {
+        code: invitation.code,
+        elderly: elderlyName,
+      }),
+      detailBadge: t('modals.cancelInvitation.badge', { roles: rolesLabel }),
+      confirmLabel: t('modals.cancelInvitation.confirm'),
+      cancelLabel: t('common:actions.back'),
       onConfirm: async () => {
         setBusyId(invitation.id);
         try {
@@ -384,14 +396,14 @@ export default function CareCircleScreen() {
             ),
           }));
           setModal(null);
-          setToast(`Invitación ${invitation.code} cancelada.`);
+          setToast(t('toast.invitationCancelled', { code: invitation.code }));
         } catch (error) {
           showErrorNotice(
             isApiError(error)
               ? error.message
               : error instanceof Error
                 ? error.message
-                : 'No se pudo cancelar la invitación.',
+                : t('errors.cancelInvitationFailed'),
           );
         } finally {
           setBusyId(null);
@@ -425,7 +437,7 @@ export default function CareCircleScreen() {
       <ElderlyFormModal
         visible={addElderlyOpen}
         mode="create"
-        onSaved={() => setToast('Nuevo círculo de cuidado creado.')}
+        onSaved={() => setToast(t('toast.circleCreated'))}
         onClose={() => setAddElderlyOpen(false)}
       />
 
@@ -433,13 +445,13 @@ export default function CareCircleScreen() {
         visible={editingElderly !== null}
         mode="edit"
         elderly={editingElderly}
-        onSaved={() => setToast('Ficha médica actualizada.')}
+        onSaved={() => setToast(t('toast.medicalRecordUpdated'))}
         onClose={() => setEditingElderlyId(null)}
       />
 
       <JoinCircleModal
         visible={joinCircleOpen}
-        onJoined={(res) => setToast(`Te has unido al círculo de ${res.elderlyFirstName}.`)}
+        onJoined={(res) => setToast(t('toast.joined', { name: res.elderlyFirstName }))}
         onClose={() => setJoinCircleOpen(false)}
       />
 
@@ -473,10 +485,10 @@ export default function CareCircleScreen() {
         {/* Screen title & Figma subtitle */}
         <View className="gap-1.5">
           <AppText variant="title" tone="brandDark" accessibilityRole="header">
-            Círculo de cuidado
+            {t('screen.title')}
           </AppText>
           <Text className="font-sans-medium text-[12px] leading-[16px] text-ink-muted">
-            Personas a tu cuidado y coordinación
+            {t('screen.subtitle')}
           </Text>
         </View>
 
@@ -486,13 +498,13 @@ export default function CareCircleScreen() {
             {topActions.includes('add-elderly') ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Añadir persona a cuidar"
+                accessibilityLabel={t('screen.addElderly')}
                 onPress={() => setAddElderlyOpen(true)}
                 style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.98 : 1 }] }]}
                 className="min-h-[34px] flex-row items-center gap-4 self-start rounded-pill bg-brand-border px-3.5 py-1.5 active:opacity-85"
               >
                 <Text className="font-sans-semibold text-[12px] leading-[16px] text-brand-dark">
-                  Añadir persona a cuidar
+                  {t('screen.addElderly')}
                 </Text>
                 <Plus size={16} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
               </Pressable>
@@ -501,7 +513,7 @@ export default function CareCircleScreen() {
             {topActions.includes('join-circle') ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Unirme a otro círculo"
+                accessibilityLabel={t('screen.joinCircle')}
                 onPress={() => setJoinCircleOpen(true)}
                 style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.98 : 1 }] }]}
                 className={
@@ -514,7 +526,7 @@ export default function CareCircleScreen() {
                   <KeyRound size={14} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
                 ) : null}
                 <Text className="font-sans-semibold text-[12px] leading-[16px] text-brand-dark">
-                  Unirme a otro círculo
+                  {t('screen.joinCircle')}
                 </Text>
                 {!topActions.includes('add-elderly') ? (
                   <Plus size={16} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
@@ -527,7 +539,7 @@ export default function CareCircleScreen() {
             <View className="items-center gap-2.5 py-6">
               <ActivityIndicator color={theme.brand.primary} />
               <Text className="font-sans text-[13px] text-ink-muted">
-                Cargando personas mayores…
+                {t('screen.loadingElderlies')}
               </Text>
             </View>
           ) : elderlies.length === 0 ? (
@@ -544,11 +556,10 @@ export default function CareCircleScreen() {
                 </View>
               </DualRoleGradientSurface>
               <AppText variant="subtitle" tone="brandDark" className="text-center">
-                No hay ningún adulto sénior vinculado
+                {t('screen.noElderlies.title')}
               </AppText>
               <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
-                Añade una persona a cuidar o únete a un círculo existente con un código de
-                invitación.
+                {t('screen.noElderlies.body')}
               </Text>
             </Card>
           ) : (
@@ -568,7 +579,11 @@ export default function CareCircleScreen() {
                     <Pressable
                       accessibilityRole="button"
                       accessibilityState={{ selected: isSelected }}
-                      accessibilityLabel={`${name}, Adulto sénior${isSelected ? ', círculo activo' : ''}`}
+                      accessibilityLabel={
+                        isSelected
+                          ? t('screen.elderlyRowActiveA11y', { name })
+                          : t('screen.elderlyRowA11y', { name })
+                      }
                       onPress={() => setActiveElderlyId(elderly.id)}
                       className="min-w-0 flex-1 flex-row items-center gap-3.5"
                     >
@@ -586,7 +601,7 @@ export default function CareCircleScreen() {
                           numberOfLines={1}
                           className="font-sans-medium text-[12px] leading-[16px] text-ink-muted"
                         >
-                          Adulto sénior
+                          {t('careCircle:elderlyFallback')}
                         </Text>
                       </View>
                     </Pressable>
@@ -594,7 +609,7 @@ export default function CareCircleScreen() {
                     {canEditThisElderly ? (
                       <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={`Editar ficha médica de ${name}`}
+                        accessibilityLabel={t('screen.editMedicalRecord', { name })}
                         hitSlop={8}
                         onPress={() => setEditingElderlyId(elderly.id)}
                         className="h-9 w-9 shrink-0 items-center justify-center rounded-full active:bg-black/5"
@@ -645,7 +660,7 @@ export default function CareCircleScreen() {
             <View className="items-center gap-3 py-8">
               <ActivityIndicator color={theme.brand.primary} />
               <Text className="font-sans text-[14px] text-ink-muted">
-                Cargando equipo de cuidado…
+                {t('screen.loadingTeam')}
               </Text>
             </View>
           ) : !canCoordinate ? (
@@ -664,16 +679,15 @@ export default function CareCircleScreen() {
                 />
                 <View className="min-w-0 flex-1">
                   <AppText variant="subtitle" tone="brandDark">
-                    Acceso solo para coordinación
+                    {t('screen.coordinatorOnly.title')}
                   </AppText>
                   <Text className="mt-1 font-sans text-[13px] leading-[19px] text-ink-muted">
-                    En el círculo de {elderlyName} tienes permisos de cuidador/a, por lo que no
-                    puedes modificar los roles del equipo ni gestionar invitaciones.
+                    {t('screen.coordinatorOnly.body', { name: elderlyName })}
                   </Text>
                 </View>
               </View>
               <Button
-                label="Ir a Inicio"
+                label={t('screen.coordinatorOnly.goHome')}
                 variant="brand"
                 size="md"
                 fullWidth
@@ -685,18 +699,17 @@ export default function CareCircleScreen() {
               {/* Figma section title & description */}
               <View className="gap-1.5">
                 <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-                  Modifica tu rol en el cuidado
+                  {t('screen.team.title')}
                 </AppText>
                 <Text className="font-sans-medium text-[12px] leading-[17px] text-ink-muted">
-                  Puedes activar el doble rol (Coordinador + Cuidador) en tu propia cuenta o en
-                  cualquier miembro.
+                  {t('screen.team.body')}
                 </Text>
               </View>
 
               {/* Invite member button (full width) */}
               <Button
-                label="Invitar miembro"
-                accessibilityLabel="Invitar nuevo miembro al círculo"
+                label={t('screen.inviteMember')}
+                accessibilityLabel={t('screen.inviteMemberA11y')}
                 variant="brand"
                 size="md"
                 fullWidth
@@ -722,7 +735,7 @@ export default function CareCircleScreen() {
                   <View className="items-center gap-2 py-8">
                     <ActivityIndicator color={theme.brand.primary} />
                     <Text className="font-sans text-[13px] text-ink-muted">
-                      Cargando invitaciones pendientes…
+                      {t('screen.loadingInvitations')}
                     </Text>
                   </View>
                 ) : pendingInvitations.length === 0 ? (
@@ -731,7 +744,7 @@ export default function CareCircleScreen() {
                       {emptyFilterLabel}
                     </Text>
                     <Button
-                      label="Invitar miembro al círculo"
+                      label={t('screen.inviteMemberToCircle')}
                       variant="brand"
                       size="sm"
                       leftIcon={
@@ -780,7 +793,7 @@ export default function CareCircleScreen() {
                               </Text>
                               <View className="mt-1 flex-row flex-wrap items-center gap-2">
                                 <Text className="font-mono text-[12px] font-bold text-brand-dark">
-                                  Código: {invitation.code}
+                                  {t('invite.codeLabel', { code: invitation.code })}
                                 </Text>
                                 <View className="flex-row items-center gap-1">
                                   <Clock3
@@ -794,15 +807,21 @@ export default function CareCircleScreen() {
                                 </View>
                               </View>
                             </View>
-                            <Badge label="Pendiente" tone="brand" className="px-2.5 py-0.5" />
+                            <Badge
+                              label={t('status.pending')}
+                              tone="brand"
+                              className="px-2.5 py-0.5"
+                            />
                           </View>
 
                           <View className="h-px bg-brand-border/50" />
 
                           <View className="flex-row flex-wrap items-center justify-end gap-2">
                             <Button
-                              label="Anular"
-                              accessibilityLabel={`Anular invitación ${invitation.code}`}
+                              label={t('invite.cancel')}
+                              accessibilityLabel={t('invite.cancelA11y', {
+                                code: invitation.code,
+                              })}
                               variant="danger"
                               size="sm"
                               disabled={isBusy}
@@ -816,8 +835,10 @@ export default function CareCircleScreen() {
                               onPress={() => handleRequestCancelInvitation(invitation)}
                             />
                             <Button
-                              label="Ver QR / Código"
-                              accessibilityLabel={`Ver QR y compartir código ${invitation.code}`}
+                              label={t('invite.viewQr')}
+                              accessibilityLabel={t('invite.viewQrA11y', {
+                                code: invitation.code,
+                              })}
                               variant="brand"
                               size="sm"
                               disabled={isBusy}
@@ -916,7 +937,7 @@ export default function CareCircleScreen() {
                               </Text>
                               {member.isCurrentUser ? (
                                 <Badge
-                                  label="Tú"
+                                  label={t('member.you')}
                                   tone="brand"
                                   className="px-2 py-0.5"
                                   textClassName="text-[11px]"
@@ -944,7 +965,7 @@ export default function CareCircleScreen() {
                           {member.isCurrentUser ? (
                             <Pressable
                               accessibilityRole="button"
-                              accessibilityLabel="Ver mi perfil"
+                              accessibilityLabel={t('member.viewMyProfile')}
                               hitSlop={8}
                               onPress={() => setProfileMemberId(member.membership.id)}
                               className="h-9 w-9 shrink-0 items-center justify-center rounded-full active:bg-card-gray"
@@ -963,11 +984,10 @@ export default function CareCircleScreen() {
                         {isActive && isElderlyMember ? (
                           <View className="rounded-compact bg-brand-soft px-3.5 py-3">
                             <Text className="font-sans-semibold text-[14px] text-brand-dark">
-                              Adulto sénior
+                              {t('careCircle:elderlyFallback')}
                             </Text>
                             <Text className="mt-1 font-sans text-[12px] leading-[17px] text-ink">
-                              Acceso propio de consulta. Puedes desvincular esta cuenta con la
-                              gestión habitual del círculo.
+                              {t('member.elderlyAccess')}
                             </Text>
                           </View>
                         ) : isActive ? (
@@ -980,7 +1000,7 @@ export default function CareCircleScreen() {
                                   strokeWidth={iconStrokes.regular}
                                 />
                                 <Text className="font-sans-medium text-[15px] leading-[20px] text-ink">
-                                  Coordinador Familiar
+                                  {t('member.coordinatorSwitch')}
                                 </Text>
                               </View>
                               <View
@@ -990,7 +1010,9 @@ export default function CareCircleScreen() {
                                 }
                               >
                                 <AppSwitch
-                                  accessibilityLabel={`Rol coordinador familiar para ${member.fullName}`}
+                                  accessibilityLabel={t('member.coordinatorSwitchA11y', {
+                                    name: member.fullName,
+                                  })}
                                   value={isCoordinatorRole}
                                   disabled={isBusy || member.isSoleActiveCoordinator}
                                   onValueChange={(next) => {
@@ -1004,11 +1026,13 @@ export default function CareCircleScreen() {
                               <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
                                 <CaregiverHandIcon size={22} color={theme.brand.dark} />
                                 <Text className="font-sans-medium text-[15px] leading-[20px] text-ink">
-                                  Cuidador/a
+                                  {t('roles.caregiverInclusive')}
                                 </Text>
                               </View>
                               <AppSwitch
-                                accessibilityLabel={`Rol cuidador para ${member.fullName}`}
+                                accessibilityLabel={t('member.caregiverSwitchA11y', {
+                                  name: member.fullName,
+                                })}
                                 value={isCaregiverRole}
                                 disabled={isBusy}
                                 onValueChange={(next) => {
@@ -1019,13 +1043,14 @@ export default function CareCircleScreen() {
                           </View>
                         ) : isSuspended ? (
                           <NoticeBanner
-                            message={`Pausa provisional · Roles conservados: ${CareMembership.formatRolesLabel(member.roles)}`}
+                            message={t('member.suspendedNotice', {
+                              roles: CareMembership.formatRolesLabel(member.roles),
+                            })}
                           />
                         ) : (
                           <View className="rounded-compact bg-card-gray px-3.5 py-2.5">
                             <Text className="font-sans text-[12px] leading-[17px] text-ink-muted">
-                              Relación finalizada de forma definitiva · Sin acceso al círculo de
-                              cuidado.
+                              {t('member.revokedNotice')}
                             </Text>
                           </View>
                         )}
@@ -1034,14 +1059,16 @@ export default function CareCircleScreen() {
                           <View className="flex-row flex-wrap items-center justify-end gap-2">
                             {member.isSoleActiveCoordinator ? (
                               <Text className="font-sans text-[12px] text-ink-muted">
-                                Asigna otro coordinador antes de desvincularte
+                                {t('member.assignCoordinatorFirst')}
                               </Text>
                             ) : (
                               <>
                                 {!member.isCurrentUser && !isElderlyMember ? (
                                   <Button
-                                    label="Suspender"
-                                    accessibilityLabel={`Suspender temporalmente a ${member.fullName}`}
+                                    label={t('actions.suspend')}
+                                    accessibilityLabel={t('actions.suspendA11y', {
+                                      name: member.fullName,
+                                    })}
                                     variant="accent"
                                     size="sm"
                                     disabled={isBusy}
@@ -1057,8 +1084,10 @@ export default function CareCircleScreen() {
                                 ) : null}
 
                                 <Button
-                                  label="Desvincular"
-                                  accessibilityLabel={`Desvincular definitivamente a ${member.fullName}`}
+                                  label={t('actions.revoke')}
+                                  accessibilityLabel={t('actions.revokeA11y', {
+                                    name: member.fullName,
+                                  })}
                                   variant="danger"
                                   size="sm"
                                   disabled={isBusy}
@@ -1077,8 +1106,10 @@ export default function CareCircleScreen() {
                         ) : isSuspended ? (
                           <View className="flex-row flex-wrap items-center justify-end gap-2">
                             <Button
-                              label="Desvincular"
-                              accessibilityLabel={`Desvincular definitivamente a ${member.fullName}`}
+                              label={t('actions.revoke')}
+                              accessibilityLabel={t('actions.revokeA11y', {
+                                name: member.fullName,
+                              })}
                               variant="danger"
                               size="sm"
                               disabled={isBusy}
@@ -1093,8 +1124,10 @@ export default function CareCircleScreen() {
                             />
 
                             <Button
-                              label="Reactivar acceso"
-                              accessibilityLabel={`Reactivar acceso de ${member.fullName}`}
+                              label={t('actions.reactivate')}
+                              accessibilityLabel={t('actions.reactivateA11y', {
+                                name: member.fullName,
+                              })}
                               variant="brand"
                               size="sm"
                               disabled={isBusy}

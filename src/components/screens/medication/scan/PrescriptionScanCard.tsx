@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useRouter, type Href } from 'expo-router';
 import { Q } from '@nozbe/watermelondb';
 import { ScanLine } from 'lucide-react-native';
@@ -8,6 +9,7 @@ import { database } from '@/database';
 import type { PrescriptionScan } from '@/database/models/PrescriptionScan';
 import type { PrescriptionScanItem } from '@/database/models/PrescriptionScanItem';
 import { SCAN_STATUS_LABELS } from '@/domain/prescriptionScan';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { iconStrokes, useRoleTheme } from '@/theme';
 
 function badgeToneForScan(
@@ -28,6 +30,7 @@ type Props = {
 };
 
 export default function PrescriptionScanCard({ scan }: Props) {
+  const { t } = useTranslation('medication');
   const router = useRouter();
   const theme = useRoleTheme();
   const [pendingReviewCount, setPendingReviewCount] = useState(0);
@@ -46,12 +49,12 @@ export default function PrescriptionScanCard({ scan }: Props) {
 
   const isUnreadable = scan.processingStatus === 'COMPLETED' && scan.failureCode === 'UNREADABLE';
   const statusLabel = isUnreadable
-    ? 'No legible'
+    ? t('scan.unreadable')
     : (SCAN_STATUS_LABELS[scan.processingStatus] ?? SCAN_STATUS_LABELS.PENDING);
   const badgeTone = badgeToneForScan(scan.processingStatus, isUnreadable);
 
   const timeLabel = scan.scannedAt
-    ? scan.scannedAt.toLocaleString('es-ES', {
+    ? scan.scannedAt.toLocaleString(getDateBcp47Tag(), {
         day: '2-digit',
         month: 'short',
         hour: '2-digit',
@@ -62,7 +65,7 @@ export default function PrescriptionScanCard({ scan }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Abrir detalle del escaneo de receta"
+      accessibilityLabel={t('scan.card.openA11y')}
       onPress={() =>
         router.push(`/prescription-scan-detail?id=${encodeURIComponent(scan.id)}` as Href)
       }
@@ -81,7 +84,7 @@ export default function PrescriptionScanCard({ scan }: Props) {
               numberOfLines={1}
               className="font-sans-medium text-[14px] leading-[19px] text-ink"
             >
-              Escaneo de receta
+              {t('scan.card.title')}
             </Text>
             {timeLabel ? (
               <Text className="mt-0.5 font-sans text-[11px] leading-[15px] text-ink-muted">
@@ -101,7 +104,7 @@ export default function PrescriptionScanCard({ scan }: Props) {
       {pendingReviewCount > 0 ? (
         <View className="mt-2.5">
           <Badge
-            label={`${pendingReviewCount} por revisar`}
+            label={t('history.pendingReview', { count: pendingReviewCount })}
             tone="warning"
             className="px-2.5 py-0.5"
             textClassName="text-[11px]"

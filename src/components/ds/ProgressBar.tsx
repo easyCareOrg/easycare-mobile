@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { radii } from '@/theme';
 import { DualRoleGradientSurface } from './DualRoleGradientSurface';
 
@@ -19,20 +20,22 @@ export function ProgressBar({
   completed,
   total,
   percent,
-  accessibilityLabel = 'Actividades completadas hoy',
+  accessibilityLabel: accessibilityLabelProp,
   dualRole = false,
   className,
 }: ProgressBarProps) {
+  const { t } = useTranslation('common');
+  const accessibilityLabel = accessibilityLabelProp ?? t('progress.activitiesCompletedToday');
   const clampedPercent = Math.max(0, Math.min(100, Math.round(percent)));
 
   return (
     <View className={['gap-1.5', className].filter(Boolean).join(' ')}>
       <View className="flex-row items-center justify-between gap-2">
         <Text
-          accessibilityLabel={`${completed} de ${total} actividades completadas`}
+          accessibilityLabel={t('progress.completedOfTotal', { completed, total })}
           className="font-sans text-[12px] leading-[16px] text-ink"
         >
-          {completed} de {total} completadas
+          {t('progress.completedShort', { completed, total })}
         </Text>
         <Text className="font-sans-medium text-[12px] leading-[16px] text-ink">
           {clampedPercent}%

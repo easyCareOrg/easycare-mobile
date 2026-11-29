@@ -10,6 +10,7 @@ import {
   type BootstrapTable,
 } from './tableSyncMeta';
 import { findVisitsWithInactiveAttendee } from '@/domain/visits';
+import { t } from '@/i18n/core';
 import { database } from './index';
 import {
   collectMedicationLogConflicts,
@@ -378,7 +379,7 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
           migrationsEnabledAtVersion: CARE_SHIFTS_MIGRATIONS_ENABLED_AT_VERSION,
           conflictResolver: medicationLogConflictResolver as never,
           pullChanges: async ({ lastPulledAt, migration }) => {
-            if (signal?.aborted) throw new Error('Sincronización cancelada.');
+            if (signal?.aborted) throw new Error(t('errors:sync.cancelled'));
             const migrationTables = migration?.tables ?? [];
             const tablesToBootstrap: BootstrapTable[] = [];
             if (lastPulledAt != null) {
@@ -399,7 +400,7 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
                 knownIds.set(table, await collectKnownServerIds(table));
               }
               const snapshot = await pullSync(null, signal);
-              if (signal?.aborted) throw new Error('Sincronización cancelada.');
+              if (signal?.aborted) throw new Error(t('errors:sync.cancelled'));
               const incremental = await pullSync(lastPulledAt, signal);
               changes = incremental.changes;
               for (const table of BOOTSTRAP_TABLES) {

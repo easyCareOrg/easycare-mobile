@@ -9,6 +9,7 @@ export default function AuthLayout() {
     <>
       <StatusBar style="dark" />
       <Stack
+        initialRouteName="welcome"
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: theme.neutral.surface },

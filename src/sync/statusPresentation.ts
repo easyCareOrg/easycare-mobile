@@ -1,3 +1,4 @@
+import { t } from '@/i18n/core';
 import type { SyncSnapshot } from './SyncManager';
 
 export type SyncBadgeKind =
@@ -6,22 +7,22 @@ export type SyncBadgeKind =
 export function getSyncPresentation(snapshot: SyncSnapshot) {
   const { connection, status, pendingCount, lastSyncedAt } = snapshot;
   let kind: SyncBadgeKind = 'checking';
-  let label = 'Comprobando';
+  let label = t('common:sync.badge.checking');
   if (status === 'error' && pendingCount === null) {
     kind = 'error';
-    label = 'Revisar';
+    label = t('common:sync.badge.review');
   } else if (connection === 'offline') {
     kind = 'offline';
-    label = 'Sin conexión';
+    label = t('common:sync.badge.offline');
   } else if (connection === 'unavailable') {
     kind = 'unavailable';
-    label = 'Sin servidor';
+    label = t('common:sync.badge.noServer');
   } else if (status === 'error') {
     kind = 'error';
-    label = 'Revisar';
+    label = t('common:sync.badge.review');
   } else if (status === 'syncing' && connection === 'online') {
     kind = 'syncing';
-    label = 'Sincronizando';
+    label = t('common:sync.badge.syncing');
   } else if (
     connection === 'online' &&
     status === 'synced' &&
@@ -29,18 +30,18 @@ export function getSyncPresentation(snapshot: SyncSnapshot) {
     lastSyncedAt !== null
   ) {
     kind = 'connected';
-    label = 'En línea';
+    label = t('common:sync.badge.online');
   } else if (connection === 'online' && pendingCount !== null && pendingCount > 0) {
     kind = 'pending';
-    label = `${pendingCount} ${pendingCount === 1 ? 'pendiente' : 'pendientes'}`;
+    label = t('common:sync.badge.pending', { count: pendingCount });
   }
 
   const pendingLabel =
     pendingCount === null
-      ? 'Comprobando datos locales'
+      ? t('common:sync.pending.checking')
       : pendingCount === 0
-        ? 'Sin cambios locales pendientes'
-        : `${pendingCount} ${pendingCount === 1 ? 'cambio pendiente' : 'cambios pendientes'}, guardado${pendingCount === 1 ? '' : 's'} en el dispositivo`;
+        ? t('common:sync.pending.none')
+        : t('common:sync.pending.some', { count: pendingCount });
 
   return {
     kind,
@@ -49,27 +50,27 @@ export function getSyncPresentation(snapshot: SyncSnapshot) {
     pendingCount,
     deviceLabel:
       connection === 'offline'
-        ? 'Sin conexión'
+        ? t('common:sync.device.offline')
         : connection === 'checking'
-          ? 'Comprobando conexión'
-          : 'Conectado a una red',
+          ? t('common:sync.device.checking')
+          : t('common:sync.device.connected'),
     serverLabel:
       connection === 'online'
-        ? 'Disponible'
+        ? t('common:sync.server.available')
         : connection === 'unavailable'
-          ? 'No disponible'
+          ? t('common:sync.server.unavailable')
           : connection === 'offline'
-            ? 'Sin comprobar: no hay red'
-            : 'Comprobando disponibilidad',
+            ? t('common:sync.server.offline')
+            : t('common:sync.server.checking'),
     phaseLabel:
       status === 'error'
-        ? 'Requiere revisión'
+        ? t('common:sync.phase.needsReview')
         : status === 'syncing'
-          ? 'Sincronizando'
+          ? t('common:sync.phase.syncing')
           : pendingCount !== null && pendingCount > 0
-            ? 'Pendiente de sincronizar'
+            ? t('common:sync.phase.pending')
             : status === 'synced' && pendingCount === 0 && lastSyncedAt !== null
-              ? 'Sincronizado'
-              : 'En espera de confirmación',
+              ? t('common:sync.phase.synced')
+              : t('common:sync.phase.waiting'),
   };
 }

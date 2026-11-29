@@ -45,30 +45,34 @@ import {
   unregisterCurrentPushToken,
 } from '@/services/pushNotifications';
 import { clearDoseSyncNotices } from '@/sync/doseSyncNotices';
+import { t } from '@/i18n/core';
 
 const OWNER_KEY = 'easycare.databaseOwner';
 const LOCKED_KEY = 'easycare.reauthenticationRequired';
 
 function confirmDiscard(reason: DiscardReason, count: number): Promise<boolean> {
   const message =
-    count +
-    ' cambios locales no se han enviado al servidor. Si los descartas, se borrarán de este dispositivo y no se podrán recuperar.' +
-    (reason === 'unknownOwner'
-      ? ' Estos datos pertenecen a una versión anterior y no podemos verificar su cuenta; no se enviarán automáticamente.'
-      : '');
+    t('auth:discard.message', { count }) +
+    (reason === 'unknownOwner' ? t('auth:discard.unknownOwnerSuffix') : '');
   if (Platform.OS === 'web') return Promise.resolve(window.confirm(message));
   return new Promise((resolve) => {
     Alert.alert(
-      'Hay cambios sin sincronizar',
+      t('auth:discard.title'),
       message,
       [
         {
-          text: reason === 'logout' ? 'Cancelar y seguir trabajando' : 'Conservar sin entrar',
+          text:
+            reason === 'logout'
+              ? t('auth:discard.cancelLogout')
+              : t('auth:discard.keepWithoutSignIn'),
           style: 'cancel',
           onPress: () => resolve(false),
         },
         {
-          text: reason === 'logout' ? 'Descartar cambios y cerrar sesión' : 'Descartar y continuar',
+          text:
+            reason === 'logout'
+              ? t('auth:discard.discardAndLogout')
+              : t('auth:discard.discardAndContinue'),
           style: 'destructive',
           onPress: () => resolve(true),
         },
@@ -79,21 +83,20 @@ function confirmDiscard(reason: DiscardReason, count: number): Promise<boolean> 
 }
 
 function confirmDeleteAccount(): Promise<boolean> {
-  const message =
-    'Se eliminará tu cuenta del servidor junto con los círculos e invitaciones que hayas creado, para que puedas volver a probar el onboarding desde cero. Esta acción no se puede deshacer.';
+  const message = t('auth:deleteAccount.message');
   if (Platform.OS === 'web') return Promise.resolve(window.confirm(message));
   return new Promise((resolve) => {
     Alert.alert(
-      '¿Borrar cuenta?',
+      t('auth:deleteAccount.title'),
       message,
       [
         {
-          text: 'Cancelar',
+          text: t('common:actions.cancel'),
           style: 'cancel',
           onPress: () => resolve(false),
         },
         {
-          text: 'Borrar cuenta',
+          text: t('auth:deleteAccount.confirm'),
           style: 'destructive',
           onPress: () => resolve(true),
         },
@@ -233,13 +236,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLogoutGuard({
         visible: true,
         reason: 'aborted_sync_error',
-        errorMessage:
-          error instanceof Error ? error.message : 'No se pudo completar el cierre de sesión.',
+        errorMessage: error instanceof Error ? error.message : t('auth:logout.failed'),
       });
       return {
         status: 'aborted_sync_error',
-        message:
-          error instanceof Error ? error.message : 'No se pudo completar el cierre de sesión.',
+        message: error instanceof Error ? error.message : t('auth:logout.failed'),
       };
     }
   }, [session]);
@@ -280,11 +281,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           ? error.message
           : error instanceof Error
             ? error.message
-            : 'No se pudo eliminar la cuenta.';
+            : t('auth:deleteAccount.failed');
         if (Platform.OS === 'web') {
           window.alert(errorMessage);
         } else {
-          Alert.alert('No se pudo borrar la cuenta', errorMessage);
+          Alert.alert(t('auth:deleteAccount.failedTitle'), errorMessage);
         }
       } finally {
         setIsDeletingAccount(false);

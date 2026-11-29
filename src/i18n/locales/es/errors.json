@@ -1,0 +1,34 @@
+{
+  "generic": {
+    "saveFailed": "No se ha podido guardar. Inténtalo de nuevo.",
+    "saveFailedWithReason": "No se ha podido guardar: {{reason}}",
+    "saveFailedShort": "No se pudo guardar",
+    "elderlyUnavailable": "Este adulto mayor ya no está disponible en tu cuenta.",
+    "elderlyUnidentified": "No se ha podido identificar a la persona mayor.",
+    "imageRequired": "La imagen es obligatoria.",
+    "invalidSession": "Sesión no válida"
+  },
+  "network": {
+    "unreachable": "No se pudo conectar con el servidor. Si estaba en reposo, puede tardar hasta 1 minuto en iniciar; vuelve a intentarlo en unos segundos.",
+    "serverError": "Error del servidor ({{status}})",
+    "serverUnavailable": "Servidor no disponible."
+  },
+  "localWrite": {
+    "signInBeforeSaving": "Inicia sesión antes de guardar cambios.",
+    "sessionChanged": "La sesión ha cambiado.",
+    "careContextChanged": "El contexto de cuidado ha cambiado."
+  },
+  "sync": {
+    "cancelled": "Sincronización cancelada.",
+    "pending": "La sincronización está pendiente.",
+    "localStorageCheckFailed": "No se pudo comprobar el almacenamiento local.",
+    "signInAgain": "Inicia sesión de nuevo para sincronizar.",
+    "serverUnreachable": "No se pudo conectar con el servidor. Se reintentará automáticamente.",
+    "failedKeepPending": "No se pudo sincronizar. Los cambios pendientes se conservan en el dispositivo."
+  },
+  "doseSync": {
+    "noLongerScheduled": "No se pudo sincronizar esa confirmación: esa toma ya no está prevista.",
+    "alreadyRecorded": "No se pudo sincronizar esa confirmación: la toma ya estaba registrada en otro dispositivo.",
+    "generic": "No se pudo sincronizar esa confirmación de toma."
+  }
+}

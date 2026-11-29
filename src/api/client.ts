@@ -6,6 +6,7 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios';
 import { env } from '@/config/env';
+import { getAcceptLanguageHeader, t } from '@/i18n/core';
 import { coldStartTracker } from './coldStart';
 import type { ApiResponse, HealthResponse } from './types';
 import { ApiError } from './errors';
@@ -67,6 +68,10 @@ function createApiClient(): AxiosInstance {
   client.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
     (config as RetriableRequestConfig)._coldStartId = coldStartTracker.trackRequestStart();
 
+    const headers = AxiosHeaders.from(config.headers);
+    headers.set('Accept-Language', getAcceptLanguageHeader());
+    config.headers = headers;
+
     const requestUrl = config.url ?? '';
     if (requestUrl.includes('/api/auth/')) {
       return config;
@@ -75,7 +80,6 @@ function createApiClient(): AxiosInstance {
     const token = await getAccessToken();
 
     if (token) {
-      const headers = AxiosHeaders.from(config.headers);
       headers.set('Authorization', `Bearer ${token}`);
       config.headers = headers;
     }
@@ -98,14 +102,14 @@ function createApiClient(): AxiosInstance {
       }
 
       if (!error.response) {
-        throw new ApiError(
-          'No se pudo conectar con el servidor. Si estaba en reposo, puede tardar hasta 1 minuto en iniciar; vuelve a intentarlo en unos segundos.',
-          { code: 'NETWORK_ERROR', details: error.message },
-        );
+        throw new ApiError(t('errors:network.unreachable'), {
+          code: 'NETWORK_ERROR',
+          details: error.message,
+        });
       }
 
       const { status, data } = error.response;
-      const message = data?.message ?? data?.error ?? `Error del servidor (${status})`;
+      const message = data?.message ?? data?.error ?? t('errors:network.serverError', { status });
       const requestUrl = originalRequest?.url ?? '';
       const isAuthEndpoint = requestUrl.includes('/api/auth/');
 

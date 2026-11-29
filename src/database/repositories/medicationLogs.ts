@@ -7,6 +7,7 @@ import {
   type DoseOutcome,
 } from '@/domain/emar';
 import { madridIsoDateFromEpoch } from '@/domain/madridTime';
+import { t } from '@/i18n/core';
 import { database } from '../index';
 import { writeLocal, writeLocalWithToken, type LocalWriteToken } from '../localWrites';
 import { medicationLogId } from '../ids';
@@ -18,7 +19,7 @@ export class DoseAlreadyRecordedError extends Error {
     readonly status: string,
     readonly administeredAt: number | null,
   ) {
-    super('Esta toma ya se ha registrado.');
+    super(t('medication:errors.doseAlreadyRecorded'));
     this.name = 'DoseAlreadyRecordedError';
   }
 }
@@ -85,19 +86,19 @@ export async function recordDose(input: DoseRecord): Promise<MedicationLog> {
 
   const work = async () => {
     if (token && input.prescription.elderlyId !== token.elderlyId) {
-      throw new Error('El contexto de cuidado ha cambiado.');
+      throw new Error(t('errors:localWrite.careContextChanged'));
     }
 
     const madridDay = madridIsoDateFromEpoch(input.scheduledTime);
     if (madridDay !== moduleDate) {
-      throw new Error('Esta toma no corresponde al día que estás consultando.');
+      throw new Error(t('medication:errors.doseWrongDay'));
     }
 
     const stillScheduled = scheduledTimesOnMadrid(input.prescription, moduleDate).includes(
       input.scheduledTime,
     );
     if (!stillScheduled) {
-      throw new Error('Esta toma ya no está prevista en la pauta.');
+      throw new Error(t('medication:errors.doseNoLongerScheduled'));
     }
 
     const existing = await findExistingDose(id, input.prescription.id, input.scheduledTime);

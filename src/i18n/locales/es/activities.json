@@ -1,0 +1,181 @@
+{
+  "screen": {
+    "title": "Objetivos diarios",
+    "loadingObjectives": "Cargando objetivos…",
+    "backToTodayA11y": "{{label}}. Pulsa para volver a hoy",
+    "backToTodayHint": "Vuelve a los objetivos de hoy",
+    "pastReadOnly": "Historial del día · solo consulta",
+    "futureReadOnly": "Previsión programada · solo consulta",
+    "noElderlyTitle": "Sin persona mayor asignada",
+    "noElderlyBody": "No tienes ninguna persona mayor asignada en este dispositivo. Cuando te unas o crees un círculo verás aquí los objetivos diarios.",
+    "progressA11y": "Objetivos completados para {{label}}",
+    "emptyToday": "Hoy no hay objetivos programados.",
+    "emptyPast": "No hay actividades registradas en esta fecha.",
+    "emptyFuture": "No hay actividades programadas para esta fecha.",
+    "addTask": "Añadir tarea",
+    "visitsShortcut": {
+      "title": "Visitas y turnos",
+      "coordinatorSubtitle": "Organiza citas médicas y turnos del equipo",
+      "caregiverSubtitle": "Consulta las próximas visitas y los turnos del círculo",
+      "a11y": "Abrir calendarios de visitas y turnos"
+    }
+  },
+  "toasts": {
+    "taskCompleted": "Actividad registrada como completada.",
+    "taskSkipped": "Actividad registrada como omitida.",
+    "routineUpdated": "Rutina actualizada.",
+    "routineAdded": "Rutina añadida.",
+    "routineDeleted": "Rutina eliminada.",
+    "taskAdded": "Tarea añadida."
+  },
+  "routines": {
+    "sectionTitle": "Rutinas",
+    "sectionSubtitle": "Programación recurrente",
+    "new": "Nueva rutina",
+    "loading": "Cargando rutinas…",
+    "empty": "Todavía no hay rutinas configuradas.",
+    "editA11y": "Editar rutina {{title}}",
+    "critical": "Crítica",
+    "deleteTitle": "Eliminar rutina",
+    "deleteMessage": "¿Quieres eliminar «{{title}}»? El historial se conserva."
+  },
+  "routineForm": {
+    "editTitle": "Editar rutina",
+    "newTitle": "Nueva rutina",
+    "nameLabel": "Nombre de la actividad *",
+    "namePlaceholder": "Ej: Aseo personal",
+    "descriptionLabel": "Descripción *",
+    "descriptionPlaceholder": "Instrucciones para el cuidador...",
+    "scheduleLabel": "Horario",
+    "frequencyLabel": "Frecuencia",
+    "frequencyA11y": "Frecuencia: {{value}}",
+    "criticalLabel": "Tarea crítica",
+    "criticalHint": "Alerta al familiar si no se completa a los 20 minutos de la hora.",
+    "saveChanges": "Guardar cambios",
+    "addRoutine": "Añadir rutina"
+  },
+  "recurrence": {
+    "types": {
+      "CUSTOM": "Personalizada",
+      "DAILY": "Diaria",
+      "WEEKLY": "Semanal",
+      "MONTHLY": "Mensual"
+    },
+    "weekdaysShort": {
+      "mon": "L",
+      "tue": "M",
+      "wed": "X",
+      "thu": "J",
+      "fri": "V",
+      "sat": "S",
+      "sun": "D"
+    },
+    "summary": {
+      "endOfMonth": "fin de mes",
+      "monthDay": "día {{day}}",
+      "from": "desde {{date}}",
+      "until": "hasta {{date}}"
+    },
+    "fields": {
+      "weekDaysLabel": "Días de la semana *",
+      "weekDaysPlaceholder": "Elige los días",
+      "monthDayLabel": "Día del mes *",
+      "monthDayValue": "Día {{day}}",
+      "monthDayPlaceholder": "Elige un día",
+      "endOfMonth": "Fin de mes",
+      "datesLabel": "Fechas *",
+      "removeDateA11y": "Quitar fecha {{date}}",
+      "datePlaceholder": "Elige una fecha",
+      "startLabel": "Inicio *",
+      "endLabel": "Fin (opcional)",
+      "noEndDate": "Sin fecha de fin",
+      "removeEndDate": "Quitar fecha de fin"
+    },
+    "endOfMonthDialog": {
+      "title": "Fin de mes",
+      "message": "No todos los meses tienen día {{day}}. ¿Quieres que sea todos los fines de mes?",
+      "onlyDay": "No, solo el día {{day}}",
+      "endOfMonth": "Sí, fin de mes"
+    },
+    "errors": {
+      "datesRequired": "Añade al menos una fecha.",
+      "invalidDate": "Hay una fecha no válida.",
+      "startDateInvalid": "Indica una fecha de inicio válida.",
+      "endDateInvalid": "La fecha de fin no es válida.",
+      "endBeforeStart": "La fecha de fin no puede ser anterior a la de inicio.",
+      "weekDaysRequired": "Elige al menos un día de la semana.",
+      "monthDayRequired": "Elige un día del mes.",
+      "datesInPast": "Las fechas no pueden ser anteriores a hoy.",
+      "startDateInPast": "La fecha de inicio no puede ser anterior a hoy."
+    }
+  },
+  "datePicker": {
+    "placeholder": "dd/mm/aaaa",
+    "inputPlaceholder": "aaaa-mm-dd",
+    "clearA11y": "Quitar fecha"
+  },
+  "status": {
+    "PENDING": "Pendiente",
+    "COMPLETED": "Completada",
+    "SKIPPED": "Omitida"
+  },
+  "dates": {
+    "today": "Hoy",
+    "yesterday": "Ayer",
+    "tomorrow": "Mañana"
+  },
+  "row": {
+    "atTime": "a las {{time}}",
+    "criticalA11y": "crítica",
+    "critical": "Crítica",
+    "standalone": "Puntual",
+    "skippedAt": "✕ {{time}} · Omitida",
+    "skipA11y": "Omitir {{title}}",
+    "completeA11y": "Marcar {{title}} como completada",
+    "completedA11y": "{{title}} completada",
+    "resolveHint": "Pulsa para registrar como completada u omitida"
+  },
+  "taskSheet": {
+    "completed": {
+      "title": "¿Cómo ha ido la actividad?",
+      "hint": "Añade observaciones para el registro del historial.",
+      "label": "Observaciones (opcional)",
+      "placeholder": "Ej: Comió bien, terminó el zumo.",
+      "submit": "Registrar completada"
+    },
+    "skipped": {
+      "title": "¿Por qué se omite esta actividad?",
+      "hint": "Indica el motivo para el registro del historial.",
+      "label": "Motivo *",
+      "placeholder": "Ej: Se encontraba indispuesto.",
+      "submit": "Registrar omitida"
+    },
+    "completedOption": "Completada",
+    "skipOption": "Omitir"
+  },
+  "standaloneForm": {
+    "title": "Añadir tarea",
+    "oneOff": "Tarea puntual",
+    "nameLabel": "Nombre de la tarea *",
+    "namePlaceholder": "Ej: Preparar merienda",
+    "notesLabel": "Indicaciones (opcional)",
+    "notesPlaceholder": "Ej: Dar con un vaso de agua templada.",
+    "switchToRoutine": "¿Se repite varios días? Configurar como rutina",
+    "submit": "Añadir tarea"
+  },
+  "fallbackTitle": "Actividad",
+  "errors": {
+    "addTaskFailed": "No se pudo añadir la tarea",
+    "deleteRoutineFailed": "No se pudo eliminar la rutina",
+    "generateTodayFailed": "No se pudieron generar las tareas de hoy.",
+    "loadTasksFailed": "No se pudieron cargar las tareas.",
+    "taskAlreadyResolved": "Esta tarea ya se ha registrado.",
+    "skipReasonRequired": "Indica el motivo de la omisión.",
+    "taskNameRequired": "El nombre de la tarea es obligatorio.",
+    "taskNameTooLong": "El nombre no puede superar 120 caracteres.",
+    "taskDateInvalid": "La fecha de la tarea no es válida.",
+    "taskDateInPast": "No se pueden añadir tareas en fechas pasadas.",
+    "activityNameRequired": "El nombre de la actividad es obligatorio.",
+    "descriptionRequired": "La descripción es obligatoria."
+  }
+}

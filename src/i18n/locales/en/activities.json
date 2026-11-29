@@ -1,0 +1,181 @@
+{
+  "screen": {
+    "title": "Daily goals",
+    "loadingObjectives": "Loading goals…",
+    "backToTodayA11y": "{{label}}. Tap to go back to today",
+    "backToTodayHint": "Goes back to today's goals",
+    "pastReadOnly": "Day history · view only",
+    "futureReadOnly": "Scheduled forecast · view only",
+    "noElderlyTitle": "No older person assigned",
+    "noElderlyBody": "You don't have any older person assigned on this device. Once you join or create a circle, you'll see the daily goals here.",
+    "progressA11y": "Goals completed for {{label}}",
+    "emptyToday": "No goals scheduled for today.",
+    "emptyPast": "No activities recorded on this date.",
+    "emptyFuture": "No activities scheduled for this date.",
+    "addTask": "Add task",
+    "visitsShortcut": {
+      "title": "Visits and shifts",
+      "coordinatorSubtitle": "Organise medical appointments and team shifts",
+      "caregiverSubtitle": "See upcoming visits and the circle's shifts",
+      "a11y": "Open visits and shifts calendars"
+    }
+  },
+  "toasts": {
+    "taskCompleted": "Activity recorded as completed.",
+    "taskSkipped": "Activity recorded as skipped.",
+    "routineUpdated": "Routine updated.",
+    "routineAdded": "Routine added.",
+    "routineDeleted": "Routine deleted.",
+    "taskAdded": "Task added."
+  },
+  "routines": {
+    "sectionTitle": "Routines",
+    "sectionSubtitle": "Recurring schedule",
+    "new": "New routine",
+    "loading": "Loading routines…",
+    "empty": "No routines set up yet.",
+    "editA11y": "Edit routine {{title}}",
+    "critical": "Critical",
+    "deleteTitle": "Delete routine",
+    "deleteMessage": "Do you want to delete “{{title}}”? The history will be kept."
+  },
+  "routineForm": {
+    "editTitle": "Edit routine",
+    "newTitle": "New routine",
+    "nameLabel": "Activity name *",
+    "namePlaceholder": "E.g. Personal hygiene",
+    "descriptionLabel": "Description *",
+    "descriptionPlaceholder": "Instructions for the caregiver...",
+    "scheduleLabel": "Time",
+    "frequencyLabel": "Frequency",
+    "frequencyA11y": "Frequency: {{value}}",
+    "criticalLabel": "Critical task",
+    "criticalHint": "Alerts the family member if it isn't completed within 20 minutes of the scheduled time.",
+    "saveChanges": "Save changes",
+    "addRoutine": "Add routine"
+  },
+  "recurrence": {
+    "types": {
+      "CUSTOM": "Custom",
+      "DAILY": "Daily",
+      "WEEKLY": "Weekly",
+      "MONTHLY": "Monthly"
+    },
+    "weekdaysShort": {
+      "mon": "Mo",
+      "tue": "Tu",
+      "wed": "We",
+      "thu": "Th",
+      "fri": "Fr",
+      "sat": "Sa",
+      "sun": "Su"
+    },
+    "summary": {
+      "endOfMonth": "end of month",
+      "monthDay": "day {{day}}",
+      "from": "from {{date}}",
+      "until": "until {{date}}"
+    },
+    "fields": {
+      "weekDaysLabel": "Days of the week *",
+      "weekDaysPlaceholder": "Choose the days",
+      "monthDayLabel": "Day of the month *",
+      "monthDayValue": "Day {{day}}",
+      "monthDayPlaceholder": "Choose a day",
+      "endOfMonth": "End of month",
+      "datesLabel": "Dates *",
+      "removeDateA11y": "Remove date {{date}}",
+      "datePlaceholder": "Choose a date",
+      "startLabel": "Start *",
+      "endLabel": "End (optional)",
+      "noEndDate": "No end date",
+      "removeEndDate": "Remove end date"
+    },
+    "endOfMonthDialog": {
+      "title": "End of month",
+      "message": "Not every month has a day {{day}}. Would you like it to be the end of every month instead?",
+      "onlyDay": "No, only day {{day}}",
+      "endOfMonth": "Yes, end of month"
+    },
+    "errors": {
+      "datesRequired": "Add at least one date.",
+      "invalidDate": "One of the dates isn't valid.",
+      "startDateInvalid": "Enter a valid start date.",
+      "endDateInvalid": "The end date isn't valid.",
+      "endBeforeStart": "The end date can't be before the start date.",
+      "weekDaysRequired": "Choose at least one day of the week.",
+      "monthDayRequired": "Choose a day of the month.",
+      "datesInPast": "Dates can't be earlier than today.",
+      "startDateInPast": "The start date can't be earlier than today."
+    }
+  },
+  "datePicker": {
+    "placeholder": "dd/mm/yyyy",
+    "inputPlaceholder": "yyyy-mm-dd",
+    "clearA11y": "Remove date"
+  },
+  "status": {
+    "PENDING": "Pending",
+    "COMPLETED": "Completed",
+    "SKIPPED": "Skipped"
+  },
+  "dates": {
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "tomorrow": "Tomorrow"
+  },
+  "row": {
+    "atTime": "at {{time}}",
+    "criticalA11y": "critical",
+    "critical": "Critical",
+    "standalone": "One-off",
+    "skippedAt": "✕ {{time}} · Skipped",
+    "skipA11y": "Skip {{title}}",
+    "completeA11y": "Mark {{title}} as completed",
+    "completedA11y": "{{title}} completed",
+    "resolveHint": "Tap to record as completed or skipped"
+  },
+  "taskSheet": {
+    "completed": {
+      "title": "How did the activity go?",
+      "hint": "Add any observations for the history record.",
+      "label": "Observations (optional)",
+      "placeholder": "E.g. Ate well, finished the juice.",
+      "submit": "Record as completed"
+    },
+    "skipped": {
+      "title": "Why is this activity being skipped?",
+      "hint": "Give the reason for the history record.",
+      "label": "Reason *",
+      "placeholder": "E.g. Was feeling unwell.",
+      "submit": "Record as skipped"
+    },
+    "completedOption": "Completed",
+    "skipOption": "Skip"
+  },
+  "standaloneForm": {
+    "title": "Add task",
+    "oneOff": "One-off task",
+    "nameLabel": "Task name *",
+    "namePlaceholder": "E.g. Prepare afternoon snack",
+    "notesLabel": "Instructions (optional)",
+    "notesPlaceholder": "E.g. Give with a glass of lukewarm water.",
+    "switchToRoutine": "Does it repeat on several days? Set it up as a routine",
+    "submit": "Add task"
+  },
+  "fallbackTitle": "Activity",
+  "errors": {
+    "addTaskFailed": "Couldn't add the task",
+    "deleteRoutineFailed": "Couldn't delete the routine",
+    "generateTodayFailed": "Couldn't generate today's tasks.",
+    "loadTasksFailed": "Couldn't load the tasks.",
+    "taskAlreadyResolved": "This task has already been recorded.",
+    "skipReasonRequired": "Give the reason for skipping it.",
+    "taskNameRequired": "The task name is required.",
+    "taskNameTooLong": "The name can't be longer than 120 characters.",
+    "taskDateInvalid": "The task date isn't valid.",
+    "taskDateInPast": "Tasks can't be added on past dates.",
+    "activityNameRequired": "The activity name is required.",
+    "descriptionRequired": "The description is required."
+  }
+}

@@ -1,12 +1,18 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { ChevronDown, X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { AppSwitch, AppText, Button, Input } from '@/components/ds';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { RecurrenceFields } from '@/components/tasks/RecurrenceFields';
 import { TimePickerField } from '@/components/tasks/TimePickerField';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
-import { DEFAULT_ROUTINE_TIME, RECURRENCE_LABELS, RECURRENCE_OPTIONS } from '@/constants/routines';
+import {
+  DEFAULT_ROUTINE_TIME,
+  RECURRENCE_OPTIONS,
+  recurrenceErrorMessage,
+  recurrenceLabel,
+} from '@/constants/routines';
 import type { Routine } from '@/database/models';
 import type { RoutineInput } from '@/database/repositories/routines';
 import {
@@ -50,6 +56,7 @@ export function RoutineFormSheet({
   onClose,
 }: RoutineFormSheetProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['activities', 'common']);
   const isEditing = Boolean(routine);
   const [draft, setDraft] = useState<RoutineInput>(() => initialDraft(routine));
   // Rule as saved, so past dates that already existed are not rejected.
@@ -95,13 +102,13 @@ export function RoutineFormSheet({
           className="flex-1"
           numberOfLines={2}
         >
-          {isEditing ? 'Editar rutina' : 'Nueva rutina'}
+          {isEditing ? t('routineForm.editTitle') : t('routineForm.newTitle')}
         </AppText>
         <View className="shrink-0 flex-row items-center gap-1.5">
           <SyncStatusBadge variant="compact" />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Cerrar"
+            accessibilityLabel={t('common:actions.close')}
             disabled={isSaving}
             className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
             onPress={onClose}
@@ -114,30 +121,32 @@ export function RoutineFormSheet({
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Input
           containerClassName="mt-5"
-          label="Nombre de la actividad *"
+          label={t('routineForm.nameLabel')}
           maxLength={120}
           onChangeText={(title) => setDraft((current) => ({ ...current, title }))}
-          placeholder="Ej: Aseo personal"
+          placeholder={t('routineForm.namePlaceholder')}
           value={draft.title}
         />
 
         <Input
           containerClassName="mt-4"
-          label="Descripción *"
+          label={t('routineForm.descriptionLabel')}
           maxLength={1000}
           multiline
           onBlur={() => setDescriptionTouched(true)}
           onChangeText={(description) => setDraft((current) => ({ ...current, description }))}
-          placeholder="Instrucciones para el cuidador..."
+          placeholder={t('routineForm.descriptionPlaceholder')}
           error={
-            isDescriptionTouched && isDescriptionMissing ? 'La descripción es obligatoria.' : null
+            isDescriptionTouched && isDescriptionMissing ? t('errors.descriptionRequired') : null
           }
           value={draft.description}
         />
 
         <View className="mt-4 flex-row gap-3">
           <View className="flex-1">
-            <Text className="mb-1.5 font-sans-medium text-[13px] text-ink">Horario</Text>
+            <Text className="mb-1.5 font-sans-medium text-[13px] text-ink">
+              {t('routineForm.scheduleLabel')}
+            </Text>
             <TimePickerField
               onChange={(scheduledTime) => setDraft((current) => ({ ...current, scheduledTime }))}
               value={draft.scheduledTime}
@@ -145,15 +154,19 @@ export function RoutineFormSheet({
           </View>
 
           <View className="flex-1">
-            <Text className="mb-1.5 font-sans-medium text-[13px] text-ink">Frecuencia</Text>
+            <Text className="mb-1.5 font-sans-medium text-[13px] text-ink">
+              {t('routineForm.frequencyLabel')}
+            </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Frecuencia: ${RECURRENCE_LABELS[draft.rule.recurrence]}`}
+              accessibilityLabel={t('routineForm.frequencyA11y', {
+                value: recurrenceLabel(draft.rule.recurrence),
+              })}
               className="min-h-[48px] flex-row items-center justify-between rounded-compact border-[1.5px] border-brand-border bg-surface px-3.5 py-2.5 active:bg-brand-soft/40"
               onPress={() => setFrequencyOpen((open) => !open)}
             >
               <Text className="font-sans text-[15px] text-ink">
-                {RECURRENCE_LABELS[draft.rule.recurrence]}
+                {recurrenceLabel(draft.rule.recurrence)}
               </Text>
               <ChevronDown color={theme.neutral.ink} size={16} strokeWidth={iconStrokes.regular} />
             </Pressable>
@@ -179,7 +192,7 @@ export function RoutineFormSheet({
                       selected ? 'text-brand-dark' : 'text-ink'
                     }`}
                   >
-                    {RECURRENCE_LABELS[option]}
+                    {recurrenceLabel(option)}
                   </Text>
                 </Pressable>
               );
@@ -189,13 +202,15 @@ export function RoutineFormSheet({
 
         <View className="mt-4 flex-row items-center justify-between gap-3 rounded-compact border-[1.5px] border-brand-border bg-surface px-3.5 py-3">
           <View className="min-w-0 flex-1">
-            <Text className="font-sans-medium text-[15px] text-ink">Tarea crítica</Text>
+            <Text className="font-sans-medium text-[15px] text-ink">
+              {t('routineForm.criticalLabel')}
+            </Text>
             <Text className="mt-0.5 font-sans text-[12px] leading-[17px] text-ink-muted">
-              Alerta al familiar si no se completa a los 20 minutos de la hora.
+              {t('routineForm.criticalHint')}
             </Text>
           </View>
           <AppSwitch
-            accessibilityLabel="Tarea crítica"
+            accessibilityLabel={t('routineForm.criticalLabel')}
             value={draft.isCritical}
             onValueChange={(isCritical) => setDraft((current) => ({ ...current, isCritical }))}
           />
@@ -209,7 +224,9 @@ export function RoutineFormSheet({
         />
 
         {ruleError ? (
-          <Text className="mt-3 font-sans text-[12px] text-red-600">{ruleError}</Text>
+          <Text className="mt-3 font-sans text-[12px] text-red-600">
+            {recurrenceErrorMessage(ruleError)}
+          </Text>
         ) : null}
 
         {errorMessage ? (
@@ -225,7 +242,7 @@ export function RoutineFormSheet({
 
         <View className="mt-5 flex-row gap-3 pb-1">
           <Button
-            label="Cancelar"
+            label={t('common:actions.cancel')}
             variant="outline"
             size="md"
             disabled={isSaving}
@@ -233,7 +250,13 @@ export function RoutineFormSheet({
             className="flex-1"
           />
           <Button
-            label={isSaving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Añadir rutina'}
+            label={
+              isSaving
+                ? t('common:status.saving')
+                : isEditing
+                  ? t('routineForm.saveChanges')
+                  : t('routineForm.addRoutine')
+            }
             variant="primary"
             size="md"
             loading={isSaving}

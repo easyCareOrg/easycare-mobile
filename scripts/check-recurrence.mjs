@@ -147,7 +147,10 @@ check('normalize clears fields that do not apply', () => {
 
 check('validation', () => {
   assert.equal(validateRule(rule({ recurrence: 'DAILY' })), null);
-  assert.match(validateRule(rule({ recurrence: 'DAILY', endDate: '2023-12-31' })), /anterior/);
+  assert.equal(
+    validateRule(rule({ recurrence: 'DAILY', endDate: '2023-12-31' })),
+    'endBeforeStart',
+  );
   assert.equal(
     validateRule(rule({ recurrence: 'DAILY', endDate: '2024-01-01' })),
     null,

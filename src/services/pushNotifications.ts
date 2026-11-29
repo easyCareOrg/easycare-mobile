@@ -3,6 +3,7 @@ import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import { registerPushToken, unregisterPushToken } from '@/api/endpoints/devices';
+import { t } from '@/i18n/core';
 
 const CARE_ALERT_CHANNEL = 'care-alerts';
 const CARE_MESSAGES_CHANNEL = 'care-messages';
@@ -24,17 +25,17 @@ export async function ensureNotificationChannels(): Promise<void> {
     return;
   }
   await Notifications.setNotificationChannelAsync(CARE_ALERT_CHANNEL, {
-    name: 'Alertas de cuidado',
+    name: t('notifications:channels.careAlerts'),
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
   });
   await Notifications.setNotificationChannelAsync(CARE_MESSAGES_CHANNEL, {
-    name: 'Chat familiar',
+    name: t('notifications:channels.familyChat'),
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
   });
   await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL, {
-    name: 'Recordatorios',
+    name: t('notifications:channels.reminders'),
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 200, 100, 200],
   });

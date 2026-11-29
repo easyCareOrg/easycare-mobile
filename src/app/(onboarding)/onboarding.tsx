@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
 import { ArrowRight, HelpCircle, X } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import {
   AppText,
@@ -20,8 +21,8 @@ import { fontFamilies, iconSizes, iconStrokes, palette, radii, useRoleTheme } fr
 
 type RolePathOption = {
   id: 'create-circle' | 'join-circle';
-  title: string;
-  accessibilityHint: string;
+  titleKey: 'welcome.createCircle.title' | 'welcome.joinCircle.title';
+  accessibilityHintKey: 'welcome.createCircle.hint' | 'welcome.joinCircle.hint';
   href: Href;
   roleVariant: 'coordinator' | 'caregiver';
 };
@@ -29,22 +30,22 @@ type RolePathOption = {
 const ROLE_OPTIONS: readonly RolePathOption[] = [
   {
     id: 'create-circle',
-    title: 'Quiero organizar el cuidado de un familiar',
-    accessibilityHint: 'Crear la ficha del adulto sénior e invitar a familiares o cuidadores.',
+    titleKey: 'welcome.createCircle.title',
+    accessibilityHintKey: 'welcome.createCircle.hint',
     href: '/elderly-basic' as Href,
     roleVariant: 'coordinator',
   },
   {
     id: 'join-circle',
-    title: 'Me han invitado a un círculo / Soy cuidador',
-    accessibilityHint:
-      'Introducir un código de invitación, escanear un QR o ir a la sala de espera.',
+    titleKey: 'welcome.joinCircle.title',
+    accessibilityHintKey: 'welcome.joinCircle.hint',
     href: '/join-circle' as Href,
     roleVariant: 'caregiver',
   },
 ];
 
 export default function OnboardingWelcomeScreen() {
+  const { t } = useTranslation(['onboarding', 'common']);
   const { user, logout, isLoggingOut, deleteAccount, isDeletingAccount } = useAuth();
   const router = useRouter();
   const theme = useRoleTheme();
@@ -91,10 +92,12 @@ export default function OnboardingWelcomeScreen() {
                   accessibilityRole="header"
                   className="text-center"
                 >
-                  {`Hola${user?.firstName ? `, ${user.firstName}` : ''}`}
+                  {user?.firstName
+                    ? t('welcome.greetingWithName', { name: user.firstName })
+                    : t('welcome.greeting')}
                 </AppText>
                 <Text className="text-center font-sans-medium text-[18px] leading-[24px] text-ink-muted">
-                  ¿Cómo quisieras comenzar?
+                  {t('welcome.question')}
                 </Text>
               </View>
 
@@ -114,8 +117,8 @@ export default function OnboardingWelcomeScreen() {
                     <Pressable
                       key={option.id}
                       accessibilityRole="button"
-                      accessibilityLabel={option.title}
-                      accessibilityHint={option.accessibilityHint}
+                      accessibilityLabel={t(option.titleKey)}
+                      accessibilityHint={t(option.accessibilityHintKey)}
                       onPress={() => {
                         router.push(option.href);
                       }}
@@ -148,7 +151,7 @@ export default function OnboardingWelcomeScreen() {
                             )}
                           </View>
                           <Text className="flex-1 font-sans-medium text-[16px] leading-[22px] text-ink">
-                            {option.title}
+                            {t(option.titleKey)}
                           </Text>
                         </View>
 
@@ -161,7 +164,7 @@ export default function OnboardingWelcomeScreen() {
                               style={{ color: accentColor }}
                               className="font-sans-medium text-[12px] leading-[16px]"
                             >
-                              Continuar
+                              {t('common:actions.continue')}
                             </Text>
                             <ArrowRight
                               size={14}
@@ -179,15 +182,15 @@ export default function OnboardingWelcomeScreen() {
               {/* Help link (Figma `Texto inicio ayuda`) */}
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="¿Necesitas ayuda? Haz click para saber más"
+                accessibilityLabel={t('welcome.help.a11y')}
                 hitSlop={8}
                 onPress={() => setHelpOpen(true)}
                 style={{ marginTop: 28 }}
                 className="px-2 py-1 active:opacity-70"
               >
                 <Text className="text-center font-sans text-[12px] leading-[18px] text-ink">
-                  {'¿Necesitas ayuda? '}
-                  <Text className="font-sans-medium text-ink">Haz click para saber más</Text>
+                  {t('welcome.help.prefix')}
+                  <Text className="font-sans-medium text-ink">{t('welcome.help.action')}</Text>
                 </Text>
               </Pressable>
 
@@ -235,7 +238,7 @@ export default function OnboardingWelcomeScreen() {
       <BottomSheetModal
         visible={helpOpen}
         onClose={() => setHelpOpen(false)}
-        dismissLabel="Cerrar ayuda de inicio"
+        dismissLabel={t('welcome.helpSheet.dismissLabel')}
         maxHeight="80%"
         keyboardAvoiding={false}
       >
@@ -252,17 +255,17 @@ export default function OnboardingWelcomeScreen() {
             />
             <View className="min-w-0 flex-1">
               <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-                ¿Qué opción debo elegir?
+                {t('welcome.helpSheet.title')}
               </AppText>
               <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
-                Puedes cambiar o combinar roles más adelante
+                {t('welcome.helpSheet.subtitle')}
               </Text>
             </View>
           </View>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Cerrar"
+            accessibilityLabel={t('common:actions.close')}
             onPress={() => setHelpOpen(false)}
             className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
           >
@@ -275,13 +278,11 @@ export default function OnboardingWelcomeScreen() {
             <View className="flex-row items-center gap-2.5">
               <CaregiverHandIcon size={20} color={palette.coordinator.dark} />
               <Text className="font-sans-semibold text-[14px] text-coordinator-dark">
-                Organizar el cuidado (Coordinador familiar)
+                {t('welcome.helpSheet.coordinatorTitle')}
               </Text>
             </View>
             <Text className="font-sans text-[12px] leading-[18px] text-ink">
-              Elige esta opción si vas a crear la ficha médica de tu familiar, definir pautas y
-              rutinas e invitar al resto del equipo. También podrás activar el rol de cuidador
-              presencial si cuidas en persona.
+              {t('welcome.helpSheet.coordinatorBody')}
             </Text>
           </View>
 
@@ -289,20 +290,18 @@ export default function OnboardingWelcomeScreen() {
             <View className="flex-row items-center gap-2.5">
               <CareCircleIcon size={20} color={palette.caregiver.dark} />
               <Text className="font-sans-semibold text-[14px] text-caregiver-dark">
-                Unirme a un círculo (Cuidador o persona invitada)
+                {t('welcome.helpSheet.caregiverTitle')}
               </Text>
             </View>
             <Text className="font-sans text-[12px] leading-[18px] text-ink">
-              Elige esta opción si otro familiar ya ha creado el círculo y te ha compartido un
-              código de 6 caracteres o código QR (como cuidador, co-coordinador o adulto sénior). Si
-              aún no lo tienes, podrás esperar en la sala de espera.
+              {t('welcome.helpSheet.caregiverBody')}
             </Text>
           </View>
 
-          <NoticeBanner message="Si quieres iniciar sesión con otra cuenta o empezar de cero, puedes usar «Salir» o «Borrar» en la barra inferior." />
+          <NoticeBanner message={t('welcome.helpSheet.notice')} />
 
           <Button
-            label="Entendido"
+            label={t('common:actions.understood')}
             variant="primary"
             size="md"
             fullWidth

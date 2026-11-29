@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { AlertCircle } from 'lucide-react-native';
 import { AccordionCard, Badge, Card, CheckCircle, SectionHeader } from '@/components/ds';
 import { FORMAT_LABELS, type MedicationFormat } from '@/constants/medication';
@@ -6,6 +7,7 @@ import { DOSE_STATUS_LABELS, displayReason, type DoseStatus } from '@/domain/ema
 import { formatDoseText } from '@/domain/medication';
 import type { Dose } from '@/hooks/useTodayDoses';
 import { iconSizes, iconStrokes, palette, useRoleTheme } from '@/theme';
+import { t as translate } from '@/i18n/core';
 import { dateToTime } from '@/utils/time';
 
 type Props = {
@@ -42,7 +44,9 @@ function buildDoseMetadata(dose: Dose): string[] {
   }
   parts.push(formatDoseText(dose.prescription.doseAmount, dose.prescription.doseUnit));
   if (dose.prescription.frequencyHours > 0) {
-    parts.push(`Cada ${dose.prescription.frequencyHours}h`);
+    parts.push(
+      translate('home:medication.everyHours', { hours: dose.prescription.frequencyHours }),
+    );
   }
   return parts;
 }
@@ -65,27 +69,26 @@ export function HomeMedicationSection({
   onAlreadyRecordedPress,
 }: Props) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('home');
   const isDualRole = canCoordinate && canCaregive;
 
   return (
     <View className="gap-3">
       <SectionHeader
-        title="Próxima medicación"
+        title={t('medication.title')}
         dualRole={isDualRole}
         onActionPress={onOpenMedication}
-        actionAccessibilityLabel="Ir a medicación"
+        actionAccessibilityLabel={t('medication.goTo')}
       />
 
       {doses.length === 0 ? (
         <Card variant="muted" onPress={onOpenMedication} className="px-4 py-3.5">
-          <Text className="font-sans text-[13px] text-ink-muted">
-            Hoy no hay tomas programadas.
-          </Text>
+          <Text className="font-sans text-[13px] text-ink-muted">{t('medication.empty')}</Text>
         </Card>
       ) : !canCaregive ? (
         <View className="gap-3">
           {doses.map((dose) => {
-            const name = dose.medication?.name ?? 'Medicamento no disponible';
+            const name = dose.medication?.name ?? t('medication.unavailable');
             const time = dateToTime(new Date(dose.scheduledTime));
             const statusLabel = DOSE_STATUS_LABELS[dose.status];
             const showAlertIcon =
@@ -132,7 +135,7 @@ export function HomeMedicationSection({
       ) : (
         <View className="gap-3">
           {doses.map((dose, index) => {
-            const name = dose.medication?.name ?? 'Medicamento no disponible';
+            const name = dose.medication?.name ?? t('medication.unavailable');
             const time = dateToTime(new Date(dose.scheduledTime));
             const statusLabel = DOSE_STATUS_LABELS[dose.status];
             const metadata = buildDoseMetadata(dose);
@@ -144,7 +147,7 @@ export function HomeMedicationSection({
             const leadingControl = isException ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${name}, ${statusLabel}. Ver detalle del registro`}
+                accessibilityLabel={t('medication.exceptionA11y', { name, status: statusLabel })}
                 hitSlop={8}
                 onPress={(event) => {
                   event.stopPropagation?.();
@@ -164,8 +167,8 @@ export function HomeMedicationSection({
                 size={18}
                 accessibilityLabel={
                   isPending
-                    ? `Registrar toma de ${name} de las ${time}`
-                    : `${name} ya registrada como ${statusLabel}`
+                    ? t('medication.recordA11y', { name, time })
+                    : t('medication.alreadyRecordedA11y', { name, status: statusLabel })
                 }
                 onToggle={(event) => {
                   event.stopPropagation?.();
@@ -219,7 +222,7 @@ export function HomeMedicationSection({
 
                 {note ? (
                   <Text className="font-sans text-[12px] leading-[18px] text-ink">
-                    <Text className="font-sans-medium">Nota: </Text>
+                    <Text className="font-sans-medium">{t('medication.noteLabel')}</Text>
                     {note}
                   </Text>
                 ) : null}

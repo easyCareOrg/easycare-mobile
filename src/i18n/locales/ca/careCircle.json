@@ -1,0 +1,283 @@
+{
+  "roles": {
+    "caregiver": "Cuidador",
+    "familyCoordinator": "Coordinador familiar",
+    "elderly": "Persona major",
+    "caregiverInclusive": "Cuidador/a",
+    "coordinatorAndCaregiver": "Coordinador i Cuidador",
+    "none": "Sense rol actiu"
+  },
+  "elderlyFallback": "Persona major",
+  "actionFailed": "No s'ha pogut completar l'acció",
+  "filters": {
+    "active": "Actius",
+    "activeCount": "Actius ({{count}})",
+    "activeA11y": "Actius ({{count}})",
+    "pending": "Pendents",
+    "pendingCount": "Pend. ({{count}})",
+    "pendingA11y": "Invitacions pendents ({{count}})",
+    "inactive": "Pausa",
+    "inactiveCount": "Pausa ({{count}})",
+    "inactiveA11y": "Suspesos ({{count}})",
+    "revoked": "Baixes",
+    "revokedCount": "Baixes ({{count}})",
+    "revokedA11y": "Desvinculats ({{count}})"
+  },
+  "empty": {
+    "active": "No hi ha membres actius en este cercle.",
+    "pending": "No hi ha invitacions pendents d'acceptar.",
+    "inactive": "No hi ha membres suspesos temporalment.",
+    "revoked": "No hi ha membres desvinculats."
+  },
+  "status": {
+    "active": "Actiu",
+    "suspended": "Suspés",
+    "suspendedSentence": "Suspés temporalment",
+    "revoked": "Desvinculat",
+    "pending": "Pendent"
+  },
+  "roleChange": {
+    "addCoordinator": {
+      "title": "Afegir rol de Coordinador",
+      "self": "Vols afegir-te el rol de Coordinador Familiar? Podràs gestionar pautes mèdiques, rutines i permisos de l'equip.",
+      "other": "Vols atorgar permisos de Coordinador Familiar a {{name}}? Podrà gestionar pautes mèdiques, rutines i els membres del cercle."
+    },
+    "removeCoordinator": {
+      "title": "Llevar rol de Coordinador",
+      "self": "Vols llevar-te el rol de Coordinador Familiar? Deixaràs de poder gestionar membres de l'equip o editar pautes mèdiques en este cercle.",
+      "other": "Vols retirar el rol de Coordinador Familiar a {{name}}? Conservarà únicament els seus permisos com a cuidador/a."
+    },
+    "addCaregiver": {
+      "title": "Afegir rol de Cuidador/a",
+      "self": "Vols afegir-te el rol de Cuidador/a? Podràs completar tasques diàries, registrar preses de medicació i afegir entrades en la bitàcola.",
+      "other": "Vols afegir el rol de Cuidador/a a {{name}}? Podrà completar tasques, registrar preses i escriure en la bitàcola."
+    },
+    "removeCaregiver": {
+      "title": "Llevar rol de Cuidador/a",
+      "self": "Vols llevar-te el rol de Cuidador/a? Conservaràs la coordinació familiar i mèdica, però deixaràs de registrar preses i entrades operatives.",
+      "other": "Vols retirar el rol de Cuidador/a a {{name}}? Conservarà únicament els seus permisos de coordinació."
+    }
+  },
+  "errors": {
+    "roleRequired": "Selecciona almenys un rol vàlid.",
+    "roleRequiredOrRevoke": "Selecciona almenys un rol actiu o desvincula el membre.",
+    "elderlyRoleByInvitation": "L'accés de persona major només es concedix o revoca per invitació.",
+    "keepOneCoordinator": "La persona major ha de conservar almenys un coordinador familiar actiu.",
+    "reactivateWithoutRoles": "No es pot reactivar una pertinença sense rols assignats.",
+    "revokedCannotReactivate": "Una pertinença desvinculada definitivament no es pot reactivar.",
+    "updatePermissionsFailed": "No s'han pogut actualitzar els permisos.",
+    "suspendFailed": "No s'ha pogut suspendre la pertinença.",
+    "revokeFailed": "No s'ha pogut desvincular el membre.",
+    "reactivateFailed": "No s'ha pogut reactivar la pertinença.",
+    "cancelInvitationFailed": "No s'ha pogut cancel·lar la invitació."
+  },
+  "modals": {
+    "closeWindow": "Tancar la finestra",
+    "coordinatorRequired": {
+      "title": "Coordinador obligatori",
+      "description": "Hi ha d'haver almenys un Coordinador Familiar actiu en este cercle. Assigna primer el rol de coordinador a un altre membre abans de retirar-lo."
+    },
+    "roleRequired": {
+      "title": "Almenys un rol obligatori",
+      "description": "No pots deixar {{name}} sense cap rol assignat mentres la seua pertinença estiga activa.",
+      "descriptionSelf": "No pots deixar el teu propi compte sense cap rol assignat mentres la seua pertinença estiga activa.",
+      "hint": "Si vols pausar el seu accés temporalment utilitza «Suspendre», o si ja no col·laborarà més utilitza «Desvincular».",
+      "hintSelf": "Si vols abandonar este cercle de cura de manera definitiva, utilitza «Desvincular»."
+    },
+    "roleChange": {
+      "badge": "Permisos després del canvi: {{roles}}",
+      "confirm": "Confirmar el canvi"
+    },
+    "suspend": {
+      "title": "Suspendre l'accés temporalment",
+      "description": "Vols suspendre de manera provisional {{name}}? El seu accés quedarà en pausa, però es conservarà l'historial i la seua configuració de rols per a una futura reactivació ràpida.",
+      "badge": "Rols conservats: {{roles}}"
+    },
+    "revoke": {
+      "title": "Desvincular definitivament",
+      "description": "Vols desvincular de manera definitiva {{name}}? Es tallarà la relació amb {{elderly}}, s'esborraran les dades locals del seu dispositiu en sincronitzar i no es podrà reactivar des d'ací.",
+      "descriptionSelf": "Vols desvincular de manera definitiva el teu compte? Es tallarà la relació amb {{elderly}}, s'esborraran les dades locals del teu dispositiu en sincronitzar i no es podrà reactivar des d'ací.",
+      "badge": "Rols conservats en l'historial: {{roles}}"
+    },
+    "reactivate": {
+      "description": "Vols reactivar l'accés de {{name}} al cercle de cura de {{elderly}}? Tornarà a sincronitzar les dades del pacient amb els seus rols conservats.",
+      "badge": "Permisos a restaurar: {{roles}}"
+    },
+    "cancelInvitation": {
+      "title": "Cancel·lar la invitació pendent",
+      "description": "Vols anul·lar el codi {{code}}? Ningú podrà utilitzar este QR ni este codi temporal per a unir-se a {{elderly}}.",
+      "badge": "Perfil convidat: {{roles}}",
+      "confirm": "Anul·lar el codi"
+    }
+  },
+  "actions": {
+    "suspend": "Suspendre",
+    "suspendA11y": "Suspendre temporalment {{name}}",
+    "revoke": "Desvincular",
+    "revokeA11y": "Desvincular definitivament {{name}}",
+    "reactivate": "Reactivar l'accés",
+    "reactivateA11y": "Reactivar l'accés de {{name}}"
+  },
+  "toast": {
+    "permissionsUpdated": "Permisos actualitzats.",
+    "suspended": "Accés de {{name}} suspés temporalment.",
+    "revoked": "{{name}} ha sigut desvinculat/ada definitivament.",
+    "reactivated": "Accés reactivat per a {{name}}.",
+    "invitationCancelled": "Invitació {{code}} cancel·lada.",
+    "circleCreated": "Nou cercle de cura creat.",
+    "medicalRecordUpdated": "Fitxa mèdica actualitzada.",
+    "joined": "T'has unit al cercle de {{name}}."
+  },
+  "screen": {
+    "title": "Cercle de cura",
+    "subtitle": "Persones al teu càrrec i coordinació",
+    "addElderly": "Afegir persona a cuidar",
+    "joinCircle": "Unir-me a un altre cercle",
+    "loadingElderlies": "Carregant persones majors…",
+    "noElderlies": {
+      "title": "No hi ha cap persona major vinculada",
+      "body": "Afig una persona a cuidar o unix-te a un cercle existent amb un codi d'invitació."
+    },
+    "elderlyRowA11y": "{{name}}, Persona major",
+    "elderlyRowActiveA11y": "{{name}}, Persona major, cercle actiu",
+    "editMedicalRecord": "Editar la fitxa mèdica de {{name}}",
+    "loadingTeam": "Carregant l'equip de cura…",
+    "coordinatorOnly": {
+      "title": "Accés només per a coordinació",
+      "body": "En el cercle de {{name}} tens permisos de cuidador/a, per la qual cosa no pots modificar els rols de l'equip ni gestionar invitacions.",
+      "goHome": "Anar a Inici"
+    },
+    "team": {
+      "title": "Modifica el teu rol en la cura",
+      "body": "Pots activar el doble rol (Coordinador + Cuidador) en el teu propi compte o en qualsevol membre."
+    },
+    "inviteMember": "Convidar membre",
+    "inviteMemberA11y": "Convidar un nou membre al cercle",
+    "inviteMemberToCircle": "Convidar membre al cercle",
+    "loadingInvitations": "Carregant invitacions pendents…"
+  },
+  "member": {
+    "you": "Tu",
+    "viewMyProfile": "Vore el meu perfil",
+    "elderlyAccess": "Accés propi de consulta. Pots desvincular este compte amb la gestió habitual del cercle.",
+    "coordinatorSwitch": "Coordinador Familiar",
+    "coordinatorSwitchA11y": "Rol de coordinador familiar per a {{name}}",
+    "caregiverSwitchA11y": "Rol de cuidador per a {{name}}",
+    "suspendedNotice": "Pausa provisional · Rols conservats: {{roles}}",
+    "revokedNotice": "Relació finalitzada de manera definitiva · Sense accés al cercle de cura.",
+    "assignCoordinatorFirst": "Assigna un altre coordinador abans de desvincular-te"
+  },
+  "profileSheet": {
+    "closeA11y": "Tancar el perfil de {{name}}",
+    "myProfile": "El meu perfil",
+    "memberProfile": "Perfil del membre",
+    "comingSoon": "Prompte",
+    "fullName": "Nom complet",
+    "email": "Correu electrònic",
+    "roleInCircle": "Rol en este cercle",
+    "status": "Estat",
+    "activeCircle": "Cercle actiu",
+    "comingSoonSelf": "Prompte podràs editar les teues dades personals, contrasenya i foto de perfil des d'ací.",
+    "comingSoonOther": "Prompte podràs consultar i editar més detalls del perfil d'este membre des d'ací."
+  },
+  "invite": {
+    "validSevenDays": "Vàlida 7 dies",
+    "expiresOn": "Caduca el {{date}}",
+    "validSevenDaysSingleUse": "Vàlida durant 7 dies · 1 sol ús",
+    "expiresOnSingleUse": "Caduca el {{date}} · 1 sol ús",
+    "codeLabel": "Codi: {{code}}",
+    "cancel": "Anul·lar",
+    "cancelA11y": "Anul·lar la invitació {{code}}",
+    "viewQr": "Vore QR / Codi",
+    "viewQrA11y": "Vore el QR i compartir el codi {{code}}",
+    "qrA11y": "Codi QR d'invitació al cercle de cura",
+    "tabs": {
+      "qr": "QR / Codi",
+      "email": "Per correu (Prompte)"
+    },
+    "presets": {
+      "caregiver": {
+        "label": "Cuidador/a",
+        "description": "Accés operatiu a tasques diàries, preses de medicació i bitàcola.",
+        "badge": "Torns i salut"
+      },
+      "coordinator": {
+        "label": "Coordinador Familiar",
+        "description": "Accés complet per a gestionar l'equip, pautes mèdiques i rutines.",
+        "badge": "Gestió completa"
+      },
+      "both": {
+        "label": "Familiar que també cuida",
+        "description": "Combina la coordinació familiar amb eines operatives de cura.",
+        "badge": "Doble rol"
+      },
+      "elderly": {
+        "label": "Persona major",
+        "description": "Invitació exclusiva perquè la persona major consulte la seua medicació, tasques i visites amb el seu propi compte.",
+        "badge": "Només consulta"
+      }
+    },
+    "errors": {
+      "generateFailed": "No s'ha pogut generar la invitació. Torna-ho a intentar."
+    },
+    "shareMessage": "Unix-te al cercle de cura de {{name}} en easyCare amb el codi {{code}}",
+    "subtitle": {
+      "ready": "Escaneja el QR o introdueix el codi temporal per a {{name}}",
+      "email": "Invitació directa per correu per a {{name}}",
+      "choose": "Tria els permisos amb què s'unirà al cercle de {{name}}"
+    },
+    "closeA11y": "Tancar la finestra d'invitació",
+    "readyTitle": "Invitació preparada",
+    "title": "Convidar al cercle",
+    "manualCode": "Codi manual temporal",
+    "share": "Compartir el codi",
+    "shareA11y": "Compartir el codi d'invitació",
+    "generateAnother": "Generar una altra invitació",
+    "generateAnotherA11y": "Generar una altra invitació diferent",
+    "generateForA11y": "Generar invitació per a {{label}}",
+    "generate": "Generar",
+    "email": {
+      "title": "Invitació directa d'usuaris",
+      "body": "Des d'ací podràs enviar invitacions directament a familiars i cuidadors sense necessitat de compartir un codi manual.",
+      "placeholder": "nom@exemple.com",
+      "send": "Enviar invitació"
+    }
+  },
+  "join": {
+    "tabs": {
+      "manual": "Introduir codi",
+      "qr": "Escanejar QR"
+    },
+    "errors": {
+      "joinFailed": "No s'ha pogut unir al cercle. Revisa el codi i torna-ho a intentar.",
+      "incompleteCode": "Introdueix el codi complet de 6 caràcters.",
+      "invalidQr": "El codi QR escanejat no correspon a una invitació vàlida d'easyCare."
+    },
+    "closeA11y": "Tancar la finestra per a unir-se a un cercle",
+    "title": "Unir-me a un cercle",
+    "subtitle": "Introdueix el codi de 6 caràcters o escaneja el codi QR",
+    "codeLabel": "Codi temporal",
+    "complete": "Complet",
+    "charCount": "{{current}}/{{total}} caràcters",
+    "codeFieldA11y": "Camp del codi d'invitació de 6 caràcters",
+    "caseInsensitive": "No distingix majúscules ni minúscules.",
+    "clearCode": "Esborrar el codi",
+    "clear": "Esborrar",
+    "cameraUnavailable": {
+      "title": "Escàner de càmera no disponible en este entorn",
+      "body": "Pots introduir directament el codi manual de 6 caràcters que apareix davall del QR d'invitació.",
+      "useManual": "Utilitzar codi manual"
+    },
+    "cameraPermission": {
+      "title": "Cal permís de càmera",
+      "body": "Autoritza l'accés a la càmera per a escanejar el codi QR mostrat pel coordinador familiar.",
+      "allow": "Permetre la càmera",
+      "allowA11y": "Permetre l'accés a la càmera"
+    },
+    "preparingCamera": "Preparant la càmera…",
+    "scanDetected": "Codi detectat · Vinculant el cercle…",
+    "scanHint": "Apunta al codi QR generat des de «Convidar al cercle»",
+    "linking": "Vinculant el cercle…",
+    "submit": "Unir-me al cercle"
+  }
+}

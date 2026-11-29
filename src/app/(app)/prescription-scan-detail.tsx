@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Q } from '@nozbe/watermelondb';
 import * as ImagePicker from 'expo-image-picker';
@@ -53,9 +54,7 @@ import {
   validatePrescription,
 } from '@/domain/medication';
 import {
-  REVIEW_DISCLAIMER,
   SCAN_STATUS_LABELS,
-  UNREADABLE_MESSAGE,
   isDuplicateActivePrescription,
   payloadToMedicationDraft,
   payloadToPrescriptionDraft,
@@ -88,6 +87,7 @@ function badgeToneForScan(
 }
 
 export default function PrescriptionScanDetailScreen() {
+  const { t } = useTranslation(['medication', 'common']);
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const router = useRouter();
@@ -228,25 +228,28 @@ export default function PrescriptionScanDetailScreen() {
     (item) => item.status === 'PENDING_REVIEW' || item.status === 'DUPLICATE',
   );
 
-  const fieldErrorsFor = useCallback((payload: PrescriptionScanPayload) => {
-    const medErrors = validateMedication(payloadToMedicationDraft(payload));
-    if (!payload.format) {
-      medErrors.format = 'Elige el formato del medicamento.';
-    }
-    const rxDraft = payloadToPrescriptionDraft(payload, 'pending');
-    const rxErrors = validatePrescription(rxDraft);
-    delete rxErrors.medicationId;
-    return {
-      name: medErrors.name,
-      format: medErrors.format,
-      doseAmount: rxErrors.dose,
-      doseUnit: rxErrors.dose,
-      frequencyHours: rxErrors.frequencyHours,
-      intakeTime: rxErrors.intakeTime,
-      startDate: rxErrors.startDate,
-      endDate: rxErrors.endDate,
-    };
-  }, []);
+  const fieldErrorsFor = useCallback(
+    (payload: PrescriptionScanPayload) => {
+      const medErrors = validateMedication(payloadToMedicationDraft(payload));
+      if (!payload.format) {
+        medErrors.format = t('validation.formatRequired');
+      }
+      const rxDraft = payloadToPrescriptionDraft(payload, 'pending');
+      const rxErrors = validatePrescription(rxDraft);
+      delete rxErrors.medicationId;
+      return {
+        name: medErrors.name,
+        format: medErrors.format,
+        doseAmount: rxErrors.dose,
+        doseUnit: rxErrors.dose,
+        frequencyHours: rxErrors.frequencyHours,
+        intakeTime: rxErrors.intakeTime,
+        startDate: rxErrors.startDate,
+        endDate: rxErrors.endDate,
+      };
+    },
+    [t],
+  );
 
   const pickRetryImage = useCallback(
     async (source: 'library' | 'camera') => {
@@ -260,10 +263,10 @@ export default function PrescriptionScanDetailScreen() {
             : await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!permission.granted) {
           Alert.alert(
-            'Permiso necesario',
+            t('health.permission.title'),
             source === 'camera'
-              ? 'Activa el acceso a la cámara para volver a escanear.'
-              : 'Activa el acceso a la galería para volver a escanear.',
+              ? t('scanDetail.permission.camera')
+              : t('scanDetail.permission.library'),
           );
           return;
         }
@@ -290,16 +293,12 @@ export default function PrescriptionScanDetailScreen() {
         await replacePrescriptionScanLocalImage(scan, prepared);
         void drainPrescriptionScanUploads();
       } catch (error) {
-        setActionError(
-          error instanceof Error
-            ? error.message
-            : 'No se ha podido capturar la imagen. Inténtalo de nuevo.',
-        );
+        setActionError(error instanceof Error ? error.message : t('health.captureFailed'));
       } finally {
         setSaving(false);
       }
     },
-    [scan],
+    [scan, t],
   );
 
   const handleRetry = useCallback(async () => {
@@ -312,10 +311,10 @@ export default function PrescriptionScanDetailScreen() {
         !(scan.urlType === 'REMOTE' && scan.failureCode === 'GROQ_ERROR'));
 
     if (needsNewCapture) {
-      Alert.alert('Nueva foto', 'Elige el origen de la foto para reintentar', [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Galería', onPress: () => void pickRetryImage('library') },
-        { text: 'Cámara', onPress: () => void pickRetryImage('camera') },
+      Alert.alert(t('scanDetail.newPhoto.title'), t('scanDetail.newPhoto.message'), [
+        { text: t('common:actions.cancel'), style: 'cancel' },
+        { text: t('health.scanPicker.library'), onPress: () => void pickRetryImage('library') },
+        { text: t('health.scanPicker.camera'), onPress: () => void pickRetryImage('camera') },
       ]);
       return;
     }
@@ -331,11 +330,9 @@ export default function PrescriptionScanDetailScreen() {
         void drainPrescriptionScanUploads();
       }
     } catch (error) {
-      setActionError(
-        error instanceof Error ? error.message : 'No se ha podido reintentar. Inténtalo de nuevo.',
-      );
+      setActionError(error instanceof Error ? error.message : t('scanDetail.retryFailed'));
     }
-  }, [scan, pickRetryImage]);
+  }, [scan, pickRetryImage, t]);
 
   const handleDiscard = useCallback(() => {
     if (!scan) return;
@@ -346,24 +343,22 @@ export default function PrescriptionScanDetailScreen() {
         await discardScanAndItems(scan, items);
         router.back();
       } catch (error) {
-        setActionError(
-          error instanceof Error ? error.message : 'No se ha podido descartar el escaneo.',
-        );
+        setActionError(error instanceof Error ? error.message : t('scanDetail.discardFailed'));
       } finally {
         setSaving(false);
       }
     };
 
-    const message = '¿Descartar este escaneo y todos sus borradores?';
+    const message = t('scanDetail.discardConfirm.message');
     if (Platform.OS === 'web') {
       if (window.confirm(message)) void run();
       return;
     }
-    Alert.alert('Descartar escaneo', message, [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Descartar', style: 'destructive', onPress: () => void run() },
+    Alert.alert(t('scanDetail.discardConfirm.title'), message, [
+      { text: t('common:actions.cancel'), style: 'cancel' },
+      { text: t('scanDetail.discard'), style: 'destructive', onPress: () => void run() },
     ]);
-  }, [scan, items, router]);
+  }, [scan, items, router, t]);
 
   const handleSave = useCallback(async () => {
     if (!scan) return;
@@ -387,7 +382,7 @@ export default function PrescriptionScanDetailScreen() {
       const errors = fieldErrorsFor(input.payload);
       if (hasErrors(errors) || !parseDose(payloadToPrescriptionDraft(input.payload, 'x').dose)) {
         setShowErrors(true);
-        setActionError('Completa los campos obligatorios marcados como «No detectado».');
+        setActionError(t('scanDetail.completeRequired'));
         return;
       }
     }
@@ -419,37 +414,34 @@ export default function PrescriptionScanDetailScreen() {
         );
         router.back();
       } catch (error) {
-        setActionError(
-          error instanceof Error ? error.message : 'No se han podido guardar las pautas.',
-        );
+        setActionError(error instanceof Error ? error.message : t('scanDetail.saveFailed'));
       } finally {
         setSaving(false);
       }
     };
 
     if (duplicatesNeedingConfirm.length > 0) {
-      const message =
-        'Ya existe una pauta activa para al menos un medicamento. ¿Crear pauta adicional?';
+      const message = t('scanDetail.duplicateConfirm.message');
       if (Platform.OS === 'web') {
         if (window.confirm(message)) void proceed(true);
         return;
       }
-      Alert.alert('Pauta duplicada', message, [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Crear igual', onPress: () => void proceed(true) },
+      Alert.alert(t('scanDetail.duplicateConfirm.title'), message, [
+        { text: t('common:actions.cancel'), style: 'cancel' },
+        { text: t('scanDetail.duplicateConfirm.confirm'), onPress: () => void proceed(true) },
       ]);
       return;
     }
 
     await proceed(false);
-  }, [scan, reviewableItems, drafts, fieldErrorsFor, activeMatchInputs, router]);
+  }, [scan, reviewableItems, drafts, fieldErrorsFor, activeMatchInputs, router, t]);
 
   if (loading) {
     return (
       <View className="flex-1 items-center justify-center gap-3 bg-surface px-6">
         <ActivityIndicator color={theme.brand.primary} />
         <AppText variant="body2" tone="muted" className="text-[14px]">
-          Cargando escaneo…
+          {t('scanDetail.loading')}
         </AppText>
       </View>
     );
@@ -474,13 +466,13 @@ export default function PrescriptionScanDetailScreen() {
             }
           />
           <AppText variant="subtitle" tone="brandDark" className="text-center">
-            Escaneo no disponible
+            {t('scanDetail.unavailable.title')}
           </AppText>
           <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
-            Este escaneo ya no está disponible.
+            {t('scanDetail.unavailable.message')}
           </Text>
           <Button
-            label="Volver"
+            label={t('common:actions.back')}
             variant="outline"
             size="md"
             className="mt-1 self-center"
@@ -510,13 +502,13 @@ export default function PrescriptionScanDetailScreen() {
             }
           />
           <AppText variant="subtitle" tone="brandDark" className="text-center">
-            Acceso restringido
+            {t('scanDetail.restricted.title')}
           </AppText>
           <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
-            Solo el familiar coordinador puede revisar escaneos de receta.
+            {t('scanDetail.restricted.message')}
           </Text>
           <Button
-            label="Volver"
+            label={t('common:actions.back')}
             variant="outline"
             size="md"
             className="mt-1 self-center"
@@ -537,7 +529,7 @@ export default function PrescriptionScanDetailScreen() {
   const isReady =
     scan.processingStatus === 'COMPLETED' && !isUnreadable && reviewableItems.length > 0;
   const statusLabel = isUnreadable
-    ? 'No legible'
+    ? t('scan.unreadable')
     : (SCAN_STATUS_LABELS[scan.processingStatus] ?? SCAN_STATUS_LABELS.PENDING);
   const statusBadgeTone = badgeToneForScan(scan.processingStatus, isUnreadable, isError);
 
@@ -556,30 +548,26 @@ export default function PrescriptionScanDetailScreen() {
         <View className="gap-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Volver"
+            accessibilityLabel={t('common:actions.back')}
             hitSlop={8}
             onPress={() => router.back()}
             className="flex-row items-center gap-1.5 self-start rounded-pill py-1 pr-3 active:opacity-70"
           >
             <ArrowLeft size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
             <Text className="font-sans-semibold text-[14px] leading-[18px] text-brand-dark">
-              Volver
+              {t('common:actions.back')}
             </Text>
           </Pressable>
 
           <View className="gap-2">
             <AppText variant="title" tone="brandDark" accessibilityRole="header">
-              Revisión de receta
+              {t('scanDetail.title')}
             </AppText>
             <View className="flex-row flex-wrap items-center gap-2">
               <Badge label={statusLabel} tone={statusBadgeTone} />
               {isReady ? (
                 <Badge
-                  label={
-                    reviewableItems.length === 1
-                      ? '1 por revisar'
-                      : `${reviewableItems.length} por revisar`
-                  }
+                  label={t('history.pendingReview', { count: reviewableItems.length })}
                   tone="warning"
                 />
               ) : null}
@@ -587,7 +575,7 @@ export default function PrescriptionScanDetailScreen() {
           </View>
         </View>
 
-        <NoticeBanner message={REVIEW_DISCLAIMER} />
+        <NoticeBanner message={t('scan.reviewDisclaimer')} />
 
         {actionError ? (
           <View
@@ -627,19 +615,19 @@ export default function PrescriptionScanDetailScreen() {
               />
               <View className="min-w-0 flex-1 gap-1">
                 <AppText variant="subtitle" tone="ink">
-                  {isUnreadable ? 'Receta no legible' : 'Error al procesar'}
+                  {isUnreadable ? t('scanDetail.unreadableTitle') : t('scanDetail.errorTitle')}
                 </AppText>
                 <Text className="font-sans text-[14px] leading-[20px] text-ink-muted">
                   {isUnreadable
-                    ? UNREADABLE_MESSAGE
-                    : (scan.failureMessage ?? 'Ha fallado el procesamiento. Puedes reintentarlo.')}
+                    ? t('scan.unreadableMessage')
+                    : (scan.failureMessage ?? t('scanDetail.errorMessage'))}
                 </Text>
               </View>
             </View>
             <View className="flex-row gap-3">
               <View className="flex-1">
                 <Button
-                  label="Descartar"
+                  label={t('scanDetail.discard')}
                   variant="danger"
                   size="md"
                   fullWidth
@@ -649,7 +637,7 @@ export default function PrescriptionScanDetailScreen() {
               </View>
               <View className="flex-1">
                 <Button
-                  label="Reintentar"
+                  label={t('common:actions.retry')}
                   variant="primary"
                   size="md"
                   fullWidth
@@ -666,7 +654,7 @@ export default function PrescriptionScanDetailScreen() {
             <Card variant="muted" className="items-center gap-3 rounded-card px-5 py-8">
               <ActivityIndicator color={theme.brand.primary} />
               <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
-                Cargando medicamentos detectados…
+                {t('scanDetail.loadingItems')}
               </Text>
             </Card>
           ) : (
@@ -684,10 +672,10 @@ export default function PrescriptionScanDetailScreen() {
                 }
               />
               <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
-                No hay borradores pendientes de revisar.
+                {t('scanDetail.noDrafts')}
               </Text>
               <Button
-                label="Cerrar escaneo"
+                label={t('scanDetail.closeScan')}
                 variant="outline"
                 size="md"
                 disabled={saving}
@@ -739,7 +727,7 @@ export default function PrescriptionScanDetailScreen() {
           <View className="mt-1 flex-row gap-3">
             <View className="flex-1">
               <Button
-                label="Descartar todo"
+                label={t('scanDetail.discardAll')}
                 variant="outline"
                 size="md"
                 fullWidth
@@ -749,7 +737,7 @@ export default function PrescriptionScanDetailScreen() {
             </View>
             <View className="flex-1">
               <Button
-                label={saving ? 'Guardando…' : 'Guardar en eMAR'}
+                label={saving ? t('common:status.saving') : t('scanDetail.saveToEmar')}
                 variant="primary"
                 size="md"
                 fullWidth

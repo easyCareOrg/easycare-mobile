@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { File } from 'expo-file-system';
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
+import { useTranslation } from 'react-i18next';
 import type { AudioUrlType } from '@/database/models/HandoverAudio';
 import { resolveAndCacheHandoverAudio } from '@/services/handoverAudioUploadWorker';
-
-const DEFAULT_OFFLINE_ERROR_MESSAGE =
-  'Sin conexión: este audio aún no está descargado en el dispositivo.';
 
 function localCacheExists(uri: string | null | undefined): boolean {
   if (!uri || !uri.startsWith('file://')) {
@@ -37,6 +35,7 @@ export function useHandoverAudioPlayback({
   urlType,
   onOfflineError,
 }: UseHandoverAudioPlaybackParams) {
+  const { t } = useTranslation('logbook');
   const preferredLocalUri = useMemo(() => {
     if (localCacheExists(localAudioPath)) {
       return localAudioPath ?? null;
@@ -116,7 +115,7 @@ export function useHandoverAudioPlayback({
 
     if (!resolvedUri) {
       setOfflineError(true);
-      onOfflineError?.(DEFAULT_OFFLINE_ERROR_MESSAGE);
+      onOfflineError?.(t('playback.offlineError'));
       return;
     }
 
@@ -134,6 +133,7 @@ export function useHandoverAudioPlayback({
     player,
     playerStatus.playing,
     preferredLocalUri,
+    t,
   ]);
 
   return {

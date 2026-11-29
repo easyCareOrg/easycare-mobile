@@ -1,0 +1,181 @@
+{
+  "screen": {
+    "title": "Objectius diaris",
+    "loadingObjectives": "Carregant objectius…",
+    "backToTodayA11y": "{{label}}. Prem per a tornar a hui",
+    "backToTodayHint": "Torna als objectius de hui",
+    "pastReadOnly": "Historial del dia · només consulta",
+    "futureReadOnly": "Previsió programada · només consulta",
+    "noElderlyTitle": "Sense persona major assignada",
+    "noElderlyBody": "No tens cap persona major assignada en este dispositiu. Quan t'unisques o cregues un cercle voràs ací els objectius diaris.",
+    "progressA11y": "Objectius completats per a {{label}}",
+    "emptyToday": "Hui no hi ha objectius programats.",
+    "emptyPast": "No hi ha activitats registrades en esta data.",
+    "emptyFuture": "No hi ha activitats programades per a esta data.",
+    "addTask": "Afegir tasca",
+    "visitsShortcut": {
+      "title": "Visites i torns",
+      "coordinatorSubtitle": "Organitza cites mèdiques i torns de l'equip",
+      "caregiverSubtitle": "Consulta les pròximes visites i els torns del cercle",
+      "a11y": "Obrir calendaris de visites i torns"
+    }
+  },
+  "toasts": {
+    "taskCompleted": "Activitat registrada com a completada.",
+    "taskSkipped": "Activitat registrada com a omesa.",
+    "routineUpdated": "Rutina actualitzada.",
+    "routineAdded": "Rutina afegida.",
+    "routineDeleted": "Rutina eliminada.",
+    "taskAdded": "Tasca afegida."
+  },
+  "routines": {
+    "sectionTitle": "Rutines",
+    "sectionSubtitle": "Programació recurrent",
+    "new": "Nova rutina",
+    "loading": "Carregant rutines…",
+    "empty": "Encara no hi ha rutines configurades.",
+    "editA11y": "Editar rutina {{title}}",
+    "critical": "Crítica",
+    "deleteTitle": "Eliminar rutina",
+    "deleteMessage": "Vols eliminar «{{title}}»? L'historial es conserva."
+  },
+  "routineForm": {
+    "editTitle": "Editar rutina",
+    "newTitle": "Nova rutina",
+    "nameLabel": "Nom de l'activitat *",
+    "namePlaceholder": "Ex.: Higiene personal",
+    "descriptionLabel": "Descripció *",
+    "descriptionPlaceholder": "Instruccions per al cuidador...",
+    "scheduleLabel": "Horari",
+    "frequencyLabel": "Freqüència",
+    "frequencyA11y": "Freqüència: {{value}}",
+    "criticalLabel": "Tasca crítica",
+    "criticalHint": "Avisa el familiar si no es completa als 20 minuts de l'hora.",
+    "saveChanges": "Guardar canvis",
+    "addRoutine": "Afegir rutina"
+  },
+  "recurrence": {
+    "types": {
+      "CUSTOM": "Personalitzada",
+      "DAILY": "Diària",
+      "WEEKLY": "Setmanal",
+      "MONTHLY": "Mensual"
+    },
+    "weekdaysShort": {
+      "mon": "Dl",
+      "tue": "Dt",
+      "wed": "Dc",
+      "thu": "Dj",
+      "fri": "Dv",
+      "sat": "Ds",
+      "sun": "Dg"
+    },
+    "summary": {
+      "endOfMonth": "final de mes",
+      "monthDay": "dia {{day}}",
+      "from": "des del {{date}}",
+      "until": "fins al {{date}}"
+    },
+    "fields": {
+      "weekDaysLabel": "Dies de la setmana *",
+      "weekDaysPlaceholder": "Tria els dies",
+      "monthDayLabel": "Dia del mes *",
+      "monthDayValue": "Dia {{day}}",
+      "monthDayPlaceholder": "Tria un dia",
+      "endOfMonth": "Final de mes",
+      "datesLabel": "Dates *",
+      "removeDateA11y": "Llevar la data {{date}}",
+      "datePlaceholder": "Tria una data",
+      "startLabel": "Inici *",
+      "endLabel": "Fi (opcional)",
+      "noEndDate": "Sense data de fi",
+      "removeEndDate": "Llevar la data de fi"
+    },
+    "endOfMonthDialog": {
+      "title": "Final de mes",
+      "message": "No tots els mesos tenen dia {{day}}. Vols que siga tots els finals de mes?",
+      "onlyDay": "No, només el dia {{day}}",
+      "endOfMonth": "Sí, final de mes"
+    },
+    "errors": {
+      "datesRequired": "Afig almenys una data.",
+      "invalidDate": "Hi ha una data no vàlida.",
+      "startDateInvalid": "Indica una data d'inici vàlida.",
+      "endDateInvalid": "La data de fi no és vàlida.",
+      "endBeforeStart": "La data de fi no pot ser anterior a la d'inici.",
+      "weekDaysRequired": "Tria almenys un dia de la setmana.",
+      "monthDayRequired": "Tria un dia del mes.",
+      "datesInPast": "Les dates no poden ser anteriors a hui.",
+      "startDateInPast": "La data d'inici no pot ser anterior a hui."
+    }
+  },
+  "datePicker": {
+    "placeholder": "dd/mm/aaaa",
+    "inputPlaceholder": "aaaa-mm-dd",
+    "clearA11y": "Llevar la data"
+  },
+  "status": {
+    "PENDING": "Pendent",
+    "COMPLETED": "Completada",
+    "SKIPPED": "Omesa"
+  },
+  "dates": {
+    "today": "Hui",
+    "yesterday": "Ahir",
+    "tomorrow": "Demà"
+  },
+  "row": {
+    "atTime": "a les {{time}}",
+    "criticalA11y": "crítica",
+    "critical": "Crítica",
+    "standalone": "Puntual",
+    "skippedAt": "✕ {{time}} · Omesa",
+    "skipA11y": "Ometre {{title}}",
+    "completeA11y": "Marcar {{title}} com a completada",
+    "completedA11y": "{{title}} completada",
+    "resolveHint": "Prem per a registrar-la com a completada o omesa"
+  },
+  "taskSheet": {
+    "completed": {
+      "title": "Com ha anat l'activitat?",
+      "hint": "Afig observacions per al registre de l'historial.",
+      "label": "Observacions (opcional)",
+      "placeholder": "Ex.: Ha menjat bé, s'ha acabat el suc.",
+      "submit": "Registrar completada"
+    },
+    "skipped": {
+      "title": "Per què s'omet esta activitat?",
+      "hint": "Indica el motiu per al registre de l'historial.",
+      "label": "Motiu *",
+      "placeholder": "Ex.: No es trobava bé.",
+      "submit": "Registrar omesa"
+    },
+    "completedOption": "Completada",
+    "skipOption": "Ometre"
+  },
+  "standaloneForm": {
+    "title": "Afegir tasca",
+    "oneOff": "Tasca puntual",
+    "nameLabel": "Nom de la tasca *",
+    "namePlaceholder": "Ex.: Preparar el berenar",
+    "notesLabel": "Indicacions (opcional)",
+    "notesPlaceholder": "Ex.: Donar-ho amb un got d'aigua tèbia.",
+    "switchToRoutine": "Es repetix diversos dies? Configura-la com a rutina",
+    "submit": "Afegir tasca"
+  },
+  "fallbackTitle": "Activitat",
+  "errors": {
+    "addTaskFailed": "No s'ha pogut afegir la tasca",
+    "deleteRoutineFailed": "No s'ha pogut eliminar la rutina",
+    "generateTodayFailed": "No s'han pogut generar les tasques de hui.",
+    "loadTasksFailed": "No s'han pogut carregar les tasques.",
+    "taskAlreadyResolved": "Esta tasca ja s'ha registrat.",
+    "skipReasonRequired": "Indica el motiu de l'omissió.",
+    "taskNameRequired": "El nom de la tasca és obligatori.",
+    "taskNameTooLong": "El nom no pot superar els 120 caràcters.",
+    "taskDateInvalid": "La data de la tasca no és vàlida.",
+    "taskDateInPast": "No es poden afegir tasques en dates passades.",
+    "activityNameRequired": "El nom de l'activitat és obligatori.",
+    "descriptionRequired": "La descripció és obligatòria."
+  }
+}

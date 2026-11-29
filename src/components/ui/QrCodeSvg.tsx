@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import QRCode from 'qrcode';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -22,6 +23,7 @@ export function QrCodeSvg({
   backgroundColor = palette.neutral.surface,
   quietZoneModules = 2,
 }: Props) {
+  const { t } = useTranslation('careCircle');
   const { totalModules, pathData } = useMemo(() => {
     const qr = QRCode.create(value || ' ', { errorCorrectionLevel: 'M' });
     const moduleCount = qr.modules.size;
@@ -57,7 +59,7 @@ export function QrCodeSvg({
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel="Código QR de invitación al círculo de cuidado"
+      accessibilityLabel={t('invite.qrA11y')}
       style={{ width: size, height: size }}
     >
       <Svg width={size} height={size} viewBox={`0 0 ${totalModules} ${totalModules}`}>

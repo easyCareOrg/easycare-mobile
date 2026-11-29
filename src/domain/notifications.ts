@@ -1,5 +1,7 @@
 import type { BadgeTone } from '@/components/ds/variants';
 import type { CareAlertPriority, CareAlertType } from '@/database/models/CareAlert';
+import { t } from '@/i18n/core';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 
 export type NotificationFilterKey = 'all' | 'unread';
 
@@ -27,13 +29,13 @@ export function getNotificationPriorityMeta(
 ): NotificationPriorityMeta {
   if (priority === 'CRITICAL') {
     return {
-      label: 'Crítica',
+      label: t('notifications:priority.critical'),
       badgeTone: 'danger',
       iconTone: 'danger',
     };
   }
   return {
-    label: 'Advertencia',
+    label: t('notifications:priority.warning'),
     badgeTone: 'warning',
     iconTone: 'warning',
   };
@@ -42,31 +44,31 @@ export function getNotificationPriorityMeta(
 export function getNotificationTypeMeta(type: CareAlertType | string): NotificationTypeMeta {
   switch (type) {
     case 'INCIDENT':
-      return { category: 'incident', label: 'Incidencia' };
+      return { category: 'incident', label: t('notifications:type.incident') };
     case 'DOSE_OMITTED':
-      return { category: 'medication', label: 'Dosis omitida' };
+      return { category: 'medication', label: t('notifications:type.doseOmitted') };
     case 'DOSE_REFUSED':
-      return { category: 'medication', label: 'Dosis rechazada' };
+      return { category: 'medication', label: t('notifications:type.doseRefused') };
     case 'DOSE_OVERDUE':
-      return { category: 'medication', label: 'Dosis sin confirmar' };
+      return { category: 'medication', label: t('notifications:type.doseOverdue') };
     case 'TASK_CRITICAL_SKIPPED':
-      return { category: 'task', label: 'Tarea crítica saltada' };
+      return { category: 'task', label: t('notifications:type.taskCriticalSkipped') };
     case 'TASK_CRITICAL_INCOMPLETE':
-      return { category: 'task', label: 'Tarea crítica incompleta' };
+      return { category: 'task', label: t('notifications:type.taskCriticalIncomplete') };
     default:
-      return { category: 'general', label: 'Alerta' };
+      return { category: 'general', label: t('notifications:type.general') };
   }
 }
 
 export function buildNotificationsSubtitle(totalCount: number, unreadCount: number): string {
   if (totalCount <= 0) {
-    return 'Supervisión por excepción';
+    return t('notifications:subtitle.empty');
   }
-  const countLabel = totalCount === 1 ? '1 notificación' : `${totalCount} notificaciones`;
+  const countLabel = t('notifications:subtitle.count', { count: totalCount });
   if (unreadCount <= 0) {
-    return `${countLabel} · ${totalCount === 1 ? 'Leída' : 'Todas leídas'}`;
+    return `${countLabel} · ${t('notifications:subtitle.read', { count: totalCount })}`;
   }
-  return `${countLabel} · ${unreadCount} sin leer`;
+  return `${countLabel} · ${t('notifications:subtitle.unread', { count: unreadCount })}`;
 }
 
 export function buildNotificationFilterOptions(
@@ -76,19 +78,19 @@ export function buildNotificationFilterOptions(
   return [
     {
       key: 'all',
-      label: `Todas (${totalCount})`,
-      accessibilityLabel: `Todas las notificaciones (${totalCount})`,
+      label: t('notifications:filters.all', { count: totalCount }),
+      accessibilityLabel: t('notifications:filters.allA11y', { count: totalCount }),
     },
     {
       key: 'unread',
-      label: `No leídas (${unreadCount})`,
-      accessibilityLabel: `Notificaciones sin leer (${unreadCount})`,
+      label: t('notifications:filters.unread', { count: unreadCount }),
+      accessibilityLabel: t('notifications:filters.unreadA11y', { count: unreadCount }),
     },
   ];
 }
 
 export function formatNotificationDateTime(value: Date): string {
-  return value.toLocaleString('es-ES', {
+  return value.toLocaleString(getDateBcp47Tag(), {
     day: '2-digit',
     month: 'short',
     hour: '2-digit',

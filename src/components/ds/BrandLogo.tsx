@@ -1,6 +1,6 @@
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { palette } from '@/theme';
+import { fontFamilies, palette } from '@/theme';
 
 export type BrandLogoVariant = 'mark' | 'primary' | 'light' | 'dark';
 
@@ -59,5 +59,35 @@ export function BrandLogo({ size = 48, variant = 'mark', className }: BrandLogoP
     >
       {svg}
     </View>
+  );
+}
+
+export type BrandWordmarkProps = {
+  size?: number;
+  lineHeight?: number;
+  color?: string;
+  className?: string;
+};
+
+/**
+ * Official Figma easyCare wordmark: italic Source Serif 4 `easy` + medium Inter `Care`.
+ */
+export function BrandWordmark({
+  size = 24,
+  lineHeight,
+  color = palette.neutral.ink,
+  className,
+}: BrandWordmarkProps) {
+  const resolvedLineHeight = lineHeight ?? Math.round(size * 1.25);
+
+  return (
+    <Text
+      style={{ fontSize: size, lineHeight: resolvedLineHeight, color }}
+      className={className}
+      accessibilityRole="text"
+    >
+      <Text style={{ fontFamily: fontFamilies.serifMediumItalic }}>easy</Text>
+      <Text style={{ fontFamily: fontFamilies.sansMedium }}>Care</Text>
+    </Text>
   );
 }

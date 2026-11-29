@@ -8,20 +8,32 @@
  * - Optional text fields are stored as null when blank and shown as NOT_INDICATED.
  */
 
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
+import { t } from '@/i18n/core';
+
 export type VisitModality = 'HOME' | 'EXTERNAL';
 
+/** Stored address of home visits (synced value, shared with the backend; never translated). */
 export const HOME_LOCATION = 'Domicilio habitual';
-export const NOT_INDICATED = 'No indicado';
 
 export const TITLE_MAX_LENGTH = 200;
 export const PROFESSIONAL_MAX_LENGTH = 200;
 export const LOCATION_MAX_LENGTH = 300;
 export const NOTES_MAX_LENGTH = 2000;
 
-export const MODALITY_LABELS: Record<VisitModality, string> = {
-  HOME: 'En el domicilio',
-  EXTERNAL: 'Externa',
-};
+export function notIndicatedLabel(): string {
+  return t('shifts:visits.notIndicated');
+}
+
+export function homeLocationLabel(): string {
+  return t('shifts:visits.homeLocation');
+}
+
+export function modalityLabel(modality: VisitModality): string {
+  return modality === 'HOME'
+    ? t('shifts:visits.modality.home')
+    : t('shifts:visits.modality.external');
+}
 
 /** Fields edited in the visit form. */
 export type VisitInput = {
@@ -48,36 +60,26 @@ export type VisitLike = {
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const HH_MM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-const MONTHS_SHORT = [
-  'ENE',
-  'FEB',
-  'MAR',
-  'ABR',
-  'MAY',
-  'JUN',
-  'JUL',
-  'AGO',
-  'SEP',
-  'OCT',
-  'NOV',
-  'DIC',
-];
-const WEEKDAYS_SHORT = ['DOM', 'LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB'];
-const MONTHS_LONG = [
-  'enero',
-  'febrero',
-  'marzo',
-  'abril',
-  'mayo',
-  'junio',
-  'julio',
-  'agosto',
-  'septiembre',
-  'octubre',
-  'noviembre',
-  'diciembre',
-];
-const WEEKDAYS_LONG = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MONTH_KEYS = [
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'may',
+  'jun',
+  'jul',
+  'aug',
+  'sep',
+  'oct',
+  'nov',
+  'dec',
+] as const;
+const JS_WEEKDAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+
+/** Short month label ("nov") for a 0-based month index, in the active language. */
+export function monthShort(monthIndex: number): string {
+  return t(`shifts:months.short.${MONTH_KEYS[monthIndex]!}`);
+}
 
 export function isVisitModality(value: unknown): value is VisitModality {
   return value === 'HOME' || value === 'EXTERNAL';
@@ -130,41 +132,41 @@ export function validateVisitInput(
 ): string | null {
   const input = normalizeVisitInput(raw);
   if (!input.title) {
-    return 'El título o motivo es obligatorio.';
+    return t('shifts:visits.validation.titleRequired');
   }
   if (input.title.length > TITLE_MAX_LENGTH) {
-    return `El título no puede superar ${TITLE_MAX_LENGTH} caracteres.`;
+    return t('shifts:visits.validation.titleTooLong', { max: TITLE_MAX_LENGTH });
   }
   if (input.professional && input.professional.length > PROFESSIONAL_MAX_LENGTH) {
-    return `El profesional no puede superar ${PROFESSIONAL_MAX_LENGTH} caracteres.`;
+    return t('shifts:visits.validation.professionalTooLong', { max: PROFESSIONAL_MAX_LENGTH });
   }
   if (!isVisitModality(input.modality)) {
-    return 'Selecciona la modalidad de la visita.';
+    return t('shifts:visits.validation.modalityRequired');
   }
   if (!isIsoDate(input.visitDate)) {
-    return 'Selecciona una fecha válida.';
+    return t('shifts:visits.validation.invalidDate');
   }
   const dateChanged = options.originalDate == null || options.originalDate !== input.visitDate;
   if (dateChanged && input.visitDate < options.today) {
-    return 'La fecha de la visita no puede ser anterior a hoy.';
+    return t('shifts:visits.validation.dateInPast');
   }
   if (!HH_MM.test(input.startTime) || !HH_MM.test(input.endTime)) {
-    return 'Indica la hora de inicio y la de fin.';
+    return t('shifts:visits.validation.timesRequired');
   }
   if (minutes(input.endTime) <= minutes(input.startTime)) {
-    return 'La hora de fin debe ser posterior a la de inicio.';
+    return t('shifts:visits.validation.endBeforeStart');
   }
   if (input.modality === 'EXTERNAL' && !input.location) {
-    return 'El lugar o dirección es obligatorio en las visitas externas.';
+    return t('shifts:visits.validation.locationRequired');
   }
   if (input.location && input.location.length > LOCATION_MAX_LENGTH) {
-    return `El lugar no puede superar ${LOCATION_MAX_LENGTH} caracteres.`;
+    return t('shifts:visits.validation.locationTooLong', { max: LOCATION_MAX_LENGTH });
   }
   if (!input.attendeeId) {
-    return 'Selecciona la persona encargada.';
+    return t('shifts:visits.validation.attendeeRequired');
   }
   if (input.notes && input.notes.length > NOTES_MAX_LENGTH) {
-    return `Las notas no pueden superar ${NOTES_MAX_LENGTH} caracteres.`;
+    return t('shifts:validation.notesTooLong', { max: NOTES_MAX_LENGTH });
   }
   return null;
 }
@@ -202,7 +204,7 @@ export function formatOverlapWarning(overlaps: readonly VisitLike[]): string | n
   const names = overlaps
     .map((visit) => `"${visit.title} (${visit.startTime} - ${visit.endTime})"`)
     .join(', ');
-  return `La visita se solapa en horario con ${names}.`;
+  return t('shifts:visits.overlapWarning', { names });
 }
 
 /** Chronological order: date, start time, end time, then title. */
@@ -212,7 +214,7 @@ export function sortVisits<T extends VisitLike>(visits: readonly T[]): T[] {
       a.visitDate.localeCompare(b.visitDate) ||
       a.startTime.localeCompare(b.startTime) ||
       a.endTime.localeCompare(b.endTime) ||
-      a.title.localeCompare(b.title, 'es'),
+      a.title.localeCompare(b.title, getDateBcp47Tag()),
   );
 }
 
@@ -232,20 +234,20 @@ export function upcomingVisits<T extends VisitLike>(
 /** Role shown next to the attendee: family takes precedence when a member has both roles. */
 export function attendeeRoleLabel(roles: readonly string[]): string | null {
   if (roles.includes('FAMILY_COORDINATOR')) {
-    return 'Familiar';
+    return t('shifts:visits.attendeeRole.family');
   }
   if (roles.includes('CAREGIVER')) {
-    return 'Cuidador';
+    return t('careCircle:roles.caregiver');
   }
   return null;
 }
 
-/** "Ana Pérez · Cuidador", or NOT_INDICATED when the member is unknown on this device. */
+/** "Ana Pérez · Cuidador", or "No indicado" when the member is unknown on this device. */
 export function formatAttendee(
   member: { fullName: string; roles: readonly string[] } | null | undefined,
 ): string {
   if (!member) {
-    return NOT_INDICATED;
+    return notIndicatedLabel();
   }
   const role = attendeeRoleLabel(member.roles);
   return role ? `${member.fullName} · ${role}` : member.fullName;
@@ -286,7 +288,9 @@ export function findVisitsWithInactiveAttendee(
     .map((visit) => visit.id);
 }
 
-export const ATTENDEE_REVIEW_MESSAGE = 'Revisar: la persona encargada ya no está en el círculo';
+export function attendeeReviewMessage(): string {
+  return t('shifts:visits.attendeeReview');
+}
 
 /** "HH:mm" for a Date in local time. */
 export function timeOfDay(date: Date): string {
@@ -294,11 +298,19 @@ export function timeOfDay(date: Date): string {
 }
 
 export function displayOrNotIndicated(value: string | null | undefined): string {
-  return blankToNull(value) ?? NOT_INDICATED;
+  return blankToNull(value) ?? notIndicatedLabel();
 }
 
 export function formatModality(modality: string): string {
-  return isVisitModality(modality) ? MODALITY_LABELS[modality] : NOT_INDICATED;
+  return isVisitModality(modality) ? modalityLabel(modality) : notIndicatedLabel();
+}
+
+/** Display address: home visits show the translated home label instead of the stored value. */
+export function formatVisitLocation(modality: string, location: string | null | undefined): string {
+  if (modality === 'HOME') {
+    return homeLocationLabel();
+  }
+  return displayOrNotIndicated(location);
 }
 
 export function formatVisitTimeRange(startTime: string, endTime: string): string {
@@ -318,17 +330,21 @@ export function formatVisitDateBlock(date: string): {
 } {
   const parsed = parseIsoDate(date);
   return {
-    month: MONTHS_SHORT[parsed.getMonth()],
+    month: monthShort(parsed.getMonth()).toUpperCase(),
     day: String(parsed.getDate()),
-    weekday: WEEKDAYS_SHORT[parsed.getDay()],
+    weekday: t(`shifts:weekdays.short.${JS_WEEKDAY_KEYS[parsed.getDay()]!}`).toUpperCase(),
   };
 }
 
 /** "miércoles, 4 de noviembre" (adds the year when it is not the current one). */
 export function formatVisitLongDate(date: string, today: string): string {
   const parsed = parseIsoDate(date);
-  const base = `${WEEKDAYS_LONG[parsed.getDay()]}, ${parsed.getDate()} de ${MONTHS_LONG[parsed.getMonth()]}`;
-  return date.slice(0, 4) === today.slice(0, 4) ? base : `${base} de ${date.slice(0, 4)}`;
+  return parsed.toLocaleDateString(getDateBcp47Tag(), {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    ...(date.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }),
+  });
 }
 
 /** "Hoy, 09:42" / "Ayer, 21:10" / "4 nov, 09:42". */
@@ -339,10 +355,14 @@ export function formatLastUpdate(syncedAt: number, now: Date = new Date()): stri
     new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
   const diffDays = Math.round((startOfDay(now) - startOfDay(synced)) / 86_400_000);
   if (diffDays === 0) {
-    return `Hoy, ${time}`;
+    return t('shifts:visits.lastUpdate.today', { time });
   }
   if (diffDays === 1) {
-    return `Ayer, ${time}`;
+    return t('shifts:visits.lastUpdate.yesterday', { time });
   }
-  return `${synced.getDate()} ${MONTHS_SHORT[synced.getMonth()].toLowerCase()}, ${time}`;
+  return t('shifts:visits.lastUpdate.date', {
+    day: synced.getDate(),
+    month: monthShort(synced.getMonth()),
+    time,
+  });
 }
