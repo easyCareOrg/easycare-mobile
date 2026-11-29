@@ -3,7 +3,7 @@
     "name": "easyCare",
     "slug": "easycare",
     "owner": "jbdev23",
-    "version": "1.0.0",
+    "version": "1.0.3",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "easycare",
@@ -17,6 +17,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.jbdev23.easycare",
+      "versionCode": 4,
       "googleServicesFile": "./google-services.json",
       "usesCleartextTraffic": true,
       "permissions": [
