@@ -11,6 +11,7 @@ import type { PrescriptionScan } from '@/database/models/PrescriptionScan';
 import { handoverAudioSseClient } from '@/services/handoverAudioRealtime';
 import { drainFamilyChatImageUploads } from '@/services/familyChatImageUploadWorker';
 import { drainHandoverAudioUploads } from '@/services/handoverAudioUploadWorker';
+import { drainLogbookAttachmentUploads } from '@/services/logbookAttachmentWorker';
 import { prescriptionScanSseClient } from '@/services/prescriptionScanRealtime';
 import { drainPrescriptionScanUploads } from '@/services/prescriptionScanUploadWorker';
 import { syncManager } from '@/services/syncService';
@@ -51,6 +52,9 @@ export function SyncProvider({ children }: { children: ReactNode }) {
       syncManager.setNetworkConnected(state.isConnected);
       handoverAudioSseClient.setNetworkConnected(state.isConnected);
       prescriptionScanSseClient.setNetworkConnected(state.isConnected);
+      if (state.isConnected) {
+        void drainLogbookAttachmentUploads();
+      }
     });
     const appSubscription = AppState.addEventListener('change', (state) => {
       const fg = state === 'active';
@@ -72,6 +76,7 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         void drainHandoverAudioUploads();
         void drainFamilyChatImageUploads();
         void drainPrescriptionScanUploads();
+        void drainLogbookAttachmentUploads();
       }
     });
     return () => {
@@ -134,10 +139,11 @@ export function SyncProvider({ children }: { children: ReactNode }) {
     syncManager.start();
     handoverAudioSseClient.start();
     prescriptionScanSseClient.start();
-    // Resume pending local audio / chat-image / prescription-scan uploads after session restore / login.
+    // Resume pending local audio / chat-image / prescription-scan / logbook-attachment uploads after session restore / login.
     void drainHandoverAudioUploads();
     void drainFamilyChatImageUploads();
     void drainPrescriptionScanUploads();
+    void drainLogbookAttachmentUploads();
     // Also detects backend recovery and changes from other devices without a network transition.
     const interval = setInterval(() => {
       syncManager.poll();

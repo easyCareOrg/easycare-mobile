@@ -37,8 +37,13 @@ import { ElderlyFormModal } from '@/components/ui/ElderlyFormModal';
 import { JoinCircleModal } from '@/components/ui/JoinCircleModal';
 import { database } from '@/database';
 import { writeLocal } from '@/database/localWrites';
-import type { Elderly, HandoverAudio, Incident, VitalSign } from '@/database/models';
+import type { Elderly, HandoverAudio } from '@/database/models';
+import {
+  createIncidentWithAttachments,
+  createVitalSignWithAttachments,
+} from '@/database/repositories/logbookAttachments';
 import { fetchElderlyIds } from '@/database/scope';
+import type { DraftAttachment } from '@/domain/attachments';
 import { caregiverHomeSummary } from '@/domain/caregiverHome';
 import { parseList } from '@/domain/textList';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
@@ -191,6 +196,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
     valueDisplay: string;
     primaryValue: number;
     secondaryValue: number | null;
+    attachments?: DraftAttachment[];
   }) => {
     const targetElderlyId = activeElderly?.id ?? null;
     if (!user || !targetElderlyId) {
@@ -199,20 +205,10 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
     }
 
     try {
-      const collection = database.get<VitalSign>('vital_signs');
-      await writeLocal(async () => {
-        if (!(await fetchElderlyIds(user)).includes(targetElderlyId)) {
-          throw new Error(t('errors:generic.elderlyUnavailable'));
-        }
-        await collection.create((record) => {
-          record.elderlyId = targetElderlyId;
-          record.caregiverId = user.userId;
-          record.type = payload.type;
-          record.valuePrimary = payload.primaryValue;
-          record.valueSecondary = payload.secondaryValue;
-          record.unit = payload.unit;
-          record.measuredAt = new Date();
-        });
+      await createVitalSignWithAttachments({
+        user,
+        elderlyId: targetElderlyId,
+        payload,
       });
       setToast(t('toasts.vitalSaved'));
     } catch (err) {
@@ -226,6 +222,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
     severity: IncidentSeverityKey;
     description: string;
     requiresMedicalAttention: boolean;
+    attachments?: DraftAttachment[];
   }) => {
     const targetElderlyId = activeElderly?.id ?? null;
     if (!user || !targetElderlyId) {
@@ -234,20 +231,10 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
     }
 
     try {
-      const collection = database.get<Incident>('incidents');
-      await writeLocal(async () => {
-        if (!(await fetchElderlyIds(user)).includes(targetElderlyId)) {
-          throw new Error(t('errors:generic.elderlyUnavailable'));
-        }
-        await collection.create((record) => {
-          record.elderlyId = targetElderlyId;
-          record.caregiverId = user.userId;
-          record.type = payload.type;
-          record.severity = payload.severity;
-          record.description = payload.description;
-          record.occurredAt = new Date();
-          record.requiresMedicalAttention = payload.requiresMedicalAttention;
-        });
+      await createIncidentWithAttachments({
+        user,
+        elderlyId: targetElderlyId,
+        payload,
       });
       setToast(t('toasts.incidentSaved'));
     } catch (err) {

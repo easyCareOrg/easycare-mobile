@@ -3,11 +3,13 @@ import {
   Animated,
   Dimensions,
   Easing,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
   StyleSheet,
+  View,
   type DimensionValue,
   type StyleProp,
   type ViewStyle,
@@ -52,6 +54,34 @@ export function BottomSheetModal({
   const { t } = useTranslation('common');
   const dismissLabel = dismissLabelProp ?? t('actions.close');
   const [slideAnim] = useState(() => new Animated.Value(getSlideOffset()));
+  const [androidKeyboardHeight, setAndroidKeyboardHeight] = useState(0);
+  const [prevVisible, setPrevVisible] = useState(visible);
+
+  if (visible !== prevVisible) {
+    setPrevVisible(visible);
+    if (!visible && androidKeyboardHeight !== 0) {
+      setAndroidKeyboardHeight(0);
+    }
+  }
+
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !keyboardAvoiding || !visible) {
+      return undefined;
+    }
+
+    const showSub = Keyboard.addListener('keyboardDidShow', (event) => {
+      const height = event.endCoordinates?.height ?? 0;
+      setAndroidKeyboardHeight(height > 0 ? height : 0);
+    });
+    const hideSub = Keyboard.addListener('keyboardDidHide', () => {
+      setAndroidKeyboardHeight(0);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [keyboardAvoiding, visible]);
 
   useEffect(() => {
     const offset = getSlideOffset();
@@ -80,6 +110,9 @@ export function BottomSheetModal({
     }
   };
 
+  const keyboardInset =
+    Platform.OS === 'android' && keyboardAvoiding && visible ? androidKeyboardHeight : 0;
+
   return (
     <Modal
       visible={visible}
@@ -90,7 +123,7 @@ export function BottomSheetModal({
       onRequestClose={handleRequestClose}
     >
       <KeyboardAvoidingView
-        enabled={keyboardAvoiding}
+        enabled={keyboardAvoiding && Platform.OS === 'ios'}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={[
           styles.container,
@@ -98,6 +131,7 @@ export function BottomSheetModal({
             paddingTop: Math.max(insets.top, 12),
             paddingLeft: insets.left,
             paddingRight: insets.right,
+            paddingBottom: keyboardInset,
           },
         ]}
       >
@@ -109,19 +143,21 @@ export function BottomSheetModal({
           style={[StyleSheet.absoluteFill, { backgroundColor: backdropColor }]}
         />
 
-        <Animated.View
-          style={[
-            styles.sheet,
-            {
-              maxHeight,
-              paddingBottom: Math.max(28, insets.bottom + 16),
-              transform: [{ translateY: slideAnim }],
-            },
-            sheetStyle,
-          ]}
-        >
-          {children}
-        </Animated.View>
+        <View pointerEvents="box-none" style={styles.sheetHost}>
+          <Animated.View
+            style={[
+              styles.sheet,
+              {
+                maxHeight: keyboardInset > 0 ? '100%' : maxHeight,
+                paddingBottom: keyboardInset > 0 ? 16 : Math.max(28, insets.bottom + 16),
+                transform: [{ translateY: slideAnim }],
+              },
+              sheetStyle,
+            ]}
+          >
+            {children}
+          </Animated.View>
+        </View>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -129,6 +165,10 @@ export function BottomSheetModal({
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  sheetHost: {
     flex: 1,
     justifyContent: 'flex-end',
   },
