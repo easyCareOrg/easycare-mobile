@@ -1357,16 +1357,15 @@ function careShiftsSyncFixture(pullSyncImpl) {
   const load = createTypescriptLoader({
     './index': { database },
     '@/api/endpoints/sync': {
-      // These tests exercise care_shifts only: the fake backend always returns `visits`.
+      // These tests exercise care_shifts only: the fake backend always returns `visits` and `pantry_items`.
       pullSync: async (lastPulledAt, signal) => {
         const response = await pullSyncImpl(lastPulledAt, signal);
-        if (Object.prototype.hasOwnProperty.call(response.changes, 'visits')) {
-          return response;
+        const empty = { created: [], updated: [], deleted: [] };
+        const changes = { ...response.changes };
+        for (const table of ['visits', 'pantry_items']) {
+          if (!Object.prototype.hasOwnProperty.call(changes, table)) changes[table] = empty;
         }
-        return {
-          ...response,
-          changes: { ...response.changes, visits: { created: [], updated: [], deleted: [] } },
-        };
+        return { ...response, changes };
       },
       pushSync: async () => {},
     },

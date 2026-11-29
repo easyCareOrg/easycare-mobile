@@ -128,7 +128,8 @@
       "handoverDetail": "Handover",
       "prescriptionScan": "Prescription scan",
       "weeklyReport": "Weekly reports",
-      "shifts": "Visits and shifts"
+      "shifts": "Visits and shifts",
+      "pantry": "Pantry list"
     },
     "switcher": {
       "dismiss": "Close older adult selector",

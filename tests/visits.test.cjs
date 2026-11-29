@@ -229,7 +229,7 @@ test('upgraded device downloads historical visits once and stamps its last updat
 
   const f = visitsSyncFixture(async (lastPulledAt) => {
     pulls.push(lastPulledAt);
-    const changes = { care_shifts: EMPTY };
+    const changes = { care_shifts: EMPTY, pantry_items: EMPTY };
     if (serverHasVisits) {
       changes.visits =
         lastPulledAt == null
@@ -271,7 +271,10 @@ test('an offline visit stays pending until the push succeeds, then the flag clea
   const f = visitsSyncFixture(
     async () => {
       if (!online) throw new Error('Network request failed');
-      return { changes: { care_shifts: EMPTY, visits: EMPTY }, timestamp: Date.now() };
+      return {
+        changes: { care_shifts: EMPTY, visits: EMPTY, pantry_items: EMPTY },
+        timestamp: Date.now(),
+      };
     },
     async (changes) => {
       pushed.push(changes);
@@ -340,7 +343,10 @@ test('a visit whose attendee was revoked is held locally while the rest of the p
   const okVisitId = randomUUID();
   const pushed = [];
   const f = visitsSyncFixture(
-    async () => ({ changes: { care_shifts: EMPTY, visits: EMPTY }, timestamp: Date.now() }),
+    async () => ({
+      changes: { care_shifts: EMPTY, visits: EMPTY, pantry_items: EMPTY },
+      timestamp: Date.now(),
+    }),
     async (changes) => {
       pushed.push(changes);
     },

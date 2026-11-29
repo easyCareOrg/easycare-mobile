@@ -5,13 +5,14 @@ import { database } from './index';
  * (snapshot) and keeps its own "last downloaded" marker per account + elderly, so its screen can
  * tell "never downloaded" apart from "downloaded but empty".
  */
-export const BOOTSTRAP_TABLES = ['care_shifts', 'visits'] as const;
+export const BOOTSTRAP_TABLES = ['care_shifts', 'visits', 'pantry_items'] as const;
 export type BootstrapTable = (typeof BOOTSTRAP_TABLES)[number];
 
 /** Storage key prefixes; care_shifts keeps its original keys so upgraded devices stay marked. */
 const KEY_PREFIX: Record<BootstrapTable, string> = {
   care_shifts: 'kedeia.careShifts',
   visits: 'kedeia.visits',
+  pantry_items: 'kedeia.pantryItems',
 };
 
 const lastSyncedKey = (table: BootstrapTable, userId: string, elderlyId: string) =>

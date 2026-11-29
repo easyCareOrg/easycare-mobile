@@ -128,7 +128,8 @@
       "handoverDetail": "Relleu",
       "prescriptionScan": "Escaneig de recepta",
       "weeklyReport": "Informes setmanals",
-      "shifts": "Visites i torns"
+      "shifts": "Visites i torns",
+      "pantry": "Llista de despensa"
     },
     "switcher": {
       "dismiss": "Tancar el selector de persona major",
