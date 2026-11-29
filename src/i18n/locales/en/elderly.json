@@ -1,0 +1,69 @@
+{
+  "layout": {
+    "preparing": "Getting your space ready…"
+  },
+  "tabs": {
+    "medication": "Medication",
+    "medicationA11y": "Medication",
+    "agenda": "Agenda",
+    "agendaA11y": "Tasks and visits",
+    "account": "Account",
+    "accountA11y": "Your account and sign out"
+  },
+  "header": {
+    "role": "Older adult",
+    "roleWithName": "{{name}} · Older adult"
+  },
+  "session": {
+    "title": "Your account",
+    "helpFaq": "Help and FAQ",
+    "sessionSection": "Session"
+  },
+  "agenda": {
+    "loading": "Loading agenda…",
+    "title": "Tasks and visits",
+    "subtitle": "See what's planned for the day you choose.",
+    "offline": "Offline. You can view what has already been downloaded; new visits will update when the connection is back.",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "selectedDateA11y": "Selected date: {{date}}. Tap to open the calendar.",
+    "relative": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "tomorrow": "Tomorrow",
+      "selected": "Selected date"
+    },
+    "quickDayA11y": "{{label}}, {{date}}",
+    "pickOtherDate": "Choose another date on the calendar",
+    "tasks": "Tasks",
+    "retryTasksA11y": "Retry tasks",
+    "loadingTasks": "Loading tasks…",
+    "noTasks": "No tasks for this date.",
+    "taskFallbackTitle": "Activity",
+    "taskA11y": "{{title}}, {{status}}",
+    "taskWithTimeA11y": "{{title}}, at {{time}}, {{status}}",
+    "noTime": "No time set",
+    "visits": "Visits",
+    "retryVisitsA11y": "Retry visits",
+    "downloadingVisits": "Downloading visits…",
+    "visitsNeverDownloaded": "Visits haven't been downloaded to this device yet. Connect to sync them.",
+    "loadingVisits": "Loading visits…",
+    "noVisits": "No visits for this date.",
+    "professional": "Professional: {{name}}",
+    "professionalMissing": "Professional: not provided",
+    "visitA11y": "Visit {{title}}, {{date}} at {{time}}, {{professional}}",
+    "taskStatus": {
+      "PENDING": "Pending",
+      "COMPLETED": "Completed",
+      "SKIPPED": "Skipped"
+    }
+  },
+  "calendar": {
+    "title": "Choose date",
+    "close": "Close calendar",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "todayA11y": "{{date}}, today",
+    "goToday": "Go to today"
+  }
+}

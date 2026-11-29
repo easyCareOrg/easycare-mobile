@@ -1,11 +1,19 @@
 import { occursOn, type TaskStatus } from '@/domain/recurrence';
+import { t } from '@/i18n/core';
 
 export type AgendaTaskStatus = TaskStatus;
 
-export const AGENDA_TASK_STATUS_LABELS: Record<AgendaTaskStatus, string> = {
-  PENDING: 'Pendiente',
-  COMPLETED: 'Completada',
-  SKIPPED: 'Omitida',
+/** Getters so each read follows the active language. */
+export const AGENDA_TASK_STATUS_LABELS: Readonly<Record<AgendaTaskStatus, string>> = {
+  get PENDING() {
+    return t('elderly:agenda.taskStatus.PENDING');
+  },
+  get COMPLETED() {
+    return t('elderly:agenda.taskStatus.COMPLETED');
+  },
+  get SKIPPED() {
+    return t('elderly:agenda.taskStatus.SKIPPED');
+  },
 };
 
 export type AgendaTaskSource = {
@@ -51,7 +59,7 @@ export function buildAgendaTasksForDate(
     const routine = task.routineId ? (routineById.get(task.routineId) ?? null) : null;
     return {
       key: `task:${task.id}`,
-      title: routine?.title ?? task.title ?? 'Actividad',
+      title: routine?.title ?? task.title ?? t('elderly:agenda.taskFallbackTitle'),
       description: routine?.description ?? null,
       scheduledTime: routine?.scheduledTime ?? null,
       status: task.status,

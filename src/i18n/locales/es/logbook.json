@@ -1,0 +1,303 @@
+{
+  "screen": {
+    "title": "Bitácora",
+    "loading": "Cargando bitácora…",
+    "addEntryA11y": "Añadir entrada a la bitácora",
+    "noElderlyTitle": "Sin persona mayor asignada",
+    "noElderlyBody": "No tienes ninguna persona mayor asignada en este dispositivo. Cuando te unas o crees un círculo verás aquí la bitácora diaria.",
+    "weekStripA11y": "Esta semana. Abrir calendarios de visitas y turnos",
+    "datePillA11y": "{{label}}. Pulsa para abrir el calendario",
+    "datePillHint": "Abre el calendario mensual para elegir cualquier fecha",
+    "showAllVitals": "Ver todas las constantes"
+  },
+  "authorFallback": {
+    "family": "Familiar",
+    "caregiver": "Cuidador"
+  },
+  "toasts": {
+    "selectElderly": "Selecciona un adulto mayor antes de guardar.",
+    "vitalSaved": "Constante registrada con éxito",
+    "vitalSaveFailed": "Error al guardar la constante",
+    "incidentSaved": "Incidencia registrada con éxito",
+    "incidentSaveFailed": "Error al guardar la incidencia",
+    "turnoverSaved": "Traspaso de turno guardado en el dispositivo",
+    "turnoverSaveFailed": "Error al guardar el traspaso de turno"
+  },
+  "empty": {
+    "filteredTitle": "Sin constantes de este tipo",
+    "filteredSubtitle": "Prueba a seleccionar otro tipo de constante o pulsa en «Todas».",
+    "vitalsTitle": "No hay constantes para este día",
+    "vitalsSubtitleCaregiver": "No se han registrado constantes en esta fecha. Pulsa «Añadir» para registrar una.",
+    "vitalsSubtitle": "No se han registrado constantes en esta fecha.",
+    "incidentsTitle": "No hay incidencias para este día",
+    "incidentsSubtitleCaregiver": "No se han reportado incidencias en esta fecha. Pulsa «Añadir» si necesitas registrar una.",
+    "incidentsSubtitle": "No se han reportado incidencias en esta fecha.",
+    "turnoversTitle": "No hay traspasos para este día",
+    "turnoversSubtitleCaregiver": "No se han grabado audios de traspaso en esta fecha. Pulsa «Añadir» para hacer un audio.",
+    "turnoversSubtitle": "No se han grabado audios de traspaso en esta fecha.",
+    "allTitle": "No hay entradas para este día",
+    "allSubtitleCaregiver": "No hay registros en la fecha seleccionada. Pulsa «Añadir» para crear uno o cambia de día.",
+    "allSubtitle": "No hay registros en la fecha seleccionada. Puedes cambiar de día en el calendario."
+  },
+  "dates": {
+    "today": "Hoy",
+    "yesterday": "Ayer"
+  },
+  "tabs": {
+    "all": "Todo",
+    "vitals": "Constantes",
+    "incidents": "Incidencias",
+    "turnovers": "Traspaso"
+  },
+  "vitalTypes": {
+    "examplePlaceholder": "Ej: {{value}}",
+    "bloodPressure": {
+      "label": "Tensión arterial",
+      "displayLabel": "Presión arterial",
+      "primaryLabel": "Sistólica",
+      "secondaryLabel": "Diastólica"
+    },
+    "oxygenSaturation": {
+      "label": "Saturación O₂",
+      "displayLabel": "Saturación O₂",
+      "primaryLabel": "Saturación (%)"
+    },
+    "heartRate": {
+      "label": "Pulso",
+      "displayLabel": "Frecuencia cardíaca",
+      "primaryLabel": "Frecuencia cardíaca (lpm)",
+      "unit": "lpm"
+    },
+    "glucose": {
+      "label": "Glucosa",
+      "displayLabel": "Glucosa",
+      "primaryLabel": "Nivel de glucosa (mg/dL)"
+    },
+    "temperature": {
+      "label": "Temperatura",
+      "displayLabel": "Temperatura",
+      "primaryLabel": "Temperatura (ºC)"
+    }
+  },
+  "incidentTypes": {
+    "fall": "Caída",
+    "behavioralChange": "Cambio de conducta",
+    "medicalSituation": "Situación médica",
+    "other": "Otra"
+  },
+  "severities": {
+    "low": "Leve",
+    "medium": "Moderada",
+    "high": "Grave",
+    "critical": "Urgente"
+  },
+  "filterChips": {
+    "all": "Todas",
+    "allA11y": "Ver todas las constantes",
+    "filterByA11y": "Filtrar por {{label}}"
+  },
+  "incidentCard": {
+    "title": "Incidencia · {{type}}",
+    "medicalAttention": "Atención médica"
+  },
+  "turnoverCard": {
+    "title": "Traspaso de turno",
+    "openDetailA11y": "Abrir detalle del traspaso",
+    "pendingReview_one": "{{count}} por revisar",
+    "pendingReview_other": "{{count}} por revisar",
+    "pendingMessage": {
+      "error": "No se pudo procesar el audio.",
+      "extracting": "Generando resumen y borradores a partir de la transcripción…",
+      "processing": "Transcribiendo el audio en el servidor…",
+      "uploaded": "Audio subido al servidor. En cola para transcripción…",
+      "uploading": "Subiendo audio al servidor…",
+      "completed": "Procesamiento completado. Abre el detalle para revisar.",
+      "pending": "Audio guardado localmente. La transcripción estará disponible tras procesarse."
+    }
+  },
+  "playback": {
+    "offlineError": "Sin conexión: este audio aún no está descargado en el dispositivo.",
+    "loading": "Cargando…",
+    "pause": "Pausar",
+    "listen": "Escuchar",
+    "pauseA11y": "Pausar audio de traspaso",
+    "playA11y": "Reproducir audio de traspaso",
+    "heroTitle": "Audio del traspaso",
+    "unavailable": "Audio no disponible",
+    "duration": "Duración · {{duration}}",
+    "ready": "Audio listo para reproducir"
+  },
+  "processingStatus": {
+    "pending": {
+      "label": "Pendiente de subir",
+      "transcriptionFallback": "Audio guardado en el dispositivo. La transcripción estará disponible tras subirlo."
+    },
+    "uploading": {
+      "label": "Subiendo…",
+      "transcriptionFallback": "Subiendo el audio al servidor…"
+    },
+    "uploaded": {
+      "label": "En cola…",
+      "transcriptionFallback": "Audio recibido. En cola para transcribir…"
+    },
+    "processing": {
+      "label": "Transcribiendo…",
+      "transcriptionFallback": "Transcribiendo el audio en el servidor…"
+    },
+    "extracting": {
+      "label": "Extrayendo…",
+      "transcriptionFallback": "Generando resumen y borradores a partir de la transcripción…"
+    },
+    "completed": {
+      "label": "Completado",
+      "transcriptionFallback": "Aún no hay transcripción disponible para este audio."
+    },
+    "error": {
+      "label": "Error al procesar",
+      "transcriptionFallback": "No se pudo procesar el audio."
+    },
+    "extractionsInProgress": "Los borradores aparecerán cuando termine el procesamiento.",
+    "extractionsEmpty": "No se extrajeron elementos de este audio.",
+    "extractionsFailed": "No se pudieron extraer borradores porque el procesamiento falló."
+  },
+  "newEntry": {
+    "vitalSign": "Registrar constante",
+    "incident": "Reportar incidencia",
+    "audio": "Hacer un audio"
+  },
+  "incidentForm": {
+    "title": "Reportar incidencia",
+    "severityLabel": "Nivel de gravedad",
+    "severityA11y": "Gravedad {{label}}",
+    "typeLabel": "Tipo de incidencia",
+    "selectTypeA11y": "Seleccionar tipo de incidencia",
+    "descriptionLabel": "Descripción *",
+    "descriptionPlaceholder": "Describe lo ocurrido con detalle...",
+    "requiresMedicalAttention": "Requiere atención médica",
+    "submit": "Registrar incidencia"
+  },
+  "vitalForm": {
+    "title": "Registrar constante",
+    "typeLabel": "Tipo de constante",
+    "selectTypeA11y": "Seleccionar tipo de constante",
+    "submit": "Guardar constante"
+  },
+  "calendar": {
+    "title": "Seleccionar fecha",
+    "closeA11y": "Cerrar calendario",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "dayA11y": "Día {{day}}",
+    "goToToday": "Ir a hoy"
+  },
+  "recorder": {
+    "title": "Traspaso de turno",
+    "subtitle": "Graba un audio con el resumen de hoy",
+    "status": {
+      "idle": "Listo para grabar",
+      "recording": "Grabando...",
+      "paused": "En pausa",
+      "recorded": "Grabación lista"
+    },
+    "maxHint": "Máximo {{duration}} · Pulsa el micrófono para empezar",
+    "preview": "Escuchar antes de enviar",
+    "errors": {
+      "recording": "Error de grabación: {{error}}",
+      "noFile": "No se pudo obtener el archivo de audio grabado.",
+      "stopFailed": "Error al finalizar la grabación.",
+      "permissionDenied": "Permiso de micrófono denegado. Actívalo en los ajustes del dispositivo para poder grabar.",
+      "permissionCheckFailed": "No se pudieron verificar los permisos del micrófono.",
+      "playbackFailed": "No se pudo reproducir el audio grabado.",
+      "startFailed": "No se pudo iniciar la grabación de audio.",
+      "resumeFailed": "No se pudo reanudar la grabación.",
+      "pauseFailed": "No se pudo pausar la grabación.",
+      "saveFailed": "Error al guardar el archivo de audio en el dispositivo."
+    },
+    "a11y": {
+      "discard": "Descartar grabación",
+      "pausePlayback": "Pausar reproducción",
+      "playRecording": "Reproducir grabación",
+      "pauseRecording": "Pausar grabación",
+      "resumeRecording": "Reanudar grabación",
+      "startRecording": "Iniciar grabación",
+      "send": "Guardar y enviar traspaso",
+      "preview": "Escuchar grabación antes de enviar"
+    }
+  },
+  "extraction": {
+    "types": {
+      "task": "Tarea",
+      "incident": "Incidencia",
+      "medicationLog": "Toma de medicación",
+      "vitalSign": "Signo vital",
+      "note": "Nota"
+    },
+    "statuses": {
+      "pendingReview": "Pendiente",
+      "confirmed": "Confirmado",
+      "dismissed": "Descartado",
+      "duplicate": "Ya registrado"
+    },
+    "fallback": {
+      "task": "Tarea",
+      "incident": "Incidencia",
+      "medication": "Medicación",
+      "vital": "Vital",
+      "draft": "Borrador"
+    },
+    "actions": {
+      "dismiss": "Descartar",
+      "recover": "Recuperar"
+    },
+    "edit": {
+      "title": "Editar {{type}}",
+      "draftFallback": "borrador",
+      "taskTitleLabel": "Título *",
+      "taskTitlePlaceholder": "Título de la tarea",
+      "notesLabel": "Notas",
+      "notesPlaceholder": "Observaciones al completar...",
+      "descriptionPlaceholder": "Describe lo ocurrido...",
+      "medicationLabel": "Medicamento",
+      "medicationPlaceholder": "Nombre del medicamento",
+      "outcomeLabel": "Resultado",
+      "outcomeA11y": "Resultado {{label}}",
+      "reasonLabel": "Motivo",
+      "reasonLabelRequired": "Motivo *",
+      "reasonPlaceholder": "Motivo u observación...",
+      "requiredField": "{{label}} *",
+      "unitLabel": "Unidad",
+      "save": "Guardar cambios"
+    },
+    "errors": {
+      "notConfirmable": "Este tipo de extracción aún no se puede confirmar.",
+      "alreadyDismissed": "Este borrador ya fue descartado.",
+      "unsupportedType": "Tipo no soportado",
+      "missingTask": "Falta la tarea a completar.",
+      "missingDose": "Faltan datos de la toma.",
+      "incidentNeedsDescription": "La incidencia necesita descripción.",
+      "missingVitalSign": "Faltan datos del signo vital."
+    }
+  },
+  "detail": {
+    "loading": "Cargando traspaso…",
+    "notFoundTitle": "Traspaso no encontrado",
+    "notFoundBody": "Este audio de traspaso ya no está disponible en el dispositivo.",
+    "title": "Detalle del traspaso",
+    "readOnlyNotice": "Solo quien grabó este traspaso puede confirmar o editar los borradores.",
+    "summaryTitle": "Resumen",
+    "summaryPlaceholder": "Escribe o ajusta el resumen del traspaso...",
+    "summaryA11y": "Resumen del traspaso",
+    "summarySaving": "Guardando cambios…",
+    "summarySaved": "Guardado automáticamente.",
+    "summaryAutoSave": "Se guarda automáticamente.",
+    "noSummary": "Sin resumen registrado.",
+    "summarySaveFailed": "No se pudo guardar el resumen",
+    "transcriptionTitle": "Transcripción",
+    "showTranscription": "Ver transcripción completa",
+    "extractionsTitle": "Extracciones",
+    "drafts_one": "{{count}} borrador",
+    "drafts_other": "{{count}} borradores",
+    "actionFailedTitle": "No se pudo completar",
+    "actionFailedBody": "Inténtalo de nuevo."
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "errors": {
+    "emptyMessage": "The message cannot be empty.",
+    "imageTooLarge": "The image is too large. Try a smaller one.",
+    "imageReadFailed": "The image could not be read",
+    "loadImageTitle": "The image could not be loaded",
+    "sendTitle": "Could not send",
+    "deleteTitle": "Could not delete",
+    "tryAgain": "Please try again."
+  },
+  "permission": {
+    "title": "Permission needed",
+    "camera": "Allow camera access to send photos.",
+    "gallery": "Allow photo library access to send photos."
+  },
+  "toast": {
+    "deleted": "Message deleted."
+  },
+  "bubble": {
+    "you": "You",
+    "textA11y": "{{author}}: {{body}}",
+    "imageA11y": "{{author}}: image",
+    "imageWithCaptionA11y": "{{author}}: image, {{caption}}",
+    "deleteHint": "Press and hold to delete this message",
+    "enlargeImage": "Enlarge image",
+    "uploading": "Uploading…"
+  },
+  "screen": {
+    "title": "Family chat",
+    "selectCircle": "Select an active circle to chat",
+    "noCircle": {
+      "title": "No active circle",
+      "body": "Create a care circle or join an existing one to share messages and photos with the team.",
+      "goToCareCircle": "Go to Care circle"
+    },
+    "circleOf": "{{name}}'s circle",
+    "circleMessages": "Circle messages",
+    "loading": "Loading messages…",
+    "empty": {
+      "title": "No messages yet",
+      "body": "Write the first one or share a photo with the care circle."
+    },
+    "closeImage": "Close image"
+  },
+  "composer": {
+    "removeImage": "Remove image",
+    "captionHint": "Optional caption. It will be sent to the circle along with the image.",
+    "attachImage": "Attach image",
+    "captionPlaceholder": "Add a caption…",
+    "messagePlaceholder": "Write a message…",
+    "send": "Send message",
+    "deleteHint": "Press and hold one of your messages to delete it"
+  },
+  "attach": {
+    "closeA11y": "Close photo source picker",
+    "title": "Send photo",
+    "subtitle": "Choose where to share an image with the circle from",
+    "gallery": "Choose from library",
+    "camera": "Take a photo"
+  },
+  "delete": {
+    "photoPreview": "Photo · {{caption}}",
+    "photoSent": "Photo sent to the circle",
+    "closeA11y": "Close message deletion confirmation",
+    "title": "Delete message?",
+    "body": "This message will be deleted for the whole care circle.",
+    "confirmA11y": "Confirm message deletion",
+    "deleting": "Deleting…",
+    "confirm": "Delete message"
+  }
+}

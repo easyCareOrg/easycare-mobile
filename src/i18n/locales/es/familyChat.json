@@ -1,0 +1,71 @@
+{
+  "errors": {
+    "emptyMessage": "El mensaje no puede estar vacío.",
+    "imageTooLarge": "La imagen es demasiado grande. Prueba con otra más ligera.",
+    "imageReadFailed": "No se pudo leer la imagen",
+    "loadImageTitle": "No se pudo cargar la imagen",
+    "sendTitle": "No se pudo enviar",
+    "deleteTitle": "No se pudo eliminar",
+    "tryAgain": "Inténtalo de nuevo."
+  },
+  "permission": {
+    "title": "Permiso necesario",
+    "camera": "Activa el acceso a la cámara para enviar fotos.",
+    "gallery": "Activa el acceso a la galería para enviar fotos."
+  },
+  "toast": {
+    "deleted": "Mensaje eliminado."
+  },
+  "bubble": {
+    "you": "Tú",
+    "textA11y": "{{author}}: {{body}}",
+    "imageA11y": "{{author}}: imagen",
+    "imageWithCaptionA11y": "{{author}}: imagen, {{caption}}",
+    "deleteHint": "Mantén pulsado para eliminar este mensaje",
+    "enlargeImage": "Ampliar imagen",
+    "uploading": "Subiendo…"
+  },
+  "screen": {
+    "title": "Chat familiar",
+    "selectCircle": "Selecciona un círculo activo para chatear",
+    "noCircle": {
+      "title": "Sin círculo activo",
+      "body": "Crea un círculo de cuidado o únete a uno existente para compartir mensajes y fotos con el equipo.",
+      "goToCareCircle": "Ir a Círculo de cuidado"
+    },
+    "circleOf": "Círculo de {{name}}",
+    "circleMessages": "Mensajes del círculo",
+    "loading": "Cargando mensajes…",
+    "empty": {
+      "title": "Aún no hay mensajes",
+      "body": "Escribe el primero o comparte una foto con el círculo de cuidado."
+    },
+    "closeImage": "Cerrar imagen"
+  },
+  "composer": {
+    "removeImage": "Quitar imagen",
+    "captionHint": "Pie de foto opcional. Se enviará al círculo junto con la imagen.",
+    "attachImage": "Adjuntar imagen",
+    "captionPlaceholder": "Añade un pie de foto…",
+    "messagePlaceholder": "Escribe un mensaje…",
+    "send": "Enviar mensaje",
+    "deleteHint": "Mantén pulsado un mensaje tuyo para eliminarlo"
+  },
+  "attach": {
+    "closeA11y": "Cerrar selector de origen de foto",
+    "title": "Enviar foto",
+    "subtitle": "Elige desde dónde compartir una imagen con el círculo",
+    "gallery": "Elegir de la galería",
+    "camera": "Hacer una foto"
+  },
+  "delete": {
+    "photoPreview": "Foto · {{caption}}",
+    "photoSent": "Foto enviada al círculo",
+    "closeA11y": "Cerrar confirmación de borrado de mensaje",
+    "title": "¿Eliminar mensaje?",
+    "body": "Se eliminará este mensaje para todo el círculo de cuidado.",
+    "confirmA11y": "Confirmar eliminación del mensaje",
+    "deleting": "Eliminando…",
+    "confirm": "Eliminar mensaje"
+  }
+}

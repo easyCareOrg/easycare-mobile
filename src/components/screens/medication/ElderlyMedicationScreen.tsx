@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { Check, Clock, Info, Pill, RefreshCw, WifiOff, X } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
 import {
@@ -52,8 +53,9 @@ function doseBadgeTone(status: Dose['status']): BadgeTone {
 }
 
 function DoseRow({ dose, onRegister }: { dose: Dose; onRegister: (dose: Dose) => void }) {
+  const { t } = useTranslation('medication');
   const theme = useRoleTheme();
-  const name = dose.medication?.name ?? 'Medicamento';
+  const name = dose.medication?.name ?? t('elderly.medicationFallback');
   const doseText = formatDoseText(dose.prescription.doseAmount, dose.prescription.doseUnit);
   const scheduled = formatMadridTime(dose.scheduledTime);
   const label = elderlyDoseStatusLabel(dose.status);
@@ -63,7 +65,14 @@ function DoseRow({ dose, onRegister }: { dose: Dose; onRegister: (dose: Dose) =>
     : null;
 
   return (
-    <View accessibilityLabel={`${name}, ${doseText}, a las ${scheduled}, ${label}`}>
+    <View
+      accessibilityLabel={t('elderly.doseA11y', {
+        name,
+        dose: doseText,
+        time: scheduled,
+        status: label,
+      })}
+    >
       <Card variant="outlined" className="rounded-card p-4">
         <View className="flex-row gap-3.5">
           <IconBadge
@@ -99,7 +108,7 @@ function DoseRow({ dose, onRegister }: { dose: Dose; onRegister: (dose: Dose) =>
                     style={{ color: palette.status.success }}
                     className="font-sans-semibold text-[16px] leading-[22px]"
                   >
-                    Registrada a las {administeredAt}
+                    {t('elderly.recordedAt', { time: administeredAt })}
                   </Text>
                 </View>
               ) : null}
@@ -123,8 +132,8 @@ function DoseRow({ dose, onRegister }: { dose: Dose; onRegister: (dose: Dose) =>
                 size="lg"
                 fullWidth
                 className="mt-3 min-h-14"
-                label="Registrar toma"
-                accessibilityLabel={`Registrar toma de ${name}`}
+                label={t('health.dose.record')}
+                accessibilityLabel={t('elderly.recordA11y', { name })}
                 onPress={() => onRegister(dose)}
               />
             ) : null}
@@ -136,6 +145,7 @@ function DoseRow({ dose, onRegister }: { dose: Dose; onRegister: (dose: Dose) =>
 }
 
 export default function ElderlyMedicationScreen() {
+  const { t } = useTranslation(['medication', 'common', 'errors']);
   const { user } = useAuth();
   const theme = useRoleTheme();
   const insets = useSafeAreaInsets();
@@ -215,15 +225,15 @@ export default function ElderlyMedicationScreen() {
         token: writeToken,
       });
       setDoseSession(null);
-      setToast('Toma registrada.');
+      setToast(t('elderly.toast.recorded'));
       void runSyncSafe();
     } catch (caught) {
       if (caught instanceof DoseAlreadyRecordedError) {
         setDoseSession(null);
         setToast(
           caught.status === 'ADMINISTERED'
-            ? 'Esta toma ya estaba registrada.'
-            : 'Esta toma ya se registró como no administrada.',
+            ? t('elderly.toast.alreadyRecorded')
+            : t('elderly.toast.alreadyNotAdministered'),
         );
       } else {
         setDoseSession((current) =>
@@ -233,7 +243,7 @@ export default function ElderlyMedicationScreen() {
                 errorMessage:
                   caught instanceof Error && caught.message
                     ? caught.message
-                    : 'No se ha podido guardar. Inténtalo de nuevo.',
+                    : t('errors:generic.saveFailed'),
               }
             : current,
         );
@@ -253,7 +263,7 @@ export default function ElderlyMedicationScreen() {
       <View className="flex-1 items-center justify-center gap-3 bg-surface">
         <ActivityIndicator color={theme.brand.primary} />
         <AppText variant="body1" tone="muted">
-          Cargando medicación…
+          {t('elderly.loading')}
         </AppText>
       </View>
     );
@@ -269,10 +279,10 @@ export default function ElderlyMedicationScreen() {
       >
         <View className="gap-1">
           <AppText variant="title" tone="brandDark" accessibilityRole="header">
-            Medicación de hoy
+            {t('elderly.title')}
           </AppText>
           <Text className="font-sans text-[16px] leading-[22px] text-ink-muted">
-            Consulta tus tomas y confirma cuando las hayas tomado.
+            {t('elderly.subtitle')}
           </Text>
         </View>
 
@@ -291,8 +301,7 @@ export default function ElderlyMedicationScreen() {
                 }
               />
               <Text className="flex-1 font-sans text-[16px] leading-[23px] text-ink">
-                Sin conexión. Puedes consultar lo ya descargado y registrar tomas; se enviarán al
-                recuperar la red.
+                {t('health.offline.caregiver')}
               </Text>
             </View>
           </Card>
@@ -310,7 +319,7 @@ export default function ElderlyMedicationScreen() {
                 </Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Cerrar aviso"
+                  accessibilityLabel={t('elderly.closeNotice')}
                   hitSlop={8}
                   className="h-11 w-11 items-center justify-center rounded-full bg-surface active:opacity-80"
                   onPress={() => dismissDoseSyncNotice(notice.id)}
@@ -343,7 +352,7 @@ export default function ElderlyMedicationScreen() {
               fullWidth
               className="min-h-14 border-red-200"
               textClassName="font-sans-semibold text-red-700"
-              label="Reintentar"
+              label={t('common:actions.retry')}
               leftIcon={
                 <RefreshCw
                   color={palette.status.danger}
@@ -358,14 +367,14 @@ export default function ElderlyMedicationScreen() {
           <Card variant="outlined" className="items-center gap-3 rounded-card px-5 py-8">
             <ActivityIndicator color={theme.brand.primary} />
             <Text className="text-center font-sans text-[16px] leading-[22px] text-ink-muted">
-              Descargando tu medicación…
+              {t('elderly.downloading')}
             </Text>
           </Card>
         ) : isLoading ? (
           <Card variant="soft" className="items-center gap-3 px-5 py-8">
             <ActivityIndicator color={theme.brand.primary} />
             <Text className="text-center font-sans text-[16px] leading-[22px] text-ink-muted">
-              Cargando medicación…
+              {t('elderly.loading')}
             </Text>
           </Card>
         ) : doses.length === 0 ? (
@@ -377,7 +386,7 @@ export default function ElderlyMedicationScreen() {
               icon={<Pill color={theme.brand.dark} size={26} strokeWidth={iconStrokes.regular} />}
             />
             <Text className="text-center font-sans-medium text-[18px] leading-[25px] text-ink">
-              No tienes tomas previstas para hoy
+              {t('elderly.empty')}
             </Text>
           </Card>
         ) : (
@@ -403,7 +412,7 @@ export default function ElderlyMedicationScreen() {
         visible={joinOpen}
         onJoined={() => {
           setJoinOpen(false);
-          setToast('Te has unido de nuevo al círculo de cuidado.');
+          setToast(t('elderly.toast.rejoinedCircle'));
           void runSyncSafe();
         }}
         onClose={() => setJoinOpen(false)}

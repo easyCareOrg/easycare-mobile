@@ -1,6 +1,8 @@
 import type { Role } from '@/api/types';
 import type { BadgeTone } from '@/components/ds/variants';
 import type { MembershipStatus } from '@/database/models/CareMembership';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
+import { t } from '@/i18n/core';
 
 export type CareCircleStatusFilter = 'ACTIVE' | 'PENDING' | 'INACTIVE' | 'REVOKED';
 export type CareCircleTopActionKey = 'add-elderly' | 'join-circle';
@@ -47,7 +49,7 @@ export function canCoordinateCircle(roles: readonly Role[] | undefined): boolean
 
 /**
  * Compact labels for the 4-tab minimalist SegmentedControl so all options fit
- * comfortably on 393px screens while preserving full Spanish accessibility labels.
+ * comfortably on 393px screens while preserving full accessibility labels.
  */
 export function buildCareCircleFilterOptions(
   counts: CareCircleFilterCounts,
@@ -55,23 +57,35 @@ export function buildCareCircleFilterOptions(
   return [
     {
       key: 'ACTIVE',
-      label: counts.activeCount > 0 ? `Activos (${counts.activeCount})` : 'Activos',
-      accessibilityLabel: `Activos (${counts.activeCount})`,
+      label:
+        counts.activeCount > 0
+          ? t('careCircle:filters.activeCount', { count: counts.activeCount })
+          : t('careCircle:filters.active'),
+      accessibilityLabel: t('careCircle:filters.activeA11y', { count: counts.activeCount }),
     },
     {
       key: 'PENDING',
-      label: counts.pendingCount > 0 ? `Pend. (${counts.pendingCount})` : 'Pendientes',
-      accessibilityLabel: `Invitaciones pendientes (${counts.pendingCount})`,
+      label:
+        counts.pendingCount > 0
+          ? t('careCircle:filters.pendingCount', { count: counts.pendingCount })
+          : t('careCircle:filters.pending'),
+      accessibilityLabel: t('careCircle:filters.pendingA11y', { count: counts.pendingCount }),
     },
     {
       key: 'INACTIVE',
-      label: counts.inactiveCount > 0 ? `Pausa (${counts.inactiveCount})` : 'Pausa',
-      accessibilityLabel: `Suspendidos (${counts.inactiveCount})`,
+      label:
+        counts.inactiveCount > 0
+          ? t('careCircle:filters.inactiveCount', { count: counts.inactiveCount })
+          : t('careCircle:filters.inactive'),
+      accessibilityLabel: t('careCircle:filters.inactiveA11y', { count: counts.inactiveCount }),
     },
     {
       key: 'REVOKED',
-      label: counts.revokedCount > 0 ? `Bajas (${counts.revokedCount})` : 'Bajas',
-      accessibilityLabel: `Desvinculados (${counts.revokedCount})`,
+      label:
+        counts.revokedCount > 0
+          ? t('careCircle:filters.revokedCount', { count: counts.revokedCount })
+          : t('careCircle:filters.revoked'),
+      accessibilityLabel: t('careCircle:filters.revokedA11y', { count: counts.revokedCount }),
     },
   ];
 }
@@ -79,13 +93,13 @@ export function buildCareCircleFilterOptions(
 export function getEmptyCareCircleFilterMessage(filter: CareCircleStatusFilter): string {
   switch (filter) {
     case 'ACTIVE':
-      return 'No hay miembros activos en este círculo.';
+      return t('careCircle:empty.active');
     case 'PENDING':
-      return 'No hay invitaciones pendientes de aceptar.';
+      return t('careCircle:empty.pending');
     case 'INACTIVE':
-      return 'No hay miembros suspendidos temporalmente.';
+      return t('careCircle:empty.inactive');
     case 'REVOKED':
-      return 'No hay miembros desvinculados.';
+      return t('careCircle:empty.revoked');
   }
 }
 
@@ -95,23 +109,37 @@ export function getMemberStatusMeta(status: MembershipStatus): {
   sentenceLabel: string;
 } {
   if (status === 'ACTIVE') {
-    return { label: 'Activo', tone: 'brand', sentenceLabel: 'Activo' };
+    return {
+      label: t('careCircle:status.active'),
+      tone: 'brand',
+      sentenceLabel: t('careCircle:status.active'),
+    };
   }
   if (status === 'INACTIVE') {
-    return { label: 'Suspendido', tone: 'warning', sentenceLabel: 'Suspendido temporalmente' };
+    return {
+      label: t('careCircle:status.suspended'),
+      tone: 'warning',
+      sentenceLabel: t('careCircle:status.suspendedSentence'),
+    };
   }
-  return { label: 'Desvinculado', tone: 'danger', sentenceLabel: 'Desvinculado' };
+  return {
+    label: t('careCircle:status.revoked'),
+    tone: 'danger',
+    sentenceLabel: t('careCircle:status.revoked'),
+  };
 }
 
 export function formatInviteExpiryShort(expiresAt: string): string {
   const parsed = new Date(expiresAt.endsWith('Z') ? expiresAt : `${expiresAt}Z`);
   if (Number.isNaN(parsed.getTime())) {
-    return 'Válida 7 días';
+    return t('careCircle:invite.validSevenDays');
   }
-  return `Caduca ${parsed.toLocaleDateString('es-ES', {
-    day: 'numeric',
-    month: 'short',
-  })}`;
+  return t('careCircle:invite.expiresOn', {
+    date: parsed.toLocaleDateString(getDateBcp47Tag(), {
+      day: 'numeric',
+      month: 'short',
+    }),
+  });
 }
 
 export function buildRoleChangeCopy(
@@ -119,36 +147,37 @@ export function buildRoleChangeCopy(
   role: Role,
   enabled: boolean,
 ): { title: string; description: string } {
+  const name = member.fullName;
   if (role === 'FAMILY_COORDINATOR') {
     if (enabled) {
       return {
-        title: 'Añadir rol de Coordinador',
+        title: t('careCircle:roleChange.addCoordinator.title'),
         description: member.isCurrentUser
-          ? '¿Quieres añadirte el rol de Coordinador Familiar? Podrás gestionar pautas médicas, rutinas y permisos del equipo.'
-          : `¿Quieres otorgar permisos de Coordinador Familiar a ${member.fullName}? Podrá gestionar pautas médicas, rutinas y los miembros del círculo.`,
+          ? t('careCircle:roleChange.addCoordinator.self')
+          : t('careCircle:roleChange.addCoordinator.other', { name }),
       };
     }
     return {
-      title: 'Quitar rol de Coordinador',
+      title: t('careCircle:roleChange.removeCoordinator.title'),
       description: member.isCurrentUser
-        ? '¿Quieres quitarte el rol de Coordinador Familiar? Dejarás de poder gestionar miembros del equipo o editar pautas médicas en este círculo.'
-        : `¿Quieres retirar el rol de Coordinador Familiar a ${member.fullName}? Conservará únicamente sus permisos como cuidador/a.`,
+        ? t('careCircle:roleChange.removeCoordinator.self')
+        : t('careCircle:roleChange.removeCoordinator.other', { name }),
     };
   }
 
   if (enabled) {
     return {
-      title: 'Añadir rol de Cuidador/a',
+      title: t('careCircle:roleChange.addCaregiver.title'),
       description: member.isCurrentUser
-        ? '¿Quieres añadirte el rol de Cuidador/a? Podrás completar tareas diarias, registrar tomas de medicación y añadir entradas en la bitácora.'
-        : `¿Quieres añadir el rol de Cuidador/a a ${member.fullName}? Podrá completar tareas, registrar tomas y escribir en la bitácora.`,
+        ? t('careCircle:roleChange.addCaregiver.self')
+        : t('careCircle:roleChange.addCaregiver.other', { name }),
     };
   }
 
   return {
-    title: 'Quitar rol de Cuidador/a',
+    title: t('careCircle:roleChange.removeCaregiver.title'),
     description: member.isCurrentUser
-      ? '¿Quieres quitarte el rol de Cuidador/a? Conservarás la coordinación familiar y médica, pero dejarás de registrar tomas y entradas operativas.'
-      : `¿Quieres retirar el rol de Cuidador/a a ${member.fullName}? Conservará únicamente sus permisos de coordinación.`,
+      ? t('careCircle:roleChange.removeCaregiver.self')
+      : t('careCircle:roleChange.removeCaregiver.other', { name }),
   };
 }

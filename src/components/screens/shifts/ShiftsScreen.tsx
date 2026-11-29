@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import {
   AppText,
@@ -59,6 +60,7 @@ import {
   type ShiftAgendaRow,
 } from '@/domain/careShiftsPresentation';
 import { toIsoDate, todayIso } from '@/domain/recurrence';
+import { monthShort } from '@/domain/visits';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { useCareMemberships } from '@/hooks/useCareMemberships';
 import { useCareShifts } from '@/hooks/useCareShifts';
@@ -84,27 +86,12 @@ function loadNativePicker(): PickerModule | null {
 
 const nativePicker = loadNativePicker();
 
-const MONTHS_SHORT_ES = [
-  'ene',
-  'feb',
-  'mar',
-  'abr',
-  'may',
-  'jun',
-  'jul',
-  'ago',
-  'sep',
-  'oct',
-  'nov',
-  'dic',
-] as const;
-
 function formatWeekRangePill(startIso: string, endIso: string, today: string): string {
   const [startYear, startMonth, startDay] = startIso.split('-').map(Number);
   const [endYear, endMonth, endDay] = endIso.split('-').map(Number);
   const todayYear = Number(today.slice(0, 4));
-  const startMonthLabel = MONTHS_SHORT_ES[startMonth - 1] ?? '';
-  const endMonthLabel = MONTHS_SHORT_ES[endMonth - 1] ?? '';
+  const startMonthLabel = monthShort(startMonth - 1);
+  const endMonthLabel = monthShort(endMonth - 1);
 
   if (startYear === endYear && startMonth === endMonth) {
     const yearSuffix = startYear !== todayYear ? ` ${startYear}` : '';
@@ -134,20 +121,18 @@ type DetailSheetState = {
   contextKey: string;
 };
 
-function confirmDelete(isWeekly: boolean, onConfirm: () => void) {
-  const title = isWeekly ? 'Eliminar serie' : 'Eliminar turno';
-  const message = isWeekly
-    ? '¿Eliminar esta serie de turnos? La baja quedará pendiente de sincronizar.'
-    : '¿Eliminar este turno? La baja quedará pendiente de sincronizar.';
+type DeleteCopy = { title: string; message: string; cancel: string; confirm: string };
+
+function confirmDelete(copy: DeleteCopy, onConfirm: () => void) {
   if (Platform.OS === 'web') {
-    if (window.confirm(message)) {
+    if (window.confirm(copy.message)) {
       onConfirm();
     }
     return;
   }
-  Alert.alert(title, message, [
-    { text: 'Cancelar', style: 'cancel' },
-    { text: 'Eliminar', style: 'destructive', onPress: onConfirm },
+  Alert.alert(copy.title, copy.message, [
+    { text: copy.cancel, style: 'cancel' },
+    { text: copy.confirm, style: 'destructive', onPress: onConfirm },
   ]);
 }
 
@@ -156,11 +141,6 @@ function errorMessage(error: unknown, fallback: string): string {
 }
 
 type CalendarTab = 'visits' | 'shifts';
-
-const TAB_OPTIONS: readonly SegmentedControlOption<CalendarTab>[] = [
-  { key: 'visits', label: 'Visitas', accessibilityLabel: 'Visitas' },
-  { key: 'shifts', label: 'Turnos', accessibilityLabel: 'Turnos' },
-];
 
 /** `tab` route param; visits is the default calendar. */
 function resolveInitialTab(raw: string | string[] | undefined): CalendarTab {
@@ -184,7 +164,24 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const theme = useRoleTheme();
+  const { t, i18n } = useTranslation(['shifts', 'common', 'errors']);
+  const language = i18n.language;
   const isDualRole = canCoordinate && canCaregive;
+  const tabOptions = useMemo<readonly SegmentedControlOption<CalendarTab>[]>(
+    () => [
+      {
+        key: 'visits',
+        label: t('screen.tabs.visits'),
+        accessibilityLabel: t('screen.tabs.visits'),
+      },
+      {
+        key: 'shifts',
+        label: t('screen.tabs.shifts'),
+        accessibilityLabel: t('screen.tabs.shifts'),
+      },
+    ],
+    [t],
+  );
   const showDualEmptyIcon = isDualRole || (!canCoordinate && !canCaregive);
 
   const { from, tab: tabParam } = useLocalSearchParams<{
@@ -259,7 +256,8 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
 
   const agenda = useMemo(
     () => buildShiftAgenda({ records, anchorDate: selectedDate, lookup }),
-    [lookup, records, selectedDate],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- agenda copy follows the language
+    [lookup, records, selectedDate, language],
   );
 
   const range = useMemo(() => agendaRangeLabel(selectedDate), [selectedDate]);
@@ -267,7 +265,8 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
   const isCurrentWeek = range.start === currentWeekRange.start;
   const weekPillLabel = useMemo(
     () => formatWeekRangePill(range.start, range.end, today),
-    [range.end, range.start, today],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- month labels follow the language
+    [range.end, range.start, today, language],
   );
 
   // Authorized elderly only — never fall back to another circle when active is invalid.
@@ -332,7 +331,7 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
 
   async function submit(draft: CareShiftInput) {
     if (!user || !elderlyId || !userId || !formSheet || formSheet.contextKey !== contextKey) {
-      setSheetError('El contexto de cuidado ha cambiado.');
+      setSheetError(t('errors:localWrite.careContextChanged'));
       setFormSheet(null);
       return;
     }
@@ -347,15 +346,11 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
       }
       setFormSheet(null);
       setToast(
-        offline
-          ? 'Turno guardado en el dispositivo. Pendiente de sincronizar.'
-          : isEditing
-            ? 'Turno actualizado.'
-            : 'Turno guardado.',
+        offline ? t('toast.savedOffline') : isEditing ? t('toast.updated') : t('toast.saved'),
       );
       void runSyncSafe();
     } catch (error) {
-      setSheetError(errorMessage(error, 'No se pudo guardar el turno.'));
+      setSheetError(errorMessage(error, t('errors.saveFailed')));
     } finally {
       setSaving(false);
     }
@@ -363,7 +358,7 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
 
   async function remove(shift: CareShift, token: LocalWriteToken, openedKey: string) {
     if (!user || !userId || !elderlyId || openedKey !== contextKey) {
-      setActionError('El contexto de cuidado ha cambiado.');
+      setActionError(t('errors:localWrite.careContextChanged'));
       setFormSheet(null);
       return;
     }
@@ -371,10 +366,12 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
     try {
       await deleteCareShift(user, shift, token);
       setFormSheet(null);
-      setToast(shift.rule.assignmentType === 'WEEKLY' ? 'Serie eliminada.' : 'Turno eliminado.');
+      setToast(
+        shift.rule.assignmentType === 'WEEKLY' ? t('toast.seriesDeleted') : t('toast.deleted'),
+      );
       void runSyncSafe();
     } catch (error) {
-      setActionError(errorMessage(error, 'No se pudo eliminar el turno.'));
+      setActionError(errorMessage(error, t('errors.deleteFailed')));
     }
   }
 
@@ -383,10 +380,10 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
   }
 
   const shiftsSubtitle = isDualRole
-    ? 'Planifica la cobertura y consulta tus turnos'
+    ? t('screen.subtitle.dual')
     : canCoordinate
-      ? 'Planifica la cobertura del equipo'
-      : 'Tus turnos y los relevos del equipo';
+      ? t('screen.subtitle.coordinator')
+      : t('screen.subtitle.caregiver');
 
   const canRenderWeekStrip =
     !isLoading && !accessDenied && elderlyId !== null && !showNotDownloadedEmpty;
@@ -428,10 +425,10 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
         accessibilityRole="header"
         className="text-center"
       >
-        Acceso no disponible
+        {t('screen.accessDenied.title')}
       </AppText>
       <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
-        No tienes acceso a esta persona. Selecciona otra en el círculo de cuidado.
+        {t('screen.accessDenied.body')}
       </Text>
     </Card>
   );
@@ -448,25 +445,25 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
         <View className="gap-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Volver"
+            accessibilityLabel={t('common:actions.back')}
             hitSlop={8}
             onPress={goBack}
             className="flex-row items-center gap-1.5 self-start rounded-pill py-1 pr-3 active:opacity-70"
           >
             <ArrowLeft size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
             <Text className="font-sans-semibold text-[14px] leading-[18px] text-brand-dark">
-              Volver
+              {t('common:actions.back')}
             </Text>
           </Pressable>
 
           <View className="gap-1">
             <AppText variant="title" tone="brandDark" accessibilityRole="header">
-              Visitas y turnos
+              {t('screen.title')}
             </AppText>
             <Text className="font-sans-medium text-[13px] leading-[18px] text-ink-muted">
               {elderlyName
-                ? `Agenda y cobertura de ${elderlyName}`
-                : 'Selecciona una persona mayor para consultar su agenda'}
+                ? t('screen.agendaOf', { name: elderlyName })
+                : t('screen.selectElderly')}
             </Text>
           </View>
         </View>
@@ -499,14 +496,16 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
                 strokeWidth={iconStrokes.regular}
               />
               <Text className="flex-1 font-sans text-[12px] leading-[17px] text-ink">
-                {pendingCount === 1
-                  ? '1 cambio pendiente de sincronizar'
-                  : `${pendingCount} cambios pendientes de sincronizar`}
+                {t('screen.pendingChanges', { count: pendingCount })}
               </Text>
             </View>
             <Button
-              label={sync.status === 'syncing' ? 'Sincronizando…' : 'Reintentar'}
-              accessibilityLabel="Reintentar sincronización"
+              label={
+                sync.status === 'syncing'
+                  ? t('common:sync.details.syncingButton')
+                  : t('common:actions.retry')
+              }
+              accessibilityLabel={t('screen.retrySync')}
               variant="ghost"
               size="sm"
               disabled={sync.status === 'syncing'}
@@ -518,7 +517,7 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
 
         {/* Selector de pestaña Visitas / Turnos */}
         <SegmentedControl
-          options={TAB_OPTIONS}
+          options={tabOptions}
           value={tab}
           onChange={setTab}
           dualRole={isDualRole}
@@ -542,14 +541,14 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
           <View className="gap-4">
             <View className="flex-row flex-wrap items-center justify-between gap-3">
               <SectionHeader
-                title="Cuadrante de turnos"
+                title={t('screen.rosterTitle')}
                 subtitle={shiftsSubtitle}
                 className="min-w-[180px] flex-1"
               />
               {canCoordinate ? (
                 <Button
-                  label="Nuevo turno"
-                  accessibilityLabel="Nuevo turno"
+                  label={t('screen.newShift')}
+                  accessibilityLabel={t('screen.newShift')}
                   variant="brand"
                   size="sm"
                   leftIcon={
@@ -567,19 +566,19 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
                 label={weekPillLabel}
                 fullWidth
                 dualRole={isDualRole}
-                prevAccessibilityLabel="Semana anterior"
-                nextAccessibilityLabel="Semana siguiente"
+                prevAccessibilityLabel={t('screen.week.previous')}
+                nextAccessibilityLabel={t('screen.week.next')}
                 onPrev={() => setSelectedDate((current) => shiftWeekNavDate(current, -1))}
                 onNext={() => setSelectedDate((current) => shiftWeekNavDate(current, 1))}
                 onLabelPress={handleOpenWeekDatePicker}
-                labelAccessibilityLabel={`Semana del ${weekPillLabel}. Pulsa para elegir una fecha`}
-                labelAccessibilityHint="Abre el selector de fecha para ir a otra semana"
+                labelAccessibilityLabel={t('screen.week.labelA11y', { range: weekPillLabel })}
+                labelAccessibilityHint={t('screen.week.labelHint')}
               />
 
               {!isCurrentWeek ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Volver a esta semana"
+                  accessibilityLabel={t('screen.week.backToCurrent')}
                   hitSlop={6}
                   onPress={() => {
                     setSelectedDate(today);
@@ -588,7 +587,7 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
                   className="self-center rounded-pill px-3 py-1 active:opacity-70"
                 >
                   <Text className="font-sans-medium text-[12px] leading-[16px] text-brand-dark">
-                    Volver a esta semana
+                    {t('screen.week.backToCurrent')}
                   </Text>
                 </Pressable>
               ) : null}
@@ -597,11 +596,11 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
                 <Card variant="outlined" className="gap-2.5 rounded-card p-3.5">
                   <View className="flex-row items-center justify-between gap-2">
                     <Text className="font-sans-medium text-[13px] text-ink">
-                      Elegir fecha de referencia
+                      {t('screen.week.pickDate')}
                     </Text>
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Cerrar selector de fecha"
+                      accessibilityLabel={t('screen.week.closePicker')}
                       hitSlop={8}
                       onPress={() => setDatePickerOpen(false)}
                       className="h-7 w-7 items-center justify-center rounded-full bg-card-gray active:opacity-75"
@@ -652,7 +651,9 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
             {isLoading ? (
               <View className="items-center gap-2.5 py-10">
                 <ActivityIndicator color={theme.brand.primary} />
-                <Text className="font-sans text-[13px] text-ink-muted">Cargando turnos…</Text>
+                <Text className="font-sans text-[13px] text-ink-muted">
+                  {t('screen.loadingShifts')}
+                </Text>
               </View>
             ) : accessDenied ? (
               accessDeniedCard
@@ -693,10 +694,10 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
                   accessibilityRole="header"
                   className="text-center"
                 >
-                  Sin persona mayor activa
+                  {t('screen.noElderly.title')}
                 </AppText>
                 <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
-                  Selecciona una persona mayor para ver su calendario de turnos.
+                  {t('screen.noElderly.body')}
                 </Text>
               </Card>
             ) : showNotDownloadedEmpty ? (
@@ -718,7 +719,7 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
                   accessibilityRole="header"
                   className="text-center"
                 >
-                  Aún no hay datos descargados
+                  {t('screen.notDownloadedTitle')}
                 </AppText>
                 <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
                   {syncStatus.notDownloadedMessage}
@@ -743,14 +744,14 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
                   accessibilityRole="header"
                   className="text-center"
                 >
-                  Sin turnos esta semana
+                  {t('screen.emptyWeek.title')}
                 </AppText>
                 <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
-                  No hay turnos programados en el cuadrante para esta semana.
+                  {t('screen.emptyWeek.body')}
                 </Text>
                 {canCoordinate ? (
                   <Button
-                    label="Nuevo turno"
+                    label={t('screen.newShift')}
                     variant="brand"
                     size="sm"
                     leftIcon={
@@ -777,14 +778,14 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
                         </Text>
                         {isTodayGroup ? (
                           <Badge
-                            label="Hoy"
+                            label={t('screen.today')}
                             tone="brand"
                             className="px-2.5 py-0.5"
                             textClassName="text-[11px] leading-[15px]"
                           />
                         ) : isSelectedGroup ? (
                           <Badge
-                            label="Día seleccionado"
+                            label={t('screen.selectedDay')}
                             tone="neutral"
                             className="px-2.5 py-0.5"
                             textClassName="text-[11px] leading-[15px]"
@@ -813,7 +814,7 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
                             <Pressable
                               key={row.key}
                               accessibilityRole="button"
-                              accessibilityLabel={`Detalle del turno de ${name}`}
+                              accessibilityLabel={t('screen.rowA11y', { name })}
                               onPress={() => openDetail(row)}
                               className={`flex-row items-center gap-3 px-4 py-3.5 ${
                                 index > 0 ? 'border-t border-brand-border/35' : ''
@@ -851,12 +852,12 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
                                     useDualCaregiverTint ? (
                                       <View className="self-start rounded-pill bg-caregiver-border/60 px-2.5 py-0.5">
                                         <Text className="font-sans-semibold text-[11px] leading-[15px] text-caregiver-dark">
-                                          Tu turno
+                                          {t('screen.ownShift')}
                                         </Text>
                                       </View>
                                     ) : (
                                       <Badge
-                                        label="Tu turno"
+                                        label={t('screen.ownShift')}
                                         tone="brand"
                                         className="px-2.5 py-0.5"
                                         textClassName="text-[11px] leading-[15px] font-sans-semibold"
@@ -925,7 +926,14 @@ export default function ShiftsScreen({ canCoordinate, canCaregive = false }: Pro
             formSheet.shift
               ? () => {
                   const opened = formSheet;
-                  confirmDelete(opened.shift?.rule.assignmentType === 'WEEKLY', () => {
+                  const isWeekly = opened.shift?.rule.assignmentType === 'WEEKLY';
+                  const copy = {
+                    title: isWeekly ? t('delete.seriesTitle') : t('delete.title'),
+                    message: isWeekly ? t('delete.seriesMessage') : t('delete.message'),
+                    cancel: t('common:actions.cancel'),
+                    confirm: t('common:actions.delete'),
+                  };
+                  confirmDelete(copy, () => {
                     if (!opened.shift) {
                       return;
                     }

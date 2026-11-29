@@ -1,4 +1,5 @@
 import { ActivityIndicator, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useColdStartStatus } from '@/hooks/useColdStartStatus';
 import { useRoleTheme } from '@/theme';
 
@@ -15,6 +16,7 @@ export type ColdStartNoticeProps = {
 export function ColdStartNotice({ activeAction = false, className = '' }: ColdStartNoticeProps) {
   const { isWakingUp, elapsedSeconds } = useColdStartStatus();
   const theme = useRoleTheme();
+  const { t } = useTranslation('common');
 
   if (!isWakingUp) {
     return null;
@@ -37,16 +39,14 @@ export function ColdStartNotice({ activeAction = false, className = '' }: ColdSt
       <View className="min-w-0 flex-1 gap-1">
         <View className="flex-row items-center justify-between gap-2">
           <Text className="shrink font-sans-semibold text-[13px] leading-[18px] text-ink">
-            Despertando el servidor…
+            {t('coldStart.title')}
           </Text>
           <View className="shrink-0 rounded-pill bg-surface/80 px-2 py-0.5">
             <Text className="font-sans-semibold text-[11px] text-ink">{elapsedSeconds}s</Text>
           </View>
         </View>
         <Text className="font-sans text-[12px] leading-[17px] text-ink">
-          {activeAction
-            ? 'El servidor estaba en reposo por inactividad (plan gratuito). El arranque inicial suele tardar entre 30 y 60 segundos; tu petición continuará automáticamente.'
-            : 'Iniciando el servidor en segundo plano tras inactividad (puede tardar hasta 1 minuto).'}
+          {activeAction ? t('coldStart.activeAction') : t('coldStart.background')}
         </Text>
       </View>
     </View>

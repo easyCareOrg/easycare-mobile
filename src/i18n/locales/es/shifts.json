@@ -1,0 +1,317 @@
+{
+  "weekdays": {
+    "short": {
+      "mon": "Lun",
+      "tue": "Mar",
+      "wed": "Mié",
+      "thu": "Jue",
+      "fri": "Vie",
+      "sat": "Sáb",
+      "sun": "Dom"
+    },
+    "initial": {
+      "mon": "L",
+      "tue": "M",
+      "wed": "X",
+      "thu": "J",
+      "fri": "V",
+      "sat": "S",
+      "sun": "D"
+    },
+    "long": {
+      "mon": "Lunes",
+      "tue": "Martes",
+      "wed": "Miércoles",
+      "thu": "Jueves",
+      "fri": "Viernes",
+      "sat": "Sábado",
+      "sun": "Domingo"
+    }
+  },
+  "months": {
+    "short": {
+      "jan": "ene",
+      "feb": "feb",
+      "mar": "mar",
+      "apr": "abr",
+      "may": "may",
+      "jun": "jun",
+      "jul": "jul",
+      "aug": "ago",
+      "sep": "sep",
+      "oct": "oct",
+      "nov": "nov",
+      "dec": "dic"
+    }
+  },
+  "validation": {
+    "invalidStartDate": "La fecha de inicio no es válida.",
+    "invalidTimeFormat": "Las horas deben tener el formato HH:mm.",
+    "sameStartEnd": "La hora de fin debe ser distinta de la de inicio.",
+    "onceWithEndDate": "Un turno puntual no debe tener fecha de fin.",
+    "onceWithWeekDays": "Un turno puntual no debe tener días de la semana.",
+    "invalidAssignmentType": "El tipo de asignación no es válido.",
+    "weekDaysRequired": "Selecciona al menos un día de la semana.",
+    "invalidWeekDays": "Los días de la semana no son válidos.",
+    "invalidEndDate": "La fecha de fin no es válida.",
+    "endBeforeStart": "La fecha de fin no puede ser anterior a la de inicio.",
+    "notesTooLong": "Las notas no pueden superar {{max}} caracteres.",
+    "duplicate": "Ya existe un turno repetido para este cuidador el {{date}} con el mismo horario ({{startTime}}–{{endTime}})."
+  },
+  "warnings": {
+    "overlap": "Solape el {{date}}: tu turno ({{draft}}) coincide con otro ({{other}}).",
+    "gap": "Hueco el {{date}} entre {{from}} y {{to}}.",
+    "overlapWithName": "Atención: Este turno se solapa con el turno de {{name}} ({{other}}).",
+    "overlapWithNameOnDate": "Atención: Este turno se solapa con el turno de {{name}} ({{other}}) el {{date}}.",
+    "overlapOther": "Atención: Este turno se solapa con otro turno ({{other}}).",
+    "overlapOtherOnDate": "Atención: Este turno se solapa con otro turno ({{other}}) el {{date}}.",
+    "gapAttention": "Atención: Hueco entre {{from}} y {{to}} el {{date}}."
+  },
+  "sync": {
+    "lastUpdate": "Última actualización: {{value}}",
+    "neverSynced": "Aún sin sincronizar",
+    "offline": "Sin conexión · Mostrando los datos guardados",
+    "notDownloaded": "Aún no hay datos descargados. Conéctate a Internet para sincronizar"
+  },
+  "agenda": {
+    "continuesFromPreviousDay": "Continúa del día anterior",
+    "plusOneDay": "+1 día"
+  },
+  "handover": {
+    "severalPrevious": "Varios turnos previos",
+    "receivesFrom": "Recibe de {{name}}",
+    "coverageStart": "Inicio de cobertura",
+    "severalIncoming": "Varios relevos posibles",
+    "relief": "Relevo: {{name}} a las {{time}}",
+    "coverageEnd": "Fin de cobertura"
+  },
+  "pattern": {
+    "noDays": "Sin días",
+    "validityBounded": "{{days}} · desde {{start}} hasta {{end}}",
+    "validityOpen": "{{days}} · desde {{start}} (sin fecha de fin)"
+  },
+  "assignmentType": {
+    "once": "Turno puntual",
+    "weekly": "Patrón recurrente"
+  },
+  "errors": {
+    "caregiverRequired": "Selecciona un cuidador.",
+    "activeCaregiverRequired": "Selecciona un cuidador activo.",
+    "coordinatorOnly": "Solo un coordinador activo de esta persona puede gestionar turnos.",
+    "caregiverNotInCircle": "El cuidador no pertenece al círculo de esta persona.",
+    "notCaregiverRole": "El destinatario debe tener el rol de cuidador.",
+    "caregiverInactive": "Solo se puede asignar a cuidadores activos.",
+    "saveFailed": "No se pudo guardar el turno.",
+    "deleteFailed": "No se pudo eliminar el turno."
+  },
+  "screen": {
+    "loading": "Cargando visitas y turnos…",
+    "loadingShifts": "Cargando turnos…",
+    "title": "Visitas y turnos",
+    "agendaOf": "Agenda y cobertura de {{name}}",
+    "selectElderly": "Selecciona una persona mayor para consultar su agenda",
+    "tabs": {
+      "visits": "Visitas",
+      "shifts": "Turnos"
+    },
+    "subtitle": {
+      "dual": "Planifica la cobertura y consulta tus turnos",
+      "coordinator": "Planifica la cobertura del equipo",
+      "caregiver": "Tus turnos y los relevos del equipo"
+    },
+    "accessDenied": {
+      "title": "Acceso no disponible",
+      "body": "No tienes acceso a esta persona. Selecciona otra en el círculo de cuidado."
+    },
+    "pendingChanges_one": "{{count}} cambio pendiente de sincronizar",
+    "pendingChanges_other": "{{count}} cambios pendientes de sincronizar",
+    "retrySync": "Reintentar sincronización",
+    "rosterTitle": "Cuadrante de turnos",
+    "newShift": "Nuevo turno",
+    "week": {
+      "previous": "Semana anterior",
+      "next": "Semana siguiente",
+      "labelA11y": "Semana del {{range}}. Pulsa para elegir una fecha",
+      "labelHint": "Abre el selector de fecha para ir a otra semana",
+      "backToCurrent": "Volver a esta semana",
+      "pickDate": "Elegir fecha de referencia",
+      "closePicker": "Cerrar selector de fecha"
+    },
+    "noElderly": {
+      "title": "Sin persona mayor activa",
+      "body": "Selecciona una persona mayor para ver su calendario de turnos."
+    },
+    "notDownloadedTitle": "Aún no hay datos descargados",
+    "emptyWeek": {
+      "title": "Sin turnos esta semana",
+      "body": "No hay turnos programados en el cuadrante para esta semana."
+    },
+    "today": "Hoy",
+    "selectedDay": "Día seleccionado",
+    "rowA11y": "Detalle del turno de {{name}}",
+    "ownShift": "Tu turno"
+  },
+  "toast": {
+    "savedOffline": "Turno guardado en el dispositivo. Pendiente de sincronizar.",
+    "updated": "Turno actualizado.",
+    "saved": "Turno guardado.",
+    "seriesDeleted": "Serie eliminada.",
+    "deleted": "Turno eliminado."
+  },
+  "delete": {
+    "title": "Eliminar turno",
+    "seriesTitle": "Eliminar serie",
+    "message": "¿Eliminar este turno? La baja quedará pendiente de sincronizar.",
+    "seriesMessage": "¿Eliminar esta serie de turnos? La baja quedará pendiente de sincronizar."
+  },
+  "form": {
+    "editTitle": "Editar turno",
+    "caregiverActive": "Activo",
+    "caregiverHistorical": "Histórico ({{status}})",
+    "historicalCaregiver": "Cuidador histórico",
+    "notInCircle": "Ya no figura en el círculo",
+    "saveAnyway": "Guardar igualmente",
+    "saveChanges": "Guardar cambios",
+    "saveShift": "Guardar turno",
+    "editingSeries": "Estás modificando el patrón completo. Los cambios se aplican a toda la serie.",
+    "assignmentType": "Tipo de asignación",
+    "caregiver": "Cuidador",
+    "historicalAssignment": "Asignación histórica ({{status}}). Puedes conservarla o reasignar a un cuidador activo.",
+    "historicalAssignmentNotInCircle": "Asignación histórica (ya no figura en el círculo). Puedes conservarla o reasignar.",
+    "noActiveCaregivers": "No hay cuidadores activos en el círculo.",
+    "caregiverPlaceholder": "Selecciona un cuidador",
+    "weekDays": "Días de la semana",
+    "date": "Fecha",
+    "startDate": "Fecha de inicio",
+    "endDate": "Fecha de fin",
+    "optional": "Opcional",
+    "clearEndDate": "Quitar fecha de fin",
+    "startTime": "Hora de inicio",
+    "endTime": "Hora de fin",
+    "overnightNotice": "Turno nocturno: termina al día siguiente (+1 día).",
+    "notes": "Notas de cobertura",
+    "notesPlaceholder": "Ej: Sustitución por festivo",
+    "warningsNonBlocking": "No bloquean el guardado. Puedes continuar con «Guardar igualmente».",
+    "warningsConfirm": "Hay advertencias. Pulsa «Guardar igualmente» para confirmar."
+  },
+  "weekStrip": {
+    "ownShift": "Tu turno",
+    "team": "Equipo",
+    "noShifts": "Sin turnos",
+    "covered": "Con cobertura",
+    "a11y": {
+      "ownShift": "tu turno",
+      "covered": "con cobertura",
+      "noShifts": "sin turnos",
+      "day": "{{weekday}} {{day}}, {{status}}",
+      "dayToday": "{{weekday}} {{day}}, {{status}}, hoy"
+    }
+  },
+  "detail": {
+    "title": "Detalle del turno",
+    "close": "Cerrar detalle",
+    "assignedCaregiver": "Cuidador asignado",
+    "schedule": "Horario",
+    "validity": "Vigencia",
+    "editPattern": "Editar patrón",
+    "overnightSchedule": "{{start}} – {{end}} (+1 día · {{endDate}})"
+  },
+  "visits": {
+    "notIndicated": "No indicado",
+    "homeLocation": "Domicilio habitual",
+    "modality": {
+      "home": "En el domicilio",
+      "external": "Externa"
+    },
+    "validation": {
+      "titleRequired": "El título o motivo es obligatorio.",
+      "titleTooLong": "El título no puede superar {{max}} caracteres.",
+      "professionalTooLong": "El profesional no puede superar {{max}} caracteres.",
+      "modalityRequired": "Selecciona la modalidad de la visita.",
+      "invalidDate": "Selecciona una fecha válida.",
+      "dateInPast": "La fecha de la visita no puede ser anterior a hoy.",
+      "timesRequired": "Indica la hora de inicio y la de fin.",
+      "endBeforeStart": "La hora de fin debe ser posterior a la de inicio.",
+      "locationRequired": "El lugar o dirección es obligatorio en las visitas externas.",
+      "locationTooLong": "El lugar no puede superar {{max}} caracteres.",
+      "attendeeRequired": "Selecciona la persona encargada."
+    },
+    "overlapWarning": "La visita se solapa en horario con {{names}}.",
+    "attendeeRole": {
+      "family": "Familiar"
+    },
+    "attendeeReview": "Revisar: la persona encargada ya no está en el círculo",
+    "lastUpdate": {
+      "today": "Hoy, {{time}}",
+      "yesterday": "Ayer, {{time}}",
+      "date": "{{day}} {{month}}, {{time}}"
+    },
+    "errors": {
+      "coordinatorOnly": "Solo un coordinador activo de esta persona puede gestionar visitas.",
+      "attendeeInactive": "La persona encargada debe ser un miembro activo del círculo.",
+      "loadFailed": "No se pudieron cargar las visitas.",
+      "saveFailed": "No se pudo guardar la visita.",
+      "deleteFailed": "No se pudo eliminar la visita."
+    },
+    "members": {
+      "loading": "Cargando miembros del círculo…",
+      "connectToDownload": "Conéctate a Internet para descargar los miembros del círculo",
+      "downloading": "Descargando miembros del círculo…",
+      "none": "No hay miembros activos en el círculo a quien asignar la visita."
+    },
+    "you": "Tú",
+    "toast": {
+      "savedOffline": "Visita guardada en el dispositivo. Pendiente de sincronizar.",
+      "saved": "Visita guardada.",
+      "deleted": "Visita eliminada."
+    },
+    "delete": {
+      "title": "Eliminar visita",
+      "message": "¿Eliminar la visita «{{title}}»? Si no hay conexión, la baja quedará pendiente de sincronizar."
+    },
+    "newVisit": "Nueva visita",
+    "panel": {
+      "title": "Próximas visitas",
+      "subtitleCoordinator": "Organiza citas y profesionales",
+      "subtitle": "Consulta tus próximas citas",
+      "loading": "Cargando visitas…",
+      "noElderlyBody": "Selecciona una persona mayor para ver su calendario de visitas.",
+      "downloading": "Descargando visitas…",
+      "emptyTitle": "No hay visitas programadas",
+      "emptyBody": "Las próximas citas médicas y visitas en el domicilio aparecerán aquí."
+    },
+    "form": {
+      "editTitle": "Editar visita",
+      "titleLabel": "Título o motivo *",
+      "titlePlaceholder": "Ej: Revisión Cardiología",
+      "professionalLabel": "Profesional o especialidad",
+      "professionalPlaceholder": "Ej: Dra. Laura Vega · Cardiología",
+      "modality": "Modalidad",
+      "start": "Inicio",
+      "end": "Fin",
+      "locationRequiredLabel": "Lugar o dirección *",
+      "locationLabel": "Lugar o dirección",
+      "locationPlaceholder": "Ej: Hospital Clínico, Planta 2",
+      "homeLocationHelper": "Las visitas en el domicilio usan siempre «{{location}}».",
+      "attendee": "Persona encargada",
+      "attendeePlaceholder": "Selecciona quién acompaña o recibe",
+      "attendeeEmpty": "No hay miembros activos en el círculo.",
+      "attendeeInactive": "La persona encargada ya no está activa en el círculo. Elige otra.",
+      "notesLabel": "Notas preparatorias",
+      "notesPlaceholder": "Ej: Acudir en ayunas de 8 horas",
+      "overlapQuestion": "¿Quieres guardarla de todos modos o corregir la hora?",
+      "fixTime": "Corregir hora",
+      "saveAnyway": "Guardar de todos modos",
+      "save": "Guardar visita"
+    },
+    "detail": {
+      "reviewMessage": "{{message}}. Edítala y elige otra persona para poder sincronizarla.",
+      "location": "Lugar",
+      "attendee": "Acompaña o recibe",
+      "notesA11y": "Notas preparatorias: {{notes}}"
+    },
+    "card": {
+      "a11y": "{{title}}, {{modality}}, {{weekday}} {{day}} {{month}}, {{time}}. Ver detalle."
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { Pressable, Text, View, type GestureResponderEvent } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { ArrowRight } from 'lucide-react-native';
 import { iconSizes, iconStrokes, radii, useRoleTheme } from '@/theme';
 import { DualRoleGradientSurface } from './DualRoleGradientSurface';
@@ -26,6 +27,7 @@ export function SectionHeader({
   className,
 }: SectionHeaderProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('common');
 
   const arrowBadgeContent = (
     <ArrowRight
@@ -58,7 +60,9 @@ export function SectionHeader({
       {onActionPress ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={actionAccessibilityLabel ?? `Ver ${title.toLowerCase()}`}
+          accessibilityLabel={
+            actionAccessibilityLabel ?? t('sectionHeader.seeMore', { title: title.toLowerCase() })
+          }
           hitSlop={10}
           onPress={onActionPress}
           style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.92 : 1 }] }]}

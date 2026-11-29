@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
@@ -48,6 +49,8 @@ import {
 import type { MessageDeliveryStatus } from '@/domain/familyChatStatus';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { useFamilyChat, type FamilyChatMessageItem } from '@/hooks/useFamilyChat';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
+import { t as translate } from '@/i18n/core';
 import { prepareFamilyChatImage } from '@/services/familyChatImagePrepare';
 import {
   drainFamilyChatImageUploads,
@@ -61,11 +64,11 @@ const CHAT_OPEN_POLL_MS = 5_000;
 const FALLBACK_HEADER_HEIGHT = 56;
 
 function formatTime(value: Date): string {
-  return value.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  return value.toLocaleTimeString(getDateBcp47Tag(), { hour: '2-digit', minute: '2-digit' });
 }
 
 function formatDay(value: Date): string {
-  return value.toLocaleDateString('es-ES', {
+  return value.toLocaleDateString(getDateBcp47Tag(), {
     weekday: 'short',
     day: '2-digit',
     month: 'short',
@@ -92,6 +95,7 @@ function MessageBubble({
   onOpenImage: (uri: string) => void;
 }) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('familyChat');
   const { message, isMine, senderName, status } = item;
   const isImage = message.contentType === 'image';
   const [imageUri, setImageUri] = useState<string | null>(
@@ -114,9 +118,12 @@ function MessageBubble({
     };
   }, [isImage, message, message.localMediaPath, message.mediaUrl, message.mediaUrlType]);
 
+  const authorLabel = isMine ? t('bubble.you') : senderName;
   const accessibilityLabel = isImage
-    ? `${isMine ? 'Tú' : senderName}: imagen${message.body ? `, ${message.body}` : ''}`
-    : `${isMine ? 'Tú' : senderName}: ${message.body}`;
+    ? message.body
+      ? t('bubble.imageWithCaptionA11y', { author: authorLabel, caption: message.body })
+      : t('bubble.imageA11y', { author: authorLabel })
+    : t('bubble.textA11y', { author: authorLabel, body: message.body });
 
   return (
     <Pressable
@@ -127,7 +134,7 @@ function MessageBubble({
       }}
       accessibilityRole="text"
       accessibilityLabel={accessibilityLabel}
-      accessibilityHint={isMine ? 'Mantén pulsado para eliminar este mensaje' : undefined}
+      accessibilityHint={isMine ? t('bubble.deleteHint') : undefined}
       className={`mb-2 max-w-[82%] overflow-hidden rounded-card ${
         isMine
           ? 'self-end rounded-br-[6px] bg-brand-dark'
@@ -148,7 +155,7 @@ function MessageBubble({
       {isImage ? (
         <Pressable
           accessibilityRole="imagebutton"
-          accessibilityLabel="Ampliar imagen"
+          accessibilityLabel={t('bubble.enlargeImage')}
           disabled={!imageUri}
           onPress={() => {
             if (imageUri) {
@@ -171,7 +178,9 @@ function MessageBubble({
             {uploading ? (
               <View className="absolute inset-0 items-center justify-center bg-black/40">
                 <ActivityIndicator color={palette.neutral.surface} />
-                <Text className="mt-2 font-sans-medium text-[12px] text-white">Subiendo…</Text>
+                <Text className="mt-2 font-sans-medium text-[12px] text-white">
+                  {t('bubble.uploading')}
+                </Text>
               </View>
             ) : null}
           </View>
@@ -209,6 +218,7 @@ export default function FamilyChatScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const theme = useRoleTheme();
+  const { t } = useTranslation('familyChat');
   const { canCoordinate, canCaregive } = useCurrentElderlyPermissions();
   const isDualRole = canCoordinate && canCaregive;
 
@@ -320,10 +330,10 @@ export default function FamilyChatScreen() {
           : await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
         Alert.alert(
-          'Permiso necesario',
+          translate('familyChat:permission.title'),
           source === 'camera'
-            ? 'Activa el acceso a la cámara para enviar fotos.'
-            : 'Activa el acceso a la galería para enviar fotos.',
+            ? translate('familyChat:permission.camera')
+            : translate('familyChat:permission.gallery'),
         );
         return;
       }
@@ -350,8 +360,8 @@ export default function FamilyChatScreen() {
       setPendingImageUri(prepared);
     } catch (error) {
       Alert.alert(
-        'No se pudo cargar la imagen',
-        error instanceof Error ? error.message : 'Inténtalo de nuevo.',
+        translate('familyChat:errors.loadImageTitle'),
+        error instanceof Error ? error.message : translate('familyChat:errors.tryAgain'),
       );
     } finally {
       setPicking(false);
@@ -393,8 +403,8 @@ export default function FamilyChatScreen() {
       setDraft(body);
       setPendingImageUri(imageUri);
       Alert.alert(
-        'No se pudo enviar',
-        error instanceof Error ? error.message : 'Inténtalo de nuevo.',
+        translate('familyChat:errors.sendTitle'),
+        error instanceof Error ? error.message : translate('familyChat:errors.tryAgain'),
       );
     } finally {
       setSending(false);
@@ -411,12 +421,12 @@ export default function FamilyChatScreen() {
     try {
       await softDeleteFamilyMessage(item.message);
       setDeleteTarget(null);
-      setToast('Mensaje eliminado.');
+      setToast(translate('familyChat:toast.deleted'));
       void runSyncSafe();
     } catch (error) {
       Alert.alert(
-        'No se pudo eliminar',
-        error instanceof Error ? error.message : 'Inténtalo de nuevo.',
+        translate('familyChat:errors.deleteTitle'),
+        error instanceof Error ? error.message : translate('familyChat:errors.tryAgain'),
       );
     } finally {
       setDeleting(false);
@@ -456,25 +466,24 @@ export default function FamilyChatScreen() {
         <View className="w-full max-w-3xl self-center gap-6 px-5 pt-4">
           <View className="gap-1.5">
             <AppText variant="title" tone="brandDark" accessibilityRole="header">
-              Chat familiar
+              {t('screen.title')}
             </AppText>
             <Text className="font-sans-medium text-[12px] leading-[16px] text-ink-muted">
-              Selecciona un círculo activo para chatear
+              {t('screen.selectCircle')}
             </Text>
           </View>
 
           <Card variant="outlined" className="items-center gap-3 rounded-card p-6">
             {renderEmptyStateIcon(true)}
             <AppText variant="subtitle" tone="brandDark" className="text-center">
-              Sin círculo activo
+              {t('screen.noCircle.title')}
             </AppText>
             <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
-              Crea un círculo de cuidado o únete a uno existente para compartir mensajes y fotos con
-              el equipo.
+              {t('screen.noCircle.body')}
             </Text>
             <View className="mt-1 w-full">
               <Button
-                label="Ir a Círculo de cuidado"
+                label={t('screen.noCircle.goToCareCircle')}
                 variant="brand"
                 size="md"
                 fullWidth
@@ -500,13 +509,15 @@ export default function FamilyChatScreen() {
         <View className="bg-surface">
           <View className="w-full max-w-3xl self-center gap-1 px-5 pb-2 pt-3">
             <AppText variant="title" tone="brandDark" accessibilityRole="header">
-              Chat familiar
+              {t('screen.title')}
             </AppText>
             <Text
               numberOfLines={1}
               className="font-sans-medium text-[12px] leading-[16px] text-ink-muted"
             >
-              {elderlyName ? `Círculo de ${elderlyName}` : 'Mensajes del círculo'}
+              {elderlyName
+                ? t('screen.circleOf', { name: elderlyName })
+                : t('screen.circleMessages')}
             </Text>
           </View>
         </View>
@@ -515,7 +526,7 @@ export default function FamilyChatScreen() {
         {isLoading ? (
           <View className="flex-1 items-center justify-center gap-2.5 px-5">
             <ActivityIndicator color={theme.brand.primary} />
-            <Text className="font-sans text-[13px] text-ink-muted">Cargando mensajes…</Text>
+            <Text className="font-sans text-[13px] text-ink-muted">{t('screen.loading')}</Text>
           </View>
         ) : listData.length === 0 ? (
           <View className="flex-1 items-center justify-center px-5 py-6">
@@ -525,10 +536,10 @@ export default function FamilyChatScreen() {
             >
               {renderEmptyStateIcon(isDualRole)}
               <AppText variant="subtitle" tone="brandDark" className="text-center">
-                Aún no hay mensajes
+                {t('screen.empty.title')}
               </AppText>
               <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
-                Escribe el primero o comparte una foto con el círculo de cuidado.
+                {t('screen.empty.body')}
               </Text>
             </Card>
           </View>
@@ -581,7 +592,7 @@ export default function FamilyChatScreen() {
                   />
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Quitar imagen"
+                    accessibilityLabel={t('composer.removeImage')}
                     onPress={() => setPendingImageUri(null)}
                     className="absolute right-1 top-1 h-6 w-6 items-center justify-center rounded-full bg-ink active:opacity-80"
                   >
@@ -589,7 +600,7 @@ export default function FamilyChatScreen() {
                   </Pressable>
                 </View>
                 <Text className="flex-1 font-sans text-[12px] leading-[17px] text-ink-muted">
-                  Pie de foto opcional. Se enviará al círculo junto con la imagen.
+                  {t('composer.captionHint')}
                 </Text>
               </View>
             ) : null}
@@ -597,7 +608,7 @@ export default function FamilyChatScreen() {
             <View className="flex-row items-end gap-2">
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Adjuntar imagen"
+                accessibilityLabel={t('composer.attachImage')}
                 disabled={sending || picking}
                 onPress={onAttach}
                 style={({ pressed }) => [
@@ -625,7 +636,11 @@ export default function FamilyChatScreen() {
                   onChangeText={setDraft}
                   onFocus={() => setInputFocused(true)}
                   onBlur={() => setInputFocused(false)}
-                  placeholder={pendingImageUri ? 'Añade un pie de foto…' : 'Escribe un mensaje…'}
+                  placeholder={
+                    pendingImageUri
+                      ? t('composer.captionPlaceholder')
+                      : t('composer.messagePlaceholder')
+                  }
                   placeholderTextColor={theme.neutral.muted}
                   multiline
                   maxLength={2000}
@@ -643,7 +658,7 @@ export default function FamilyChatScreen() {
 
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Enviar mensaje"
+                accessibilityLabel={t('composer.send')}
                 disabled={sending || !canSend}
                 onPress={() => void onSend()}
                 style={({ pressed }) => [
@@ -673,7 +688,7 @@ export default function FamilyChatScreen() {
               <View className="mt-1.5 flex-row items-center gap-1.5 px-1">
                 <Trash2 size={12} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
                 <Text className="flex-1 font-sans text-[11px] leading-[15px] text-ink-muted">
-                  Mantén pulsado un mensaje tuyo para eliminarlo
+                  {t('composer.deleteHint')}
                 </Text>
               </View>
             ) : null}
@@ -707,7 +722,7 @@ export default function FamilyChatScreen() {
         <View className="flex-1 bg-black">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Cerrar imagen"
+            accessibilityLabel={t('screen.closeImage')}
             onPress={() => setFullscreenUri(null)}
             style={{ top: Math.max(insets.top, 16) + 8 }}
             className="absolute right-4 z-10 h-10 w-10 items-center justify-center rounded-full bg-white/15 active:opacity-80"

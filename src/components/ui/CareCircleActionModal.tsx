@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -115,6 +116,7 @@ function renderIcon(icon: CareCircleModalIcon, color: string) {
 
 export function CareCircleActionModal({ modal, isSubmitting, onClose, onConfirm }: Props) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['careCircle', 'common']);
   const cssVarsStyle = useMemo(() => vars(theme.cssVariables), [theme]);
 
   if (!modal) {
@@ -145,7 +147,7 @@ export function CareCircleActionModal({ modal, isSubmitting, onClose, onConfirm 
         <Pressable
           style={StyleSheet.absoluteFill}
           accessibilityRole="button"
-          accessibilityLabel="Cerrar ventana"
+          accessibilityLabel={t('modals.closeWindow')}
           onPress={handleDismiss}
         />
 
@@ -184,7 +186,7 @@ export function CareCircleActionModal({ modal, isSubmitting, onClose, onConfirm 
 
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Cerrar"
+                accessibilityLabel={t('common:actions.close')}
                 disabled={isSubmitting}
                 onPress={handleDismiss}
                 className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75 disabled:opacity-40"
@@ -233,7 +235,7 @@ export function CareCircleActionModal({ modal, isSubmitting, onClose, onConfirm 
               <View className="mt-5 flex-row gap-2.5">
                 <View className="flex-1">
                   <Button
-                    label={modal.cancelLabel ?? 'Cancelar'}
+                    label={modal.cancelLabel ?? t('common:actions.cancel')}
                     variant="outline"
                     size="md"
                     fullWidth

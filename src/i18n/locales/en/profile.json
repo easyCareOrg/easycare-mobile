@@ -1,0 +1,77 @@
+{
+  "language": {
+    "rowLabel": "Language",
+    "sheetTitle": "Language",
+    "sheetDescription": "Choose the app language. This preference is saved on this device."
+  },
+  "screen": {
+    "title": "Profile"
+  },
+  "sections": {
+    "general": "General settings",
+    "circle": "Circle management",
+    "danger": "Danger zone"
+  },
+  "rows": {
+    "myProfile": "My profile",
+    "notifications": "Notifications",
+    "accessibility": "Accessibility",
+    "faq": "FAQ",
+    "careCircle": "Care circle",
+    "joinCircle": "Join another circle",
+    "logout": "Sign out",
+    "loggingOut": "Checking changes…",
+    "deleteAccount": "Delete account",
+    "deleteAccountTesting": "Delete account (onboarding testing)"
+  },
+  "toasts": {
+    "joinedCircle": "You've joined {{name}}'s circle."
+  },
+  "identity": {
+    "loading": "Loading profile…",
+    "accountFallback": "easyCare account"
+  },
+  "roles": {
+    "elderly": "Older adult",
+    "coordinatorAndCaregiver": "Coordinator and Carer",
+    "coordinator": "Family coordinator",
+    "caregiver": "Carer",
+    "none": "No active role"
+  },
+  "myProfile": {
+    "dismiss": "Close My profile window",
+    "firstName": "First name",
+    "lastName": "Surname",
+    "email": "Email",
+    "activeRole": "Active role",
+    "activeCircle": "Active circle",
+    "notProvided": "Not provided",
+    "comingSoonNotice": "Soon you'll be able to edit your personal details, password and profile photo from here."
+  },
+  "placeholders": {
+    "badge": "Coming soon",
+    "dismiss": "Close {{title}} notice",
+    "notifications": {
+      "title": "Notifications",
+      "description": "Very soon you'll be able to set your preferences for reminders, medication notices and care circle alerts here."
+    },
+    "accessibility": {
+      "title": "Accessibility",
+      "description": "Very soon you'll be able to customise text size, contrast and other visual aids in easyCare."
+    },
+    "faq": {
+      "title": "FAQ",
+      "description": "Very soon you'll find quick guides and answers to the most common questions about using easyCare here."
+    }
+  },
+  "deleteAccount": {
+    "dismiss": "Close account deletion confirmation",
+    "badge": "Irreversible action",
+    "title": "Delete your account?",
+    "description": "Your account will be removed from the server along with any circles and invitations you've created. This action cannot be undone.",
+    "confirmA11y": "Confirm account deletion",
+    "deleting": "Deleting account…",
+    "confirmCountdown": "Delete account ({{seconds}}s)",
+    "confirmFinal": "Delete account permanently"
+  }
+}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Q } from '@nozbe/watermelondb';
 import { useAuth } from '@/auth/AuthContext';
 import { useActiveElderly } from '@/context/ActiveElderlyContext';
@@ -120,6 +121,8 @@ export function useEmergencyCard(): {
   isLoading: boolean;
 } {
   const { user } = useAuth();
+  const { i18n } = useTranslation();
+  const language = i18n.language;
   const {
     activeElderlyId,
     canCaregive,
@@ -318,6 +321,8 @@ export function useEmergencyCard(): {
         (userIds.length > 0 && userState?.key !== userIdsKey)));
 
   const card = useMemo(() => {
+    // `language` is a dependency only: the card's labels are translated while it is built.
+    void language;
     if (!allowed || !elderlyLoaded || !elderlyState) return null;
     return buildEmergencyCard({
       elderly: elderlyState.value,
@@ -342,6 +347,7 @@ export function useEmergencyCard(): {
     lastSyncedAt,
     connection,
     now,
+    language,
   ]);
 
   return { card, allowed, isLoading };

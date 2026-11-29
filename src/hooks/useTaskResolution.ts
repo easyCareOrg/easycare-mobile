@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { TaskSheetOutcome } from '@/components/tasks/TaskActionSheet';
 import type { DailyTask } from '@/database/models';
 import { resolveTask } from '@/database/repositories/dailyTasks';
@@ -19,6 +20,7 @@ type UseTaskResolutionOptions = {
  * Reusable daily-task completion/skip state machine shared by AdditiveTasksScreen and Homepage.
  */
 export function useTaskResolution({ caregiverId, onResolved }: UseTaskResolutionOptions) {
+  const { t } = useTranslation('errors');
   const [taskSheet, setTaskSheet] = useState<TaskSheetState>(null);
   const [isSavingTask, setSavingTask] = useState(false);
   const [taskSheetError, setTaskSheetError] = useState<string | null>(null);
@@ -56,13 +58,13 @@ export function useTaskResolution({ caregiverId, onResolved }: UseTaskResolution
         setTaskSheetError(
           submitError instanceof Error && submitError.message
             ? submitError.message
-            : 'No se pudo guardar',
+            : t('generic.saveFailedShort'),
         );
       } finally {
         setSavingTask(false);
       }
     },
-    [caregiverId, onResolved, taskSheet],
+    [caregiverId, onResolved, taskSheet, t],
   );
 
   return {

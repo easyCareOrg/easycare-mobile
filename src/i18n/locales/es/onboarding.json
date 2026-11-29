@@ -1,0 +1,326 @@
+{
+  "header": {
+    "stepOf": "Paso {{step}} de {{total}}",
+    "backToPreviousStep": "Volver al paso anterior",
+    "backToPreviousMenu": "Volver al menú anterior"
+  },
+  "accountFooter": {
+    "signedInAs": "Sesión iniciada como",
+    "userFallback": "Usuario de easyCare",
+    "deleteAccountA11y": "Borrar cuenta",
+    "delete": "Borrar",
+    "deleting": "Borrando…",
+    "logoutA11y": "Cerrar sesión",
+    "logout": "Salir",
+    "loggingOut": "Cerrando…"
+  },
+  "welcome": {
+    "greeting": "Hola",
+    "greetingWithName": "Hola, {{name}}",
+    "question": "¿Cómo quisieras comenzar?",
+    "createCircle": {
+      "title": "Quiero organizar el cuidado de un familiar",
+      "hint": "Crear la ficha del adulto sénior e invitar a familiares o cuidadores."
+    },
+    "joinCircle": {
+      "title": "Me han invitado a un círculo / Soy cuidador",
+      "hint": "Introducir un código de invitación, escanear un QR o ir a la sala de espera."
+    },
+    "help": {
+      "a11y": "¿Necesitas ayuda? Haz click para saber más",
+      "prefix": "¿Necesitas ayuda? ",
+      "action": "Haz click para saber más"
+    },
+    "helpSheet": {
+      "dismissLabel": "Cerrar ayuda de inicio",
+      "title": "¿Qué opción debo elegir?",
+      "subtitle": "Puedes cambiar o combinar roles más adelante",
+      "coordinatorTitle": "Organizar el cuidado (Coordinador familiar)",
+      "coordinatorBody": "Elige esta opción si vas a crear la ficha médica de tu familiar, definir pautas y rutinas e invitar al resto del equipo. También podrás activar el rol de cuidador presencial si cuidas en persona.",
+      "caregiverTitle": "Unirme a un círculo (Cuidador o persona invitada)",
+      "caregiverBody": "Elige esta opción si otro familiar ya ha creado el círculo y te ha compartido un código de 6 caracteres o código QR (como cuidador, co-coordinador o adulto sénior). Si aún no lo tienes, podrás esperar en la sala de espera.",
+      "notice": "Si quieres iniciar sesión con otra cuenta o empezar de cero, puedes usar «Salir» o «Borrar» en la barra inferior."
+    }
+  },
+  "elderlyForm": {
+    "dismissLabel": "Cerrar formulario de persona mayor",
+    "createTitle": "Añadir persona a cuidar",
+    "editTitle": "Editar ficha médica",
+    "createSubtitle": "Crea un nuevo círculo de cuidado y configura su ficha básica",
+    "editSubtitle": "Actualiza los datos personales y de salud visibles para el equipo",
+    "optional": "Opcional",
+    "steps": {
+      "identification": "Datos identificativos",
+      "medical": "Datos médicos",
+      "progress": "Paso {{step}} de {{total}}",
+      "progressA11y": "Paso {{step}} de {{total}}: {{title}}"
+    },
+    "fields": {
+      "firstName": "Nombre",
+      "firstNameRequired": "Nombre *",
+      "firstNamePlaceholder": "María",
+      "lastName": "Apellidos",
+      "lastNameRequired": "Apellidos *",
+      "lastNamePlaceholder": "López García",
+      "birthDate": "Fecha de nacimiento",
+      "birthDatePlaceholder": "AAAA-MM-DD",
+      "bloodType": "Grupo sanguíneo",
+      "bloodTypeOption": "Grupo sanguíneo {{type}}",
+      "bloodTypeUnknown": "No lo sé con certeza por ahora",
+      "bloodTypeUnknownA11y": "No conozco el grupo sanguíneo",
+      "sip": "Nº SIP",
+      "sipPlaceholder": "Número de la tarjeta sanitaria",
+      "sipA11y": "Número SIP",
+      "sipHint": "Solo dígitos",
+      "allergies": "Alergias o intolerancias",
+      "allergiesPlaceholder": "Otra alergia…",
+      "pathologies": "Patologías conocidas",
+      "pathologiesPlaceholder": "Otra patología…",
+      "doctorSection": "Médico de cabecera",
+      "doctorNamePlaceholder": "Dra. Lucía Navarro",
+      "doctorNameA11y": "Nombre del médico de cabecera",
+      "doctorPhone": "Teléfono",
+      "doctorPhoneA11y": "Teléfono del médico de cabecera"
+    },
+    "calendar": {
+      "label": "Calendario",
+      "open": "Abrir calendario",
+      "clearBirthDate": "Borrar fecha de nacimiento",
+      "selectDate": "Seleccionar fecha",
+      "done": "Listo"
+    },
+    "quickAllergies": {
+      "penicillin": "Penicilina",
+      "lactose": "Lactosa",
+      "nuts": "Frutos secos",
+      "gluten": "Gluten",
+      "nsaids": "Ibuprofeno / AINEs",
+      "pollen": "Polen"
+    },
+    "quickPathologies": {
+      "hypertension": "Hipertensión arterial",
+      "type2Diabetes": "Diabetes tipo 2",
+      "heartFailure": "Insuficiencia cardiaca",
+      "copd": "EPOC",
+      "dementia": "Alzheimer / demencia",
+      "osteoarthritis": "Artrosis"
+    },
+    "chips": {
+      "add": "Añadir {{item}}",
+      "remove": "Quitar {{item}}",
+      "addOtherA11y": "Añadir otra opción a {{label}}",
+      "addToA11y": "Añadir a {{label}}"
+    },
+    "alsoCaregiver": {
+      "title": "También realizo cuidado diario",
+      "body": "Activa el doble rol (Coordinador + Cuidador) para registrar tomas y tareas.",
+      "a11y": "También realizo tareas de cuidado diario"
+    },
+    "actions": {
+      "back": "Atrás",
+      "backA11y": "Volver al paso anterior",
+      "nextA11y": "Siguiente: datos médicos",
+      "saveCreateA11y": "Guardar y crear círculo de cuidado",
+      "saveEditA11y": "Guardar ficha médica"
+    },
+    "errors": {
+      "nameRequired": "El nombre y los apellidos son obligatorios.",
+      "invalidBirthDate": "Introduce una fecha de nacimiento válida en formato AAAA-MM-DD.",
+      "sipDigits": "El Nº SIP solo puede contener dígitos.",
+      "invalidDoctorPhone": "Introduce un teléfono válido para el médico de cabecera.",
+      "notFound": "No se encontró la ficha a editar.",
+      "createFailed": "No se pudo dar de alta a la persona mayor.",
+      "saveFailed": "No se pudo guardar la ficha médica."
+    }
+  },
+  "elderlyBasic": {
+    "title": "¿A quién vamos a cuidar?",
+    "subtitle": "Empezamos creando la ficha del adulto sénior para organizar su círculo familiar y asistencia.",
+    "continueA11y": "Continuar a información médica",
+    "clearFirstName": "Borrar nombre",
+    "clearLastName": "Borrar apellidos",
+    "birthDateHelper": "Formato: AAAA-MM-DD (ej. 1948-06-15) o pulsa Calendario.",
+    "notice": "Esta información será la base de la ficha médica y de emergencia compartida con los cuidadores del círculo.",
+    "errors": {
+      "invalidDateFormat": "Usa el formato de fecha AAAA-MM-DD (ej. 1948-06-15)."
+    }
+  },
+  "elderlyMedical": {
+    "title": "Información médica",
+    "titleWithName": "Ficha médica de {{name}}",
+    "subtitle": "Estos datos estarán visibles en la ficha de emergencia para cualquier cuidador del círculo.",
+    "subtitleWithName": "Estos datos de salud estarán visibles en la ficha de emergencia de {{name}} para todo el círculo.",
+    "continueA11y": "Continuar a tu rol",
+    "skip": "Omitir por ahora",
+    "addAllergyA11y": "Añadir alergia {{tag}}",
+    "allergiesPlaceholder": "Ej. Penicilina, intolerancia a la lactosa, mariscos…",
+    "allergiesHelper": "Indica cualquier alergia a fármacos, alimentos o condiciones relevantes.",
+    "clearAllergies": "Borrar alergias",
+    "notice": "Esta información es de referencia médica inmediata. Podrás editarla, adjuntar informes o registrar tratamientos una vez creado el círculo."
+  },
+  "myRole": {
+    "title": "Tu rol en el círculo",
+    "subtitle": "Como creador del círculo, liderarás la coordinación y asistencia diaria.",
+    "subtitleWithName": "Como creador del círculo, liderarás la coordinación del cuidado de {{name}}.",
+    "capabilities": {
+      "routines": "Pautas y rutinas",
+      "inviteCaregivers": "Invitar cuidadores",
+      "emergencyAlerts": "Avisos de emergencia",
+      "shifts": "Registro de turnos",
+      "logbook": "Bitácora operativa diaria",
+      "medicationCheck": "Check de medicación"
+    },
+    "errors": {
+      "missingBasics": "Faltan los datos básicos del adulto mayor.",
+      "createFailed": "No se pudo crear el círculo de cuidado."
+    },
+    "alsoCaregiver": {
+      "title": "¿También cuidas en persona?",
+      "body": "Actívalo si vas a acudir presencialmente a asistir y registrar tareas diarias.",
+      "bodyWithName": "Actívalo si vas a acudir presencialmente a asistir a {{name}} y registrar tareas diarias.",
+      "dualRole": "Doble rol",
+      "optional": "Opcional",
+      "a11y": "¿También realizas turnos de cuidado presencial?"
+    },
+    "dualRoleChip": {
+      "coordinator": "Coordinador",
+      "caregiver": "Cuidador",
+      "nextInvite": "· Siguiente: Invitar"
+    },
+    "submit": "Crear Círculo de Cuidado",
+    "submitting": "Creando círculo…",
+    "coordinatorCard": {
+      "title": "Coordinador Familiar",
+      "subtitle": "Rol principal del creador",
+      "assigned": "Asignado",
+      "body": "Supervisarás toda la asistencia, gestionarás las pautas médicas y coordinarás al equipo de cuidado.",
+      "bodyWithName": "Supervisarás la asistencia de {{name}}, gestionarás las pautas médicas y coordinarás al equipo."
+    },
+    "notice": "En el siguiente paso podrás invitar a otros familiares o cuidadores. Siempre podrás reajustar los roles desde los ajustes del círculo."
+  },
+  "invite": {
+    "title": "Invita a tu círculo",
+    "subtitleCreated": "El círculo de {{name}} ya está creado. ",
+    "subtitleRest": "Puedes invitar a otras personas en cualquier momento.",
+    "elderlyFallback": "tu familiar",
+    "start": "Empezar",
+    "startA11y": "Empezar e ir al panel de {{name}}",
+    "selectProfile": "Selecciona un perfil a invitar",
+    "presets": {
+      "caregiver": {
+        "label": "Cuidador profesional",
+        "description": "Acceso operativo a turnos, medicación y bitácora diaria."
+      },
+      "coordinator": {
+        "label": "Familiar co-coordinador",
+        "description": "Puede gestionar el círculo, las pautas y las citas médicas."
+      },
+      "both": {
+        "label": "Familiar cuidador",
+        "description": "Coordinación completa con herramientas de cuidador."
+      },
+      "elderly": {
+        "label": "Adulto sénior",
+        "description": "Podrás vincular el dispositivo del adulto sénior."
+      }
+    },
+    "generateA11y": "Generar invitación para {{label}}",
+    "inviteChip": "Invitar",
+    "viewCodeA11y": "Ver código generado {{code}}",
+    "latestInvitation": "Última invitación: {{roles}}",
+    "viewQr": "Ver QR",
+    "expiresFallback": "Válida durante 7 días · 1 solo uso",
+    "expiresOn": "Caduca el {{date}} · 1 solo uso",
+    "shareMessage": "Únete al círculo de cuidado de {{name}} en easyCare con el código {{code}}",
+    "sheet": {
+      "dismissLabel": "Cerrar código de invitación",
+      "title": "Invitación lista",
+      "subtitle": "Escanea el QR o comparte el código temporal para {{name}}",
+      "manualCode": "Código manual temporal",
+      "share": "Compartir código",
+      "shareA11y": "Compartir código de invitación",
+      "inviteAnother": "Invitar a otra persona",
+      "inviteAnotherA11y": "Cerrar para invitar a otra persona"
+    },
+    "errors": {
+      "circleNotFound": "No se encontró el círculo recién creado. Vuelve a intentarlo.",
+      "generateFailed": "No se pudo generar la invitación.",
+      "noPendingOnboarding": "No hay una sesión de onboarding pendiente.",
+      "finishFailed": "No se pudo finalizar el onboarding."
+    }
+  },
+  "join": {
+    "badge": "Invitación",
+    "title": "Unirme con código",
+    "subtitle": "Introduce el código de 6 caracteres o escanea el QR facilitado por el coordinador familiar para integrarte en su círculo de cuidado.",
+    "tabs": {
+      "manual": "Introducir código",
+      "qr": "Escanear QR"
+    },
+    "submit": "Unirme al círculo",
+    "submitting": "Verificando código…",
+    "submitA11y": "Unirme al círculo de cuidado",
+    "codeLabel": "Código de acceso",
+    "complete": "Completo",
+    "charsCount": "{{current}} de {{total}} caracteres",
+    "codeFieldA11y": "Campo de código de invitación de 6 caracteres",
+    "caseInsensitive": "No distingue mayúsculas ni minúsculas.",
+    "clearCodeA11y": "Borrar código",
+    "clear": "Borrar",
+    "camera": {
+      "unavailableTitle": "Escáner de cámara no disponible en este entorno",
+      "unavailableBody": "Puedes introducir directamente el código manual de 6 caracteres que aparece debajo del QR de invitación.",
+      "useManual": "Usar código manual",
+      "permissionTitle": "Permiso de cámara necesario",
+      "permissionBody": "Autoriza el acceso a la cámara para escanear el código QR mostrado por el coordinador familiar.",
+      "allow": "Permitir cámara",
+      "allowA11y": "Permitir acceso a la cámara",
+      "preparing": "Preparando cámara…",
+      "detected": "Código detectado · Vinculando círculo…",
+      "aim": "Apunta al código QR generado desde «Invitar al círculo»"
+    },
+    "where": {
+      "title": "¿Dónde encuentro este código?",
+      "body": "El coordinador familiar puede crearlo desde la app en «Invitar al círculo» y compartírtelo por WhatsApp, mensaje o en persona."
+    },
+    "noCode": {
+      "a11y": "Ir a la sala de espera si no tienes código",
+      "title": "¿Todavía no tienes un código de invitación?",
+      "body": "Accede a la sala de espera para verificar tu perfil hasta recibir la invitación."
+    },
+    "notice": "Al introducir el código te vincularás con el rol de esa invitación (cuidador, familiar o adulto sénior) y accederás a lo previsto en ese círculo de cuidado.",
+    "errors": {
+      "joinFailed": "No se pudo unir al círculo. Revisa el código.",
+      "incompleteCode": "Introduce el código completo de 6 caracteres.",
+      "invalidQr": "El código QR escaneado no corresponde a una invitación válida de easyCare."
+    }
+  },
+  "waitingRoom": {
+    "badge": "Sala de espera",
+    "title": "Tu cuenta ya está lista",
+    "subtitle": "Tu perfil está registrado en easyCare. En cuanto el coordinador familiar genere un código, podrás unirte al círculo en segundos.",
+    "enterCode": "Introducir código",
+    "enterCodeA11y": "Introducir código de invitación",
+    "fullNameFallback": "Usuario de easyCare",
+    "noEmail": "Sin correo asignado",
+    "verified": "Verificada",
+    "profileReady": "Perfil individual listo",
+    "pendingLink": "Pendiente de vinculación",
+    "whatNow": "Qué puedes hacer ahora",
+    "steps": {
+      "request": {
+        "title": "1. Solicita el código de 6 caracteres",
+        "description": "Pide al coordinador familiar que genere la invitación desde la sección «Círculo de cuidado» de su app easyCare."
+      },
+      "receive": {
+        "title": "2. Recíbelo en tu móvil",
+        "description": "El coordinador puede enviártelo fácilmente por WhatsApp, SMS o mostrarte el código QR en persona."
+      },
+      "join": {
+        "title": "3. Únete y accede a los cuidados",
+        "description": "Introduce el código o escanea el QR en easyCare para sincronizar al instante tareas, turnos y pautas médicas."
+      }
+    },
+    "notice": "Tu cuenta permanecerá activa de forma segura. Podrás salir y volver a entrar cuando quieras sin perder tu configuración."
+  }
+}

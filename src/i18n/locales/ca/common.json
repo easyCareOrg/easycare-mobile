@@ -1,0 +1,109 @@
+{
+  "actions": {
+    "add": "Afegir",
+    "back": "Tornar",
+    "cancel": "Cancel·lar",
+    "close": "Tancar",
+    "confirm": "Confirmar",
+    "continue": "Continuar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "next": "Següent",
+    "retry": "Tornar a intentar",
+    "save": "Guardar",
+    "understood": "Entesos"
+  },
+  "status": {
+    "loading": "Carregant…",
+    "saving": "Guardant…"
+  },
+  "a11y": {
+    "closeModal": "Tancar finestra",
+    "closeNotification": "Tancar notificació"
+  },
+  "select": {
+    "placeholder": "Tria una opció",
+    "empty": "No hi ha opcions disponibles."
+  },
+  "progress": {
+    "activitiesCompletedToday": "Activitats completades hui",
+    "completedOfTotal": "{{completed}} de {{total}} activitats completades",
+    "completedShort": "{{completed}} de {{total}} completades"
+  },
+  "sectionHeader": {
+    "seeMore": "Vore {{title}}"
+  },
+  "datePill": {
+    "previousDay": "Dia anterior",
+    "nextDay": "Dia següent"
+  },
+  "weekStrip": {
+    "title": "Esta setmana",
+    "legendMedicalAppointments": "Cites mèdiques",
+    "legendMedication": "Medicació",
+    "dayWithAppointment": "{{weekday}} {{day}}, amb cita mèdica",
+    "day": "{{weekday}} {{day}}"
+  },
+  "member": {
+    "fallbackName": "Membre",
+    "circleMemberFallback": "Membre del cercle"
+  },
+  "sync": {
+    "badge": {
+      "checking": "Comprovant",
+      "review": "Revisar",
+      "offline": "Sense connexió",
+      "noServer": "Sense servidor",
+      "syncing": "Sincronitzant",
+      "online": "En línia",
+      "pending_one": "{{count}} pendent",
+      "pending_other": "{{count}} pendents",
+      "wakingUp": "Despertant…"
+    },
+    "pending": {
+      "checking": "Comprovant dades locals",
+      "none": "Sense canvis locals pendents",
+      "some_one": "{{count}} canvi pendent, guardat al dispositiu",
+      "some_other": "{{count}} canvis pendents, guardats al dispositiu"
+    },
+    "device": {
+      "offline": "Sense connexió",
+      "checking": "Comprovant connexió",
+      "connected": "Connectat a una xarxa"
+    },
+    "server": {
+      "available": "Disponible",
+      "unavailable": "No disponible",
+      "offline": "Sense comprovar: no hi ha xarxa",
+      "checking": "Comprovant disponibilitat",
+      "wakingUp": "Iniciant després d'inactivitat ({{seconds}} s)…"
+    },
+    "phase": {
+      "needsReview": "Cal revisar",
+      "syncing": "Sincronitzant",
+      "pending": "Pendent de sincronitzar",
+      "synced": "Sincronitzat",
+      "waiting": "A l'espera de confirmació"
+    },
+    "details": {
+      "title": "Connexió i sincronització",
+      "close": "Tancar detalls de sincronització",
+      "device": "Dispositiu",
+      "server": "Servidor",
+      "sync": "Sincronització",
+      "localData": "Dades locals",
+      "lastSync": "Última sincronització correcta",
+      "neverSynced": "Encara no se n'ha completat cap",
+      "syncingButton": "Sincronitzant…"
+    },
+    "a11y": {
+      "badgeLabel": "Estat: {{status}}. {{pending}}. Mostrar detalls.",
+      "badgeHint": "Obri l'estat de connexió i sincronització"
+    }
+  },
+  "coldStart": {
+    "title": "Despertant el servidor…",
+    "activeAction": "El servidor estava en repòs per inactivitat (pla gratuït). L'arrancada inicial sol tardar entre 30 i 60 segons; la teua petició continuarà automàticament.",
+    "background": "Iniciant el servidor en segon pla després d'inactivitat (pot tardar fins a 1 minut)."
+  }
+}

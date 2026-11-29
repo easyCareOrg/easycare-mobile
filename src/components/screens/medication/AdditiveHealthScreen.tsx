@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { Q } from '@nozbe/watermelondb';
 import * as ImagePicker from 'expo-image-picker';
@@ -45,6 +46,7 @@ import { formatMadridTime } from '@/domain/madridTime';
 import { formatDoseText, type MedicationDraft, type PrescriptionDraft } from '@/domain/medication';
 import { parseList } from '@/domain/textList';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
+import { t } from '@/i18n/core';
 import { useDoseRecording } from '@/hooks/useDoseRecording';
 import { useTodayDoses, type Dose } from '@/hooks/useTodayDoses';
 import { preparePrescriptionScanImage } from '@/services/prescriptionScanImagePrepare';
@@ -85,21 +87,21 @@ const PRESCRIPTION_COLUMNS = [
 
 function saveErrorMessage(error: unknown): string {
   return error instanceof Error && error.message
-    ? `No se ha podido guardar: ${error.message} Tus datos siguen aquí, inténtalo de nuevo.`
-    : 'No se ha podido guardar. Tus datos siguen aquí, inténtalo de nuevo.';
+    ? t('medication:health.saveErrorWithReason', { reason: error.message })
+    : t('medication:health.saveError');
 }
 
 function confirmDelete(name: string, onConfirm: () => void) {
-  const message = `¿Quieres eliminar la pauta de «${name}»?`;
+  const message = t('medication:health.deleteConfirm.message', { name });
   if (Platform.OS === 'web') {
     if (window.confirm(message)) {
       onConfirm();
     }
     return;
   }
-  Alert.alert('Eliminar pauta', message, [
-    { text: 'Cancelar', style: 'cancel' },
-    { text: 'Eliminar', style: 'destructive', onPress: onConfirm },
+  Alert.alert(t('medication:health.deleteConfirm.title'), message, [
+    { text: t('common:actions.cancel'), style: 'cancel' },
+    { text: t('common:actions.delete'), style: 'destructive', onPress: onConfirm },
   ]);
 }
 
@@ -127,7 +129,7 @@ function buildMetadataParts(
   }
   parts.push(formatDoseText(doseAmount, doseUnit));
   if (frequencyHours > 0) {
-    parts.push(`Cada ${frequencyHours}h`);
+    parts.push(t('medication:health.everyHours', { hours: frequencyHours }));
   }
   if (timeLabel) {
     parts.push(timeLabel);
@@ -158,6 +160,7 @@ function MetadataPipeRow({ parts }: { parts: string[] }) {
  *   que suma check de toma + edición de pauta sin duplicar secciones ni alternar pestañas.
  */
 export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Props) {
+  const { t } = useTranslation(['medication', 'common']);
   const { user } = useAuth();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -328,10 +331,8 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
             : await ImagePicker.requestMediaLibraryPermissionsAsync();
         if (!permission.granted) {
           Alert.alert(
-            'Permiso necesario',
-            source === 'camera'
-              ? 'Activa el acceso a la cámara para escanear recetas.'
-              : 'Activa el acceso a la galería para escanear recetas.',
+            t('health.permission.title'),
+            source === 'camera' ? t('health.permission.camera') : t('health.permission.library'),
           );
           return;
         }
@@ -365,28 +366,24 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
         void drainPrescriptionScanUploads();
         router.push(`/prescription-scan-detail?id=${encodeURIComponent(scanId)}` as Href);
       } catch (error) {
-        setActionError(
-          error instanceof Error
-            ? error.message
-            : 'No se ha podido capturar la imagen. Inténtalo de nuevo.',
-        );
+        setActionError(error instanceof Error ? error.message : t('health.captureFailed'));
       } finally {
         setScanning(false);
       }
     },
-    [userId, canCoordinate, activeElderlyId, isScanning, router],
+    [userId, canCoordinate, activeElderlyId, isScanning, router, t],
   );
 
   const handleScanPrescription = useCallback(() => {
     if (!canCoordinate) {
       return;
     }
-    Alert.alert('Escanear receta', 'Elige el origen de la foto', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Galería', onPress: () => void pickScanImage('library') },
-      { text: 'Cámara', onPress: () => void pickScanImage('camera') },
+    Alert.alert(t('health.scanPicker.title'), t('health.scanPicker.message'), [
+      { text: t('common:actions.cancel'), style: 'cancel' },
+      { text: t('health.scanPicker.library'), onPress: () => void pickScanImage('library') },
+      { text: t('health.scanPicker.camera'), onPress: () => void pickScanImage('camera') },
     ]);
-  }, [canCoordinate, pickScanImage]);
+  }, [canCoordinate, pickScanImage, t]);
 
   function openFormSheet(next: Exclude<FormSheet, null>) {
     operationId.current = newUuid();
@@ -414,7 +411,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
         openFormSheet({ kind: 'prescription', medicationId: medication.id, prescription: null });
       } else {
         setSheet(null);
-        setToast('Medicamento añadido.');
+        setToast(t('health.toast.medicationAdded'));
       }
     } catch (error) {
       setSheetError(saveErrorMessage(error));
@@ -432,10 +429,10 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
     try {
       if (sheet.prescription) {
         await updatePrescription(sheet.prescription, draft);
-        setToast('Pauta médica actualizada.');
+        setToast(t('health.toast.prescriptionUpdated'));
       } else {
         await createPrescription(operationId.current, activeElderlyId, draft);
-        setToast('Pauta médica añadida.');
+        setToast(t('health.toast.prescriptionAdded'));
       }
       void runSyncSafe();
       setSheet(null);
@@ -447,15 +444,15 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
   }
 
   function removePrescription(prescription: Prescription) {
-    const name = medicationById.get(prescription.medicationId)?.name ?? 'este medicamento';
+    const name = medicationById.get(prescription.medicationId)?.name ?? t('health.thisMedication');
     confirmDelete(name, () => {
       setActionError(null);
       deletePrescription(prescription)
         .then(() => {
-          setToast('Pauta médica eliminada.');
+          setToast(t('health.toast.prescriptionDeleted'));
           void runSyncSafe();
         })
-        .catch(() => setActionError('No se ha podido eliminar la pauta. Inténtalo de nuevo.'));
+        .catch(() => setActionError(t('health.deleteFailed')));
     });
   }
 
@@ -478,7 +475,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
     return (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Editar pauta de ${medName}`}
+        accessibilityLabel={t('health.editPrescriptionA11y', { name: medName })}
         hitSlop={8}
         onPress={(event) => {
           event.stopPropagation?.();
@@ -493,7 +490,8 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
 
   function renderDoseAccordion(dose: Dose, index: number) {
     const { prescription, medication, status, log } = dose;
-    const medName = medication?.name ?? 'Medicamento no disponible';
+    const medName = medication?.name ?? t('health.medicationUnavailable');
+    const statusLabel = DOSE_STATUS_LABELS[status];
     const scheduledLabel = formatMadridTime(dose.scheduledTime);
     const administeredAt = log?.administeredAt
       ? formatMadridTime(log.administeredAt.getTime())
@@ -516,7 +514,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
     const leadingControl = isException ? (
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${medName}, ${DOSE_STATUS_LABELS[status]}. Ver detalle del registro`}
+        accessibilityLabel={t('health.dose.exceptionA11y', { name: medName, status: statusLabel })}
         hitSlop={8}
         onPress={(event) => {
           event.stopPropagation?.();
@@ -532,8 +530,8 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
         size={22}
         accessibilityLabel={
           isPending
-            ? `Registrar administración de ${medName} de las ${scheduledLabel}`
-            : `${medName} ya registrada como ${DOSE_STATUS_LABELS[status]}`
+            ? t('health.dose.recordAtA11y', { name: medName, time: scheduledLabel })
+            : t('health.dose.alreadyRecordedA11y', { name: medName, status: statusLabel })
         }
         onToggle={(event) => {
           event.stopPropagation?.();
@@ -555,20 +553,25 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
         trailingAction={canCoordinate ? renderEditIconButton(prescription, medName) : undefined}
         defaultExpanded={index === 0}
         dualRole={isDualRole}
-        accessibilityLabel={`${medName}, ${formatDoseText(prescription.doseAmount, prescription.doseUnit)}, prevista a las ${scheduledLabel}, ${DOSE_STATUS_LABELS[status]}`}
+        accessibilityLabel={t('health.dose.accordionA11y', {
+          name: medName,
+          dose: formatDoseText(prescription.doseAmount, prescription.doseUnit),
+          time: scheduledLabel,
+          status: statusLabel,
+        })}
       >
         <MetadataPipeRow parts={metadataParts} />
 
         {medication?.activeIngredient ? (
           <Text className="font-sans text-[12px] leading-[17px] text-ink-muted">
-            Principio activo: {medication.activeIngredient}
+            {t('health.activeIngredient', { value: medication.activeIngredient })}
           </Text>
         ) : null}
 
         {isAdministered && administeredAt ? (
-          <Badge label={`Tomado · ${administeredAt}`} tone="brand" />
+          <Badge label={t('health.dose.takenAt', { time: administeredAt })} tone="brand" />
         ) : isException ? (
-          <Badge label={DOSE_STATUS_LABELS[status]} tone="danger" />
+          <Badge label={statusLabel} tone="danger" />
         ) : null}
 
         {exceptionReason ? <NoticeBanner message={exceptionReason} /> : null}
@@ -578,8 +581,8 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
           <View className="mt-1 flex-row flex-wrap items-center gap-2">
             {isPending ? (
               <Button
-                label="Registrar toma"
-                accessibilityLabel={`Registrar administración de ${medName}`}
+                label={t('health.dose.record')}
+                accessibilityLabel={t('health.dose.recordA11y', { name: medName })}
                 variant="primary"
                 size="sm"
                 className="grow"
@@ -589,7 +592,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
             {canCoordinate ? (
               <>
                 <Button
-                  label="Editar"
+                  label={t('common:actions.edit')}
                   variant="outline"
                   size="sm"
                   className="grow"
@@ -601,7 +604,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
                   }
                 />
                 <Button
-                  label="Eliminar"
+                  label={t('common:actions.delete')}
                   variant="danger"
                   size="sm"
                   className="grow"
@@ -628,7 +631,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
     expandFirst: boolean,
   ) {
     const medication = medicationById.get(prescription.medicationId);
-    const medName = medication?.name ?? 'Medicamento no disponible';
+    const medName = medication?.name ?? t('health.medicationUnavailable');
     const timeLabel = formatTime(prescription.intakeTime);
     const instructions = prescription.instructions?.trim() || null;
 
@@ -655,13 +658,18 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
         trailingAction={renderEditIconButton(prescription, medName)}
         defaultExpanded={expandFirst && index === 0}
         dualRole={isDualRole}
-        accessibilityLabel={`${medName}, ${formatDoseText(prescription.doseAmount, prescription.doseUnit)}, cada ${prescription.frequencyHours} horas, a las ${timeLabel}`}
+        accessibilityLabel={t('health.prescription.accordionA11y', {
+          name: medName,
+          dose: formatDoseText(prescription.doseAmount, prescription.doseUnit),
+          hours: prescription.frequencyHours,
+          time: timeLabel,
+        })}
       >
         <MetadataPipeRow parts={metadataParts} />
 
         {medication?.activeIngredient ? (
           <Text className="font-sans text-[12px] leading-[17px] text-ink-muted">
-            Principio activo: {medication.activeIngredient}
+            {t('health.activeIngredient', { value: medication.activeIngredient })}
           </Text>
         ) : null}
 
@@ -674,7 +682,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
 
         <View className="mt-1 flex-row gap-2">
           <Button
-            label="Editar pauta"
+            label={t('health.prescription.edit')}
             variant="outline"
             size="sm"
             className="flex-1"
@@ -686,7 +694,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
             }
           />
           <Button
-            label="Eliminar"
+            label={t('common:actions.delete')}
             variant="danger"
             size="sm"
             className="flex-1"
@@ -711,7 +719,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
         contentContainerStyle={{ paddingBottom: FLOATING_TAB_BAR_CLEARANCE + insets.bottom }}
       >
         <AppText variant="title" tone="brandDark" accessibilityRole="header">
-          Salud
+          {t('health.title')}
         </AppText>
 
         {offline ? (
@@ -726,9 +734,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
               style={{ marginTop: 1 }}
             />
             <Text className="flex-1 font-sans text-[12px] leading-[18px] text-ink">
-              {canCaregive
-                ? 'Sin conexión. Puedes consultar lo ya descargado y registrar tomas; se enviarán al recuperar la red.'
-                : 'Sin conexión. Puedes consultar y gestionar pautas guardadas; se sincronizarán al recuperar la red.'}
+              {canCaregive ? t('health.offline.caregiver') : t('health.offline.coordinator')}
             </Text>
           </View>
         ) : null}
@@ -737,7 +743,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
           <View className="items-center gap-2.5 py-12">
             <ActivityIndicator color={theme.brand.primary} />
             <AppText variant="body2" tone="muted">
-              Cargando salud…
+              {t('health.loading')}
             </AppText>
           </View>
         ) : !activeElderly || !activeElderlyId ? (
@@ -750,12 +756,12 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
           >
             <View className="gap-1.5" style={{ position: 'relative', zIndex: 1 }}>
               <AppText variant="subtitle" tone="ink" accessibilityRole="header">
-                Sin persona mayor asignada
+                {t('health.noElderly.title')}
               </AppText>
               <AppText variant="body2" tone="muted">
                 {canCoordinate
-                  ? 'Todavía no hay adultos mayores en tu círculo. Aparecerán aquí cuando se sincronicen.'
-                  : 'No tienes ninguna persona mayor asignada en este dispositivo.'}
+                  ? t('health.noElderly.coordinator')
+                  : t('health.noElderly.caregiver')}
               </AppText>
             </View>
           </DualRoleGradientSurface>
@@ -763,24 +769,24 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
           <>
             {/* Sección 1: Pautas Médicas */}
             <View className="gap-4">
-              <SectionHeader title="Pautas Médicas" />
+              <SectionHeader title={t('health.prescriptionsSection')} />
 
               <View className="flex-row gap-3">
                 <StatTile
                   value={administered}
-                  label="Tomadas"
+                  label={t('health.stats.taken')}
                   dualRole={isDualRole}
                   className="flex-1"
                 />
                 <StatTile
                   value={pending}
-                  label="Pendientes"
+                  label={t('health.stats.pending')}
                   dualRole={isDualRole}
                   className="flex-1"
                 />
                 <StatTile
                   value={doses.length}
-                  label="Total"
+                  label={t('health.stats.total')}
                   dualRole={isDualRole}
                   className="flex-1"
                 />
@@ -789,7 +795,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
               {canCoordinate ? (
                 <View className="flex-row flex-wrap items-center gap-2.5">
                   <Button
-                    label="Registrar nueva medicación"
+                    label={t('health.newMedicationRecord')}
                     variant="brand"
                     size="sm"
                     rightIcon={
@@ -804,8 +810,8 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
                     }
                   />
                   <Button
-                    label="Medicamento"
-                    accessibilityLabel="Nuevo medicamento"
+                    label={t('health.medicationButton')}
+                    accessibilityLabel={t('health.newMedicationA11y')}
                     variant="outline"
                     size="sm"
                     leftIcon={
@@ -839,7 +845,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
                     {dosesError}
                   </AppText>
                   <Button
-                    label="Reintentar"
+                    label={t('common:actions.retry')}
                     variant="outline"
                     size="sm"
                     leftIcon={
@@ -857,7 +863,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
                   {doses.length === 0 ? (
                     <Card variant="muted" className="px-4 py-4">
                       <Text className="font-sans text-[13px] leading-[19px] text-ink-muted">
-                        Hoy no hay tomas programadas.
+                        {t('health.noDosesToday')}
                       </Text>
                     </Card>
                   ) : (
@@ -869,7 +875,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
                   {canCoordinate && prescriptionsWithoutTodayDose.length > 0 ? (
                     <View className="gap-3 pt-2">
                       <Text className="font-sans-medium text-[13px] leading-[18px] text-ink-muted">
-                        Otras pautas configuradas
+                        {t('health.otherPrescriptions')}
                       </Text>
                       {prescriptionsWithoutTodayDose.map((prescription, index) =>
                         renderPrescriptionAccordion(prescription, index, false),
@@ -880,7 +886,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
               ) : prescriptions.length === 0 ? (
                 <Card variant="muted" className="px-4 py-4">
                   <Text className="font-sans text-[13px] leading-[19px] text-ink-muted">
-                    Este adulto mayor todavía no tiene pautas médicas.
+                    {t('health.noPrescriptions')}
                   </Text>
                 </Card>
               ) : (
@@ -959,7 +965,7 @@ export default function AdditiveHealthScreen({ canCoordinate, canCaregive }: Pro
             visible={elderlyModalOpen}
             mode="edit"
             elderly={activeElderly}
-            onSaved={() => setToast('Ficha médica actualizada.')}
+            onSaved={() => setToast(t('health.toast.medicalRecordUpdated'))}
             onClose={() => setElderlyModalOpen(false)}
           />
         </>

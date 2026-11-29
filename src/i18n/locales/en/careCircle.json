@@ -1,0 +1,283 @@
+{
+  "roles": {
+    "caregiver": "Carer",
+    "familyCoordinator": "Family coordinator",
+    "elderly": "Older person",
+    "caregiverInclusive": "Carer",
+    "coordinatorAndCaregiver": "Coordinator and Carer",
+    "none": "No active role"
+  },
+  "elderlyFallback": "Older person",
+  "actionFailed": "The action could not be completed",
+  "filters": {
+    "active": "Active",
+    "activeCount": "Active ({{count}})",
+    "activeA11y": "Active ({{count}})",
+    "pending": "Pending",
+    "pendingCount": "Pend. ({{count}})",
+    "pendingA11y": "Pending invitations ({{count}})",
+    "inactive": "Paused",
+    "inactiveCount": "Paused ({{count}})",
+    "inactiveA11y": "Suspended ({{count}})",
+    "revoked": "Removed",
+    "revokedCount": "Removed ({{count}})",
+    "revokedA11y": "Removed ({{count}})"
+  },
+  "empty": {
+    "active": "There are no active members in this circle.",
+    "pending": "There are no invitations pending acceptance.",
+    "inactive": "There are no temporarily suspended members.",
+    "revoked": "There are no removed members."
+  },
+  "status": {
+    "active": "Active",
+    "suspended": "Suspended",
+    "suspendedSentence": "Temporarily suspended",
+    "revoked": "Removed",
+    "pending": "Pending"
+  },
+  "roleChange": {
+    "addCoordinator": {
+      "title": "Add Coordinator role",
+      "self": "Do you want to give yourself the Family Coordinator role? You will be able to manage medical plans, routines and team permissions.",
+      "other": "Do you want to grant Family Coordinator permissions to {{name}}? They will be able to manage medical plans, routines and circle members."
+    },
+    "removeCoordinator": {
+      "title": "Remove Coordinator role",
+      "self": "Do you want to remove your Family Coordinator role? You will no longer be able to manage team members or edit medical plans in this circle.",
+      "other": "Do you want to remove the Family Coordinator role from {{name}}? They will keep only their carer permissions."
+    },
+    "addCaregiver": {
+      "title": "Add Carer role",
+      "self": "Do you want to give yourself the Carer role? You will be able to complete daily tasks, record medication doses and add logbook entries.",
+      "other": "Do you want to add the Carer role to {{name}}? They will be able to complete tasks, record doses and write in the logbook."
+    },
+    "removeCaregiver": {
+      "title": "Remove Carer role",
+      "self": "Do you want to remove your Carer role? You will keep family and medical coordination, but will no longer record doses or care entries.",
+      "other": "Do you want to remove the Carer role from {{name}}? They will keep only their coordination permissions."
+    }
+  },
+  "errors": {
+    "roleRequired": "Select at least one valid role.",
+    "roleRequiredOrRevoke": "Select at least one active role or remove the member.",
+    "elderlyRoleByInvitation": "Older person access can only be granted or revoked by invitation.",
+    "keepOneCoordinator": "The older person must keep at least one active family coordinator.",
+    "reactivateWithoutRoles": "A membership without assigned roles cannot be reactivated.",
+    "revokedCannotReactivate": "A permanently removed membership cannot be reactivated.",
+    "updatePermissionsFailed": "The permissions could not be updated.",
+    "suspendFailed": "The membership could not be suspended.",
+    "revokeFailed": "The member could not be removed.",
+    "reactivateFailed": "The membership could not be reactivated.",
+    "cancelInvitationFailed": "The invitation could not be cancelled."
+  },
+  "modals": {
+    "closeWindow": "Close window",
+    "coordinatorRequired": {
+      "title": "Coordinator required",
+      "description": "There must be at least one active Family Coordinator in this circle. Give the coordinator role to another member before removing it."
+    },
+    "roleRequired": {
+      "title": "At least one role required",
+      "description": "You cannot leave {{name}} without any role while their membership is active.",
+      "descriptionSelf": "You cannot leave your own account without any role while its membership is active.",
+      "hint": "To pause their access temporarily use “Suspend”, or if they will no longer help use “Remove”.",
+      "hintSelf": "If you want to leave this care circle permanently, use “Remove”."
+    },
+    "roleChange": {
+      "badge": "Permissions after the change: {{roles}}",
+      "confirm": "Confirm change"
+    },
+    "suspend": {
+      "title": "Suspend access temporarily",
+      "description": "Do you want to temporarily suspend {{name}}? Their access will be paused, but their history and role settings will be kept for quick reactivation later.",
+      "badge": "Roles kept: {{roles}}"
+    },
+    "revoke": {
+      "title": "Remove permanently",
+      "description": "Do you want to permanently remove {{name}}? The link with {{elderly}} will end, the local data on their device will be cleared when it syncs and they cannot be reactivated from here.",
+      "descriptionSelf": "Do you want to permanently remove your account? The link with {{elderly}} will end, the local data on your device will be cleared when it syncs and it cannot be reactivated from here.",
+      "badge": "Roles kept in the history: {{roles}}"
+    },
+    "reactivate": {
+      "description": "Do you want to reactivate {{name}}'s access to {{elderly}}'s care circle? They will sync the patient's data again with their kept roles.",
+      "badge": "Permissions to restore: {{roles}}"
+    },
+    "cancelInvitation": {
+      "title": "Cancel pending invitation",
+      "description": "Do you want to cancel the code {{code}}? Nobody will be able to use this QR or temporary code to join {{elderly}}.",
+      "badge": "Invited profile: {{roles}}",
+      "confirm": "Cancel code"
+    }
+  },
+  "actions": {
+    "suspend": "Suspend",
+    "suspendA11y": "Temporarily suspend {{name}}",
+    "revoke": "Remove",
+    "revokeA11y": "Permanently remove {{name}}",
+    "reactivate": "Reactivate access",
+    "reactivateA11y": "Reactivate access for {{name}}"
+  },
+  "toast": {
+    "permissionsUpdated": "Permissions updated.",
+    "suspended": "{{name}}'s access has been temporarily suspended.",
+    "revoked": "{{name}} has been permanently removed.",
+    "reactivated": "Access reactivated for {{name}}.",
+    "invitationCancelled": "Invitation {{code}} cancelled.",
+    "circleCreated": "New care circle created.",
+    "medicalRecordUpdated": "Medical record updated.",
+    "joined": "You have joined {{name}}'s circle."
+  },
+  "screen": {
+    "title": "Care circle",
+    "subtitle": "People in your care and coordination",
+    "addElderly": "Add a person to care for",
+    "joinCircle": "Join another circle",
+    "loadingElderlies": "Loading older people…",
+    "noElderlies": {
+      "title": "No older person linked",
+      "body": "Add a person to care for or join an existing circle with an invitation code."
+    },
+    "elderlyRowA11y": "{{name}}, Older person",
+    "elderlyRowActiveA11y": "{{name}}, Older person, active circle",
+    "editMedicalRecord": "Edit {{name}}'s medical record",
+    "loadingTeam": "Loading care team…",
+    "coordinatorOnly": {
+      "title": "Access for coordination only",
+      "body": "In {{name}}'s circle you have carer permissions, so you cannot change team roles or manage invitations.",
+      "goHome": "Go to Home"
+    },
+    "team": {
+      "title": "Change your role in the care",
+      "body": "You can enable the dual role (Coordinator + Carer) on your own account or on any member."
+    },
+    "inviteMember": "Invite member",
+    "inviteMemberA11y": "Invite a new member to the circle",
+    "inviteMemberToCircle": "Invite a member to the circle",
+    "loadingInvitations": "Loading pending invitations…"
+  },
+  "member": {
+    "you": "You",
+    "viewMyProfile": "View my profile",
+    "elderlyAccess": "Own read-only access. You can remove this account with the usual circle management.",
+    "coordinatorSwitch": "Family Coordinator",
+    "coordinatorSwitchA11y": "Family coordinator role for {{name}}",
+    "caregiverSwitchA11y": "Carer role for {{name}}",
+    "suspendedNotice": "Temporary pause · Roles kept: {{roles}}",
+    "revokedNotice": "Relationship permanently ended · No access to the care circle.",
+    "assignCoordinatorFirst": "Assign another coordinator before removing yourself"
+  },
+  "profileSheet": {
+    "closeA11y": "Close {{name}}'s profile",
+    "myProfile": "My profile",
+    "memberProfile": "Member profile",
+    "comingSoon": "Coming soon",
+    "fullName": "Full name",
+    "email": "Email",
+    "roleInCircle": "Role in this circle",
+    "status": "Status",
+    "activeCircle": "Active circle",
+    "comingSoonSelf": "Soon you will be able to edit your personal details, password and profile photo from here.",
+    "comingSoonOther": "Soon you will be able to view and edit more details of this member's profile from here."
+  },
+  "invite": {
+    "validSevenDays": "Valid for 7 days",
+    "expiresOn": "Expires {{date}}",
+    "validSevenDaysSingleUse": "Valid for 7 days · single use",
+    "expiresOnSingleUse": "Expires on {{date}} · single use",
+    "codeLabel": "Code: {{code}}",
+    "cancel": "Cancel",
+    "cancelA11y": "Cancel invitation {{code}}",
+    "viewQr": "View QR / Code",
+    "viewQrA11y": "View QR and share code {{code}}",
+    "qrA11y": "Care circle invitation QR code",
+    "tabs": {
+      "qr": "QR / Code",
+      "email": "By email (Soon)"
+    },
+    "presets": {
+      "caregiver": {
+        "label": "Carer",
+        "description": "Day-to-day access to daily tasks, medication doses and the logbook.",
+        "badge": "Shifts and health"
+      },
+      "coordinator": {
+        "label": "Family Coordinator",
+        "description": "Full access to manage the team, medical plans and routines.",
+        "badge": "Full management"
+      },
+      "both": {
+        "label": "Family member who also cares",
+        "description": "Combines family coordination with hands-on care tools.",
+        "badge": "Dual role"
+      },
+      "elderly": {
+        "label": "Older person",
+        "description": "Invitation only for the older person to check their medication, tasks and visits with their own account.",
+        "badge": "Read only"
+      }
+    },
+    "errors": {
+      "generateFailed": "The invitation could not be generated. Please try again."
+    },
+    "shareMessage": "Join {{name}}'s care circle on easyCare with the code {{code}}",
+    "subtitle": {
+      "ready": "Scan the QR or enter the temporary code for {{name}}",
+      "email": "Direct email invitation for {{name}}",
+      "choose": "Choose the permissions they will have when joining {{name}}'s circle"
+    },
+    "closeA11y": "Close invitation window",
+    "readyTitle": "Invitation ready",
+    "title": "Invite to the circle",
+    "manualCode": "Temporary manual code",
+    "share": "Share code",
+    "shareA11y": "Share invitation code",
+    "generateAnother": "Generate another invitation",
+    "generateAnotherA11y": "Generate a different invitation",
+    "generateForA11y": "Generate invitation for {{label}}",
+    "generate": "Generate",
+    "email": {
+      "title": "Direct user invitations",
+      "body": "From here you will be able to send invitations directly to family members and carers without sharing a manual code.",
+      "placeholder": "name@example.com",
+      "send": "Send invitation"
+    }
+  },
+  "join": {
+    "tabs": {
+      "manual": "Enter code",
+      "qr": "Scan QR"
+    },
+    "errors": {
+      "joinFailed": "Could not join the circle. Check the code and try again.",
+      "incompleteCode": "Enter the full 6-character code.",
+      "invalidQr": "The scanned QR code is not a valid easyCare invitation."
+    },
+    "closeA11y": "Close the join circle window",
+    "title": "Join a circle",
+    "subtitle": "Enter the 6-character code or scan the QR code",
+    "codeLabel": "Temporary code",
+    "complete": "Complete",
+    "charCount": "{{current}}/{{total}} characters",
+    "codeFieldA11y": "6-character invitation code field",
+    "caseInsensitive": "Not case sensitive.",
+    "clearCode": "Clear code",
+    "clear": "Clear",
+    "cameraUnavailable": {
+      "title": "Camera scanner not available here",
+      "body": "You can enter the 6-character manual code shown below the invitation QR directly.",
+      "useManual": "Use manual code"
+    },
+    "cameraPermission": {
+      "title": "Camera permission needed",
+      "body": "Allow camera access to scan the QR code shown by the family coordinator.",
+      "allow": "Allow camera",
+      "allowA11y": "Allow camera access"
+    },
+    "preparingCamera": "Preparing camera…",
+    "scanDetected": "Code detected · Joining circle…",
+    "scanHint": "Point at the QR code generated from “Invite to the circle”",
+    "linking": "Joining circle…",
+    "submit": "Join the circle"
+  }
+}

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { CheckCircle2, X } from 'lucide-react-native';
 import { iconStrokes, palette } from '@/theme';
 
@@ -16,6 +17,7 @@ export function SuccessToast({
   onDismiss,
   durationMs = 4000,
 }: SuccessToastProps) {
+  const { t } = useTranslation('common');
   useEffect(() => {
     if (!visible) return;
     const timer = setTimeout(() => {
@@ -54,7 +56,7 @@ export function SuccessToast({
       </View>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Cerrar notificación"
+        accessibilityLabel={t('a11y.closeNotification')}
         hitSlop={8}
         className="h-8 w-8 items-center justify-center rounded-full active:opacity-70"
         onPress={onDismiss}

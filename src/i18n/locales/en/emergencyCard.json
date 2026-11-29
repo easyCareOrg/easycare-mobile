@@ -1,0 +1,95 @@
+{
+  "notProvided": "Not provided",
+  "lastSynced": {
+    "today": "today at {{time}}",
+    "yesterday": "yesterday at {{time}}",
+    "date": "{{date}} at {{time}}"
+  },
+  "routes": {
+    "oral": "Oral",
+    "injection": "Injection",
+    "drops": "Drops"
+  },
+  "frequency": {
+    "timesPerDay_one": "{{count}} time a day",
+    "timesPerDay_other": "{{count}} times a day",
+    "everyHours": "Every {{hours}} h",
+    "everyHoursAt": "Every {{hours}} h ({{time}})",
+    "everyHoursFrom": "Every {{hours}} h from {{time}}",
+    "listJoin": "{{items}} and {{last}}"
+  },
+  "age_one": "{{count}} year old",
+  "age_other": "{{count}} years old",
+  "caregiverFallback": "Caregiver",
+  "days": {
+    "today": "Today",
+    "yesterday": "Yesterday"
+  },
+  "logKind": {
+    "vitalSign": "VITAL SIGN",
+    "incident": "INCIDENT"
+  },
+  "header": {
+    "title": "Emergency card",
+    "subtitle": "Critical information to act quickly",
+    "loading": "Loading emergency card…"
+  },
+  "dialerError": {
+    "title": "Couldn't open the dialler",
+    "message": "Dial the number manually from your phone."
+  },
+  "medication": {
+    "title": "Current medication",
+    "count_one": "{{count}} prescription",
+    "count_other": "{{count}} prescriptions",
+    "empty": "No active prescriptions"
+  },
+  "last24h": {
+    "title": "Last 24 hours",
+    "count_one": "{{count}} record",
+    "count_other": "{{count}} records",
+    "empty": "No records in the last 24 h",
+    "itemA11y": "{{day}} at {{time}}. {{kind}}: {{text}}. Recorded by {{author}}",
+    "kindIncident": "Incident",
+    "kindVitalSign": "Vital sign"
+  },
+  "contacts": {
+    "title": "Emergency contacts",
+    "doctor": "GP",
+    "family": "Family contacts",
+    "callA11y": "Call {{name}}",
+    "callHint": "Opens the dialler with the number {{phone}}",
+    "thisContact": "this contact"
+  },
+  "notDownloaded": {
+    "title": "No data downloaded yet",
+    "offline": "Connect to the internet to sync the emergency card.",
+    "pending": "The emergency card will be downloaded as soon as syncing finishes."
+  },
+  "hero": {
+    "ageMissing": "Age: {{value}}",
+    "bloodType": "Blood type {{value}}",
+    "bloodTypeMissing": "Blood type: {{value}}",
+    "sipA11y": "SIP number: {{value}}",
+    "sipLabel": "SIP No."
+  },
+  "syncPill": {
+    "updated": "Data updated {{when}}",
+    "unavailable": "Sync time not available, please wait a moment"
+  },
+  "allergies": "Allergies",
+  "pathologies": "Known conditions",
+  "banner": {
+    "offline": "Offline",
+    "syncing": "Syncing",
+    "notSynced": "This device hasn't synced yet",
+    "showingSaved": "Showing saved data",
+    "lastSync": "Last sync: {{when}}",
+    "lastSyncUnavailable": "Last sync: not available. Connect to the internet to update"
+  },
+  "unavailable": {
+    "title": "Card not available",
+    "message": "Select a person you are a caregiver or family coordinator for to see their emergency card.",
+    "backHome": "Back to Home"
+  }
+}

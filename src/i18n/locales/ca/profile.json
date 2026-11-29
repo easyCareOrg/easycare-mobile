@@ -1,0 +1,77 @@
+{
+  "language": {
+    "rowLabel": "Idioma",
+    "sheetTitle": "Idioma",
+    "sheetDescription": "Tria l'idioma de l'aplicació. Esta preferència es guarda en este dispositiu."
+  },
+  "screen": {
+    "title": "Perfil"
+  },
+  "sections": {
+    "general": "Ajustos generals",
+    "circle": "Gestió del cercle",
+    "danger": "Zona de perill"
+  },
+  "rows": {
+    "myProfile": "El meu perfil",
+    "notifications": "Notificacions",
+    "accessibility": "Accessibilitat",
+    "faq": "Preguntes freqüents",
+    "careCircle": "Cercle de cura",
+    "joinCircle": "Unir-me a un altre cercle",
+    "logout": "Tancar la sessió",
+    "loggingOut": "Comprovant canvis…",
+    "deleteAccount": "Esborrar el compte",
+    "deleteAccountTesting": "Esborrar el compte (proves d'incorporació)"
+  },
+  "toasts": {
+    "joinedCircle": "T'has unit al cercle de {{name}}."
+  },
+  "identity": {
+    "loading": "Carregant el perfil…",
+    "accountFallback": "Compte a easyCare"
+  },
+  "roles": {
+    "elderly": "Persona major",
+    "coordinatorAndCaregiver": "Coordinador i cuidador",
+    "coordinator": "Coordinador familiar",
+    "caregiver": "Cuidador/a",
+    "none": "Sense rol actiu"
+  },
+  "myProfile": {
+    "dismiss": "Tancar la finestra d'El meu perfil",
+    "firstName": "Nom",
+    "lastName": "Cognoms",
+    "email": "Correu electrònic",
+    "activeRole": "Rol actiu",
+    "activeCircle": "Cercle actiu",
+    "notProvided": "No indicat",
+    "comingSoonNotice": "Prompte podràs editar ací les teues dades personals, la contrasenya i la foto de perfil."
+  },
+  "placeholders": {
+    "badge": "Prompte",
+    "dismiss": "Tancar l'avís de {{title}}",
+    "notifications": {
+      "title": "Notificacions",
+      "description": "Molt prompte podràs configurar ací les teues preferències de recordatoris, avisos de medicació i alertes del cercle de cura."
+    },
+    "accessibility": {
+      "title": "Accessibilitat",
+      "description": "Molt prompte podràs personalitzar la mida del text, el contrast i altres ajudes visuals d'easyCare."
+    },
+    "faq": {
+      "title": "Preguntes freqüents",
+      "description": "Molt prompte trobaràs ací guies ràpides i respostes als dubtes més freqüents sobre l'ús d'easyCare."
+    }
+  },
+  "deleteAccount": {
+    "dismiss": "Tancar la confirmació d'esborrat del compte",
+    "badge": "Acció irreversible",
+    "title": "Vols esborrar el teu compte?",
+    "description": "S'eliminarà el teu compte del servidor juntament amb els cercles i les invitacions que hages creat. Esta acció no es pot desfer.",
+    "confirmA11y": "Confirmar l'esborrat del compte",
+    "deleting": "Esborrant el compte…",
+    "confirmCountdown": "Esborrar el compte ({{seconds}} s)",
+    "confirmFinal": "Esborrar el compte definitivament"
+  }
+}

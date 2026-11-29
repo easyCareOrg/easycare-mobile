@@ -12,6 +12,8 @@ import type { Prescription } from '@/database/models/Prescription';
 import type { Routine } from '@/database/models/Routine';
 import type { VitalSign } from '@/database/models/VitalSign';
 import { displayReason, scheduledTimesOn, statusFromLog } from '@/domain/emar';
+import { t } from '@/i18n/core';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { occursOn } from '@/domain/recurrence';
 import {
   buildWeeklyReport,
@@ -38,12 +40,27 @@ export type StoredWeeklyReport = {
   report: WeeklyReport;
 };
 
-const LABELS: WeeklyLabels = {
-  severity: Object.fromEntries(
-    INCIDENT_SEVERITIES.map((severity) => [severity.key, severity.label]),
-  ) as Record<Severity, string>,
-  incidentType: Object.fromEntries(INCIDENT_TYPES.map((type) => [type.key, type.label])),
-};
+export function buildWeeklyLabels(): WeeklyLabels {
+  return {
+    severity: Object.fromEntries(
+      INCIDENT_SEVERITIES.map((severity) => [severity.key, severity.label]),
+    ) as Record<Severity, string>,
+    incidentType: Object.fromEntries(INCIDENT_TYPES.map((type) => [type.key, type.label])),
+    locale: getDateBcp47Tag(),
+    summary: {
+      noTasks: t('weeklyReport:summary.noTasks'),
+      tasks: (completed, scheduled) => t('weeklyReport:summary.tasks', { completed, scheduled }),
+      noDoses: t('weeklyReport:summary.noDoses'),
+      medication: (administered, scheduled) =>
+        t('weeklyReport:summary.medication', { administered, scheduled }),
+      noIncidents: t('weeklyReport:summary.noIncidents'),
+      incidents: (total, breakdown) => t('weeklyReport:summary.incidents', { total, breakdown }),
+      highlight: (severity, type, date) =>
+        t('weeklyReport:summary.highlight', { severity, type, date }),
+      medicalAttention: t('weeklyReport:summary.medicalAttention'),
+    },
+  };
+}
 
 /**
  * Calcula el informe de los últimos 7 días (hoy excluido) con los datos locales de WatermelonDB.
@@ -139,7 +156,8 @@ export async function generateWeeklyReport(
     scheduledTime: number,
     log: MedicationLog | null,
   ): DoseRecord => ({
-    medicationName: medicationById.get(prescription.medicationId)?.name ?? 'Medicamento',
+    medicationName:
+      medicationById.get(prescription.medicationId)?.name ?? t('weeklyReport:medicationFallback'),
     doseLabel: `${prescription.doseAmount} ${prescription.doseUnit}`,
     scheduledTime,
     outcome: statusFromLog(log),
@@ -183,7 +201,7 @@ export async function generateWeeklyReport(
         requiresMedicalAttention: incident.requiresMedicalAttention,
       })),
     },
-    LABELS,
+    buildWeeklyLabels(),
   );
 }
 

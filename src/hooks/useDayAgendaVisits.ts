@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Q } from '@nozbe/watermelondb';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import { database } from '@/database';
 import type { Visit } from '@/database/models';
@@ -16,7 +17,7 @@ const AGENDA_VISIT_COLUMNS = [
 ] as const;
 
 type Loaded = { key: string; records: Visit[] };
-type KeyedError = { key: string; message: string };
+type KeyedError = { key: string };
 type KeyedMeta = { key: string; lastSyncedAt: number | null };
 
 export type DayAgendaVisitsQueryState =
@@ -39,6 +40,7 @@ export function useDayAgendaVisits(
   date: string,
   elderlyId: string | null | undefined,
 ): DayAgendaVisitsState {
+  const { t } = useTranslation('shifts');
   const { user } = useAuth();
   const userId = user?.userId ?? null;
   const resolvedElderlyId = elderlyId ?? null;
@@ -86,13 +88,14 @@ export function useDayAgendaVisits(
       .observeWithColumns([...AGENDA_VISIT_COLUMNS])
       .subscribe(
         (records) => setLoaded({ key: loadKey, records }),
-        () => setError({ key: loadKey, message: 'No se pudieron cargar las visitas.' }),
+        () => setError({ key: loadKey }),
       );
     return () => subscription.unsubscribe();
   }, [loadKey, resolvedElderlyId, date]);
 
   const current = loadKey !== null && loaded?.key === loadKey ? loaded : null;
-  const currentError = loadKey !== null && error?.key === loadKey ? error.message : null;
+  const currentError =
+    loadKey !== null && error?.key === loadKey ? t('visits.errors.loadFailed') : null;
   const hasElderly = resolvedElderlyId !== null;
   const scopedLastSyncedAt = scopeKey !== null && meta?.key === scopeKey ? meta.lastSyncedAt : null;
 

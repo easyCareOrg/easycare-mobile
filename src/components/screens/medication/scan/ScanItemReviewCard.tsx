@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { AlertCircle } from 'lucide-react-native';
 import { AppText, Card, CheckCircle, Input, SelectField, type SelectOption } from '@/components/ds';
 import { DatePickerField } from '@/components/tasks/DatePickerField';
@@ -10,12 +11,7 @@ import {
   frequencyLabel,
   type MedicationFormat,
 } from '@/constants/medication';
-import {
-  DUPLICATE_BANNER,
-  NOT_DETECTED,
-  displayDetected,
-  type PrescriptionScanPayload,
-} from '@/domain/prescriptionScan';
+import { displayDetected, type PrescriptionScanPayload } from '@/domain/prescriptionScan';
 import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 
 type Props = {
@@ -45,7 +41,9 @@ export default function ScanItemReviewCard({
   onToggleSelected,
   onChange,
 }: Props) {
+  const { t } = useTranslation('medication');
   const theme = useRoleTheme();
+  const notDetected = t('scan.notDetected');
 
   const formatOptions: SelectOption[] = FORMAT_OPTIONS.map((format) => ({
     value: format,
@@ -98,10 +96,10 @@ export default function ScanItemReviewCard({
           </View>
           <View className="min-w-0 flex-1">
             <Text className="font-sans-semibold text-[13px] leading-[18px] text-ink">
-              {DUPLICATE_BANNER}
+              {t('scan.duplicateBanner')}
             </Text>
             <Text className="mt-0.5 font-sans text-[12px] leading-[17px] text-ink">
-              Si confirmas, se creará una pauta adicional.
+              {t('scan.duplicateHint')}
             </Text>
           </View>
         </View>
@@ -110,18 +108,18 @@ export default function ScanItemReviewCard({
       {selected ? (
         <View className="gap-3.5 pt-1">
           <Input
-            label="Nombre *"
-            accessibilityLabel="Nombre *"
-            placeholder={NOT_DETECTED}
+            label={t('scan.fields.name')}
+            accessibilityLabel={t('scan.fields.name')}
+            placeholder={notDetected}
             value={payload.name ?? ''}
             onChangeText={(name) => patch({ name: name || null })}
             error={showErrors ? fieldErrors.name : undefined}
           />
 
           <Input
-            label="Principio activo"
-            accessibilityLabel="Principio activo"
-            placeholder={NOT_DETECTED}
+            label={t('medicationForm.activeIngredientA11y')}
+            accessibilityLabel={t('medicationForm.activeIngredientA11y')}
+            placeholder={notDetected}
             value={payload.activeIngredient ?? ''}
             onChangeText={(activeIngredient) =>
               patch({ activeIngredient: activeIngredient || null })
@@ -129,22 +127,24 @@ export default function ScanItemReviewCard({
           />
 
           <View className="gap-1.5">
-            <Text className="font-sans-medium text-[13px] text-ink">Formato *</Text>
+            <Text className="font-sans-medium text-[13px] text-ink">
+              {t('medicationForm.formatLabel')}
+            </Text>
             <SelectField
-              label="Formato"
+              label={t('medicationForm.formatA11y')}
               hasError={Boolean(showErrors && fieldErrors.format)}
               onChange={(value) => patch({ format: value as MedicationFormat })}
               options={formatOptions}
-              placeholder={NOT_DETECTED}
+              placeholder={notDetected}
               value={payload.format}
             />
             {showErrors ? <FieldError message={fieldErrors.format} /> : null}
           </View>
 
           <Input
-            label="Dosis *"
-            accessibilityLabel="Dosis *"
-            placeholder="Ej: 10 mg"
+            label={t('prescriptionForm.doseLabel')}
+            accessibilityLabel={t('prescriptionForm.doseLabel')}
+            placeholder={t('prescriptionForm.dosePlaceholder')}
             value={doseText}
             onChangeText={(text) => {
               const trimmed = text.trim();
@@ -166,20 +166,24 @@ export default function ScanItemReviewCard({
           />
 
           <View className="gap-1.5">
-            <Text className="font-sans-medium text-[13px] text-ink">Cada (horas) *</Text>
+            <Text className="font-sans-medium text-[13px] text-ink">
+              {t('prescriptionForm.frequencyLabel')}
+            </Text>
             <SelectField
-              label="Cada (horas)"
+              label={t('prescriptionForm.frequencyA11y')}
               hasError={Boolean(showErrors && fieldErrors.frequencyHours)}
               onChange={(value) => patch({ frequencyHours: Number(value) })}
               options={frequencyOptions}
-              placeholder={NOT_DETECTED}
+              placeholder={notDetected}
               value={payload.frequencyHours != null ? String(payload.frequencyHours) : null}
             />
             {showErrors ? <FieldError message={fieldErrors.frequencyHours} /> : null}
           </View>
 
           <View className="gap-1.5">
-            <Text className="font-sans-medium text-[13px] text-ink">Hora de toma *</Text>
+            <Text className="font-sans-medium text-[13px] text-ink">
+              {t('prescriptionForm.intakeTimeLabel')}
+            </Text>
             <TimePickerField
               onChange={(intakeTime) => patch({ intakeTime })}
               value={payload.intakeTime ?? ''}
@@ -189,7 +193,9 @@ export default function ScanItemReviewCard({
 
           <View className="flex-row gap-3">
             <View className="flex-1 gap-1.5">
-              <Text className="font-sans-medium text-[13px] text-ink">Inicio *</Text>
+              <Text className="font-sans-medium text-[13px] text-ink">
+                {t('scan.fields.start')}
+              </Text>
               <DatePickerField
                 onChange={(startDate) => patch({ startDate })}
                 value={payload.startDate}
@@ -197,7 +203,7 @@ export default function ScanItemReviewCard({
               {showErrors ? <FieldError message={fieldErrors.startDate} /> : null}
             </View>
             <View className="flex-1 gap-1.5">
-              <Text className="font-sans-medium text-[13px] text-ink">Fin (opcional)</Text>
+              <Text className="font-sans-medium text-[13px] text-ink">{t('scan.fields.end')}</Text>
               <DatePickerField
                 onChange={(endDate) => patch({ endDate })}
                 onClear={() => patch({ endDate: null })}
@@ -208,9 +214,9 @@ export default function ScanItemReviewCard({
           </View>
 
           <Input
-            label="Instrucciones"
-            accessibilityLabel="Instrucciones"
-            placeholder={NOT_DETECTED}
+            label={t('scan.fields.instructions')}
+            accessibilityLabel={t('scan.fields.instructions')}
+            placeholder={notDetected}
             value={payload.instructions ?? ''}
             onChangeText={(instructions) => patch({ instructions: instructions || null })}
           />

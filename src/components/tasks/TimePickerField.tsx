@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import type { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Clock } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { iconStrokes, useRoleTheme } from '@/theme';
 import { dateToTime, timeToDate } from '@/utils/time';
 
@@ -31,6 +33,7 @@ interface TimePickerFieldProps {
 /** Native time picker on Android/iOS; plain "HH:mm" input on web or when the native module is missing. */
 export function TimePickerField({ value, onChange }: TimePickerFieldProps) {
   const theme = useRoleTheme();
+  const { i18n } = useTranslation();
   const [isIosPickerOpen, setIosPickerOpen] = useState(false);
 
   if (!picker) {
@@ -84,7 +87,7 @@ export function TimePickerField({ value, onChange }: TimePickerFieldProps) {
         <DateTimePicker
           display="spinner"
           is24Hour
-          locale="es-ES"
+          locale={getDateBcp47Tag(i18n.language)}
           mode="time"
           onChange={handleChange}
           value={timeToDate(value)}

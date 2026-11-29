@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { ArrowRight, Check, Droplet, Plus, ShieldAlert, X } from 'lucide-react-native';
 import { Badge, Button, Card, Input, NoticeBanner } from '@/components/ds';
 import { OnboardingHeader, OnboardingScreenShell } from '@/components/onboarding';
@@ -11,16 +12,19 @@ import { iconStrokes, useRoleTheme } from '@/theme';
 const BLOOD_ROW_1 = ['A+', 'A-', 'B+', 'B-'] as const;
 const BLOOD_ROW_2 = ['AB+', 'AB-', 'O+', 'O-'] as const;
 
-const QUICK_ALLERGIES = [
-  'Penicilina',
-  'Lactosa',
-  'Frutos secos',
-  'Gluten',
-  'Ibuprofeno / AINEs',
-  'Polen',
+const QUICK_ALLERGY_KEYS = [
+  'elderlyForm.quickAllergies.penicillin',
+  'elderlyForm.quickAllergies.lactose',
+  'elderlyForm.quickAllergies.nuts',
+  'elderlyForm.quickAllergies.gluten',
+  'elderlyForm.quickAllergies.nsaids',
+  'elderlyForm.quickAllergies.pollen',
 ] as const;
 
+const UNKNOWN_BLOOD_TYPE = 'unknown';
+
 export default function ElderlyMedicalScreen() {
+  const { t } = useTranslation(['onboarding', 'common']);
   const router = useRouter();
   const theme = useRoleTheme();
   const { draft, setMedicalInfo, clearMedicalInfo } = useOnboardingWizard();
@@ -33,7 +37,7 @@ export default function ElderlyMedicalScreen() {
   }
 
   function handleUnknownBloodType() {
-    setBloodType((current) => (current === 'No lo sé' ? null : 'No lo sé'));
+    setBloodType((current) => (current === UNKNOWN_BLOOD_TYPE ? null : UNKNOWN_BLOOD_TYPE));
   }
 
   function isAllergySelected(tag: string): boolean {
@@ -49,7 +53,7 @@ export default function ElderlyMedicalScreen() {
       clearMedicalInfo();
     } else {
       setMedicalInfo({
-        bloodType: bloodType === 'No lo sé' ? null : bloodType,
+        bloodType: bloodType === UNKNOWN_BLOOD_TYPE ? null : bloodType,
         allergies: allergies.trim() || null,
       });
     }
@@ -65,11 +69,15 @@ export default function ElderlyMedicalScreen() {
         <OnboardingHeader
           step={2}
           totalSteps={4}
-          title={personName ? `Ficha médica de ${personName}` : 'Información médica'}
+          title={
+            personName
+              ? t('elderlyMedical.titleWithName', { name: personName })
+              : t('elderlyMedical.title')
+          }
           subtitle={
             personName
-              ? `Estos datos de salud estarán visibles en la ficha de emergencia de ${personName} para todo el círculo.`
-              : 'Estos datos estarán visibles en la ficha de emergencia para cualquier cuidador del círculo.'
+              ? t('elderlyMedical.subtitleWithName', { name: personName })
+              : t('elderlyMedical.subtitle')
           }
         />
       }
@@ -79,8 +87,8 @@ export default function ElderlyMedicalScreen() {
             variant="primary"
             size="lg"
             fullWidth
-            label="Continuar"
-            accessibilityLabel="Continuar a tu rol"
+            label={t('common:actions.continue')}
+            accessibilityLabel={t('elderlyMedical.continueA11y')}
             rightIcon={
               <ArrowRight
                 size={18}
@@ -95,8 +103,8 @@ export default function ElderlyMedicalScreen() {
             variant="ghost"
             size="sm"
             fullWidth
-            label="Omitir por ahora"
-            accessibilityLabel="Omitir por ahora"
+            label={t('elderlyMedical.skip')}
+            accessibilityLabel={t('elderlyMedical.skip')}
             onPress={() => goNext(true)}
           />
         </View>
@@ -108,10 +116,12 @@ export default function ElderlyMedicalScreen() {
           <View className="flex-row items-center justify-between gap-2">
             <View className="flex-row items-center gap-2">
               <Droplet size={16} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
-              <Text className="font-sans-medium text-[14px] text-ink">Grupo sanguíneo</Text>
+              <Text className="font-sans-medium text-[14px] text-ink">
+                {t('elderlyForm.fields.bloodType')}
+              </Text>
             </View>
             <Badge
-              label="Opcional"
+              label={t('elderlyForm.optional')}
               tone="neutral"
               className="px-2.5 py-0.5"
               textClassName="text-[11px]"
@@ -127,7 +137,7 @@ export default function ElderlyMedicalScreen() {
                     <Pressable
                       key={option}
                       accessibilityRole="button"
-                      accessibilityLabel={`Grupo sanguíneo ${option}`}
+                      accessibilityLabel={t('elderlyForm.fields.bloodTypeOption', { type: option })}
                       accessibilityState={{ selected }}
                       onPress={() => handleSelectBloodType(option)}
                       style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.95 : 1 }] }]}
@@ -155,18 +165,18 @@ export default function ElderlyMedicalScreen() {
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="No conozco el grupo sanguíneo"
-            accessibilityState={{ selected: bloodType === 'No lo sé' }}
+            accessibilityLabel={t('elderlyForm.fields.bloodTypeUnknownA11y')}
+            accessibilityState={{ selected: bloodType === UNKNOWN_BLOOD_TYPE }}
             onPress={handleUnknownBloodType}
             style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
             className={[
               'min-h-[40px] flex-row items-center justify-center gap-2 rounded-pill border-[1.5px] px-4 py-2',
-              bloodType === 'No lo sé'
+              bloodType === UNKNOWN_BLOOD_TYPE
                 ? 'border-brand-dark bg-brand-soft'
                 : 'border-brand-border bg-surface',
             ].join(' ')}
           >
-            {bloodType === 'No lo sé' ? (
+            {bloodType === UNKNOWN_BLOOD_TYPE ? (
               <View className="h-4 w-4 items-center justify-center rounded-full bg-brand-dark">
                 <Check size={11} color={theme.brand.onPrimary} strokeWidth={2.5} />
               </View>
@@ -174,10 +184,10 @@ export default function ElderlyMedicalScreen() {
             <Text
               className={[
                 'font-sans-medium text-[12px]',
-                bloodType === 'No lo sé' ? 'text-brand-dark' : 'text-ink-muted',
+                bloodType === UNKNOWN_BLOOD_TYPE ? 'text-brand-dark' : 'text-ink-muted',
               ].join(' ')}
             >
-              No lo sé con certeza por ahora
+              {t('elderlyForm.fields.bloodTypeUnknown')}
             </Text>
           </Pressable>
         </Card>
@@ -188,11 +198,11 @@ export default function ElderlyMedicalScreen() {
             <View className="flex-row items-center gap-2">
               <ShieldAlert size={16} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
               <Text className="font-sans-medium text-[14px] text-ink">
-                Alergias o intolerancias
+                {t('elderlyForm.fields.allergies')}
               </Text>
             </View>
             <Badge
-              label="Opcional"
+              label={t('elderlyForm.optional')}
               tone="neutral"
               className="px-2.5 py-0.5"
               textClassName="text-[11px]"
@@ -200,13 +210,14 @@ export default function ElderlyMedicalScreen() {
           </View>
 
           <View className="flex-row flex-wrap gap-2">
-            {QUICK_ALLERGIES.map((tag) => {
+            {QUICK_ALLERGY_KEYS.map((tagKey) => {
+              const tag = t(tagKey);
               const selected = isAllergySelected(tag);
               return (
                 <Pressable
-                  key={tag}
+                  key={tagKey}
                   accessibilityRole="button"
-                  accessibilityLabel={`Añadir alergia ${tag}`}
+                  accessibilityLabel={t('elderlyMedical.addAllergyA11y', { tag })}
                   accessibilityState={{ selected }}
                   onPress={() => toggleQuickAllergy(tag)}
                   style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.96 : 1 }] }]}
@@ -237,15 +248,15 @@ export default function ElderlyMedicalScreen() {
 
           <Input
             multiline
-            placeholder="Ej. Penicilina, intolerancia a la lactosa, mariscos…"
+            placeholder={t('elderlyMedical.allergiesPlaceholder')}
             value={allergies}
             onChangeText={setAllergies}
-            helperText="Indica cualquier alergia a fármacos, alimentos o condiciones relevantes."
+            helperText={t('elderlyMedical.allergiesHelper')}
             rightAccessory={
               allergies.length > 0 ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Borrar alergias"
+                  accessibilityLabel={t('elderlyMedical.clearAllergies')}
                   onPress={() => setAllergies('')}
                   hitSlop={8}
                   className="mt-0.5 h-6 w-6 items-center justify-center rounded-full bg-card-gray active:opacity-75"
@@ -257,7 +268,7 @@ export default function ElderlyMedicalScreen() {
           />
         </Card>
 
-        <NoticeBanner message="Esta información es de referencia médica inmediata. Podrás editarla, adjuntar informes o registrar tratamientos una vez creado el círculo." />
+        <NoticeBanner message={t('elderlyMedical.notice')} />
       </View>
     </OnboardingScreenShell>
   );

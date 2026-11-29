@@ -1,0 +1,93 @@
+{
+  "summary": {
+    "noTasks": "No tasks scheduled.",
+    "tasks": "Tasks: {{completed}} of {{scheduled}} completed.",
+    "noDoses": "No doses scheduled.",
+    "medication": "Medication: {{administered}} of {{scheduled}} doses given.",
+    "noIncidents": "No incidents recorded.",
+    "incidents": "Incidents: {{total}} ({{breakdown}}).",
+    "highlight": "{{severity}}: {{type}}, {{date}}.",
+    "medicalAttention": "Requires medical attention."
+  },
+  "medicationFallback": "Medicine",
+  "shared": {
+    "summaryTitle": "Week summary",
+    "generated": "Generated {{date}}",
+    "tasks": "Tasks",
+    "noTasks": "No tasks scheduled",
+    "medication": "Medication",
+    "noDoses": "No doses scheduled",
+    "skipped": "{{total}} skipped",
+    "unrecorded": "{{total}} not recorded",
+    "doseUnrecorded": "Not recorded",
+    "medicalAttention": "Medical attention",
+    "vitalCount_one": "{{count}} reading",
+    "vitalCount_other": "Average of {{count}}",
+    "weight": "Weight"
+  },
+  "screen": {
+    "loading": "Loading reports…",
+    "titleList": "Weekly reports",
+    "titleDetail": "Weekly report",
+    "subtitle": "Summary of the last 7 days ({{range}})",
+    "offline": "Offline: using the data saved on this phone",
+    "errors": {
+      "generate": "Couldn't generate the report. Please try again.",
+      "export": "Couldn't generate the PDF. Please try again."
+    },
+    "access": {
+      "coordinatorOnlyTitle": "Coordinators only",
+      "coordinatorOnlyMessage": "Weekly reports are only available to the family coordinator.",
+      "noElderlyTitle": "No older person selected",
+      "noElderlyMessage": "Select an older person to view or generate their weekly reports.",
+      "backHome": "Back to Home"
+    },
+    "export": {
+      "short": "PDF…",
+      "label": "Export PDF",
+      "generating": "Generating PDF…",
+      "a11y": "Export report as PDF",
+      "a11yGenerating": "Generating PDF"
+    },
+    "generating": {
+      "title": "Generating report…",
+      "subtitle": "Gathering tasks, medication, vital signs and incidents"
+    },
+    "newReport": {
+      "title": "New weekly report",
+      "period": "Period {{range}} · Saved only on this device",
+      "generate": "Generate this week's report"
+    },
+    "history": {
+      "title": "Previous reports",
+      "loading": "Loading saved reports…",
+      "emptyTitle": "No saved reports",
+      "emptyMessage": "There are no reports saved on this device yet.",
+      "itemA11y": "Report for {{range}}",
+      "badgeTasks": "Tasks {{completed}}/{{scheduled}}",
+      "badgeMedication": "Medication {{administered}}/{{scheduled}}",
+      "badgeIncidents": "Incidents {{total}}"
+    }
+  },
+  "view": {
+    "emptyTitle": "No records this week",
+    "emptyMessage": "Once activity is recorded for {{name}}, you'll be able to see their report.",
+    "tasksProgressA11y": "Tasks completed: {{percent}}%",
+    "medicationProgressA11y": "Medication given: {{percent}}%",
+    "notAdministered": "{{total}} not given",
+    "vitalsTitle": "Vital signs",
+    "vitalsSubtitle": "Weekly averages",
+    "incidents": "Incidents",
+    "omittedDoses": "Missed doses"
+  },
+  "pdf": {
+    "title": "Weekly care report",
+    "omittedDoses": "Missed doses ({{total}})",
+    "vitals": "Vital signs · average",
+    "incidents": "Incidents ({{total}})",
+    "page": "Page {{page}} of {{total}}",
+    "fileNamePrefix": "Report",
+    "shareTitle": "Share weekly report",
+    "shareUnavailable": "Sharing isn't available on this device"
+  }
+}

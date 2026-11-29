@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 import { Camera, Image as ImageIcon, ImagePlus, Trash2, X } from 'lucide-react-native';
 import { ActionRowCard, AppText, Button, Card, IconBadge } from '@/components/ds';
@@ -25,6 +26,7 @@ export function AttachImageSourceSheet({
   onClose,
 }: AttachImageSourceSheetProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['familyChat', 'common']);
 
   if (!visible) {
     return null;
@@ -35,7 +37,7 @@ export function AttachImageSourceSheet({
       visible
       onClose={onClose}
       dismissDisabled={disabled}
-      dismissLabel="Cerrar selector de origen de foto"
+      dismissLabel={t('attach.closeA11y')}
       keyboardAvoiding={false}
       maxHeight="65%"
       sheetStyle={{ paddingTop: 14 }}
@@ -53,17 +55,17 @@ export function AttachImageSourceSheet({
           />
           <View className="min-w-0 flex-1">
             <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-              Enviar foto
+              {t('attach.title')}
             </AppText>
             <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
-              Elige desde dónde compartir una imagen con el círculo
+              {t('attach.subtitle')}
             </Text>
           </View>
         </View>
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar"
+          accessibilityLabel={t('common:actions.close')}
           disabled={disabled}
           onPress={onClose}
           className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card-gray active:opacity-75 disabled:opacity-40"
@@ -74,7 +76,7 @@ export function AttachImageSourceSheet({
 
       <View className="mt-5 gap-3">
         <ActionRowCard
-          label="Elegir de la galería"
+          label={t('attach.gallery')}
           disabled={disabled}
           leadingIcon={
             <ImageIcon
@@ -87,7 +89,7 @@ export function AttachImageSourceSheet({
         />
 
         <ActionRowCard
-          label="Hacer una foto"
+          label={t('attach.camera')}
           disabled={disabled}
           leadingIcon={
             <Camera
@@ -101,7 +103,7 @@ export function AttachImageSourceSheet({
 
         <View className="mt-1">
           <Button
-            label="Cancelar"
+            label={t('common:actions.cancel')}
             variant="outline"
             size="md"
             fullWidth
@@ -131,6 +133,7 @@ export function DeleteMessageConfirmSheet({
   onClose,
 }: DeleteMessageConfirmSheetProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['familyChat', 'common']);
 
   if (!item) {
     return null;
@@ -140,10 +143,10 @@ export function DeleteMessageConfirmSheet({
   const bodyPreview = item.message.body.trim();
   const previewText = bodyPreview
     ? isImage
-      ? `Foto · ${bodyPreview}`
+      ? t('delete.photoPreview', { caption: bodyPreview })
       : bodyPreview
     : isImage
-      ? 'Foto enviada al círculo'
+      ? t('delete.photoSent')
       : '';
 
   return (
@@ -151,7 +154,7 @@ export function DeleteMessageConfirmSheet({
       visible
       onClose={onClose}
       dismissDisabled={isDeleting}
-      dismissLabel="Cerrar confirmación de borrado de mensaje"
+      dismissLabel={t('delete.closeA11y')}
       keyboardAvoiding={false}
       maxHeight="70%"
       sheetStyle={{ paddingTop: 14 }}
@@ -161,7 +164,7 @@ export function DeleteMessageConfirmSheet({
       <View className="flex-row items-center justify-end">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar"
+          accessibilityLabel={t('common:actions.close')}
           disabled={isDeleting}
           onPress={onClose}
           className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75 disabled:opacity-40"
@@ -188,11 +191,11 @@ export function DeleteMessageConfirmSheet({
           accessibilityRole="header"
           className="text-center"
         >
-          ¿Eliminar mensaje?
+          {t('delete.title')}
         </AppText>
 
         <Text className="text-center font-sans text-[14px] leading-[21px] text-ink-muted">
-          Se eliminará este mensaje para todo el círculo de cuidado.
+          {t('delete.body')}
         </Text>
 
         {previewText ? (
@@ -210,8 +213,8 @@ export function DeleteMessageConfirmSheet({
             fullWidth
             loading={isDeleting}
             disabled={isDeleting}
-            accessibilityLabel="Confirmar eliminación del mensaje"
-            label={isDeleting ? 'Eliminando…' : 'Eliminar mensaje'}
+            accessibilityLabel={t('delete.confirmA11y')}
+            label={isDeleting ? t('delete.deleting') : t('delete.confirm')}
             leftIcon={
               <Trash2
                 size={iconSizes.sm}
@@ -227,7 +230,7 @@ export function DeleteMessageConfirmSheet({
             size="md"
             fullWidth
             disabled={isDeleting}
-            label="Cancelar"
+            label={t('common:actions.cancel')}
             onPress={onClose}
           />
         </View>

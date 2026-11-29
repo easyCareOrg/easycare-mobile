@@ -1,0 +1,93 @@
+{
+  "summary": {
+    "noTasks": "Sense tasques programades.",
+    "tasks": "Tasques: {{completed}} de {{scheduled}} completades.",
+    "noDoses": "Sense dosis programades.",
+    "medication": "Medicació: {{administered}} de {{scheduled}} dosis administrades.",
+    "noIncidents": "Sense incidències registrades.",
+    "incidents": "Incidències: {{total}} ({{breakdown}}).",
+    "highlight": "{{severity}}: {{type}}, {{date}}.",
+    "medicalAttention": "Requerix atenció mèdica."
+  },
+  "medicationFallback": "Medicament",
+  "shared": {
+    "summaryTitle": "Resum de la setmana",
+    "generated": "Generat {{date}}",
+    "tasks": "Tasques",
+    "noTasks": "Sense tasques programades",
+    "medication": "Medicació",
+    "noDoses": "Sense dosis programades",
+    "skipped": "{{total}} omeses",
+    "unrecorded": "{{total}} sense registrar",
+    "doseUnrecorded": "Sense registrar",
+    "medicalAttention": "Atenció mèdica",
+    "vitalCount_one": "{{count}} mesura",
+    "vitalCount_other": "Mitjana de {{count}}",
+    "weight": "Pes"
+  },
+  "screen": {
+    "loading": "Carregant informes…",
+    "titleList": "Informes setmanals",
+    "titleDetail": "Informe setmanal",
+    "subtitle": "Resum dels últims 7 dies ({{range}})",
+    "offline": "Sense connexió: s'utilitzen les dades guardades al mòbil",
+    "errors": {
+      "generate": "No s'ha pogut generar l'informe. Torna-ho a intentar.",
+      "export": "No s'ha pogut generar el PDF. Torna-ho a intentar."
+    },
+    "access": {
+      "coordinatorOnlyTitle": "Accés només per a coordinadors",
+      "coordinatorOnlyMessage": "Els informes setmanals són només per al coordinador familiar.",
+      "noElderlyTitle": "Sense persona major activa",
+      "noElderlyMessage": "Selecciona una persona major per a consultar o generar els seus informes setmanals.",
+      "backHome": "Tornar a Inici"
+    },
+    "export": {
+      "short": "PDF…",
+      "label": "Exportar PDF",
+      "generating": "Generant PDF…",
+      "a11y": "Exportar l'informe en PDF",
+      "a11yGenerating": "Generant PDF"
+    },
+    "generating": {
+      "title": "Generant informe…",
+      "subtitle": "Recopilant tasques, medicació, constants i incidències"
+    },
+    "newReport": {
+      "title": "Nou informe setmanal",
+      "period": "Període {{range}} · Guardat només en este dispositiu",
+      "generate": "Generar l'informe d'esta setmana"
+    },
+    "history": {
+      "title": "Informes anteriors",
+      "loading": "Carregant informes guardats…",
+      "emptyTitle": "Sense informes guardats",
+      "emptyMessage": "Encara no hi ha informes guardats en este dispositiu.",
+      "itemA11y": "Informe del {{range}}",
+      "badgeTasks": "Tasques {{completed}}/{{scheduled}}",
+      "badgeMedication": "Medicació {{administered}}/{{scheduled}}",
+      "badgeIncidents": "Incidències {{total}}"
+    }
+  },
+  "view": {
+    "emptyTitle": "Sense registres esta setmana",
+    "emptyMessage": "Quan es registre activitat de {{name}} podràs vore el seu informe.",
+    "tasksProgressA11y": "Tasques completades: {{percent}}%",
+    "medicationProgressA11y": "Medicació administrada: {{percent}}%",
+    "notAdministered": "{{total}} sense administrar",
+    "vitalsTitle": "Constants vitals",
+    "vitalsSubtitle": "Valors mitjans de la setmana",
+    "incidents": "Incidències",
+    "omittedDoses": "Dosis omeses"
+  },
+  "pdf": {
+    "title": "Informe setmanal de cures",
+    "omittedDoses": "Dosis omeses ({{total}})",
+    "vitals": "Constants vitals · mitjana",
+    "incidents": "Incidències ({{total}})",
+    "page": "Pàgina {{page}} de {{total}}",
+    "fileNamePrefix": "Informe",
+    "shareTitle": "Compartir l'informe setmanal",
+    "shareUnavailable": "Compartir no està disponible en este dispositiu"
+  }
+}

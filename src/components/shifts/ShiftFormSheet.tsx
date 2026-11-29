@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { AlertTriangle, Moon, Trash2, X } from 'lucide-react-native';
 import { AppText, Button, Card, Input, NoticeBanner, SelectField } from '@/components/ds';
@@ -29,6 +30,7 @@ import {
   buildShiftSaveConfirmKey,
   presentShiftWarning,
 } from '@/domain/careShiftsPresentation';
+import { getMemberStatusMeta } from '@/domain/careCircle';
 import { todayIso } from '@/domain/recurrence';
 import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 
@@ -89,6 +91,8 @@ export function ShiftFormSheet({
   onClose,
 }: Props) {
   const theme = useRoleTheme();
+  const { t, i18n } = useTranslation(['shifts', 'common']);
+  const language = i18n.language;
   const isEditing = Boolean(shift);
   const isWeeklySeries = shift?.rule.assignmentType === 'WEEKLY';
   const [draft, setDraft] = useState<CareShiftInput>(() => initialDraft(shift, defaultStartDate));
@@ -119,10 +123,10 @@ export function ShiftFormSheet({
 
   const caregiverError =
     draft.caregiverId.trim().length === 0
-      ? 'Selecciona un cuidador.'
+      ? t('errors.caregiverRequired')
       : hasActiveSelection || keepsHistoricalAssignee
         ? null
-        : 'Selecciona un cuidador activo.';
+        : t('errors.activeCaregiverRequired');
 
   const ruleError = validateRule(normalizeRule(draft));
   const notesError = validateNotes(draft.notes);
@@ -164,7 +168,8 @@ export function ShiftFormSheet({
             excludeId: shift?.id ?? null,
             focusDate,
           }),
-    [draft, duplicateError, existing, focusDate, ruleError, shift?.id],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- warning messages follow the language
+    [draft, duplicateError, existing, focusDate, ruleError, shift?.id, language],
   );
 
   const currentConfirmKey = buildShiftSaveConfirmKey(
@@ -181,7 +186,7 @@ export function ShiftFormSheet({
     const options = activeCaregivers.map((member) => ({
       value: member.userId,
       label: member.fullName,
-      description: 'Activo',
+      description: t('form.caregiverActive'),
     }));
     if (
       historicalCaregiver &&
@@ -190,7 +195,9 @@ export function ShiftFormSheet({
       options.unshift({
         value: historicalCaregiver.userId,
         label: historicalCaregiver.fullName,
-        description: `Histórico (${historicalCaregiver.status})`,
+        description: t('form.caregiverHistorical', {
+          status: getMemberStatusMeta(historicalCaregiver.status).label,
+        }),
       });
     } else if (
       keepsHistoricalAssignee &&
@@ -199,12 +206,12 @@ export function ShiftFormSheet({
     ) {
       options.unshift({
         value: draft.caregiverId,
-        label: 'Cuidador histórico',
-        description: 'Ya no figura en el círculo',
+        label: t('form.historicalCaregiver'),
+        description: t('form.notInCircle'),
       });
     }
     return options;
-  }, [activeCaregivers, draft.caregiverId, historicalCaregiver, keepsHistoricalAssignee]);
+  }, [activeCaregivers, draft.caregiverId, historicalCaregiver, keepsHistoricalAssignee, t]);
 
   const warningNames = useMemo(() => {
     const map = new Map<string, string>();
@@ -286,10 +293,10 @@ export function ShiftFormSheet({
   const showRuleError = attemptedSubmit && ruleError != null;
   const showNotesError = attemptedSubmit && notesError != null;
   const saveLabel = awaitingWarningConfirm
-    ? 'Guardar igualmente'
+    ? t('form.saveAnyway')
     : isEditing
-      ? 'Guardar cambios'
-      : 'Guardar turno';
+      ? t('form.saveChanges')
+      : t('form.saveShift');
 
   return (
     <BottomSheetModal
@@ -304,11 +311,11 @@ export function ShiftFormSheet({
 
       <View className="mb-3 flex-row items-center justify-between gap-3">
         <AppText variant="subtitle" tone="brandDark" accessibilityRole="header" className="flex-1">
-          {isEditing ? 'Editar turno' : 'Nuevo turno'}
+          {isEditing ? t('form.editTitle') : t('screen.newShift')}
         </AppText>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar"
+          accessibilityLabel={t('common:actions.close')}
           disabled={isSaving}
           className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card-gray active:opacity-75"
           onPress={onClose}
@@ -318,10 +325,7 @@ export function ShiftFormSheet({
       </View>
 
       {isEditing && isWeeklySeries ? (
-        <NoticeBanner
-          message="Estás modificando el patrón completo. Los cambios se aplican a toda la serie."
-          className="mb-3"
-        />
+        <NoticeBanner message={t('form.editingSeries')} className="mb-3" />
       ) : null}
 
       <ScrollView
@@ -331,12 +335,12 @@ export function ShiftFormSheet({
         contentContainerClassName="gap-4 pb-4"
       >
         <View className="gap-1.5">
-          <FieldLabel required>Tipo de asignación</FieldLabel>
+          <FieldLabel required>{t('form.assignmentType')}</FieldLabel>
           <View className="flex-row gap-2.5">
             {(
               [
-                ['ONCE', 'Turno puntual'],
-                ['WEEKLY', 'Patrón recurrente'],
+                ['ONCE', t('assignmentType.once')],
+                ['WEEKLY', t('assignmentType.weekly')],
               ] as const
             ).map(([value, label]) => {
               const selected = draft.assignmentType === value;
@@ -367,25 +371,27 @@ export function ShiftFormSheet({
         </View>
 
         <View className="gap-1.5">
-          <FieldLabel required>Cuidador</FieldLabel>
+          <FieldLabel required>{t('form.caregiver')}</FieldLabel>
           {historicalCaregiver || (keepsHistoricalAssignee && !hasActiveSelection) ? (
             <NoticeBanner
               message={
                 historicalCaregiver
-                  ? `Asignación histórica (${historicalCaregiver.status}). Puedes conservarla o reasignar a un cuidador activo.`
-                  : 'Asignación histórica (ya no figura en el círculo). Puedes conservarla o reasignar.'
+                  ? t('form.historicalAssignment', {
+                      status: getMemberStatusMeta(historicalCaregiver.status).label,
+                    })
+                  : t('form.historicalAssignmentNotInCircle')
               }
             />
           ) : null}
           {caregiverOptions.length === 0 ? (
-            <NoticeBanner message="No hay cuidadores activos en el círculo." />
+            <NoticeBanner message={t('form.noActiveCaregivers')} />
           ) : (
             <SelectField
-              label="Cuidador"
+              label={t('form.caregiver')}
               options={caregiverOptions}
               value={draft.caregiverId || null}
-              placeholder="Selecciona un cuidador"
-              emptyMessage="No hay cuidadores activos en el círculo."
+              placeholder={t('form.caregiverPlaceholder')}
+              emptyMessage={t('form.noActiveCaregivers')}
               hasError={showCaregiverError}
               onChange={(caregiverId) => setDraft((current) => ({ ...current, caregiverId }))}
             />
@@ -397,7 +403,7 @@ export function ShiftFormSheet({
 
         {draft.assignmentType === 'WEEKLY' ? (
           <View className="gap-1.5">
-            <FieldLabel required>Días de la semana</FieldLabel>
+            <FieldLabel required>{t('form.weekDays')}</FieldLabel>
             <View className="flex-row gap-1.5">
               {WEEKDAY_CHIP_ORDER.map((day) => {
                 const selected = (draft.weekDays ?? []).includes(day);
@@ -431,7 +437,7 @@ export function ShiftFormSheet({
 
         {draft.assignmentType === 'ONCE' ? (
           <View className="gap-1.5">
-            <FieldLabel required>Fecha</FieldLabel>
+            <FieldLabel required>{t('form.date')}</FieldLabel>
             <DatePickerField
               value={draft.startDate}
               onChange={(startDate) => setDraft((current) => ({ ...current, startDate }))}
@@ -440,19 +446,19 @@ export function ShiftFormSheet({
         ) : (
           <View className="flex-row gap-3">
             <View className="flex-1 gap-1.5">
-              <FieldLabel required>Fecha de inicio</FieldLabel>
+              <FieldLabel required>{t('form.startDate')}</FieldLabel>
               <DatePickerField
                 value={draft.startDate}
                 onChange={(startDate) => setDraft((current) => ({ ...current, startDate }))}
               />
             </View>
             <View className="flex-1 gap-1.5">
-              <FieldLabel>Fecha de fin</FieldLabel>
+              <FieldLabel>{t('form.endDate')}</FieldLabel>
               <DatePickerField
                 value={draft.endDate}
                 minimumDate={draft.startDate}
                 onChange={(endDate) => setDraft((current) => ({ ...current, endDate }))}
-                placeholder="Opcional"
+                placeholder={t('form.optional')}
               />
               {draft.endDate ? (
                 <Pressable
@@ -462,7 +468,7 @@ export function ShiftFormSheet({
                   onPress={() => setDraft((current) => ({ ...current, endDate: null }))}
                 >
                   <Text className="font-sans-medium text-[13px] text-brand-dark">
-                    Quitar fecha de fin
+                    {t('form.clearEndDate')}
                   </Text>
                 </Pressable>
               ) : null}
@@ -472,14 +478,14 @@ export function ShiftFormSheet({
 
         <View className="flex-row gap-3">
           <View className="flex-1 gap-1.5">
-            <FieldLabel required>Hora de inicio</FieldLabel>
+            <FieldLabel required>{t('form.startTime')}</FieldLabel>
             <TimePickerField
               value={draft.startTime}
               onChange={(startTime) => setDraft((current) => ({ ...current, startTime }))}
             />
           </View>
           <View className="flex-1 gap-1.5">
-            <FieldLabel required>Hora de fin</FieldLabel>
+            <FieldLabel required>{t('form.endTime')}</FieldLabel>
             <TimePickerField
               value={draft.endTime}
               onChange={(endTime) => setDraft((current) => ({ ...current, endTime }))}
@@ -491,18 +497,18 @@ export function ShiftFormSheet({
           <Card variant="soft" className="flex-row items-center gap-2 rounded-[14px] px-3 py-2.5">
             <Moon size={iconSizes.sm} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
             <Text className="flex-1 font-sans-medium text-[13px] leading-[18px] text-brand-dark">
-              Turno nocturno: termina al día siguiente (+1 día).
+              {t('form.overnightNotice')}
             </Text>
           </Card>
         ) : null}
 
         <Input
-          label="Notas de cobertura"
+          label={t('form.notes')}
           multiline
           editable={!isSaving}
           maxLength={NOTES_MAX_LENGTH}
           onChangeText={(notes) => setDraft((current) => ({ ...current, notes }))}
-          placeholder="Ej: Sustitución por festivo"
+          placeholder={t('form.notesPlaceholder')}
           error={showNotesError ? notesError : null}
           value={draft.notes ?? ''}
         />
@@ -549,14 +555,12 @@ export function ShiftFormSheet({
               </View>
             ))}
             <Text className="font-sans-medium text-[12px] leading-[17px] text-ink-muted">
-              No bloquean el guardado. Puedes continuar con «Guardar igualmente».
+              {t('form.warningsNonBlocking')}
             </Text>
           </View>
         ) : null}
 
-        {awaitingWarningConfirm ? (
-          <NoticeBanner message="Hay advertencias. Pulsa «Guardar igualmente» para confirmar." />
-        ) : null}
+        {awaitingWarningConfirm ? <NoticeBanner message={t('form.warningsConfirm')} /> : null}
 
         {errorMessage ? (
           <View
@@ -571,7 +575,7 @@ export function ShiftFormSheet({
 
         {isEditing && onDelete ? (
           <Button
-            label={isWeeklySeries ? 'Eliminar serie' : 'Eliminar turno'}
+            label={isWeeklySeries ? t('delete.seriesTitle') : t('delete.title')}
             variant="danger"
             size="md"
             fullWidth
@@ -586,8 +590,8 @@ export function ShiftFormSheet({
 
       <View className="mt-2 flex-row gap-3 border-t border-brand-border/40 pt-3">
         <Button
-          label="Cancelar"
-          accessibilityLabel="Cancelar"
+          label={t('common:actions.cancel')}
+          accessibilityLabel={t('common:actions.cancel')}
           variant="outline"
           size="md"
           disabled={isSaving}

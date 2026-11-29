@@ -2,19 +2,17 @@ import type { MedicationFormat } from '@/constants/medication';
 import { FORMAT_OPTIONS } from '@/constants/medication';
 import { formatDoseText, type MedicationDraft, type PrescriptionDraft } from '@/domain/medication';
 import { todayIso } from '@/domain/recurrence';
+import { i18n, t } from '@/i18n/core';
 
 export type PrescriptionScanProcessingStatus =
   'PENDING' | 'UPLOADING' | 'UPLOADED' | 'PROCESSING' | 'EXTRACTING' | 'COMPLETED' | 'ERROR';
 
-export const NOT_DETECTED = 'No detectado';
+/** Placeholder for fields the AI did not detect; follows the active language. */
+export let NOT_DETECTED = t('medication:scan.notDetected');
 
-export const REVIEW_DISCLAIMER =
-  'Revisa y confirma cada medicamento frente a la receta física antes de guardar. Esta herramienta es solo de apoyo administrativo';
-
-export const UNREADABLE_MESSAGE =
-  'No se han podido leer medicamentos en la imagen. Prueba con una foto más nítida';
-
-export const DUPLICATE_BANNER = 'Ya existe una pauta activa para este medicamento';
+i18n.on('languageChanged', () => {
+  NOT_DETECTED = t('medication:scan.notDetected');
+});
 
 export type PrescriptionScanPayload = {
   name: string | null;
@@ -30,13 +28,27 @@ export type PrescriptionScanPayload = {
 };
 
 export const SCAN_STATUS_LABELS: Record<PrescriptionScanProcessingStatus, string> = {
-  PENDING: 'Pendiente de subir',
-  UPLOADING: 'Subiendo...',
-  UPLOADED: 'Subido al servidor',
-  PROCESSING: 'Procesando...',
-  EXTRACTING: 'Extrayendo medicamentos...',
-  COMPLETED: 'Lista para revisar',
-  ERROR: 'Error',
+  get PENDING() {
+    return t('medication:scan.status.pending');
+  },
+  get UPLOADING() {
+    return t('medication:scan.status.uploading');
+  },
+  get UPLOADED() {
+    return t('medication:scan.status.uploaded');
+  },
+  get PROCESSING() {
+    return t('medication:scan.status.processing');
+  },
+  get EXTRACTING() {
+    return t('medication:scan.status.extracting');
+  },
+  get COMPLETED() {
+    return t('medication:scan.status.completed');
+  },
+  get ERROR() {
+    return t('medication:scan.status.error');
+  },
 };
 
 export function statusRank(
@@ -134,7 +146,7 @@ export function parsePrescriptionScanPayload(
 
 export function displayDetected(value: string | number | null | undefined): string {
   if (value == null || (typeof value === 'string' && value.trim().length === 0)) {
-    return NOT_DETECTED;
+    return t('medication:scan.notDetected');
   }
   return String(value);
 }

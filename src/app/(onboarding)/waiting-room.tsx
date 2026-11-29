@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { ArrowRight, Clock, KeyRound, Share2, ShieldCheck } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
 import {
@@ -19,28 +20,10 @@ import {
 } from '@/components/onboarding';
 import { iconStrokes, useRoleTheme } from '@/theme';
 
-const NEXT_STEPS = [
-  {
-    id: 'request',
-    title: '1. Solicita el código de 6 caracteres',
-    description:
-      'Pide al coordinador familiar que genere la invitación desde la sección «Círculo de cuidado» de su app easyCare.',
-  },
-  {
-    id: 'receive',
-    title: '2. Recíbelo en tu móvil',
-    description:
-      'El coordinador puede enviártelo fácilmente por WhatsApp, SMS o mostrarte el código QR en persona.',
-  },
-  {
-    id: 'join',
-    title: '3. Únete y accede a los cuidados',
-    description:
-      'Introduce el código o escanea el QR en easyCare para sincronizar al instante tareas, turnos y pautas médicas.',
-  },
-] as const;
+const NEXT_STEPS = [{ id: 'request' }, { id: 'receive' }, { id: 'join' }] as const;
 
 export default function WaitingRoomScreen() {
+  const { t } = useTranslation('onboarding');
   const router = useRouter();
   const theme = useRoleTheme();
   const { user, logout, isLoggingOut, deleteAccount, isDeletingAccount } = useAuth();
@@ -48,7 +31,8 @@ export default function WaitingRoomScreen() {
 
   const userInitial = (user?.firstName?.[0] || user?.email?.[0] || 'E').toUpperCase();
   const fullName =
-    [user?.firstName, user?.lastName].filter(Boolean).join(' ') || 'Usuario de easyCare';
+    [user?.firstName, user?.lastName].filter(Boolean).join(' ') ||
+    t('waitingRoom.fullNameFallback');
 
   function renderStepIcon(stepId: (typeof NEXT_STEPS)[number]['id']) {
     if (stepId === 'request') {
@@ -64,11 +48,11 @@ export default function WaitingRoomScreen() {
     <OnboardingScreenShell
       header={
         <OnboardingHeader
-          badge="Sala de espera"
+          badge={t('waitingRoom.badge')}
           onBack={() => goBackInOnboarding(router)}
           backDisabled={busy}
-          title="Tu cuenta ya está lista"
-          subtitle="Tu perfil está registrado en easyCare. En cuanto el coordinador familiar genere un código, podrás unirte al círculo en segundos."
+          title={t('waitingRoom.title')}
+          subtitle={t('waitingRoom.subtitle')}
         />
       }
       footer={
@@ -78,8 +62,8 @@ export default function WaitingRoomScreen() {
             size="lg"
             fullWidth
             disabled={busy}
-            label="Introducir código"
-            accessibilityLabel="Introducir código de invitación"
+            label={t('waitingRoom.enterCode')}
+            accessibilityLabel={t('waitingRoom.enterCodeA11y')}
             rightIcon={
               <ArrowRight
                 size={18}
@@ -121,13 +105,13 @@ export default function WaitingRoomScreen() {
                   {fullName}
                 </Text>
                 <Text numberOfLines={1} className="font-sans text-[12px] text-ink-muted">
-                  {user?.email ?? 'Sin correo asignado'}
+                  {user?.email ?? t('waitingRoom.noEmail')}
                 </Text>
               </View>
             </View>
 
             <Badge
-              label="Verificada"
+              label={t('waitingRoom.verified')}
               tone="brand"
               className="bg-surface px-2.5 py-1"
               textClassName="text-[11px]"
@@ -138,13 +122,13 @@ export default function WaitingRoomScreen() {
             <View className="flex-row items-center gap-1.5 rounded-pill border border-brand-border bg-surface px-3 py-1">
               <ShieldCheck size={12} color={theme.brand.dark} strokeWidth={2} />
               <Text className="font-sans-medium text-[12px] text-brand-dark">
-                Perfil individual listo
+                {t('waitingRoom.profileReady')}
               </Text>
             </View>
             <View className="flex-row items-center gap-1.5 rounded-pill border border-brand-border/60 bg-surface/70 px-3 py-1">
               <Clock size={12} color={theme.neutral.muted} strokeWidth={2} />
               <Text className="font-sans-medium text-[12px] text-ink-muted">
-                Pendiente de vinculación
+                {t('waitingRoom.pendingLink')}
               </Text>
             </View>
           </View>
@@ -153,7 +137,7 @@ export default function WaitingRoomScreen() {
         {/* Steps Card: What happens next */}
         <Card variant="outlined" className="gap-4 p-5">
           <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-            Qué puedes hacer ahora
+            {t('waitingRoom.whatNow')}
           </AppText>
 
           <View className="gap-3.5">
@@ -162,10 +146,10 @@ export default function WaitingRoomScreen() {
                 <IconBadge size={36} tone="brand" icon={renderStepIcon(item.id)} />
                 <View className="min-w-0 flex-1">
                   <Text className="font-sans-medium text-[14px] leading-[20px] text-ink">
-                    {item.title}
+                    {t(`waitingRoom.steps.${item.id}.title`)}
                   </Text>
                   <Text className="mt-0.5 font-sans text-[12px] leading-[18px] text-ink-muted">
-                    {item.description}
+                    {t(`waitingRoom.steps.${item.id}.description`)}
                   </Text>
                 </View>
               </View>
@@ -173,7 +157,7 @@ export default function WaitingRoomScreen() {
           </View>
         </Card>
 
-        <NoticeBanner message="Tu cuenta permanecerá activa de forma segura. Podrás salir y volver a entrar cuando quieras sin perder tu configuración." />
+        <NoticeBanner message={t('waitingRoom.notice')} />
       </View>
     </OnboardingScreenShell>
   );

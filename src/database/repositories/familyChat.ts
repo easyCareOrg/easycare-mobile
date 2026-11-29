@@ -4,6 +4,7 @@ import {
   resolveDeliveryStatus,
   type MessageDeliveryStatus,
 } from '@/domain/familyChatStatus';
+import { t } from '@/i18n/core';
 import { database } from '../index';
 import { familyMessageReadId } from '../ids';
 import { writeLocal } from '../localWrites';
@@ -20,7 +21,7 @@ export async function sendFamilyMessage(params: {
 }): Promise<FamilyMessage> {
   const body = params.body.trim();
   if (!body) {
-    throw new Error('El mensaje no puede estar vacío.');
+    throw new Error(t('familyChat:errors.emptyMessage'));
   }
 
   return writeLocal(async () => {
@@ -44,7 +45,7 @@ export async function sendFamilyImageMessage(params: {
 }): Promise<FamilyMessage> {
   const localUri = params.localUri.trim();
   if (!localUri) {
-    throw new Error('La imagen es obligatoria.');
+    throw new Error(t('errors:generic.imageRequired'));
   }
   const caption = (params.caption ?? '').trim();
 

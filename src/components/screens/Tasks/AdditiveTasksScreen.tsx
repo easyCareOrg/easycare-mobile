@@ -9,6 +9,8 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { ArrowRight, CalendarClock, Pencil, Plus, Trash2 } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
@@ -47,6 +49,7 @@ import { addDays, todayIso } from '@/domain/recurrence';
 import { useActivitiesForDate } from '@/hooks/useActivitiesForDate';
 import { useRoutines } from '@/hooks/useRoutines';
 import { useTaskResolution } from '@/hooks/useTaskResolution';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { runSyncSafe } from '@/services/syncService';
 import { iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 import { formatTime } from '@/utils/time';
@@ -58,17 +61,21 @@ type Props = {
   canCaregive: boolean;
 };
 
-function confirmDelete(title: string, onConfirm: () => void) {
-  const message = `¿Quieres eliminar «${title}»? El historial se conserva.`;
+function confirmDelete(
+  t: TFunction<['activities', 'common', 'errors']>,
+  title: string,
+  onConfirm: () => void,
+) {
+  const message = t('routines.deleteMessage', { title });
   if (Platform.OS === 'web') {
     if (window.confirm(message)) {
       onConfirm();
     }
     return;
   }
-  Alert.alert('Eliminar rutina', message, [
-    { text: 'Cancelar', style: 'cancel' },
-    { text: 'Eliminar', style: 'destructive', onPress: onConfirm },
+  Alert.alert(t('routines.deleteTitle'), message, [
+    { text: t('common:actions.cancel'), style: 'cancel' },
+    { text: t('common:actions.delete'), style: 'destructive', onPress: onConfirm },
   ]);
 }
 
@@ -78,6 +85,7 @@ function errorMessage(error: unknown, fallback: string): string {
 
 export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Props) {
   const { user } = useAuth();
+  const { t } = useTranslation(['activities', 'common', 'errors']);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const theme = useRoleTheme();
@@ -107,13 +115,12 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
   const [toast, setToast] = useState<string | null>(null);
   const dismissToast = useCallback(() => setToast(null), []);
 
-  const handleTaskResolved = useCallback((outcome: TaskSheetOutcome) => {
-    setToast(
-      outcome === 'COMPLETED'
-        ? 'Actividad registrada como completada.'
-        : 'Actividad registrada como omitida.',
-    );
-  }, []);
+  const handleTaskResolved = useCallback(
+    (outcome: TaskSheetOutcome) => {
+      setToast(outcome === 'COMPLETED' ? t('toasts.taskCompleted') : t('toasts.taskSkipped'));
+    },
+    [t],
+  );
 
   const {
     taskSheet,
@@ -151,18 +158,18 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
     try {
       if (routineSheet.routine) {
         await updateRoutine(routineSheet.routine, draft, today);
-        setToast('Rutina actualizada.');
+        setToast(t('toasts.routineUpdated'));
       } else {
         if (!activeElderlyId) {
-          throw new Error('No se ha podido identificar a la persona mayor.');
+          throw new Error(t('errors:generic.elderlyUnidentified'));
         }
         await createRoutine(activeElderlyId, draft, today);
-        setToast('Rutina añadida.');
+        setToast(t('toasts.routineAdded'));
       }
       setRoutineSheet(null);
       void runSyncSafe();
     } catch (submitError) {
-      setRoutineSheetError(errorMessage(submitError, 'No se pudo guardar'));
+      setRoutineSheetError(errorMessage(submitError, t('errors:generic.saveFailedShort')));
     } finally {
       setSavingRoutine(false);
     }
@@ -173,7 +180,7 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
     setStandaloneError(null);
     try {
       if (!activeElderlyId) {
-        throw new Error('No se ha podido identificar a la persona mayor.');
+        throw new Error(t('errors:generic.elderlyUnidentified'));
       }
       await createStandaloneTask(
         activeElderlyId,
@@ -185,25 +192,25 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
         today,
       );
       setStandaloneSheetOpen(false);
-      setToast('Tarea añadida.');
+      setToast(t('toasts.taskAdded'));
       void runSyncSafe();
     } catch (submitError) {
-      setStandaloneError(errorMessage(submitError, 'No se pudo añadir la tarea'));
+      setStandaloneError(errorMessage(submitError, t('errors.addTaskFailed')));
     } finally {
       setSavingStandalone(false);
     }
   }
 
   function removeRoutine(routine: Routine) {
-    confirmDelete(routine.title, () => {
+    confirmDelete(t, routine.title, () => {
       setActionError(null);
       deleteRoutine(routine, today)
         .then(() => {
-          setToast('Rutina eliminada.');
+          setToast(t('toasts.routineDeleted'));
           void runSyncSafe();
         })
         .catch((deleteError: unknown) =>
-          setActionError(errorMessage(deleteError, 'No se pudo eliminar la rutina')),
+          setActionError(errorMessage(deleteError, t('errors.deleteRoutineFailed'))),
         );
     });
   }
@@ -255,12 +262,12 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
       />
       <View className="min-w-0 flex-1">
         <Text className="font-sans-medium text-[15px] leading-[20px] text-ink">
-          Visitas y turnos
+          {t('screen.visitsShortcut.title')}
         </Text>
         <Text className="mt-0.5 font-sans text-[12px] leading-[17px] text-ink-muted">
           {canCoordinate
-            ? 'Organiza citas médicas y turnos del equipo'
-            : 'Consulta las próximas visitas y los turnos del círculo'}
+            ? t('screen.visitsShortcut.coordinatorSubtitle')
+            : t('screen.visitsShortcut.caregiverSubtitle')}
         </Text>
       </View>
       <View className="h-7 w-7 items-center justify-center rounded-full bg-surface/85">
@@ -285,7 +292,7 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
         {/* 1. Editorial header matching Figma (`actividades CUIDADOR`) */}
         <View className="gap-1.5">
           <AppText variant="title" tone="brandDark" accessibilityRole="header">
-            Objetivos diarios
+            {t('screen.title')}
           </AppText>
           <Text className="font-sans-medium text-[16px] leading-[22px] text-ink-muted">
             {headerDateLabel}
@@ -302,18 +309,16 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
             onNext={() => setSelectedDate((current) => addDays(current, 1))}
             onLabelPress={relation !== 'today' ? () => setSelectedDate(today) : undefined}
             labelAccessibilityLabel={
-              relation !== 'today' ? `${pillLabel}. Pulsa para volver a hoy` : 'Hoy'
+              relation !== 'today'
+                ? t('screen.backToTodayA11y', { label: pillLabel })
+                : t('dates.today')
             }
-            labelAccessibilityHint={
-              relation !== 'today' ? 'Vuelve a los objetivos de hoy' : undefined
-            }
+            labelAccessibilityHint={relation !== 'today' ? t('screen.backToTodayHint') : undefined}
           />
 
           {relation !== 'today' ? (
             <Text className="text-center font-sans text-[12px] leading-[16px] text-ink-muted">
-              {relation === 'past'
-                ? 'Historial del día · solo consulta'
-                : 'Previsión programada · solo consulta'}
+              {relation === 'past' ? t('screen.pastReadOnly') : t('screen.futureReadOnly')}
             </Text>
           ) : null}
         </View>
@@ -339,11 +344,10 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
           >
             <View className="gap-1.5" style={{ position: 'relative', zIndex: 1 }}>
               <AppText variant="subtitle" tone="ink" accessibilityRole="header">
-                Sin persona mayor asignada
+                {t('screen.noElderlyTitle')}
               </AppText>
               <AppText variant="body2" tone="muted">
-                No tienes ninguna persona mayor asignada en este dispositivo. Cuando te unas o crees
-                un círculo verás aquí los objetivos diarios.
+                {t('screen.noElderlyBody')}
               </AppText>
             </View>
           </DualRoleGradientSurface>
@@ -356,24 +360,26 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
                 total={activities.totalCount}
                 percent={activities.percent}
                 dualRole={isDualRole}
-                accessibilityLabel={`Objetivos completados para ${pillLabel.toLowerCase()}`}
+                accessibilityLabel={t('screen.progressA11y', {
+                  label: pillLabel.toLocaleLowerCase(getDateBcp47Tag()),
+                })}
               />
 
               {activities.isLoading ? (
                 <View className="items-center gap-2.5 py-10">
                   <ActivityIndicator color={theme.brand.primary} />
                   <AppText variant="body2" tone="muted">
-                    Cargando objetivos…
+                    {t('screen.loadingObjectives')}
                   </AppText>
                 </View>
               ) : activities.items.length === 0 ? (
                 <Card variant="muted" className="px-4 py-4">
                   <Text className="font-sans text-[14px] leading-[20px] text-ink-muted">
                     {relation === 'today'
-                      ? 'Hoy no hay objetivos programados.'
+                      ? t('screen.emptyToday')
                       : relation === 'past'
-                        ? 'No hay actividades registradas en esta fecha.'
-                        : 'No hay actividades programadas para esta fecha.'}
+                        ? t('screen.emptyPast')
+                        : t('screen.emptyFuture')}
                   </Text>
                 </Card>
               ) : (
@@ -424,13 +430,13 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
               {canAddStandaloneTask ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Añadir tarea"
+                  accessibilityLabel={t('screen.addTask')}
                   onPress={openStandaloneSheet}
                   className="min-h-[36px] self-start flex-row items-center gap-2 py-1 active:opacity-70"
                 >
                   <Plus size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
                   <Text className="font-sans text-[14px] leading-[20px] text-brand-dark">
-                    Añadir tarea
+                    {t('screen.addTask')}
                   </Text>
                 </Pressable>
               ) : null}
@@ -440,7 +446,7 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
             {isDualRole ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Abrir calendarios de visitas y turnos"
+                accessibilityLabel={t('screen.visitsShortcut.a11y')}
                 onPress={() =>
                   router.push({
                     pathname: '/shifts',
@@ -461,7 +467,7 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
             ) : (
               <Card
                 variant="muted"
-                accessibilityLabel="Abrir calendarios de visitas y turnos"
+                accessibilityLabel={t('screen.visitsShortcut.a11y')}
                 onPress={() =>
                   router.push({
                     pathname: '/shifts',
@@ -478,13 +484,13 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
             {canCoordinate ? (
               <View className="gap-3.5 pt-1">
                 <SectionHeader
-                  title="Rutinas"
-                  subtitle="Programación recurrente"
+                  title={t('routines.sectionTitle')}
+                  subtitle={t('routines.sectionSubtitle')}
                   dualRole={isDualRole}
                 />
 
                 <Button
-                  label="Nueva rutina"
+                  label={t('routines.new')}
                   variant="brand"
                   size="md"
                   rightIcon={
@@ -498,13 +504,13 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
                   <View className="items-center gap-2 py-6">
                     <ActivityIndicator color={theme.brand.primary} />
                     <AppText variant="body2" tone="muted">
-                      Cargando rutinas…
+                      {t('routines.loading')}
                     </AppText>
                   </View>
                 ) : routines.length === 0 ? (
                   <Card variant="muted" className="px-4 py-4">
                     <Text className="font-sans text-[14px] leading-[20px] text-ink-muted">
-                      Todavía no hay rutinas configuradas.
+                      {t('routines.empty')}
                     </Text>
                   </Card>
                 ) : (
@@ -519,7 +525,7 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
                         trailingAction={
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityLabel={`Editar rutina ${routine.title}`}
+                            accessibilityLabel={t('routines.editA11y', { title: routine.title })}
                             hitSlop={8}
                             onPress={(event) => {
                               event.stopPropagation?.();
@@ -543,12 +549,14 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
 
                         <View className="flex-row flex-wrap items-center gap-2">
                           <Badge label={describeRule(routine.rule, today)} tone="brand" />
-                          {routine.isCritical ? <Badge label="Crítica" tone="warning" /> : null}
+                          {routine.isCritical ? (
+                            <Badge label={t('routines.critical')} tone="warning" />
+                          ) : null}
                         </View>
 
                         <View className="mt-1 flex-row gap-2">
                           <Button
-                            label="Editar"
+                            label={t('common:actions.edit')}
                             variant="outline"
                             size="sm"
                             leftIcon={
@@ -561,7 +569,7 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
                             onPress={() => openRoutineSheet(routine)}
                           />
                           <Button
-                            label="Eliminar"
+                            label={t('common:actions.delete')}
                             variant="danger"
                             size="sm"
                             leftIcon={

@@ -5,6 +5,7 @@ import type { HealthResponse } from '@/api/types';
 import { database } from '@/database';
 import { countPendingChanges } from '@/database/pendingChanges';
 import { onDatabaseSynced, syncDatabase } from '@/database/sync';
+import { t } from '@/i18n/core';
 import { SyncManager } from '@/sync/SyncManager';
 
 /** Device-local key; WatermelonDB wipes local storage together with the database on reset. */
@@ -24,7 +25,7 @@ export const syncManager = new SyncManager({
       timeout,
     });
     if (data.status !== 'UP')
-      throw new ApiError('Servidor no disponible.', { code: 'NETWORK_ERROR' });
+      throw new ApiError(t('errors:network.serverUnavailable'), { code: 'NETWORK_ERROR' });
   },
   synchronize: syncDatabase,
   classifyError: (error) => {
@@ -39,7 +40,7 @@ onDatabaseSynced((syncedAt) => syncManager.markSynced(syncedAt));
 
 export async function runSync(): Promise<void> {
   if (!(await syncManager.requestSync()))
-    throw new Error(syncManager.getSnapshot().error ?? 'La sincronización está pendiente.');
+    throw new Error(syncManager.getSnapshot().error ?? t('errors:sync.pending'));
 }
 
 export function runSyncSafe(): Promise<boolean> {

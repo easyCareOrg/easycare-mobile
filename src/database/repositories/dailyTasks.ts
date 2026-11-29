@@ -1,6 +1,7 @@
 import { writeLocal } from '../localWrites';
 import { Q } from '@nozbe/watermelondb';
 import { isIsoDate, occursOn, todayIso } from '@/domain/recurrence';
+import { t } from '@/i18n/core';
 import { database } from '../index';
 import { dailyTaskId, newUuid } from '../ids';
 import type { DailyTask, Routine } from '../models';
@@ -104,7 +105,7 @@ export async function ensureTasksForDate(elderlyIds: string[], date: string): Pr
 /** La tarea ya no está pendiente: el primer registro se conserva. */
 export class TaskAlreadyResolvedError extends Error {
   constructor() {
-    super('Esta tarea ya se ha registrado.');
+    super(t('activities:errors.taskAlreadyResolved'));
     this.name = 'TaskAlreadyResolvedError';
   }
 }
@@ -124,7 +125,7 @@ export type TaskOutcome = {
 export async function resolveTask(task: DailyTask, input: TaskOutcome): Promise<void> {
   const note = input.note.trim();
   if (input.outcome === 'SKIPPED' && note.length === 0) {
-    throw new Error('Indica el motivo de la omisión.');
+    throw new Error(t('activities:errors.skipReasonRequired'));
   }
 
   await writeLocal(async () => {
@@ -160,13 +161,13 @@ export async function createStandaloneTask(
 ): Promise<DailyTask> {
   const title = input.title.trim();
   if (title.length === 0) {
-    throw new Error('El nombre de la tarea es obligatorio.');
+    throw new Error(t('activities:errors.taskNameRequired'));
   }
   if (!isIsoDate(input.scheduledDate)) {
-    throw new Error('La fecha de la tarea no es válida.');
+    throw new Error(t('activities:errors.taskDateInvalid'));
   }
   if (input.scheduledDate < today) {
-    throw new Error('No se pueden añadir tareas en fechas pasadas.');
+    throw new Error(t('activities:errors.taskDateInPast'));
   }
   const notes = input.notes?.trim() ?? '';
   const id = newUuid();

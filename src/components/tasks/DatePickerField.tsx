@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import type { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Calendar, X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { isIsoDate, toIsoDate } from '@/domain/recurrence';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { iconStrokes, useRoleTheme } from '@/theme';
 import { formatIsoDate, isoDateToDate } from '@/utils/time';
 
@@ -39,10 +41,11 @@ export function DatePickerField({
   value,
   onChange,
   onClear,
-  placeholder = 'dd/mm/aaaa',
+  placeholder,
   minimumDate,
 }: DatePickerFieldProps) {
   const theme = useRoleTheme();
+  const { t, i18n } = useTranslation('activities');
   const [isIosPickerOpen, setIosPickerOpen] = useState(false);
   const [text, setText] = useState(value ?? '');
   const showClear = Boolean(onClear && value);
@@ -63,14 +66,14 @@ export function DatePickerField({
               onChange(next);
             }
           }}
-          placeholder="aaaa-mm-dd"
+          placeholder={t('datePicker.inputPlaceholder')}
           placeholderTextColor={theme.neutral.muted}
           value={text}
         />
         {showClear ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Quitar fecha"
+            accessibilityLabel={t('datePicker.clearA11y')}
             className="ml-2 h-8 w-8 items-center justify-center rounded-full active:bg-card-gray"
             onPress={() => {
               setText('');
@@ -118,14 +121,14 @@ export function DatePickerField({
           onPress={open}
         >
           <Text className={`font-sans text-[15px] ${value ? 'text-ink' : 'text-ink-muted'}`}>
-            {value ? formatIsoDate(value) : placeholder}
+            {value ? formatIsoDate(value) : (placeholder ?? t('datePicker.placeholder'))}
           </Text>
           <Calendar color={theme.brand.dark} size={16} strokeWidth={iconStrokes.regular} />
         </Pressable>
         {showClear ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Quitar fecha"
+            accessibilityLabel={t('datePicker.clearA11y')}
             className="h-12 w-12 items-center justify-center rounded-compact border-[1.5px] border-brand-border bg-card-gray active:opacity-75"
             onPress={onClear}
           >
@@ -137,7 +140,7 @@ export function DatePickerField({
       {Platform.OS === 'ios' && isIosPickerOpen ? (
         <DateTimePicker
           display="inline"
-          locale="es-ES"
+          locale={getDateBcp47Tag(i18n.language)}
           minimumDate={minimum}
           mode="date"
           onChange={handleChange}

@@ -73,9 +73,36 @@ export type IncidentRecord = {
   requiresMedicalAttention: boolean;
 };
 
+export type WeeklySummaryText = {
+  noTasks: string;
+  tasks: (completed: number, scheduled: number) => string;
+  noDoses: string;
+  medication: (administered: number, scheduled: number) => string;
+  noIncidents: string;
+  incidents: (total: number, breakdown: string) => string;
+  highlight: (severity: string, type: string, date: string) => string;
+  medicalAttention: string;
+};
+
 export type WeeklyLabels = {
   severity: Record<Severity, string>;
   incidentType: Record<string, string>;
+  /** BCP-47 tag for dates; Spanish month abbreviations when omitted. */
+  locale?: string;
+  /** Spanish when omitted: this module cannot import i18n (see header). */
+  summary?: WeeklySummaryText;
+};
+
+const SPANISH_SUMMARY_TEXT: WeeklySummaryText = {
+  noTasks: 'Sin tareas programadas.',
+  tasks: (completed, scheduled) => `Tareas: ${completed} de ${scheduled} completadas.`,
+  noDoses: 'Sin dosis programadas.',
+  medication: (administered, scheduled) =>
+    `Medicación: ${administered} de ${scheduled} dosis administradas.`,
+  noIncidents: 'Sin incidencias registradas.',
+  incidents: (total, breakdown) => `Incidencias: ${total} (${breakdown}).`,
+  highlight: (severity, type, date) => `${severity}: ${type}, ${date}.`,
+  medicalAttention: 'Requiere atención médica.',
 };
 
 export type WeeklyReport = {
@@ -132,14 +159,19 @@ export function daysInRange(range: WeekRange): string[] {
   return days;
 }
 
-function shortDate(epochMs: number): string {
+function shortDate(epochMs: number, locale?: string): string {
   const date = new Date(epochMs);
+  if (locale && !locale.toLowerCase().startsWith('es')) {
+    return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' })
+      .format(date)
+      .replace(/\.$/, '');
+  }
   return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
 }
 
-/** "26 oct – 1 nov" */
-export function formatRangeLabel(range: WeekRange): string {
-  return `${shortDate(dayStart(range.from))} – ${shortDate(dayStart(range.to))}`;
+/** "26 oct – 1 nov"; `locale` is a BCP-47 tag, Spanish when omitted. */
+export function formatRangeLabel(range: WeekRange, locale?: string): string {
+  return `${shortDate(dayStart(range.from), locale)} – ${shortDate(dayStart(range.to), locale)}`;
 }
 
 function count<T>(values: T[], value: T): number {
@@ -228,17 +260,16 @@ function summaryLines(
   incidents: IncidentRecord[],
   labels: WeeklyLabels,
 ): string[] {
+  const text = labels.summary ?? SPANISH_SUMMARY_TEXT;
   const lines = [
-    tasks.scheduled === 0
-      ? 'Sin tareas programadas.'
-      : `Tareas: ${tasks.completed} de ${tasks.scheduled} completadas.`,
+    tasks.scheduled === 0 ? text.noTasks : text.tasks(tasks.completed, tasks.scheduled),
     medication.scheduled === 0
-      ? 'Sin dosis programadas.'
-      : `Medicación: ${medication.administered} de ${medication.scheduled} dosis administradas.`,
+      ? text.noDoses
+      : text.medication(medication.administered, medication.scheduled),
   ];
 
   if (incidents.length === 0) {
-    lines.push('Sin incidencias registradas.');
+    lines.push(text.noIncidents);
     return lines;
   }
 
@@ -249,18 +280,29 @@ function summaryLines(
     .filter((item) => item.total > 0)
     .map((item) => `${labels.severity[item.severity]} ${item.total}`)
     .join(', ');
-  lines.push(`Incidencias: ${incidents.length} (${breakdown}).`);
+  lines.push(text.incidents(incidents.length, breakdown));
 
   incidents
     .filter((incident) => incident.severity === 'CRITICAL' || incident.severity === 'HIGH')
     .forEach((incident) => {
-      const attention = incident.requiresMedicalAttention ? ' Requiere atención médica.' : '';
+      const highlight = text.highlight(
+        labels.severity[incident.severity],
+        labels.incidentType[incident.type] ?? incident.type,
+        shortDate(incident.occurredAt, labels.locale),
+      );
       lines.push(
-        `${labels.severity[incident.severity]}: ${labels.incidentType[incident.type] ?? incident.type}, ${shortDate(incident.occurredAt)}.${attention}`,
+        incident.requiresMedicalAttention ? `${highlight} ${text.medicalAttention}` : highlight,
       );
     });
 
   return lines;
+}
+
+export function buildWeeklySummaryLines(
+  report: Pick<WeeklyReport, 'tasks' | 'medication' | 'incidents'>,
+  labels: WeeklyLabels,
+): string[] {
+  return summaryLines(report.tasks, report.medication, report.incidents, labels);
 }
 
 export function buildWeeklyReport(input: WeeklyReportInput, labels: WeeklyLabels): WeeklyReport {

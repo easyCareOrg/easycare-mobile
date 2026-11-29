@@ -1,0 +1,93 @@
+{
+  "summary": {
+    "noTasks": "Sin tareas programadas.",
+    "tasks": "Tareas: {{completed}} de {{scheduled}} completadas.",
+    "noDoses": "Sin dosis programadas.",
+    "medication": "Medicación: {{administered}} de {{scheduled}} dosis administradas.",
+    "noIncidents": "Sin incidencias registradas.",
+    "incidents": "Incidencias: {{total}} ({{breakdown}}).",
+    "highlight": "{{severity}}: {{type}}, {{date}}.",
+    "medicalAttention": "Requiere atención médica."
+  },
+  "medicationFallback": "Medicamento",
+  "shared": {
+    "summaryTitle": "Resumen de la semana",
+    "generated": "Generado {{date}}",
+    "tasks": "Tareas",
+    "noTasks": "Sin tareas programadas",
+    "medication": "Medicación",
+    "noDoses": "Sin dosis programadas",
+    "skipped": "{{total}} saltadas",
+    "unrecorded": "{{total}} sin registrar",
+    "doseUnrecorded": "Sin registrar",
+    "medicalAttention": "Atención médica",
+    "vitalCount_one": "{{count}} medición",
+    "vitalCount_other": "Media de {{count}}",
+    "weight": "Peso"
+  },
+  "screen": {
+    "loading": "Cargando informes…",
+    "titleList": "Informes semanales",
+    "titleDetail": "Informe semanal",
+    "subtitle": "Resumen de los últimos 7 días ({{range}})",
+    "offline": "Sin conexión: se usan los datos guardados en el móvil",
+    "errors": {
+      "generate": "No se pudo generar el informe. Inténtalo de nuevo.",
+      "export": "No se pudo generar el PDF. Inténtalo de nuevo."
+    },
+    "access": {
+      "coordinatorOnlyTitle": "Acceso solo para coordinadores",
+      "coordinatorOnlyMessage": "Los informes semanales son solo para el coordinador familiar.",
+      "noElderlyTitle": "Sin persona mayor activa",
+      "noElderlyMessage": "Selecciona una persona mayor para consultar o generar sus informes semanales.",
+      "backHome": "Volver a Inicio"
+    },
+    "export": {
+      "short": "PDF…",
+      "label": "Exportar PDF",
+      "generating": "Generando PDF…",
+      "a11y": "Exportar informe en PDF",
+      "a11yGenerating": "Generando PDF"
+    },
+    "generating": {
+      "title": "Generando informe…",
+      "subtitle": "Recopilando tareas, medicación, constantes e incidencias"
+    },
+    "newReport": {
+      "title": "Nuevo informe semanal",
+      "period": "Periodo {{range}} · Guardado solo en este dispositivo",
+      "generate": "Generar informe de esta semana"
+    },
+    "history": {
+      "title": "Informes anteriores",
+      "loading": "Cargando informes guardados…",
+      "emptyTitle": "Sin informes guardados",
+      "emptyMessage": "Todavía no hay informes guardados en este dispositivo.",
+      "itemA11y": "Informe del {{range}}",
+      "badgeTasks": "Tareas {{completed}}/{{scheduled}}",
+      "badgeMedication": "Medicación {{administered}}/{{scheduled}}",
+      "badgeIncidents": "Incidencias {{total}}"
+    }
+  },
+  "view": {
+    "emptyTitle": "Sin registros esta semana",
+    "emptyMessage": "Cuando se registre actividad de {{name}} podrás ver su informe.",
+    "tasksProgressA11y": "Tareas completadas: {{percent}}%",
+    "medicationProgressA11y": "Medicación administrada: {{percent}}%",
+    "notAdministered": "{{total}} sin administrar",
+    "vitalsTitle": "Constantes vitales",
+    "vitalsSubtitle": "Valores medios de la semana",
+    "incidents": "Incidencias",
+    "omittedDoses": "Dosis omitidas"
+  },
+  "pdf": {
+    "title": "Informe semanal de cuidados",
+    "omittedDoses": "Dosis omitidas ({{total}})",
+    "vitals": "Constantes vitales · media",
+    "incidents": "Incidencias ({{total}})",
+    "page": "Página {{page}} de {{total}}",
+    "fileNamePrefix": "Informe",
+    "shareTitle": "Compartir informe semanal",
+    "shareUnavailable": "Compartir no está disponible en este dispositivo"
+  }
+}

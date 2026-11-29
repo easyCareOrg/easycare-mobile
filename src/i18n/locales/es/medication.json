@@ -1,0 +1,307 @@
+{
+  "doseStatus": {
+    "pending": "Pendiente",
+    "administered": "Tomado",
+    "omitted": "Omitido",
+    "refused": "Rechazado"
+  },
+  "elderlyDoseStatus": {
+    "pending": "Pendiente",
+    "administered": "Registrada",
+    "notAdministered": "No administrada"
+  },
+  "format": {
+    "pill": "Pastilla",
+    "liquid": "Líquido",
+    "injection": "Inyección",
+    "drops": "Gotas"
+  },
+  "frequency": {
+    "short": "c/{{hours}}h"
+  },
+  "validation": {
+    "nameRequired": "Escribe el nombre comercial del medicamento.",
+    "nameTooLong": "El nombre no puede superar los {{max}} caracteres.",
+    "activeIngredientTooLong": "El principio activo no puede superar los {{max}} caracteres.",
+    "formatRequired": "Elige el formato del medicamento.",
+    "medicationRequired": "Elige un medicamento.",
+    "doseRequired": "Escribe la dosis a administrar, por ejemplo 10 mg.",
+    "dosePositive": "La dosis debe ser mayor que cero.",
+    "doseFormat": "La dosis debe llevar un número y su unidad, por ejemplo 10 mg o 0,5 comprimidos.",
+    "unitTooLong": "La unidad no puede superar los {{max}} caracteres.",
+    "frequencyRequired": "Elige cada cuántas horas se toma.",
+    "frequencyInteger": "La frecuencia debe ser un número entero de horas, mayor que cero.",
+    "frequencyTooHigh": "La frecuencia no puede superar las {{max}} horas.",
+    "intakeTimeInvalid": "La hora de toma no es válida.",
+    "startDateInvalid": "La fecha de inicio no es válida.",
+    "endDateInvalid": "La fecha de fin no es válida.",
+    "endDateBeforeStart": "La fecha de fin no puede ser anterior al inicio.",
+    "instructionsTooLong": "Las instrucciones no pueden superar los {{max}} caracteres.",
+    "reasonOmittedRequired": "Escribe el motivo por el que se ha omitido la toma.",
+    "reasonRefusedRequired": "Escribe el motivo por el que se ha rechazado la toma.",
+    "reasonTooLong": "El motivo no puede superar los {{max}} caracteres."
+  },
+  "errors": {
+    "loadFailed": "No se pudo cargar la medicación.",
+    "invalidMedication": "Revisa los datos del medicamento.",
+    "invalidPrescription": "Revisa los datos de la pauta médica.",
+    "medicationUnavailable": "El medicamento elegido ya no está disponible.",
+    "doseAlreadyRecorded": "Esta toma ya se ha registrado.",
+    "doseWrongDay": "Esta toma no corresponde al día que estás consultando.",
+    "doseNoLongerScheduled": "Esta toma ya no está prevista en la pauta.",
+    "scanFormatRequired": "Elige el formato del medicamento en todos los ítems seleccionados.",
+    "scanMedicationIncomplete": "Revisa los datos del medicamento: hay campos sin completar.",
+    "scanPrescriptionIncomplete": "Revisa las pautas: hay campos obligatorios sin completar.",
+    "scanConfirmDuplicates": "Confirma explícitamente los medicamentos duplicados antes de guardar."
+  },
+  "doseRecording": {
+    "success": {
+      "administered": "Toma registrada como administrada.",
+      "omitted": "Toma registrada como omitida.",
+      "refused": "Toma registrada como rechazada."
+    },
+    "alreadyAdministeredAt": "Esta toma ya se registró como administrada a las {{time}}. Se conserva el registro original.",
+    "alreadyAdministered": "Esta toma ya se registró como administrada. Se conserva el registro original.",
+    "alreadyNotAdministered": "Esta toma ya se registró como no administrada. Se conserva el registro original."
+  },
+  "health": {
+    "title": "Salud",
+    "loading": "Cargando salud…",
+    "offline": {
+      "caregiver": "Sin conexión. Puedes consultar lo ya descargado y registrar tomas; se enviarán al recuperar la red.",
+      "coordinator": "Sin conexión. Puedes consultar y gestionar pautas guardadas; se sincronizarán al recuperar la red."
+    },
+    "noElderly": {
+      "title": "Sin persona mayor asignada",
+      "coordinator": "Todavía no hay adultos mayores en tu círculo. Aparecerán aquí cuando se sincronicen.",
+      "caregiver": "No tienes ninguna persona mayor asignada en este dispositivo."
+    },
+    "prescriptionsSection": "Pautas Médicas",
+    "stats": {
+      "taken": "Tomadas",
+      "pending": "Pendientes",
+      "total": "Total"
+    },
+    "newMedicationRecord": "Registrar nueva medicación",
+    "medicationButton": "Medicamento",
+    "newMedicationA11y": "Nuevo medicamento",
+    "noDosesToday": "Hoy no hay tomas programadas.",
+    "otherPrescriptions": "Otras pautas configuradas",
+    "noPrescriptions": "Este adulto mayor todavía no tiene pautas médicas.",
+    "saveError": "No se ha podido guardar. Tus datos siguen aquí, inténtalo de nuevo.",
+    "saveErrorWithReason": "No se ha podido guardar: {{reason}} Tus datos siguen aquí, inténtalo de nuevo.",
+    "deleteConfirm": {
+      "title": "Eliminar pauta",
+      "message": "¿Quieres eliminar la pauta de «{{name}}»?"
+    },
+    "everyHours": "Cada {{hours}}h",
+    "permission": {
+      "title": "Permiso necesario",
+      "camera": "Activa el acceso a la cámara para escanear recetas.",
+      "library": "Activa el acceso a la galería para escanear recetas."
+    },
+    "captureFailed": "No se ha podido capturar la imagen. Inténtalo de nuevo.",
+    "scanPicker": {
+      "title": "Escanear receta",
+      "message": "Elige el origen de la foto",
+      "library": "Galería",
+      "camera": "Cámara"
+    },
+    "toast": {
+      "medicationAdded": "Medicamento añadido.",
+      "prescriptionUpdated": "Pauta médica actualizada.",
+      "prescriptionAdded": "Pauta médica añadida.",
+      "prescriptionDeleted": "Pauta médica eliminada.",
+      "medicalRecordUpdated": "Ficha médica actualizada."
+    },
+    "thisMedication": "este medicamento",
+    "deleteFailed": "No se ha podido eliminar la pauta. Inténtalo de nuevo.",
+    "editPrescriptionA11y": "Editar pauta de {{name}}",
+    "medicationUnavailable": "Medicamento no disponible",
+    "activeIngredient": "Principio activo: {{value}}",
+    "dose": {
+      "exceptionA11y": "{{name}}, {{status}}. Ver detalle del registro",
+      "recordAtA11y": "Registrar administración de {{name}} de las {{time}}",
+      "alreadyRecordedA11y": "{{name}} ya registrada como {{status}}",
+      "accordionA11y": "{{name}}, {{dose}}, prevista a las {{time}}, {{status}}",
+      "takenAt": "Tomado · {{time}}",
+      "record": "Registrar toma",
+      "recordA11y": "Registrar administración de {{name}}"
+    },
+    "prescription": {
+      "accordionA11y": "{{name}}, {{dose}}, cada {{hours}} horas, a las {{time}}",
+      "edit": "Editar pauta"
+    }
+  },
+  "doseSheet": {
+    "scheduled": "{{dose}} · Programado a las {{time}}",
+    "reasonLabel": "Motivo de excepción (Omitido / Rechazado)",
+    "reasonA11y": "Motivo de excepción",
+    "reasonPlaceholder": "Ej: Estaba dormido, se han acabado, náuseas previas…"
+  },
+  "elderly": {
+    "title": "Medicación de hoy",
+    "subtitle": "Consulta tus tomas y confirma cuando las hayas tomado.",
+    "loading": "Cargando medicación…",
+    "downloading": "Descargando tu medicación…",
+    "empty": "No tienes tomas previstas para hoy",
+    "medicationFallback": "Medicamento",
+    "doseA11y": "{{name}}, {{dose}}, a las {{time}}, {{status}}",
+    "recordedAt": "Registrada a las {{time}}",
+    "recordA11y": "Registrar toma de {{name}}",
+    "closeNotice": "Cerrar aviso",
+    "confirmSheet": {
+      "title": "Confirmar toma",
+      "body": "Vas a registrar <bold>{{name}}</bold>, {{dose}}, prevista a las {{time}}."
+    },
+    "toast": {
+      "recorded": "Toma registrada.",
+      "alreadyRecorded": "Esta toma ya estaba registrada.",
+      "alreadyNotAdministered": "Esta toma ya se registró como no administrada.",
+      "rejoinedCircle": "Te has unido de nuevo al círculo de cuidado."
+    }
+  },
+  "history": {
+    "title": "Historial médico",
+    "manageDocs": "Gestionar documentación",
+    "documentation": "Documentación",
+    "idCard": "Ficha de identificación",
+    "idCardA11y": "Abrir ficha de identificación en ficha de emergencia",
+    "allergyCard": "Carnet Alergias",
+    "allergyCardA11y": "Abrir carnet de alergias en ficha de emergencia",
+    "allergyCardWithCountA11y": "Abrir carnet de alergias, {{summary}}",
+    "allergiesCount_one": "{{count}} alergia registrada",
+    "allergiesCount_other": "{{count}} alergias registradas",
+    "view": "Ver",
+    "prescriptions": "Recetas médicas",
+    "pendingReview_one": "{{count}} por revisar",
+    "pendingReview_other": "{{count}} por revisar",
+    "scanning": "Escaneando…",
+    "noScans": "Todavía no hay recetas escaneadas. Usa «Escanear receta» para digitalizar una y crear sus pautas automáticamente.",
+    "reports": "Informes médicos",
+    "noReports": "Todavía no hay informes semanales guardados en este dispositivo.",
+    "openReportA11y": "Abrir informe semanal del {{range}}",
+    "exportReportA11y": "Exportar informe del {{range}} en PDF",
+    "reportSummary": "Medicación {{medsDone}}/{{medsTotal}} · Tareas {{tasksDone}}/{{tasksTotal}}",
+    "reportNoData": "Este informe no tiene registros para exportar en PDF.",
+    "pdfFailed": "No se pudo generar el PDF. Inténtalo de nuevo.",
+    "generateReport": "Generar informe",
+    "viewAll": "Ver todos"
+  },
+  "historyActions": {
+    "title": "Documentación e historial",
+    "subtitle": "Elige qué acción quieres realizar sobre la documentación médica.",
+    "scan": "Escanear receta",
+    "scanning": "Escaneando receta…",
+    "scanDescription": "Digitaliza una receta desde la cámara o la galería",
+    "weeklyReport": "Generar informe semanal",
+    "weeklyReportDescription": "Crea el resumen de los últimos 7 días y expórtalo en PDF",
+    "editMedical": "Editar datos médicos",
+    "editMedicalDescription": "Actualiza alergias, patologías, nº SIP y médico de cabecera",
+    "emergencyCard": "Ver ficha de emergencia",
+    "emergencyCardDescription": "Consulta identificación, alergias y contactos sin conexión"
+  },
+  "medicationForm": {
+    "nameLabel": "Nombre comercial *",
+    "nameA11y": "Nombre comercial",
+    "namePlaceholder": "Ej: Paracetamol Cinfa",
+    "activeIngredientLabel": "Principio activo (opcional)",
+    "activeIngredientA11y": "Principio activo",
+    "activeIngredientPlaceholder": "Ej: Paracetamol",
+    "formatLabel": "Formato *",
+    "formatA11y": "Formato",
+    "saveAndPrescribe": "Añadir y crear pauta →",
+    "saveOnly": "Solo añadir"
+  },
+  "prescriptionForm": {
+    "newTitle": "Nueva pauta médica",
+    "editTitle": "Editar pauta médica",
+    "medicationLabel": "Medicamento *",
+    "medicationA11y": "Medicamento",
+    "medicationPlaceholder": "Selecciona un medicamento",
+    "noMedications": "Aún no hay medicamentos. Crea uno con «+ Medicamento».",
+    "doseLabel": "Dosis *",
+    "doseA11y": "Dosis",
+    "dosePlaceholder": "Ej: 10 mg",
+    "frequencyLabel": "Cada (horas) *",
+    "frequencyA11y": "Cada (horas)",
+    "frequencyPlaceholder": "Selecciona la frecuencia",
+    "intakeTimeLabel": "Hora de toma *",
+    "startDateLabel": "Fecha inicio *",
+    "endDateLabel": "Fecha fin (opcional)",
+    "instructionsLabel": "Instrucciones especiales (opcional)",
+    "instructionsA11y": "Instrucciones especiales",
+    "instructionsPlaceholder": "Ej: En ayunas con un vaso de agua",
+    "saveChanges": "Guardar cambios",
+    "add": "Añadir pauta"
+  },
+  "scan": {
+    "notDetected": "No detectado",
+    "reviewDisclaimer": "Revisa y confirma cada medicamento frente a la receta física antes de guardar. Esta herramienta es solo de apoyo administrativo",
+    "unreadableMessage": "No se han podido leer medicamentos en la imagen. Prueba con una foto más nítida",
+    "unreadable": "No legible",
+    "duplicateBanner": "Ya existe una pauta activa para este medicamento",
+    "duplicateHint": "Si confirmas, se creará una pauta adicional.",
+    "status": {
+      "pending": "Pendiente de subir",
+      "uploading": "Subiendo...",
+      "uploaded": "Subido al servidor",
+      "processing": "Procesando...",
+      "extracting": "Extrayendo medicamentos...",
+      "completed": "Lista para revisar",
+      "error": "Error"
+    },
+    "fields": {
+      "name": "Nombre *",
+      "start": "Inicio *",
+      "end": "Fin (opcional)",
+      "instructions": "Instrucciones"
+    },
+    "card": {
+      "title": "Escaneo de receta",
+      "openA11y": "Abrir detalle del escaneo de receta"
+    }
+  },
+  "scanDetail": {
+    "title": "Revisión de receta",
+    "loading": "Cargando escaneo…",
+    "loadingItems": "Cargando medicamentos detectados…",
+    "unavailable": {
+      "title": "Escaneo no disponible",
+      "message": "Este escaneo ya no está disponible."
+    },
+    "restricted": {
+      "title": "Acceso restringido",
+      "message": "Solo el familiar coordinador puede revisar escaneos de receta."
+    },
+    "permission": {
+      "camera": "Activa el acceso a la cámara para volver a escanear.",
+      "library": "Activa el acceso a la galería para volver a escanear."
+    },
+    "newPhoto": {
+      "title": "Nueva foto",
+      "message": "Elige el origen de la foto para reintentar"
+    },
+    "retryFailed": "No se ha podido reintentar. Inténtalo de nuevo.",
+    "discard": "Descartar",
+    "discardAll": "Descartar todo",
+    "discardFailed": "No se ha podido descartar el escaneo.",
+    "discardConfirm": {
+      "title": "Descartar escaneo",
+      "message": "¿Descartar este escaneo y todos sus borradores?"
+    },
+    "completeRequired": "Completa los campos obligatorios marcados como «No detectado».",
+    "saveFailed": "No se han podido guardar las pautas.",
+    "duplicateConfirm": {
+      "title": "Pauta duplicada",
+      "message": "Ya existe una pauta activa para al menos un medicamento. ¿Crear pauta adicional?",
+      "confirm": "Crear igual"
+    },
+    "unreadableTitle": "Receta no legible",
+    "errorTitle": "Error al procesar",
+    "errorMessage": "Ha fallado el procesamiento. Puedes reintentarlo.",
+    "noDrafts": "No hay borradores pendientes de revisar.",
+    "closeScan": "Cerrar escaneo",
+    "saveToEmar": "Guardar en eMAR"
+  }
+}

@@ -2,7 +2,8 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
-import { Bell, Info, KeyRound, LogOut, Trash2, User } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
+import { Bell, Globe, Info, KeyRound, LogOut, Trash2, User } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
 import {
   AccessibilityCircleIcon,
@@ -24,9 +25,11 @@ import {
   type ProfilePlaceholderKey,
 } from '@/domain/profile';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
+import { useI18n } from '@/i18n';
 import { iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 import {
   DeleteAccountConfirmSheet,
+  LanguagePreferenceSheet,
   MyProfileSheet,
   ProfilePlaceholderSheet,
 } from './ProfileModals';
@@ -38,8 +41,11 @@ export default function ProfileScreen() {
   const theme = useRoleTheme();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation('profile');
+  const { language, languages } = useI18n();
 
   const [profileSheetOpen, setProfileSheetOpen] = useState(false);
+  const [languageSheetOpen, setLanguageSheetOpen] = useState(false);
   const [placeholderKey, setPlaceholderKey] = useState<ProfilePlaceholderKey | null>(null);
   const [joinCircleOpen, setJoinCircleOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -87,9 +93,14 @@ export default function ProfileScreen() {
         onClose={() => setPlaceholderKey(null)}
       />
 
+      <LanguagePreferenceSheet
+        visible={languageSheetOpen}
+        onClose={() => setLanguageSheetOpen(false)}
+      />
+
       <JoinCircleModal
         visible={joinCircleOpen}
-        onJoined={(res) => setToast(`Te has unido al círculo de ${res.elderlyFirstName}.`)}
+        onJoined={(res) => setToast(t('toasts.joinedCircle', { name: res.elderlyFirstName }))}
         onClose={() => setJoinCircleOpen(false)}
       />
 
@@ -110,7 +121,7 @@ export default function ProfileScreen() {
         contentContainerStyle={{ paddingBottom: FLOATING_TAB_BAR_CLEARANCE + insets.bottom }}
       >
         <AppText variant="title" tone="brandDark" accessibilityRole="header">
-          Perfil
+          {t('screen.title')}
         </AppText>
 
         {/* Centered user identity block from Figma Perfil 4 + active role pill */}
@@ -176,12 +187,12 @@ export default function ProfileScreen() {
         {/* Ajustes generales */}
         <View className="gap-3.5">
           <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-            Ajustes generales
+            {t('sections.general')}
           </AppText>
 
           <View className="gap-3.5">
             <ActionRowCard
-              label="Mi perfil"
+              label={t('rows.myProfile')}
               leadingIcon={
                 <User size={iconSizes.sm} color={theme.brand.dark} strokeWidth={iconStrokes.thin} />
               }
@@ -189,7 +200,24 @@ export default function ProfileScreen() {
             />
 
             <ActionRowCard
-              label="Notificaciones"
+              label={t('language.rowLabel')}
+              leadingIcon={
+                <Globe
+                  size={iconSizes.sm}
+                  color={theme.brand.dark}
+                  strokeWidth={iconStrokes.thin}
+                />
+              }
+              trailing={
+                <Text className="font-sans-medium text-[13px] leading-[18px] text-ink-muted">
+                  {languages[language].nativeName}
+                </Text>
+              }
+              onPress={() => setLanguageSheetOpen(true)}
+            />
+
+            <ActionRowCard
+              label={t('rows.notifications')}
               leadingIcon={
                 <Bell size={iconSizes.sm} color={theme.brand.dark} strokeWidth={iconStrokes.thin} />
               }
@@ -197,13 +225,13 @@ export default function ProfileScreen() {
             />
 
             <ActionRowCard
-              label="Accesibilidad"
+              label={t('rows.accessibility')}
               leadingIcon={<AccessibilityCircleIcon size={iconSizes.sm} color={theme.brand.dark} />}
               onPress={() => setPlaceholderKey('accessibility')}
             />
 
             <ActionRowCard
-              label="FAQ"
+              label={t('rows.faq')}
               leadingIcon={
                 <Info size={iconSizes.sm} color={theme.brand.dark} strokeWidth={iconStrokes.thin} />
               }
@@ -215,13 +243,13 @@ export default function ProfileScreen() {
         {/* Gestión de círculo (additive by role) */}
         <View className="gap-3.5">
           <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-            Gestión de círculo
+            {t('sections.circle')}
           </AppText>
 
           <View className="gap-2.5">
             {circleActions.includes('care-circle') ? (
               <ActionRowCard
-                label="Círculo de cuidado"
+                label={t('rows.careCircle')}
                 leadingIcon={<CareCircleIcon size={iconSizes.sm} color={theme.brand.dark} />}
                 onPress={() => router.push('/care-circle' as Href)}
               />
@@ -229,7 +257,7 @@ export default function ProfileScreen() {
 
             {circleActions.includes('join-circle') ? (
               <ActionRowCard
-                label="Unirme a otro círculo"
+                label={t('rows.joinCircle')}
                 leadingIcon={
                   <KeyRound
                     size={iconSizes.sm}
@@ -246,13 +274,13 @@ export default function ProfileScreen() {
         {/* Zona de peligro (homogeneous row sizing with the rest of Profile) */}
         <View className="gap-3.5">
           <AppText variant="subtitle" tone="danger" accessibilityRole="header">
-            Zona de peligro
+            {t('sections.danger')}
           </AppText>
 
           <View className="gap-2.5">
             <ActionRowCard
-              label={isLoggingOut ? 'Comprobando cambios…' : 'Cerrar sesión'}
-              accessibilityLabel="Cerrar sesión"
+              label={isLoggingOut ? t('rows.loggingOut') : t('rows.logout')}
+              accessibilityLabel={t('rows.logout')}
               disabled={busy}
               leadingIcon={
                 isLoggingOut ? (
@@ -270,8 +298,10 @@ export default function ProfileScreen() {
 
             <ActionRowCard
               tone="danger"
-              label={isDeletingAccount ? 'Borrando cuenta…' : 'Borrar cuenta (pruebas onboarding)'}
-              accessibilityLabel="Borrar cuenta"
+              label={
+                isDeletingAccount ? t('deleteAccount.deleting') : t('rows.deleteAccountTesting')
+              }
+              accessibilityLabel={t('rows.deleteAccount')}
               disabled={busy}
               leadingIcon={
                 isDeletingAccount ? (

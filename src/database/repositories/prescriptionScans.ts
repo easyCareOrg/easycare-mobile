@@ -1,5 +1,6 @@
 import { Q } from '@nozbe/watermelondb';
 import { File } from 'expo-file-system';
+import { t } from '@/i18n/core';
 import { database } from '../index';
 import { writeLocal } from '../localWrites';
 import type {
@@ -17,7 +18,7 @@ export async function createPrescriptionScan(params: {
 }): Promise<PrescriptionScan> {
   const localUri = params.localUri.trim();
   if (!localUri) {
-    throw new Error('La imagen es obligatoria.');
+    throw new Error(t('errors:generic.imageRequired'));
   }
 
   return writeLocal(async () => {
@@ -76,7 +77,7 @@ export async function replacePrescriptionScanLocalImage(
 ): Promise<void> {
   const nextUri = localUri.trim();
   if (!nextUri) {
-    throw new Error('La imagen es obligatoria.');
+    throw new Error(t('errors:generic.imageRequired'));
   }
 
   const previousPath = scan.localImagePath;

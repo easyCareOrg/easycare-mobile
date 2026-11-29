@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, Platform, Text, View } from 'react-native';
 import { CalendarDays, Plus, WifiOff } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
@@ -44,19 +45,18 @@ type Props = {
 
 type FormState = { visit: Visit | null; token: LocalWriteToken; contextKey: string };
 
-const NOT_DOWNLOADED = 'Aún no hay datos descargados. Conéctate a Internet para sincronizar';
+type DeleteCopy = { title: string; message: string; cancel: string; confirm: string };
 
-function confirmDelete(title: string, onConfirm: () => void) {
-  const message = `¿Eliminar la visita «${title}»? Si no hay conexión, la baja quedará pendiente de sincronizar.`;
+function confirmDelete(copy: DeleteCopy, onConfirm: () => void) {
   if (Platform.OS === 'web') {
-    if (window.confirm(message)) {
+    if (window.confirm(copy.message)) {
       onConfirm();
     }
     return;
   }
-  Alert.alert('Eliminar visita', message, [
-    { text: 'Cancelar', style: 'cancel' },
-    { text: 'Eliminar', style: 'destructive', onPress: onConfirm },
+  Alert.alert(copy.title, copy.message, [
+    { text: copy.cancel, style: 'cancel' },
+    { text: copy.confirm, style: 'destructive', onPress: onConfirm },
   ]);
 }
 
@@ -80,6 +80,7 @@ export function VisitsPanel({
   onSaved,
 }: Props) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['shifts', 'common', 'errors']);
   const isDualRole = canCoordinate && canCaregive;
   const showDualEmptyIcon = isDualRole || (!canCoordinate && !canCaregive);
   const { user } = useAuth();
@@ -132,12 +133,12 @@ export function VisitsPanel({
   const membersMessage = membersReady
     ? null
     : candidatesLoading
-      ? 'Cargando miembros del círculo…'
+      ? t('visits.members.loading')
       : !circleDownloaded
         ? offline
-          ? 'Conéctate a Internet para descargar los miembros del círculo'
-          : 'Descargando miembros del círculo…'
-        : 'No hay miembros activos en el círculo a quien asignar la visita.';
+          ? t('visits.members.connectToDownload')
+          : t('visits.members.downloading')
+        : t('visits.members.none');
   const isMembersWarning = Boolean(
     membersMessage && !candidatesLoading && (offline || circleDownloaded),
   );
@@ -158,9 +159,9 @@ export function VisitsPanel({
       candidates.map((candidate) => ({
         value: candidate.userId,
         label: formatAttendee(candidate),
-        description: candidate.isCurrentUser ? 'Tú' : undefined,
+        description: candidate.isCurrentUser ? t('visits.you') : undefined,
       })),
-    [candidates],
+    [candidates, t],
   );
 
   function openForm(visit: Visit | null) {
@@ -175,7 +176,7 @@ export function VisitsPanel({
   async function submit(input: VisitInput) {
     if (!user || !elderlyId || !form || form.contextKey !== contextKey) {
       setForm(null);
-      setActionError('El contexto de cuidado ha cambiado.');
+      setActionError(t('errors:localWrite.careContextChanged'));
       return;
     }
     setSaving(true);
@@ -187,15 +188,11 @@ export function VisitsPanel({
         await createVisit(user, elderlyId, input, form.token, today);
       }
       setForm(null);
-      onSaved(
-        offline
-          ? 'Visita guardada en el dispositivo. Pendiente de sincronizar.'
-          : 'Visita guardada.',
-      );
+      onSaved(offline ? t('visits.toast.savedOffline') : t('visits.toast.saved'));
       // Background push; never blocks the UI or shows network errors here.
       void runSyncSafe();
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : 'No se pudo guardar la visita.');
+      setFormError(error instanceof Error ? error.message : t('visits.errors.saveFailed'));
     } finally {
       setSaving(false);
     }
@@ -207,18 +204,24 @@ export function VisitsPanel({
     }
     const token = captureLocalWriteToken(userId, elderlyId);
     const openedKey = contextKey;
-    confirmDelete(visit.title, () => {
+    const copy = {
+      title: t('visits.delete.title'),
+      message: t('visits.delete.message', { title: visit.title }),
+      cancel: t('common:actions.cancel'),
+      confirm: t('common:actions.delete'),
+    };
+    confirmDelete(copy, () => {
       void (async () => {
         try {
           if (openedKey !== contextKey) {
-            throw new Error('El contexto de cuidado ha cambiado.');
+            throw new Error(t('errors:localWrite.careContextChanged'));
           }
           await deleteVisit(user, visit, token);
           setDetailId(null);
-          onSaved('Visita eliminada.');
+          onSaved(t('visits.toast.deleted'));
           void runSyncSafe();
         } catch (error) {
-          setActionError(error instanceof Error ? error.message : 'No se pudo eliminar la visita.');
+          setActionError(error instanceof Error ? error.message : t('visits.errors.deleteFailed'));
         }
       })();
     });
@@ -231,16 +234,16 @@ export function VisitsPanel({
     <View className="gap-4">
       <View className="flex-row flex-wrap items-center justify-between gap-3">
         <SectionHeader
-          title="Próximas visitas"
+          title={t('visits.panel.title')}
           subtitle={
-            canCoordinate ? 'Organiza citas y profesionales' : 'Consulta tus próximas citas'
+            canCoordinate ? t('visits.panel.subtitleCoordinator') : t('visits.panel.subtitle')
           }
           className="min-w-[180px] flex-1"
         />
         {canCoordinate ? (
           <Button
-            label="Nueva visita"
-            accessibilityLabel="Nueva visita"
+            label={t('visits.newVisit')}
+            accessibilityLabel={t('visits.newVisit')}
             variant="brand"
             size="sm"
             leftIcon={<Plus size={15} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />}
@@ -279,7 +282,7 @@ export function VisitsPanel({
       {isLoading ? (
         <View className="items-center gap-2.5 py-10">
           <ActivityIndicator color={theme.brand.primary} />
-          <Text className="font-sans text-[13px] text-ink-muted">Cargando visitas…</Text>
+          <Text className="font-sans text-[13px] text-ink-muted">{t('visits.panel.loading')}</Text>
         </View>
       ) : elderlyId === null ? (
         <Card variant="outlined" className="items-center gap-3 rounded-card p-6">
@@ -318,10 +321,10 @@ export function VisitsPanel({
             accessibilityRole="header"
             className="text-center"
           >
-            Sin persona mayor activa
+            {t('screen.noElderly.title')}
           </AppText>
           <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
-            Selecciona una persona mayor para ver su calendario de visitas.
+            {t('visits.panel.noElderlyBody')}
           </Text>
         </Card>
       ) : neverDownloaded ? (
@@ -348,19 +351,21 @@ export function VisitsPanel({
               accessibilityRole="header"
               className="text-center"
             >
-              Aún no hay datos descargados
+              {t('screen.notDownloadedTitle')}
             </AppText>
             <Text
               accessibilityLiveRegion="polite"
               className="text-center font-sans text-[14px] leading-[20px] text-ink-muted"
             >
-              {NOT_DOWNLOADED}
+              {t('sync.notDownloaded')}
             </Text>
           </Card>
         ) : (
           <View className="items-center gap-2.5 py-10">
             <ActivityIndicator color={theme.brand.primary} />
-            <Text className="font-sans text-[13px] text-ink-muted">Descargando visitas…</Text>
+            <Text className="font-sans text-[13px] text-ink-muted">
+              {t('visits.panel.downloading')}
+            </Text>
           </View>
         )
       ) : upcoming.length === 0 ? (
@@ -382,14 +387,14 @@ export function VisitsPanel({
             accessibilityRole="header"
             className="text-center"
           >
-            No hay visitas programadas
+            {t('visits.panel.emptyTitle')}
           </AppText>
           <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
-            Las próximas citas médicas y visitas en el domicilio aparecerán aquí.
+            {t('visits.panel.emptyBody')}
           </Text>
           {canCreateVisit ? (
             <Button
-              label="Nueva visita"
+              label={t('visits.newVisit')}
               variant="brand"
               size="sm"
               leftIcon={

@@ -7,10 +7,10 @@
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "easycare",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -26,8 +26,8 @@
       ]
     },
     "ios": {
-      "icon": "./assets/expo.icon",
       "infoPlist": {
+        "CFBundleAllowMixedLocalizations": true,
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         },
@@ -35,6 +35,11 @@
         "NSCameraUsageDescription": "easyCare necesita acceso a la cámara para escanear códigos QR y enviar fotos en el chat familiar.",
         "NSPhotoLibraryUsageDescription": "easyCare necesita acceso a tus fotos para enviarlas en el chat familiar."
       }
+    },
+    "locales": {
+      "es": "./locales/es.json",
+      "ca": "./locales/ca.json",
+      "en": "./locales/en.json"
     },
     "web": {
       "output": "static",
@@ -45,9 +50,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 180
         }
       ],
       [
@@ -78,6 +83,15 @@
       ],
       "@lovesworking/watermelondb-expo-plugin-sdk-52-plus",
       "expo-secure-store",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": ["es", "ca", "en"],
+            "android": ["es", "ca", "en"]
+          }
+        }
+      ],
       "@react-native-community/datetimepicker",
       [
         "expo-audio",
@@ -102,7 +116,7 @@
       [
         "expo-notifications",
         {
-          "icon": "./assets/images/icon.png",
+          "icon": "./assets/images/notification-icon.png",
           "color": "#3968D0",
           "defaultChannel": "care-alerts"
         }

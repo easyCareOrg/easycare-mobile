@@ -1,0 +1,317 @@
+{
+  "weekdays": {
+    "short": {
+      "mon": "Dl",
+      "tue": "Dt",
+      "wed": "Dc",
+      "thu": "Dj",
+      "fri": "Dv",
+      "sat": "Ds",
+      "sun": "Dg"
+    },
+    "initial": {
+      "mon": "Dl",
+      "tue": "Dt",
+      "wed": "Dc",
+      "thu": "Dj",
+      "fri": "Dv",
+      "sat": "Ds",
+      "sun": "Dg"
+    },
+    "long": {
+      "mon": "Dilluns",
+      "tue": "Dimarts",
+      "wed": "Dimecres",
+      "thu": "Dijous",
+      "fri": "Divendres",
+      "sat": "Dissabte",
+      "sun": "Diumenge"
+    }
+  },
+  "months": {
+    "short": {
+      "jan": "gen",
+      "feb": "febr",
+      "mar": "març",
+      "apr": "abr",
+      "may": "maig",
+      "jun": "juny",
+      "jul": "jul",
+      "aug": "ag",
+      "sep": "set",
+      "oct": "oct",
+      "nov": "nov",
+      "dec": "des"
+    }
+  },
+  "validation": {
+    "invalidStartDate": "La data d'inici no és vàlida.",
+    "invalidTimeFormat": "Les hores han de tindre el format HH:mm.",
+    "sameStartEnd": "L'hora de fi ha de ser diferent de la d'inici.",
+    "onceWithEndDate": "Un torn puntual no pot tindre data de fi.",
+    "onceWithWeekDays": "Un torn puntual no pot tindre dies de la setmana.",
+    "invalidAssignmentType": "El tipus d'assignació no és vàlid.",
+    "weekDaysRequired": "Selecciona almenys un dia de la setmana.",
+    "invalidWeekDays": "Els dies de la setmana no són vàlids.",
+    "invalidEndDate": "La data de fi no és vàlida.",
+    "endBeforeStart": "La data de fi no pot ser anterior a la d'inici.",
+    "notesTooLong": "Les notes no poden superar {{max}} caràcters.",
+    "duplicate": "Ja hi ha un torn repetit per a este cuidador el {{date}} amb el mateix horari ({{startTime}}–{{endTime}})."
+  },
+  "warnings": {
+    "overlap": "Solapament el {{date}}: el teu torn ({{draft}}) coincidix amb un altre ({{other}}).",
+    "gap": "Buit el {{date}} entre les {{from}} i les {{to}}.",
+    "overlapWithName": "Atenció: Este torn se solapa amb el torn de {{name}} ({{other}}).",
+    "overlapWithNameOnDate": "Atenció: Este torn se solapa amb el torn de {{name}} ({{other}}) el {{date}}.",
+    "overlapOther": "Atenció: Este torn se solapa amb un altre torn ({{other}}).",
+    "overlapOtherOnDate": "Atenció: Este torn se solapa amb un altre torn ({{other}}) el {{date}}.",
+    "gapAttention": "Atenció: Buit entre les {{from}} i les {{to}} el {{date}}."
+  },
+  "sync": {
+    "lastUpdate": "Última actualització: {{value}}",
+    "neverSynced": "Encara sense sincronitzar",
+    "offline": "Sense connexió · Es mostren les dades guardades",
+    "notDownloaded": "Encara no hi ha dades descarregades. Connecta't a Internet per a sincronitzar"
+  },
+  "agenda": {
+    "continuesFromPreviousDay": "Continua del dia anterior",
+    "plusOneDay": "+1 dia"
+  },
+  "handover": {
+    "severalPrevious": "Diversos torns previs",
+    "receivesFrom": "Rep de {{name}}",
+    "coverageStart": "Inici de cobertura",
+    "severalIncoming": "Diversos relleus possibles",
+    "relief": "Relleu: {{name}} a les {{time}}",
+    "coverageEnd": "Fi de cobertura"
+  },
+  "pattern": {
+    "noDays": "Sense dies",
+    "validityBounded": "{{days}} · des del {{start}} fins al {{end}}",
+    "validityOpen": "{{days}} · des del {{start}} (sense data de fi)"
+  },
+  "assignmentType": {
+    "once": "Torn puntual",
+    "weekly": "Patró recurrent"
+  },
+  "errors": {
+    "caregiverRequired": "Selecciona un cuidador.",
+    "activeCaregiverRequired": "Selecciona un cuidador actiu.",
+    "coordinatorOnly": "Només un coordinador actiu d'esta persona pot gestionar torns.",
+    "caregiverNotInCircle": "El cuidador no pertany al cercle d'esta persona.",
+    "notCaregiverRole": "El destinatari ha de tindre el rol de cuidador.",
+    "caregiverInactive": "Només es pot assignar a cuidadors actius.",
+    "saveFailed": "No s'ha pogut guardar el torn.",
+    "deleteFailed": "No s'ha pogut eliminar el torn."
+  },
+  "screen": {
+    "loading": "Carregant visites i torns…",
+    "loadingShifts": "Carregant torns…",
+    "title": "Visites i torns",
+    "agendaOf": "Agenda i cobertura de {{name}}",
+    "selectElderly": "Selecciona una persona major per a consultar la seua agenda",
+    "tabs": {
+      "visits": "Visites",
+      "shifts": "Torns"
+    },
+    "subtitle": {
+      "dual": "Planifica la cobertura i consulta els teus torns",
+      "coordinator": "Planifica la cobertura de l'equip",
+      "caregiver": "Els teus torns i els relleus de l'equip"
+    },
+    "accessDenied": {
+      "title": "Accés no disponible",
+      "body": "No tens accés a esta persona. Selecciona'n una altra en el cercle de cura."
+    },
+    "pendingChanges_one": "{{count}} canvi pendent de sincronitzar",
+    "pendingChanges_other": "{{count}} canvis pendents de sincronitzar",
+    "retrySync": "Reintentar la sincronització",
+    "rosterTitle": "Quadrant de torns",
+    "newShift": "Nou torn",
+    "week": {
+      "previous": "Setmana anterior",
+      "next": "Setmana següent",
+      "labelA11y": "Setmana del {{range}}. Prem per a triar una data",
+      "labelHint": "Obri el selector de data per a anar a una altra setmana",
+      "backToCurrent": "Tornar a esta setmana",
+      "pickDate": "Triar data de referència",
+      "closePicker": "Tancar el selector de data"
+    },
+    "noElderly": {
+      "title": "Cap persona major activa",
+      "body": "Selecciona una persona major per a vore el seu calendari de torns."
+    },
+    "notDownloadedTitle": "Encara no hi ha dades descarregades",
+    "emptyWeek": {
+      "title": "Sense torns esta setmana",
+      "body": "No hi ha torns programats en el quadrant per a esta setmana."
+    },
+    "today": "Hui",
+    "selectedDay": "Dia seleccionat",
+    "rowA11y": "Detall del torn de {{name}}",
+    "ownShift": "El teu torn"
+  },
+  "toast": {
+    "savedOffline": "Torn guardat en el dispositiu. Pendent de sincronitzar.",
+    "updated": "Torn actualitzat.",
+    "saved": "Torn guardat.",
+    "seriesDeleted": "Sèrie eliminada.",
+    "deleted": "Torn eliminat."
+  },
+  "delete": {
+    "title": "Eliminar torn",
+    "seriesTitle": "Eliminar sèrie",
+    "message": "Vols eliminar este torn? La baixa quedarà pendent de sincronitzar.",
+    "seriesMessage": "Vols eliminar esta sèrie de torns? La baixa quedarà pendent de sincronitzar."
+  },
+  "form": {
+    "editTitle": "Editar torn",
+    "caregiverActive": "Actiu",
+    "caregiverHistorical": "Històric ({{status}})",
+    "historicalCaregiver": "Cuidador històric",
+    "notInCircle": "Ja no figura en el cercle",
+    "saveAnyway": "Guardar igualment",
+    "saveChanges": "Guardar canvis",
+    "saveShift": "Guardar torn",
+    "editingSeries": "Estàs modificant el patró complet. Els canvis s'apliquen a tota la sèrie.",
+    "assignmentType": "Tipus d'assignació",
+    "caregiver": "Cuidador",
+    "historicalAssignment": "Assignació històrica ({{status}}). Pots conservar-la o reassignar-la a un cuidador actiu.",
+    "historicalAssignmentNotInCircle": "Assignació històrica (ja no figura en el cercle). Pots conservar-la o reassignar-la.",
+    "noActiveCaregivers": "No hi ha cuidadors actius en el cercle.",
+    "caregiverPlaceholder": "Selecciona un cuidador",
+    "weekDays": "Dies de la setmana",
+    "date": "Data",
+    "startDate": "Data d'inici",
+    "endDate": "Data de fi",
+    "optional": "Opcional",
+    "clearEndDate": "Llevar la data de fi",
+    "startTime": "Hora d'inici",
+    "endTime": "Hora de fi",
+    "overnightNotice": "Torn nocturn: acaba l'endemà (+1 dia).",
+    "notes": "Notes de cobertura",
+    "notesPlaceholder": "Ex.: Substitució per festiu",
+    "warningsNonBlocking": "No bloquegen el guardat. Pots continuar amb «Guardar igualment».",
+    "warningsConfirm": "Hi ha advertències. Prem «Guardar igualment» per a confirmar."
+  },
+  "weekStrip": {
+    "ownShift": "El teu torn",
+    "team": "Equip",
+    "noShifts": "Sense torns",
+    "covered": "Amb cobertura",
+    "a11y": {
+      "ownShift": "el teu torn",
+      "covered": "amb cobertura",
+      "noShifts": "sense torns",
+      "day": "{{weekday}} {{day}}, {{status}}",
+      "dayToday": "{{weekday}} {{day}}, {{status}}, hui"
+    }
+  },
+  "detail": {
+    "title": "Detall del torn",
+    "close": "Tancar el detall",
+    "assignedCaregiver": "Cuidador assignat",
+    "schedule": "Horari",
+    "validity": "Vigència",
+    "editPattern": "Editar patró",
+    "overnightSchedule": "{{start}} – {{end}} (+1 dia · {{endDate}})"
+  },
+  "visits": {
+    "notIndicated": "No indicat",
+    "homeLocation": "Domicili habitual",
+    "modality": {
+      "home": "Al domicili",
+      "external": "Externa"
+    },
+    "validation": {
+      "titleRequired": "El títol o motiu és obligatori.",
+      "titleTooLong": "El títol no pot superar {{max}} caràcters.",
+      "professionalTooLong": "El professional no pot superar {{max}} caràcters.",
+      "modalityRequired": "Selecciona la modalitat de la visita.",
+      "invalidDate": "Selecciona una data vàlida.",
+      "dateInPast": "La data de la visita no pot ser anterior a hui.",
+      "timesRequired": "Indica l'hora d'inici i la de fi.",
+      "endBeforeStart": "L'hora de fi ha de ser posterior a la d'inici.",
+      "locationRequired": "El lloc o adreça és obligatori en les visites externes.",
+      "locationTooLong": "El lloc no pot superar {{max}} caràcters.",
+      "attendeeRequired": "Selecciona la persona encarregada."
+    },
+    "overlapWarning": "La visita se solapa en horari amb {{names}}.",
+    "attendeeRole": {
+      "family": "Familiar"
+    },
+    "attendeeReview": "Revisar: la persona encarregada ja no està en el cercle",
+    "lastUpdate": {
+      "today": "Hui, {{time}}",
+      "yesterday": "Ahir, {{time}}",
+      "date": "{{day}} {{month}}, {{time}}"
+    },
+    "errors": {
+      "coordinatorOnly": "Només un coordinador actiu d'esta persona pot gestionar visites.",
+      "attendeeInactive": "La persona encarregada ha de ser un membre actiu del cercle.",
+      "loadFailed": "No s'han pogut carregar les visites.",
+      "saveFailed": "No s'ha pogut guardar la visita.",
+      "deleteFailed": "No s'ha pogut eliminar la visita."
+    },
+    "members": {
+      "loading": "Carregant membres del cercle…",
+      "connectToDownload": "Connecta't a Internet per a descarregar els membres del cercle",
+      "downloading": "Descarregant membres del cercle…",
+      "none": "No hi ha membres actius en el cercle a qui assignar la visita."
+    },
+    "you": "Tu",
+    "toast": {
+      "savedOffline": "Visita guardada en el dispositiu. Pendent de sincronitzar.",
+      "saved": "Visita guardada.",
+      "deleted": "Visita eliminada."
+    },
+    "delete": {
+      "title": "Eliminar visita",
+      "message": "Vols eliminar la visita «{{title}}»? Si no hi ha connexió, la baixa quedarà pendent de sincronitzar."
+    },
+    "newVisit": "Nova visita",
+    "panel": {
+      "title": "Pròximes visites",
+      "subtitleCoordinator": "Organitza cites i professionals",
+      "subtitle": "Consulta les teues pròximes cites",
+      "loading": "Carregant visites…",
+      "noElderlyBody": "Selecciona una persona major per a vore el seu calendari de visites.",
+      "downloading": "Descarregant visites…",
+      "emptyTitle": "No hi ha visites programades",
+      "emptyBody": "Les pròximes cites mèdiques i visites al domicili apareixeran ací."
+    },
+    "form": {
+      "editTitle": "Editar visita",
+      "titleLabel": "Títol o motiu *",
+      "titlePlaceholder": "Ex.: Revisió de Cardiologia",
+      "professionalLabel": "Professional o especialitat",
+      "professionalPlaceholder": "Ex.: Dra. Laura Vega · Cardiologia",
+      "modality": "Modalitat",
+      "start": "Inici",
+      "end": "Fi",
+      "locationRequiredLabel": "Lloc o adreça *",
+      "locationLabel": "Lloc o adreça",
+      "locationPlaceholder": "Ex.: Hospital Clínic, Planta 2",
+      "homeLocationHelper": "Les visites al domicili utilitzen sempre «{{location}}».",
+      "attendee": "Persona encarregada",
+      "attendeePlaceholder": "Selecciona qui acompanya o rep",
+      "attendeeEmpty": "No hi ha membres actius en el cercle.",
+      "attendeeInactive": "La persona encarregada ja no està activa en el cercle. Tria'n una altra.",
+      "notesLabel": "Notes preparatòries",
+      "notesPlaceholder": "Ex.: Anar en dejú de 8 hores",
+      "overlapQuestion": "Vols guardar-la igualment o corregir l'hora?",
+      "fixTime": "Corregir l'hora",
+      "saveAnyway": "Guardar igualment",
+      "save": "Guardar visita"
+    },
+    "detail": {
+      "reviewMessage": "{{message}}. Edita-la i tria una altra persona per a poder sincronitzar-la.",
+      "location": "Lloc",
+      "attendee": "Acompanya o rep",
+      "notesA11y": "Notes preparatòries: {{notes}}"
+    },
+    "card": {
+      "a11y": "{{title}}, {{modality}}, {{weekday}} {{day}} {{month}}, {{time}}. Vore el detall."
+    }
+  }
+}

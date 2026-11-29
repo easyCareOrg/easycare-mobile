@@ -16,6 +16,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { createCircle, isApiError, updateElderly } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import {
@@ -33,6 +34,7 @@ import type { Elderly } from '@/database/models';
 import { syncDatabase } from '@/database/sync';
 import { toTelUri } from '@/domain/emergencyCard';
 import { joinList, listIncludes, parseList, toggleListItem } from '@/domain/textList';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { iconStrokes, useRoleTheme } from '@/theme';
 import { BottomSheetModal } from './BottomSheetModal';
 
@@ -55,23 +57,25 @@ const picker = loadPicker();
 const BLOOD_ROW_1 = ['A+', 'A-', 'B+', 'B-'] as const;
 const BLOOD_ROW_2 = ['AB+', 'AB-', 'O+', 'O-'] as const;
 
-const QUICK_ALLERGIES = [
-  'Penicilina',
-  'Lactosa',
-  'Frutos secos',
-  'Gluten',
-  'Ibuprofeno / AINEs',
-  'Polen',
+const QUICK_ALLERGY_KEYS = [
+  'elderlyForm.quickAllergies.penicillin',
+  'elderlyForm.quickAllergies.lactose',
+  'elderlyForm.quickAllergies.nuts',
+  'elderlyForm.quickAllergies.gluten',
+  'elderlyForm.quickAllergies.nsaids',
+  'elderlyForm.quickAllergies.pollen',
 ] as const;
 
-const QUICK_PATHOLOGIES = [
-  'Hipertensión arterial',
-  'Diabetes tipo 2',
-  'Insuficiencia cardiaca',
-  'EPOC',
-  'Alzheimer / demencia',
-  'Artrosis',
+const QUICK_PATHOLOGY_KEYS = [
+  'elderlyForm.quickPathologies.hypertension',
+  'elderlyForm.quickPathologies.type2Diabetes',
+  'elderlyForm.quickPathologies.heartFailure',
+  'elderlyForm.quickPathologies.copd',
+  'elderlyForm.quickPathologies.dementia',
+  'elderlyForm.quickPathologies.osteoarthritis',
 ] as const;
+
+const UNKNOWN_BLOOD_TYPE = 'unknown';
 
 const TOTAL_STEPS = 2;
 
@@ -132,6 +136,7 @@ function FieldLabel({
   optional?: boolean;
   icon?: LucideIcon;
 }) {
+  const { t } = useTranslation(['onboarding', 'common']);
   const theme = useRoleTheme();
 
   return (
@@ -145,7 +150,9 @@ function FieldLabel({
           {required ? <Text className="text-brand-dark"> *</Text> : null}
         </Text>
       </View>
-      {optional ? <Text className="font-sans text-[11px] text-ink-muted">Opcional</Text> : null}
+      {optional ? (
+        <Text className="font-sans text-[11px] text-ink-muted">{t('elderlyForm.optional')}</Text>
+      ) : null}
     </View>
   );
 }
@@ -173,6 +180,7 @@ function ChipListField({
   placeholder: string;
   disabled: boolean;
 }) {
+  const { t } = useTranslation(['onboarding', 'common']);
   const theme = useRoleTheme();
   const customItems = items.filter((item) => !listIncludes(quickOptions, item));
 
@@ -194,7 +202,11 @@ function ChipListField({
             <Pressable
               key={tag}
               accessibilityRole="button"
-              accessibilityLabel={`${selected ? 'Quitar' : 'Añadir'} ${tag}`}
+              accessibilityLabel={
+                selected
+                  ? t('elderlyForm.chips.remove', { item: tag })
+                  : t('elderlyForm.chips.add', { item: tag })
+              }
               accessibilityState={{ selected }}
               disabled={disabled}
               onPress={() => onChange(toggleListItem(items, tag))}
@@ -221,7 +233,7 @@ function ChipListField({
           <Pressable
             key={item}
             accessibilityRole="button"
-            accessibilityLabel={`Quitar ${item}`}
+            accessibilityLabel={t('elderlyForm.chips.remove', { item })}
             disabled={disabled}
             onPress={() => onChange(toggleListItem(items, item))}
             className="min-h-9 flex-row items-center gap-1 rounded-pill border border-brand-dark bg-brand-soft px-3 py-1.5"
@@ -243,11 +255,11 @@ function ChipListField({
           onSubmitEditing={addDraft}
           returnKeyType="done"
           blurOnSubmit={false}
-          accessibilityLabel={`Añadir otra opción a ${label.toLowerCase()}`}
+          accessibilityLabel={t('elderlyForm.chips.addOtherA11y', { label: label.toLowerCase() })}
         />
         <Button
-          label="Añadir"
-          accessibilityLabel={`Añadir a ${label.toLowerCase()}`}
+          label={t('common:actions.add')}
+          accessibilityLabel={t('elderlyForm.chips.addToA11y', { label: label.toLowerCase() })}
           variant="primary"
           size="md"
           disabled={disabled || !draft.trim()}
@@ -267,6 +279,7 @@ function ElderlyFormModalContent({
   onSaved,
   onClose,
 }: Omit<Props, 'visible'>) {
+  const { t } = useTranslation(['onboarding', 'common']);
   const theme = useRoleTheme();
   const { updateAuthenticatedUser } = useAuth();
   const activeElderlyContext = useOptionalActiveElderly();
@@ -313,7 +326,7 @@ function ElderlyFormModalContent({
 
   function handleSipChange(text: string) {
     setSipNumber(text);
-    setSipError(/^\d*$/.test(text.trim()) ? null : 'El Nº SIP solo puede contener dígitos.');
+    setSipError(/^\d*$/.test(text.trim()) ? null : t('elderlyForm.errors.sipDigits'));
   }
 
   function openDatePicker() {
@@ -339,14 +352,14 @@ function ElderlyFormModalContent({
   /** Validates step 1; returns an error message or null. */
   function validateIdentification(): string | null {
     if (!firstName.trim() || !lastName.trim()) {
-      return 'El nombre y los apellidos son obligatorios.';
+      return t('elderlyForm.errors.nameRequired');
     }
     const trimmedBirth = birthDate.trim();
     if (trimmedBirth && !isValidPastOrPresentIsoDate(trimmedBirth)) {
-      return 'Introduce una fecha de nacimiento válida en formato AAAA-MM-DD.';
+      return t('elderlyForm.errors.invalidBirthDate');
     }
     if (!/^\d*$/.test(sipNumber.trim())) {
-      return 'El Nº SIP solo puede contener dígitos.';
+      return t('elderlyForm.errors.sipDigits');
     }
     return null;
   }
@@ -375,7 +388,7 @@ function ElderlyFormModalContent({
     }
     const phone = orNull(doctorPhone);
     if (phone && !toTelUri(phone)) {
-      setError('Introduce un teléfono válido para el médico de cabecera.');
+      setError(t('elderlyForm.errors.invalidDoctorPhone'));
       return;
     }
 
@@ -383,7 +396,7 @@ function ElderlyFormModalContent({
       firstName: firstName.trim(),
       lastName: lastName.trim(),
       birthDate: orNull(birthDate),
-      bloodType: bloodType === 'No lo sé' ? null : bloodType,
+      bloodType: bloodType === UNKNOWN_BLOOD_TYPE ? null : bloodType,
       allergies: joinList([...allergies, allergyDraft]),
       sipNumber: orNull(sipNumber),
       pathologies: joinList([...pathologies, pathologyDraft]),
@@ -413,7 +426,7 @@ function ElderlyFormModalContent({
         onClose();
       } else {
         if (!elderly) {
-          setError('No se encontró la ficha a editar.');
+          setError(t('elderlyForm.errors.notFound'));
           return;
         }
         await updateElderly(elderly.id, fields);
@@ -426,22 +439,25 @@ function ElderlyFormModalContent({
         isApiError(err)
           ? err.message
           : mode === 'create'
-            ? 'No se pudo dar de alta a la persona mayor.'
-            : 'No se pudo guardar la ficha médica.',
+            ? t('elderlyForm.errors.createFailed')
+            : t('elderlyForm.errors.saveFailed'),
       );
     } finally {
       setSubmitting(false);
     }
   }
 
-  const stepTitle = step === 1 ? 'Datos identificativos' : 'Datos médicos';
+  const stepTitle =
+    step === 1 ? t('elderlyForm.steps.identification') : t('elderlyForm.steps.medical');
+  const quickAllergies = QUICK_ALLERGY_KEYS.map((key) => t(key));
+  const quickPathologies = QUICK_PATHOLOGY_KEYS.map((key) => t(key));
 
   return (
     <BottomSheetModal
       visible
       onClose={onClose}
       dismissDisabled={submitting}
-      dismissLabel="Cerrar formulario de persona mayor"
+      dismissLabel={t('elderlyForm.dismissLabel')}
       maxHeight="90%"
       sheetStyle={{ paddingTop: 14 }}
     >
@@ -456,19 +472,17 @@ function ElderlyFormModalContent({
           />
           <View className="min-w-0 flex-1">
             <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-              {mode === 'create' ? 'Añadir persona a cuidar' : 'Editar ficha médica'}
+              {mode === 'create' ? t('elderlyForm.createTitle') : t('elderlyForm.editTitle')}
             </AppText>
             <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
-              {mode === 'create'
-                ? 'Crea un nuevo círculo de cuidado y configura su ficha básica'
-                : 'Actualiza los datos personales y de salud visibles para el equipo'}
+              {mode === 'create' ? t('elderlyForm.createSubtitle') : t('elderlyForm.editSubtitle')}
             </Text>
           </View>
         </View>
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar"
+          accessibilityLabel={t('common:actions.close')}
           disabled={submitting}
           onPress={onClose}
           className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75 disabled:opacity-40"
@@ -481,13 +495,17 @@ function ElderlyFormModalContent({
         className="mt-4 gap-2"
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel={`Paso ${step} de ${TOTAL_STEPS}: ${stepTitle}`}
+        accessibilityLabel={t('elderlyForm.steps.progressA11y', {
+          step,
+          total: TOTAL_STEPS,
+          title: stepTitle,
+        })}
         accessibilityValue={{ min: 1, max: TOTAL_STEPS, now: step }}
       >
         <View className="flex-row items-baseline justify-between">
           <Text className="font-sans-semibold text-[15px] text-ink">{stepTitle}</Text>
           <Text className="font-sans-semibold text-[12px] text-brand-dark">
-            Paso {step} de {TOTAL_STEPS}
+            {t('elderlyForm.steps.progress', { step, total: TOTAL_STEPS })}
           </Text>
         </View>
         <View className="flex-row gap-1.5">
@@ -510,7 +528,7 @@ function ElderlyFormModalContent({
         {step === 1 ? (
           <Card variant="muted" className="gap-3.5 p-4">
             <View>
-              <FieldLabel label="Nombre" required />
+              <FieldLabel label={t('elderlyForm.fields.firstName')} required />
               <View className="flex-row items-center rounded-compact border border-brand-border bg-surface px-3.5 py-2.5">
                 <User
                   size={17}
@@ -520,11 +538,11 @@ function ElderlyFormModalContent({
                 />
                 <TextInput
                   className="flex-1 font-sans text-[15px] text-ink"
-                  placeholder="María"
+                  placeholder={t('elderlyForm.fields.firstNamePlaceholder')}
                   placeholderTextColor={theme.neutral.muted}
                   value={firstName}
                   editable={!submitting}
-                  accessibilityLabel="Nombre"
+                  accessibilityLabel={t('elderlyForm.fields.firstName')}
                   onChangeText={(val) => {
                     setFirstName(val);
                     if (error) setError(null);
@@ -537,7 +555,7 @@ function ElderlyFormModalContent({
             </View>
 
             <View>
-              <FieldLabel label="Apellidos" required />
+              <FieldLabel label={t('elderlyForm.fields.lastName')} required />
               <View className="flex-row items-center rounded-compact border border-brand-border bg-surface px-3.5 py-2.5">
                 <User
                   size={17}
@@ -548,11 +566,11 @@ function ElderlyFormModalContent({
                 <TextInput
                   ref={lastNameRef}
                   className="flex-1 font-sans text-[15px] text-ink"
-                  placeholder="López García"
+                  placeholder={t('elderlyForm.fields.lastNamePlaceholder')}
                   placeholderTextColor={theme.neutral.muted}
                   value={lastName}
                   editable={!submitting}
-                  accessibilityLabel="Apellidos"
+                  accessibilityLabel={t('elderlyForm.fields.lastName')}
                   onChangeText={(val) => {
                     setLastName(val);
                     if (error) setError(null);
@@ -565,7 +583,7 @@ function ElderlyFormModalContent({
             </View>
 
             <View>
-              <FieldLabel label="Fecha de nacimiento" optional />
+              <FieldLabel label={t('elderlyForm.fields.birthDate')} optional />
               <View className="flex-row items-center rounded-compact border border-brand-border bg-surface px-3.5 py-2.5">
                 <Calendar
                   size={17}
@@ -576,11 +594,11 @@ function ElderlyFormModalContent({
                 <TextInput
                   ref={birthDateRef}
                   className="flex-1 font-sans text-[15px] text-ink"
-                  placeholder="AAAA-MM-DD"
+                  placeholder={t('elderlyForm.fields.birthDatePlaceholder')}
                   placeholderTextColor={theme.neutral.muted}
                   value={birthDate}
                   editable={!submitting}
-                  accessibilityLabel="Fecha de nacimiento"
+                  accessibilityLabel={t('elderlyForm.fields.birthDate')}
                   onChangeText={handleBirthDateChange}
                   autoCapitalize="none"
                   keyboardType="numbers-and-punctuation"
@@ -590,7 +608,7 @@ function ElderlyFormModalContent({
                 {birthDate.length > 0 && !submitting ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Borrar fecha de nacimiento"
+                    accessibilityLabel={t('elderlyForm.calendar.clearBirthDate')}
                     onPress={() => setBirthDate('')}
                     hitSlop={8}
                     className="mr-1.5 rounded-full bg-card-gray p-1"
@@ -601,13 +619,13 @@ function ElderlyFormModalContent({
                 {picker ? (
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel="Abrir calendario"
+                    accessibilityLabel={t('elderlyForm.calendar.open')}
                     disabled={submitting}
                     onPress={openDatePicker}
                     className="rounded-pill bg-brand-soft px-2.5 py-1 active:opacity-75"
                   >
                     <Text className="font-sans-semibold text-[12px] text-brand-dark">
-                      Calendario
+                      {t('elderlyForm.calendar.label')}
                     </Text>
                   </Pressable>
                 ) : null}
@@ -617,18 +635,20 @@ function ElderlyFormModalContent({
                 <View className="mt-2.5 rounded-compact border border-brand-border bg-brand-soft/60 p-3">
                   <View className="flex-row items-center justify-between border-b border-brand-border/60 pb-2">
                     <Text className="font-sans-semibold text-[12px] text-brand-dark">
-                      Seleccionar fecha
+                      {t('elderlyForm.calendar.selectDate')}
                     </Text>
                     <Pressable
                       onPress={() => setIosPickerOpen(false)}
                       className="rounded-pill bg-brand-dark px-3 py-1"
                     >
-                      <Text className="font-sans-semibold text-[12px] text-white">Listo</Text>
+                      <Text className="font-sans-semibold text-[12px] text-white">
+                        {t('elderlyForm.calendar.done')}
+                      </Text>
                     </Pressable>
                   </View>
                   <picker.default
                     display="spinner"
-                    locale="es-ES"
+                    locale={getDateBcp47Tag()}
                     maximumDate={new Date()}
                     mode="date"
                     value={parseBirthDate(birthDate)}
@@ -644,7 +664,7 @@ function ElderlyFormModalContent({
             </View>
 
             <View>
-              <FieldLabel label="Grupo sanguíneo" icon={Droplet} optional />
+              <FieldLabel label={t('elderlyForm.fields.bloodType')} icon={Droplet} optional />
               <View className="gap-2">
                 {[BLOOD_ROW_1, BLOOD_ROW_2].map((row, rowIdx) => (
                   <View key={rowIdx} className="flex-row gap-2">
@@ -654,7 +674,9 @@ function ElderlyFormModalContent({
                         <Pressable
                           key={option}
                           accessibilityRole="button"
-                          accessibilityLabel={`Grupo sanguíneo ${option}`}
+                          accessibilityLabel={t('elderlyForm.fields.bloodTypeOption', {
+                            type: option,
+                          })}
                           accessibilityState={{ selected }}
                           disabled={submitting}
                           onPress={() => setBloodType(selected ? null : option)}
@@ -680,30 +702,32 @@ function ElderlyFormModalContent({
 
               <Pressable
                 accessibilityRole="button"
-                accessibilityState={{ selected: bloodType === 'No lo sé' }}
+                accessibilityState={{ selected: bloodType === UNKNOWN_BLOOD_TYPE }}
                 disabled={submitting}
-                onPress={() => setBloodType(bloodType === 'No lo sé' ? null : 'No lo sé')}
+                onPress={() =>
+                  setBloodType(bloodType === UNKNOWN_BLOOD_TYPE ? null : UNKNOWN_BLOOD_TYPE)
+                }
                 className={`mt-2 min-h-11 flex-row items-center justify-center rounded-compact border px-3 py-2 ${
-                  bloodType === 'No lo sé'
+                  bloodType === UNKNOWN_BLOOD_TYPE
                     ? 'border-brand-dark bg-brand-soft'
                     : 'border-brand-border bg-surface'
                 }`}
               >
-                {bloodType === 'No lo sé' ? (
+                {bloodType === UNKNOWN_BLOOD_TYPE ? (
                   <Check size={13} color={theme.brand.dark} style={{ marginRight: 6 }} />
                 ) : null}
                 <Text
                   className={`font-sans-medium text-[12px] ${
-                    bloodType === 'No lo sé' ? 'text-brand-dark' : 'text-ink-muted'
+                    bloodType === UNKNOWN_BLOOD_TYPE ? 'text-brand-dark' : 'text-ink-muted'
                   }`}
                 >
-                  No lo sé con certeza por ahora
+                  {t('elderlyForm.fields.bloodTypeUnknown')}
                 </Text>
               </Pressable>
             </View>
 
             <View>
-              <FieldLabel label="Nº SIP" icon={CreditCard} optional />
+              <FieldLabel label={t('elderlyForm.fields.sip')} icon={CreditCard} optional />
               <View
                 className={`flex-row items-center rounded-compact border bg-surface px-3.5 py-2.5 ${
                   sipError ? 'border-red-300' : 'border-brand-border'
@@ -712,12 +736,12 @@ function ElderlyFormModalContent({
                 <TextInput
                   ref={sipRef}
                   className="flex-1 font-sans text-[15px] tracking-wider text-ink"
-                  placeholder="Número de la tarjeta sanitaria"
+                  placeholder={t('elderlyForm.fields.sipPlaceholder')}
                   placeholderTextColor={theme.neutral.muted}
                   value={sipNumber}
                   editable={!submitting}
-                  accessibilityLabel="Número SIP"
-                  accessibilityHint="Solo dígitos"
+                  accessibilityLabel={t('elderlyForm.fields.sipA11y')}
+                  accessibilityHint={t('elderlyForm.fields.sipHint')}
                   onChangeText={handleSipChange}
                   keyboardType="number-pad"
                   inputMode="numeric"
@@ -740,25 +764,25 @@ function ElderlyFormModalContent({
           <>
             <Card variant="muted" className="gap-4 p-4">
               <ChipListField
-                label="Alergias o intolerancias"
+                label={t('elderlyForm.fields.allergies')}
                 icon={ShieldAlert}
-                quickOptions={QUICK_ALLERGIES}
+                quickOptions={quickAllergies}
                 items={allergies}
                 onChange={setAllergies}
                 draft={allergyDraft}
                 onDraftChange={setAllergyDraft}
-                placeholder="Otra alergia…"
+                placeholder={t('elderlyForm.fields.allergiesPlaceholder')}
                 disabled={submitting}
               />
               <ChipListField
-                label="Patologías conocidas"
+                label={t('elderlyForm.fields.pathologies')}
                 icon={Activity}
-                quickOptions={QUICK_PATHOLOGIES}
+                quickOptions={quickPathologies}
                 items={pathologies}
                 onChange={setPathologies}
                 draft={pathologyDraft}
                 onDraftChange={setPathologyDraft}
-                placeholder="Otra patología…"
+                placeholder={t('elderlyForm.fields.pathologiesPlaceholder')}
                 disabled={submitting}
               />
             </Card>
@@ -767,11 +791,11 @@ function ElderlyFormModalContent({
               <View className="flex-row items-center gap-1.5">
                 <Stethoscope size={14} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
                 <Text className="font-sans-semibold text-[11px] uppercase tracking-wider text-ink-muted">
-                  Médico de cabecera
+                  {t('elderlyForm.fields.doctorSection')}
                 </Text>
               </View>
               <View>
-                <FieldLabel label="Nombre" optional />
+                <FieldLabel label={t('elderlyForm.fields.firstName')} optional />
                 <View className="flex-row items-center rounded-compact border border-brand-border bg-surface px-3.5 py-2.5">
                   <User
                     size={17}
@@ -781,11 +805,11 @@ function ElderlyFormModalContent({
                   />
                   <TextInput
                     className="flex-1 font-sans text-[15px] text-ink"
-                    placeholder="Dra. Lucía Navarro"
+                    placeholder={t('elderlyForm.fields.doctorNamePlaceholder')}
                     placeholderTextColor={theme.neutral.muted}
                     value={doctorName}
                     editable={!submitting}
-                    accessibilityLabel="Nombre del médico de cabecera"
+                    accessibilityLabel={t('elderlyForm.fields.doctorNameA11y')}
                     onChangeText={setDoctorName}
                     autoCapitalize="words"
                     returnKeyType="next"
@@ -794,7 +818,7 @@ function ElderlyFormModalContent({
                 </View>
               </View>
               <View>
-                <FieldLabel label="Teléfono" optional />
+                <FieldLabel label={t('elderlyForm.fields.doctorPhone')} optional />
                 <View className="flex-row items-center rounded-compact border border-brand-border bg-surface px-3.5 py-2.5">
                   <Phone
                     size={17}
@@ -809,7 +833,7 @@ function ElderlyFormModalContent({
                     placeholderTextColor={theme.neutral.muted}
                     value={doctorPhone}
                     editable={!submitting}
-                    accessibilityLabel="Teléfono del médico de cabecera"
+                    accessibilityLabel={t('elderlyForm.fields.doctorPhoneA11y')}
                     onChangeText={(val) => {
                       setDoctorPhone(val);
                       if (error) setError(null);
@@ -830,15 +854,15 @@ function ElderlyFormModalContent({
                   </View>
                   <View className="min-w-0 flex-1">
                     <Text className="font-sans-semibold text-[14px] text-ink">
-                      También realizo cuidado diario
+                      {t('elderlyForm.alsoCaregiver.title')}
                     </Text>
                     <Text className="mt-0.5 font-sans text-[12px] leading-[17px] text-ink-muted">
-                      Activa el doble rol (Coordinador + Cuidador) para registrar tomas y tareas.
+                      {t('elderlyForm.alsoCaregiver.body')}
                     </Text>
                   </View>
                 </View>
                 <AppSwitch
-                  accessibilityLabel="También realizo tareas de cuidado diario"
+                  accessibilityLabel={t('elderlyForm.alsoCaregiver.a11y')}
                   value={alsoCaregiver}
                   disabled={submitting}
                   onValueChange={setAlsoCaregiver}
@@ -863,8 +887,10 @@ function ElderlyFormModalContent({
         <View className="flex-row gap-2.5">
           <View className="flex-1">
             <Button
-              label={step === 1 ? 'Cancelar' : 'Atrás'}
-              accessibilityLabel={step === 1 ? 'Cancelar' : 'Volver al paso anterior'}
+              label={step === 1 ? t('common:actions.cancel') : t('elderlyForm.actions.back')}
+              accessibilityLabel={
+                step === 1 ? t('common:actions.cancel') : t('elderlyForm.actions.backA11y')
+              }
               variant="outline"
               size="lg"
               fullWidth
@@ -876,8 +902,8 @@ function ElderlyFormModalContent({
           <View className="flex-1">
             {step === 1 ? (
               <Button
-                label="Siguiente"
-                accessibilityLabel="Siguiente: datos médicos"
+                label={t('common:actions.next')}
+                accessibilityLabel={t('elderlyForm.actions.nextA11y')}
                 variant="primary"
                 size="lg"
                 fullWidth
@@ -886,9 +912,11 @@ function ElderlyFormModalContent({
               />
             ) : (
               <Button
-                label={submitting ? 'Guardando…' : 'Guardar'}
+                label={submitting ? t('common:status.saving') : t('common:actions.save')}
                 accessibilityLabel={
-                  mode === 'create' ? 'Guardar y crear círculo de cuidado' : 'Guardar ficha médica'
+                  mode === 'create'
+                    ? t('elderlyForm.actions.saveCreateA11y')
+                    : t('elderlyForm.actions.saveEditA11y')
                 }
                 variant="primary"
                 size="lg"

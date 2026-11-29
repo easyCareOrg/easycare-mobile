@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { ChevronRight, Mic, Pause, Play } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { Badge, Card, DualRoleGradientSurface, type BadgeTone } from '@/components/ds';
 import type { AudioProcessingStatus } from '@/database/models/HandoverAudio';
 import { formatLogbookEntryMeta } from '@/domain/logbook';
@@ -15,33 +16,45 @@ interface TurnoverCardProps {
 }
 
 const ACTIONABLE_STATUS_BADGE: Partial<
-  Record<AudioProcessingStatus, { label: string; tone: BadgeTone }>
+  Record<
+    AudioProcessingStatus,
+    {
+      labelKey:
+        | 'processingStatus.pending.label'
+        | 'processingStatus.uploading.label'
+        | 'processingStatus.uploaded.label'
+        | 'processingStatus.processing.label'
+        | 'processingStatus.extracting.label'
+        | 'processingStatus.error.label';
+      tone: BadgeTone;
+    }
+  >
 > = {
-  PENDING: { label: 'Pendiente de subir', tone: 'warning' },
-  UPLOADING: { label: 'Subiendo…', tone: 'brand' },
-  UPLOADED: { label: 'En cola…', tone: 'brand' },
-  PROCESSING: { label: 'Transcribiendo…', tone: 'brand' },
-  EXTRACTING: { label: 'Extrayendo…', tone: 'brand' },
-  ERROR: { label: 'Error al procesar', tone: 'danger' },
+  PENDING: { labelKey: 'processingStatus.pending.label', tone: 'warning' },
+  UPLOADING: { labelKey: 'processingStatus.uploading.label', tone: 'brand' },
+  UPLOADED: { labelKey: 'processingStatus.uploaded.label', tone: 'brand' },
+  PROCESSING: { labelKey: 'processingStatus.processing.label', tone: 'brand' },
+  EXTRACTING: { labelKey: 'processingStatus.extracting.label', tone: 'brand' },
+  ERROR: { labelKey: 'processingStatus.error.label', tone: 'danger' },
 };
 
-function getPendingTranscriptionMessage(status: AudioProcessingStatus): string {
+function getPendingTranscriptionMessageKey(status: AudioProcessingStatus) {
   switch (status) {
     case 'ERROR':
-      return 'No se pudo procesar el audio.';
+      return 'turnoverCard.pendingMessage.error' as const;
     case 'EXTRACTING':
-      return 'Generando resumen y borradores a partir de la transcripción…';
+      return 'turnoverCard.pendingMessage.extracting' as const;
     case 'PROCESSING':
-      return 'Transcribiendo el audio en el servidor…';
+      return 'turnoverCard.pendingMessage.processing' as const;
     case 'UPLOADED':
-      return 'Audio subido al servidor. En cola para transcripción…';
+      return 'turnoverCard.pendingMessage.uploaded' as const;
     case 'UPLOADING':
-      return 'Subiendo audio al servidor…';
+      return 'turnoverCard.pendingMessage.uploading' as const;
     case 'COMPLETED':
-      return 'Procesamiento completado. Abre el detalle para revisar.';
+      return 'turnoverCard.pendingMessage.completed' as const;
     case 'PENDING':
     default:
-      return 'Audio guardado localmente. La transcripción estará disponible tras procesarse.';
+      return 'turnoverCard.pendingMessage.pending' as const;
   }
 }
 
@@ -50,6 +63,7 @@ export default function TurnoverCard({
   pendingReviewCount = 0,
   dualRole = false,
 }: TurnoverCardProps) {
+  const { t } = useTranslation('logbook');
   const router = useRouter();
   const theme = useRoleTheme();
   const {
@@ -71,7 +85,7 @@ export default function TurnoverCard({
   const innerContent = (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Abrir detalle del traspaso"
+      accessibilityLabel={t('turnoverCard.openDetailA11y')}
       onPress={() => router.push({ pathname: '/handover-detail', params: { id: item.id } } as Href)}
       className="gap-2.5 active:opacity-85"
       style={{ position: 'relative', zIndex: 1 }}
@@ -84,7 +98,7 @@ export default function TurnoverCard({
         <View className="min-w-0 flex-1">
           <View className="flex-row items-center justify-between gap-2">
             <Text className="flex-1 font-sans-medium text-[16px] leading-[22px] text-ink">
-              Traspaso de turno
+              {t('turnoverCard.title')}
             </Text>
             <ChevronRight size={18} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
           </View>
@@ -93,14 +107,14 @@ export default function TurnoverCard({
             <View className="mt-1.5 flex-row flex-wrap items-center gap-1.5">
               {statusBadge ? (
                 <Badge
-                  label={statusBadge.label}
+                  label={t(statusBadge.labelKey)}
                   tone={statusBadge.tone}
                   className="px-2.5 py-0.5"
                 />
               ) : null}
               {pendingReviewCount > 0 ? (
                 <Badge
-                  label={`${pendingReviewCount} por revisar`}
+                  label={t('turnoverCard.pendingReview', { count: pendingReviewCount })}
                   tone="warning"
                   className="px-2.5 py-0.5"
                 />
@@ -110,7 +124,7 @@ export default function TurnoverCard({
 
           {offlinePlaybackError ? (
             <Text className="mt-1.5 font-sans text-[12px] leading-[17px] text-red-700">
-              Sin conexión: este audio aún no está descargado en el dispositivo.
+              {t('playback.offlineError')}
             </Text>
           ) : null}
 
@@ -123,7 +137,7 @@ export default function TurnoverCard({
             </Text>
           ) : (
             <Text className="mt-1.5 font-sans text-[12px] leading-[18px] text-ink-muted">
-              {getPendingTranscriptionMessage(item.processingStatus)}
+              {t(getPendingTranscriptionMessageKey(item.processingStatus))}
             </Text>
           )}
         </View>
@@ -136,9 +150,7 @@ export default function TurnoverCard({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={
-            isPlaying ? 'Pausar audio de traspaso' : 'Reproducir audio de traspaso'
-          }
+          accessibilityLabel={isPlaying ? t('playback.pauseA11y') : t('playback.playA11y')}
           disabled={isResolvingUrl}
           hitSlop={6}
           onPress={(event) => {
@@ -179,7 +191,11 @@ export default function TurnoverCard({
               isPlaying ? 'text-white' : 'text-brand-dark',
             ].join(' ')}
           >
-            {isResolvingUrl ? 'Cargando…' : isPlaying ? 'Pausar' : 'Escuchar'}
+            {isResolvingUrl
+              ? t('playback.loading')
+              : isPlaying
+                ? t('playback.pause')
+                : t('playback.listen')}
           </Text>
         </Pressable>
       </View>

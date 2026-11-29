@@ -1,4 +1,5 @@
 import { ScrollView, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import {
   Activity,
   Droplet,
@@ -63,29 +64,30 @@ export function HomeLogbookSection({
   onOfflineAudioError,
 }: Props) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('home');
   const isDualRole = canCoordinate && canCaregive;
 
   const subtitle = isDualRole
-    ? `Registro y seguimiento de ${elderlyFirstName}`
+    ? t('logbook.subtitleDualRole', { name: elderlyFirstName })
     : canCaregive
-      ? `Cuenta cómo está ${elderlyFirstName}`
-      : `Último registro de ${elderlyFirstName}`;
+      ? t('logbook.subtitleCaregiver', { name: elderlyFirstName })
+      : t('logbook.subtitleCoordinator', { name: elderlyFirstName });
 
   return (
     <View className="gap-3.5">
       <SectionHeader
-        title="Bitácora"
+        title={t('logbook.title')}
         subtitle={subtitle}
         dualRole={isDualRole}
         onActionPress={onOpenLogbook}
-        actionAccessibilityLabel="Ir a la bitácora"
+        actionAccessibilityLabel={t('logbook.goTo')}
       />
 
       {canCaregive ? (
         <View className="gap-3">
           <View className="flex-row gap-3">
             <QuickActionPill
-              label="Constantes"
+              label={t('logbook.quickActions.vitals')}
               icon={
                 <Activity size={22} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
               }
@@ -93,7 +95,7 @@ export function HomeLogbookSection({
               className="flex-1"
             />
             <QuickActionPill
-              label="Grabar un audio"
+              label={t('logbook.quickActions.recordAudio')}
               icon={<Mic size={22} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />}
               onPress={onOpenTurnoverModal}
               className="flex-1"
@@ -102,7 +104,7 @@ export function HomeLogbookSection({
 
           <View className="flex-row gap-3">
             <QuickActionPill
-              label="Incidencia"
+              label={t('logbook.quickActions.incident')}
               icon={
                 <TriangleAlert
                   size={22}
@@ -114,7 +116,7 @@ export function HomeLogbookSection({
               className="flex-1"
             />
             <QuickActionPill
-              label="Medicación"
+              label={t('logbook.quickActions.medication')}
               icon={<Pill size={22} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />}
               onPress={onOpenMedication}
               className="flex-1"
@@ -144,7 +146,7 @@ export function HomeLogbookSection({
         ) : (
           <Card variant="muted" onPress={onOpenLogbook} className="px-4 py-3.5">
             <Text className="font-sans text-[13px] text-ink-muted">
-              Aún no hay constantes registradas para {elderlyFirstName}.
+              {t('logbook.noVitals', { name: elderlyFirstName })}
             </Text>
           </Card>
         )
