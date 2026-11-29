@@ -1,0 +1,109 @@
+{
+  "actions": {
+    "add": "Añadir",
+    "back": "Volver",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "confirm": "Confirmar",
+    "continue": "Continuar",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "next": "Siguiente",
+    "retry": "Reintentar",
+    "save": "Guardar",
+    "understood": "Entendido"
+  },
+  "status": {
+    "loading": "Cargando…",
+    "saving": "Guardando…"
+  },
+  "a11y": {
+    "closeModal": "Cerrar modal",
+    "closeNotification": "Cerrar notificación"
+  },
+  "select": {
+    "placeholder": "Selecciona una opción",
+    "empty": "No hay opciones disponibles."
+  },
+  "progress": {
+    "activitiesCompletedToday": "Actividades completadas hoy",
+    "completedOfTotal": "{{completed}} de {{total}} actividades completadas",
+    "completedShort": "{{completed}} de {{total}} completadas"
+  },
+  "sectionHeader": {
+    "seeMore": "Ver {{title}}"
+  },
+  "datePill": {
+    "previousDay": "Día anterior",
+    "nextDay": "Día siguiente"
+  },
+  "weekStrip": {
+    "title": "Esta semana",
+    "legendMedicalAppointments": "Citas médicas",
+    "legendMedication": "Medicación",
+    "dayWithAppointment": "{{weekday}} {{day}}, con cita médica",
+    "day": "{{weekday}} {{day}}"
+  },
+  "member": {
+    "fallbackName": "Miembro",
+    "circleMemberFallback": "Miembro del círculo"
+  },
+  "sync": {
+    "badge": {
+      "checking": "Comprobando",
+      "review": "Revisar",
+      "offline": "Sin conexión",
+      "noServer": "Sin servidor",
+      "syncing": "Sincronizando",
+      "online": "En línea",
+      "pending_one": "{{count}} pendiente",
+      "pending_other": "{{count}} pendientes",
+      "wakingUp": "Despertando…"
+    },
+    "pending": {
+      "checking": "Comprobando datos locales",
+      "none": "Sin cambios locales pendientes",
+      "some_one": "{{count}} cambio pendiente, guardado en el dispositivo",
+      "some_other": "{{count}} cambios pendientes, guardados en el dispositivo"
+    },
+    "device": {
+      "offline": "Sin conexión",
+      "checking": "Comprobando conexión",
+      "connected": "Conectado a una red"
+    },
+    "server": {
+      "available": "Disponible",
+      "unavailable": "No disponible",
+      "offline": "Sin comprobar: no hay red",
+      "checking": "Comprobando disponibilidad",
+      "wakingUp": "Iniciando tras inactividad ({{seconds}}s)…"
+    },
+    "phase": {
+      "needsReview": "Requiere revisión",
+      "syncing": "Sincronizando",
+      "pending": "Pendiente de sincronizar",
+      "synced": "Sincronizado",
+      "waiting": "En espera de confirmación"
+    },
+    "details": {
+      "title": "Conexión y sincronización",
+      "close": "Cerrar detalles de sincronización",
+      "device": "Dispositivo",
+      "server": "Servidor",
+      "sync": "Sincronización",
+      "localData": "Datos locales",
+      "lastSync": "Última sincronización correcta",
+      "neverSynced": "Todavía no se ha completado ninguna",
+      "syncingButton": "Sincronizando…"
+    },
+    "a11y": {
+      "badgeLabel": "Estado: {{status}}. {{pending}}. Mostrar detalles.",
+      "badgeHint": "Abre el estado de conexión y sincronización"
+    }
+  },
+  "coldStart": {
+    "title": "Despertando el servidor…",
+    "activeAction": "El servidor estaba en reposo por inactividad (plan gratuito). El arranque inicial suele tardar entre 30 y 60 segundos; tu petición continuará automáticamente.",
+    "background": "Iniciando el servidor en segundo plano tras inactividad (puede tardar hasta 1 minuto)."
+  }
+}

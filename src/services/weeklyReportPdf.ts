@@ -14,8 +14,10 @@ import {
   weeklyReportPdfFileName,
   type WeeklyReportPdfLabels,
 } from '@/domain/weeklyReportPdf';
-import { formatRangeLabel, type Severity } from '@/domain/weeklyReport';
-import type { StoredWeeklyReport } from '@/services/weeklyReports';
+import { buildWeeklySummaryLines, formatRangeLabel, type Severity } from '@/domain/weeklyReport';
+import { t } from '@/i18n/core';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
+import { buildWeeklyLabels, type StoredWeeklyReport } from '@/services/weeklyReports';
 import { palette } from '@/theme';
 
 const LOGO_MODULE = require('../../assets/images/icon.png');
@@ -27,20 +29,22 @@ const SEVERITY_STYLES: Record<Severity, { color: string; background: string }> =
   CRITICAL: { color: palette.status.danger, background: palette.status.dangerSoft },
 };
 
-const LABELS: WeeklyReportPdfLabels = {
-  severity: Object.fromEntries(
-    INCIDENT_SEVERITIES.map((severity) => [
-      severity.key,
-      { label: severity.label, ...SEVERITY_STYLES[severity.key as Severity] },
-    ]),
-  ) as WeeklyReportPdfLabels['severity'],
-  incidentType: Object.fromEntries(INCIDENT_TYPES.map((type) => [type.key, type.label])),
-  vitalType: {
-    ...Object.fromEntries(VITAL_SIGN_TYPES.map((type) => [type.key, type.label])),
-    WEIGHT: 'Peso',
-  },
-  doseStatus: DOSE_STATUS_LABELS,
-};
+function pdfLabels(): WeeklyReportPdfLabels {
+  return {
+    severity: Object.fromEntries(
+      INCIDENT_SEVERITIES.map((severity) => [
+        severity.key,
+        { label: severity.label, ...SEVERITY_STYLES[severity.key as Severity] },
+      ]),
+    ) as WeeklyReportPdfLabels['severity'],
+    incidentType: Object.fromEntries(INCIDENT_TYPES.map((type) => [type.key, type.label])),
+    vitalType: {
+      ...Object.fromEntries(VITAL_SIGN_TYPES.map((type) => [type.key, type.label])),
+      WEIGHT: t('weeklyReport:shared.weight'),
+    },
+    doseStatus: { ...DOSE_STATUS_LABELS },
+  };
+}
 
 let logoDataUriPromise: Promise<string | null> | null = null;
 
@@ -69,7 +73,7 @@ async function addPageNumbers(pdfBytes: Uint8Array): Promise<Uint8Array> {
   const pages = document.getPages();
   const size = 9;
   pages.forEach((page, index) => {
-    const text = `Página ${index + 1} de ${pages.length}`;
+    const text = t('weeklyReport:pdf.page', { page: index + 1, total: pages.length });
     const { width } = page.getSize();
     page.drawText(text, {
       x: width / 2 - font.widthOfTextAtSize(text, size) / 2,
@@ -88,17 +92,21 @@ async function addPageNumbers(pdfBytes: Uint8Array): Promise<Uint8Array> {
  */
 export async function exportWeeklyReportPdf(record: StoredWeeklyReport): Promise<void> {
   if (!(await isAvailableAsync())) {
-    throw new Error('Compartir no está disponible en este dispositivo');
+    throw new Error(t('weeklyReport:pdf.shareUnavailable'));
   }
 
-  const rangeLabel = formatRangeLabel(record.report.range);
+  const rangeLabel = formatRangeLabel(record.report.range, getDateBcp47Tag());
+  const localizedReport = {
+    ...record.report,
+    summary: buildWeeklySummaryLines(record.report, buildWeeklyLabels()),
+  };
   const html = buildWeeklyReportHtml({
-    report: record.report,
+    report: localizedReport,
     elderlyName: record.elderlyName,
     rangeLabel,
     generatedAt: record.generatedAt,
     logoDataUri: await loadLogoDataUri(),
-    labels: LABELS,
+    labels: pdfLabels(),
   });
 
   const printed = await printToFileAsync({ html, width: 595, height: 842 });
@@ -116,6 +124,6 @@ export async function exportWeeklyReportPdf(record: StoredWeeklyReport): Promise
   await shareAsync(shareFile.uri, {
     mimeType: 'application/pdf',
     UTI: 'com.adobe.pdf',
-    dialogTitle: 'Compartir informe semanal',
+    dialogTitle: t('weeklyReport:pdf.shareTitle'),
   });
 }

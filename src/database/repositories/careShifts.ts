@@ -9,6 +9,7 @@ import {
   validateRule,
   type CareShiftRule,
 } from '@/domain/careShifts';
+import { t } from '@/i18n/core';
 import { database } from '../index';
 import { newUuid } from '../ids';
 import { assertLocalWriteToken, writeLocalWithToken, type LocalWriteToken } from '../localWrites';
@@ -32,7 +33,7 @@ function assertValidInput(input: CareShiftInput): CareShiftInput {
   }
   const caregiverId = input.caregiverId.trim();
   if (!caregiverId) {
-    throw new Error('Selecciona un cuidador.');
+    throw new Error(t('shifts:errors.caregiverRequired'));
   }
   const notes = input.notes?.trim() ? input.notes.trim() : null;
   return { ...rule, caregiverId, notes };
@@ -42,7 +43,7 @@ async function requireActiveCoordinator(user: AuthUser, elderlyId: string): Prom
   const memberships = await fetchElderlyMemberships(user);
   const scope = memberships.find((entry) => entry.elderlyId === elderlyId);
   if (!scope || !scope.roles.includes('FAMILY_COORDINATOR')) {
-    throw new Error('Solo un coordinador activo de esta persona puede gestionar turnos.');
+    throw new Error(t('shifts:errors.coordinatorOnly'));
   }
 }
 
@@ -61,13 +62,13 @@ async function assertActiveCaregiverDestination(
 ): Promise<void> {
   const membership = await findMembership(elderlyId, caregiverId);
   if (!membership) {
-    throw new Error('El cuidador no pertenece al círculo de esta persona.');
+    throw new Error(t('shifts:errors.caregiverNotInCircle'));
   }
   if (!membership.parsedRoles.includes('CAREGIVER')) {
-    throw new Error('El destinatario debe tener el rol de cuidador.');
+    throw new Error(t('shifts:errors.notCaregiverRole'));
   }
   if (membership.status !== 'ACTIVE') {
-    throw new Error('Solo se puede asignar a cuidadores activos.');
+    throw new Error(t('shifts:errors.caregiverInactive'));
   }
 }
 
@@ -87,7 +88,7 @@ function applyInput(record: CareShift, elderlyId: string, input: CareShiftInput)
 function assertTokenForElderly(token: LocalWriteToken, user: AuthUser, elderlyId: string): void {
   assertLocalWriteToken(token);
   if (token.userId !== user.userId || token.elderlyId !== elderlyId) {
-    throw new Error('El contexto de cuidado ha cambiado.');
+    throw new Error(t('errors:localWrite.careContextChanged'));
   }
 }
 

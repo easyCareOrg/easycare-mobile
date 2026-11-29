@@ -1,3 +1,4 @@
+import { t } from '@/i18n/core';
 import { database } from './index';
 
 let enabled = false;
@@ -65,28 +66,28 @@ export function captureLocalWriteToken(userId: string, elderlyId: string): Local
  */
 export function assertLocalWriteToken(token: LocalWriteToken): void {
   if (!enabled) {
-    throw new Error('Inicia sesión antes de guardar cambios.');
+    throw new Error(t('errors:localWrite.signInBeforeSaving'));
   }
   if (token.generation !== generation) {
-    throw new Error('La sesión ha cambiado.');
+    throw new Error(t('errors:localWrite.sessionChanged'));
   }
   if (token.contextGeneration !== contextGeneration) {
-    throw new Error('El contexto de cuidado ha cambiado.');
+    throw new Error(t('errors:localWrite.careContextChanged'));
   }
   if (
     !activeWriteContext ||
     token.userId !== activeWriteContext.userId ||
     token.elderlyId !== activeWriteContext.elderlyId
   ) {
-    throw new Error('El contexto de cuidado ha cambiado.');
+    throw new Error(t('errors:localWrite.careContextChanged'));
   }
 }
 
 export function writeLocal<T>(work: () => Promise<T>): Promise<T> {
   const current = generation;
-  if (!enabled) return Promise.reject(new Error('Inicia sesión antes de guardar cambios.'));
+  if (!enabled) return Promise.reject(new Error(t('errors:localWrite.signInBeforeSaving')));
   return database.write(async () => {
-    if (!enabled || current !== generation) throw new Error('La sesión ha cambiado.');
+    if (!enabled || current !== generation) throw new Error(t('errors:localWrite.sessionChanged'));
     return work();
   });
 }
@@ -100,14 +101,16 @@ export function writeLocalWithToken<T>(token: LocalWriteToken, work: () => Promi
   const sessionGen = token.generation;
   const contextGen = token.contextGeneration;
   return database.write(async () => {
-    if (!enabled || sessionGen !== generation) throw new Error('La sesión ha cambiado.');
-    if (contextGen !== contextGeneration) throw new Error('El contexto de cuidado ha cambiado.');
+    if (!enabled || sessionGen !== generation)
+      throw new Error(t('errors:localWrite.sessionChanged'));
+    if (contextGen !== contextGeneration)
+      throw new Error(t('errors:localWrite.careContextChanged'));
     if (
       !activeWriteContext ||
       token.userId !== activeWriteContext.userId ||
       token.elderlyId !== activeWriteContext.elderlyId
     ) {
-      throw new Error('El contexto de cuidado ha cambiado.');
+      throw new Error(t('errors:localWrite.careContextChanged'));
     }
     return work();
   });

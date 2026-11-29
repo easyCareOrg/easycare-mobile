@@ -1,0 +1,109 @@
+{
+  "actions": {
+    "add": "Add",
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "continue": "Continue",
+    "delete": "Delete",
+    "edit": "Edit",
+    "next": "Next",
+    "retry": "Retry",
+    "save": "Save",
+    "understood": "Got it"
+  },
+  "status": {
+    "loading": "Loading…",
+    "saving": "Saving…"
+  },
+  "a11y": {
+    "closeModal": "Close dialog",
+    "closeNotification": "Dismiss notification"
+  },
+  "select": {
+    "placeholder": "Select an option",
+    "empty": "No options available."
+  },
+  "progress": {
+    "activitiesCompletedToday": "Activities completed today",
+    "completedOfTotal": "{{completed}} of {{total}} activities completed",
+    "completedShort": "{{completed}} of {{total}} completed"
+  },
+  "sectionHeader": {
+    "seeMore": "See {{title}}"
+  },
+  "datePill": {
+    "previousDay": "Previous day",
+    "nextDay": "Next day"
+  },
+  "weekStrip": {
+    "title": "This week",
+    "legendMedicalAppointments": "Medical appointments",
+    "legendMedication": "Medication",
+    "dayWithAppointment": "{{weekday}} {{day}}, medical appointment",
+    "day": "{{weekday}} {{day}}"
+  },
+  "member": {
+    "fallbackName": "Member",
+    "circleMemberFallback": "Circle member"
+  },
+  "sync": {
+    "badge": {
+      "checking": "Checking",
+      "review": "Review",
+      "offline": "Offline",
+      "noServer": "No server",
+      "syncing": "Syncing",
+      "online": "Online",
+      "pending_one": "{{count}} pending",
+      "pending_other": "{{count}} pending",
+      "wakingUp": "Waking up…"
+    },
+    "pending": {
+      "checking": "Checking local data",
+      "none": "No pending local changes",
+      "some_one": "{{count}} pending change, saved on this device",
+      "some_other": "{{count}} pending changes, saved on this device"
+    },
+    "device": {
+      "offline": "Offline",
+      "checking": "Checking connection",
+      "connected": "Connected to a network"
+    },
+    "server": {
+      "available": "Available",
+      "unavailable": "Unavailable",
+      "offline": "Not checked: no network",
+      "checking": "Checking availability",
+      "wakingUp": "Starting after inactivity ({{seconds}}s)…"
+    },
+    "phase": {
+      "needsReview": "Needs review",
+      "syncing": "Syncing",
+      "pending": "Waiting to sync",
+      "synced": "Synced",
+      "waiting": "Awaiting confirmation"
+    },
+    "details": {
+      "title": "Connection and sync",
+      "close": "Close sync details",
+      "device": "Device",
+      "server": "Server",
+      "sync": "Sync",
+      "localData": "Local data",
+      "lastSync": "Last successful sync",
+      "neverSynced": "None completed yet",
+      "syncingButton": "Syncing…"
+    },
+    "a11y": {
+      "badgeLabel": "Status: {{status}}. {{pending}}. Show details.",
+      "badgeHint": "Opens connection and sync status"
+    }
+  },
+  "coldStart": {
+    "title": "Waking up the server…",
+    "activeAction": "The server was idle due to inactivity (free plan). The first start usually takes 30 to 60 seconds; your request will continue automatically.",
+    "background": "Starting the server in the background after inactivity (this can take up to 1 minute)."
+  }
+}

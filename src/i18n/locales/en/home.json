@@ -1,0 +1,160 @@
+{
+  "loadingHome": "Loading home…",
+  "loadingCare": "Loading care information…",
+  "greeting": {
+    "default": "Hello",
+    "withName": "Hello, {{name}}"
+  },
+  "toasts": {
+    "taskCompleted": "Task recorded as completed.",
+    "taskSkipped": "Task recorded as skipped.",
+    "selectElderlyBeforeSaving": "Select an older adult before saving.",
+    "vitalSaved": "Vital sign recorded successfully.",
+    "vitalSaveFailed": "Couldn't save the vital sign.",
+    "incidentSaved": "Incident recorded successfully.",
+    "incidentSaveFailed": "Couldn't save the incident.",
+    "handoverSaved": "Shift handover saved on this device.",
+    "handoverSaveFailed": "Couldn't save the shift handover.",
+    "circleCreated": "New care circle created.",
+    "medicalRecordUpdated": "Medical record updated.",
+    "joinedCircle": "You've joined {{name}}'s circle."
+  },
+  "profileCard": {
+    "seniorLabel": "Senior adult",
+    "age_one": "{{count}} year old",
+    "age_other": "{{count}} years old",
+    "ageUnknown": "Age not recorded",
+    "bloodType": "Blood type {{bloodType}}",
+    "bloodTypeUnknown": "Blood type: not recorded",
+    "editA11y": "Edit {{name}}'s medical record",
+    "allergiesLabel": "Allergies: ",
+    "allergiesUnknown": "Allergies: no information recorded."
+  },
+  "empty": {
+    "titleCoordinator": "No one is linked yet",
+    "titleCaregiver": "You have no assigned people",
+    "description": "Create a new care circle for an older relative or join an existing one with a QR code or temporary code.",
+    "addPerson": "Add person",
+    "addPersonA11y": "Add older adult",
+    "join": "Join (QR / Code)",
+    "joinA11y": "Join with a code or QR"
+  },
+  "emergency": {
+    "title": "Emergency card",
+    "subtitle": "Emergency details · Works offline",
+    "a11yLabel": "{{name}}'s emergency card",
+    "a11yHint": "Emergency details. Works offline."
+  },
+  "medication": {
+    "title": "Upcoming medication",
+    "goTo": "Go to medication",
+    "empty": "No doses scheduled today.",
+    "unavailable": "Medication unavailable",
+    "everyHours": "Every {{hours}}h",
+    "exceptionA11y": "{{name}}, {{status}}. View record details",
+    "recordA11y": "Record {{name}} dose at {{time}}",
+    "alreadyRecordedA11y": "{{name}} already recorded as {{status}}",
+    "noteLabel": "Note: "
+  },
+  "tasks": {
+    "title": "Pending tasks",
+    "seeAll": "View all activities",
+    "empty": "No activities scheduled today.",
+    "status": {
+      "completed": "completed",
+      "skipped": "skipped",
+      "pending": "pending"
+    },
+    "markCompletedA11y": "Mark {{title}} as completed",
+    "alreadyCompletedA11y": "{{title}} already completed"
+  },
+  "logbook": {
+    "title": "Logbook",
+    "goTo": "Go to logbook",
+    "subtitleDualRole": "{{name}}'s records and follow-up",
+    "subtitleCaregiver": "Tell us how {{name}} is doing",
+    "subtitleCoordinator": "{{name}}'s latest record",
+    "quickActions": {
+      "vitals": "Vital signs",
+      "recordAudio": "Record audio",
+      "incident": "Incident",
+      "medication": "Medication"
+    },
+    "noVitals": "No vital signs recorded for {{name}} yet."
+  },
+  "handoverAudio": {
+    "title": "Latest handover audio",
+    "available": "Audio available",
+    "availableWithDuration": "Audio available · {{duration}}",
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "processing": "Processing handover…",
+    "openDetailA11y": "View shift handover details",
+    "offlineError": "No connection to play the remote audio.",
+    "pauseA11y": "Pause latest handover audio",
+    "playA11y": "Play latest handover audio",
+    "pause": "Pause",
+    "listen": "Listen",
+    "recordFirstA11y": "Record first handover audio",
+    "empty": "No audio recorded yet. Tap to record one."
+  },
+  "header": {
+    "activeElderlyA11y": "Active older adult: {{name}}. Tap to change.",
+    "linkOrAddElderlyA11y": "Link or add an older adult",
+    "addCircle": "Add circle",
+    "familyChatA11y": "Family chat",
+    "familyChatUnreadA11y": "Family chat, {{count}} unread",
+    "notificationsA11y": "Notifications",
+    "notificationsUnreadA11y": "Notifications, {{count}} unread",
+    "variants": {
+      "compact": "Option 1 · Compact (current)",
+      "centeredBrand": "Option 2 · Centred branding + current row",
+      "brandActionsTop": "Option 3 · Branding + icons / Care pill"
+    }
+  },
+  "shell": {
+    "tabs": {
+      "home": "Home",
+      "activities": "Activities",
+      "health": "Health",
+      "logbook": "Logbook",
+      "profile": "Profile"
+    },
+    "titles": {
+      "careCircle": "Care circle",
+      "notifications": "Notifications",
+      "familyChat": "Family chat",
+      "emergencyCard": "Emergency card",
+      "handoverDetail": "Handover",
+      "prescriptionScan": "Prescription scan",
+      "weeklyReport": "Weekly reports",
+      "shifts": "Visits and shifts"
+    },
+    "switcher": {
+      "dismiss": "Close older adult selector",
+      "title": "Switch older adult",
+      "subtitle": "Select the active care circle in the app",
+      "empty": "You don't have any older adults linked yet. Create a new circle or join one with an invitation code.",
+      "coordinatorChip": "Coordinator",
+      "caregiverChip": "Carer",
+      "familyChat": "Family chat",
+      "familyChatA11y": "Open the active circle's family chat",
+      "manageMembers": "Manage active circle members",
+      "manageMembersA11y": "Manage members and permissions of the current circle",
+      "addPerson": "Add person",
+      "addPersonA11y": "Add a new older adult",
+      "join": "Join (QR)",
+      "joinA11y": "Join another circle with a code or QR"
+    },
+    "linking": {
+      "checkingA11y": "Checking your link",
+      "checkingShort": "Checking",
+      "checking": "Checking your link…",
+      "needsConnection": "A connection is needed to check your link.",
+      "syncError": "Couldn't check your link. Please try again.",
+      "retryA11y": "Retry link check",
+      "inactive": "Your link isn't active. Ask your family coordinator for a new invitation and enter the code here.",
+      "enterCode": "Enter invitation code"
+    }
+  }
+}

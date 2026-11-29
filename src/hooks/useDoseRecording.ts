@@ -3,24 +3,33 @@ import { DoseAlreadyRecordedError, recordDose } from '@/database/repositories/me
 import type { DoseOutcome } from '@/domain/emar';
 import type { Dose } from '@/hooks/useTodayDoses';
 import { cancelDoseReminders } from '@/services/reminderScheduler';
+import { t } from '@/i18n/core';
 import { runSyncSafe } from '@/services/syncService';
 import { dateToTime } from '@/utils/time';
 
-const SUCCESS_MESSAGES: Record<DoseOutcome, string> = {
-  ADMINISTERED: 'Toma registrada como administrada.',
-  OMITTED: 'Toma registrada como omitida.',
-  REFUSED: 'Toma registrada como rechazada.',
-};
+function successMessage(outcome: DoseOutcome): string {
+  switch (outcome) {
+    case 'ADMINISTERED':
+      return t('medication:doseRecording.success.administered');
+    case 'OMITTED':
+      return t('medication:doseRecording.success.omitted');
+    case 'REFUSED':
+      return t('medication:doseRecording.success.refused');
+  }
+}
 
 export function formatDoseAlreadyRecordedMessage(
   status: string,
   administeredAt: number | Date | null,
 ): string {
   if (status === 'ADMINISTERED') {
-    const time = administeredAt ? ` a las ${dateToTime(new Date(administeredAt))}` : '';
-    return `Esta toma ya se registró como administrada${time}. Se conserva el registro original.`;
+    return administeredAt
+      ? t('medication:doseRecording.alreadyAdministeredAt', {
+          time: dateToTime(new Date(administeredAt)),
+        })
+      : t('medication:doseRecording.alreadyAdministered');
   }
-  return 'Esta toma ya se registró como no administrada. Se conserva el registro original.';
+  return t('medication:doseRecording.alreadyNotAdministered');
 }
 
 type DoseSession = {
@@ -99,7 +108,7 @@ export function useDoseRecording({
         });
         void cancelDoseReminders(activeDose.prescription.id, activeDose.scheduledTime);
         setDoseSession(null);
-        onRecorded?.(SUCCESS_MESSAGES[outcome], outcome);
+        onRecorded?.(successMessage(outcome), outcome);
         void runSyncSafe();
       } catch (caught) {
         if (caught instanceof DoseAlreadyRecordedError) {
@@ -114,8 +123,8 @@ export function useDoseRecording({
                   ...current,
                   errorMessage:
                     caught instanceof Error && caught.message
-                      ? `No se ha podido guardar: ${caught.message}`
-                      : 'No se ha podido guardar. Inténtalo de nuevo.',
+                      ? t('errors:generic.saveFailedWithReason', { reason: caught.message })
+                      : t('errors:generic.saveFailed'),
                 }
               : current,
           );

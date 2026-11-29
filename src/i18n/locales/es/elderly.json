@@ -1,0 +1,69 @@
+{
+  "layout": {
+    "preparing": "Preparando tu espacio…"
+  },
+  "tabs": {
+    "medication": "Medicación",
+    "medicationA11y": "Medicación",
+    "agenda": "Agenda",
+    "agendaA11y": "Tareas y visitas",
+    "account": "Cuenta",
+    "accountA11y": "Tu cuenta y cerrar sesión"
+  },
+  "header": {
+    "role": "Adulto mayor",
+    "roleWithName": "{{name}} · Adulto mayor"
+  },
+  "session": {
+    "title": "Tu cuenta",
+    "helpFaq": "Ayuda y FAQ",
+    "sessionSection": "Sesión"
+  },
+  "agenda": {
+    "loading": "Cargando agenda…",
+    "title": "Tareas y visitas",
+    "subtitle": "Consulta lo previsto para el día que elijas.",
+    "offline": "Sin conexión. Puedes consultar lo ya descargado; las visitas nuevas se actualizarán al recuperar la red.",
+    "previousDay": "Día anterior",
+    "nextDay": "Día siguiente",
+    "selectedDateA11y": "Fecha seleccionada: {{date}}. Pulsa para abrir el calendario.",
+    "relative": {
+      "today": "Hoy",
+      "yesterday": "Ayer",
+      "tomorrow": "Mañana",
+      "selected": "Fecha seleccionada"
+    },
+    "quickDayA11y": "{{label}}, {{date}}",
+    "pickOtherDate": "Elegir otra fecha en el calendario",
+    "tasks": "Tareas",
+    "retryTasksA11y": "Reintentar tareas",
+    "loadingTasks": "Cargando tareas…",
+    "noTasks": "No hay tareas para esta fecha.",
+    "taskFallbackTitle": "Actividad",
+    "taskA11y": "{{title}}, {{status}}",
+    "taskWithTimeA11y": "{{title}}, a las {{time}}, {{status}}",
+    "noTime": "Sin hora prevista",
+    "visits": "Visitas",
+    "retryVisitsA11y": "Reintentar visitas",
+    "downloadingVisits": "Descargando visitas…",
+    "visitsNeverDownloaded": "Aún no se han descargado las visitas en este dispositivo. Conéctate para sincronizarlas.",
+    "loadingVisits": "Cargando visitas…",
+    "noVisits": "No hay visitas para esta fecha.",
+    "professional": "Profesional: {{name}}",
+    "professionalMissing": "Profesional: no indicado",
+    "visitA11y": "Visita {{title}}, {{date}} a las {{time}}, {{professional}}",
+    "taskStatus": {
+      "PENDING": "Pendiente",
+      "COMPLETED": "Completada",
+      "SKIPPED": "Omitida"
+    }
+  },
+  "calendar": {
+    "title": "Elegir fecha",
+    "close": "Cerrar calendario",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "todayA11y": "{{date}}, hoy",
+    "goToday": "Ir a hoy"
+  }
+}

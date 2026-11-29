@@ -1,8 +1,11 @@
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { ChevronRight, Mic, Pause, Play } from 'lucide-react-native';
 import { Card, DualRoleGradientSurface } from '@/components/ds';
 import type { HandoverAudioSummaryItem } from '@/domain/caregiverHome';
 import { useHandoverAudioPlayback } from '@/hooks/useHandoverAudioPlayback';
+import { t as translate } from '@/i18n/core';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { iconSizes, iconStrokes, radii, useRoleTheme } from '@/theme';
 import { dateToTime } from '@/utils/time';
 
@@ -34,11 +37,15 @@ function formatRecordedDateTime(
   durationLabel: string | null,
 ): string {
   if (!value) {
-    return durationLabel ? `Audio disponible · ${durationLabel}` : 'Audio disponible';
+    return durationLabel
+      ? translate('home:handoverAudio.availableWithDuration', { duration: durationLabel })
+      : translate('home:handoverAudio.available');
   }
   const date = value instanceof Date ? value : new Date(value);
   if (!Number.isFinite(date.getTime())) {
-    return durationLabel ? `Audio disponible · ${durationLabel}` : 'Audio disponible';
+    return durationLabel
+      ? translate('home:handoverAudio.availableWithDuration', { duration: durationLabel })
+      : translate('home:handoverAudio.available');
   }
 
   const now = new Date();
@@ -46,11 +53,11 @@ function formatRecordedDateTime(
   let dayStr: string;
 
   if (isSameCalendarDay(date, now)) {
-    dayStr = 'Hoy';
+    dayStr = translate('home:handoverAudio.today');
   } else if (isYesterdayCalendarDay(date, now)) {
-    dayStr = 'Ayer';
+    dayStr = translate('home:handoverAudio.yesterday');
   } else {
-    dayStr = date.toLocaleDateString('es-ES', {
+    dayStr = date.toLocaleDateString(getDateBcp47Tag(), {
       day: 'numeric',
       month: 'short',
       ...(date.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
@@ -75,7 +82,7 @@ function formatHandoverPreview(audio: HandoverAudioSummaryItem): string | null {
     audio.processingStatus === 'EXTRACTING' ||
     audio.processingStatus === 'UPLOADING'
   ) {
-    return 'Procesando traspaso…';
+    return translate('home:handoverAudio.processing');
   }
   return null;
 }
@@ -99,6 +106,7 @@ export function LatestHandoverAudioCard({
   onOfflineError,
 }: LatestHandoverAudioCardProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['home', 'common']);
   const { isPlaying, isResolvingUrl, offlineError, duration, togglePlay } =
     useHandoverAudioPlayback({
       audioId: audio.id,
@@ -115,7 +123,7 @@ export function LatestHandoverAudioCard({
   const innerContent = (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="Ver detalle del traspaso de turno"
+      accessibilityLabel={t('handoverAudio.openDetailA11y')}
       onPress={onOpenDetail}
       className="gap-3 active:opacity-85"
       style={{ position: 'relative', zIndex: 1 }}
@@ -128,14 +136,14 @@ export function LatestHandoverAudioCard({
         <View className="min-w-0 flex-1">
           <View className="flex-row items-center justify-between gap-2">
             <Text className="flex-1 font-sans-medium text-[16px] leading-[22px] text-ink">
-              Último audio de relevo
+              {t('handoverAudio.title')}
             </Text>
             <ChevronRight size={18} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
           </View>
 
           {offlineError ? (
             <Text className="mt-1 font-sans text-[12px] leading-[17px] text-amber-700">
-              Sin conexión para reproducir el audio remoto.
+              {t('handoverAudio.offlineError')}
             </Text>
           ) : previewText ? (
             <Text
@@ -156,7 +164,7 @@ export function LatestHandoverAudioCard({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
-            isPlaying ? 'Pausar último audio de relevo' : 'Reproducir último audio de relevo'
+            isPlaying ? t('handoverAudio.pauseA11y') : t('handoverAudio.playA11y')
           }
           disabled={isResolvingUrl}
           hitSlop={6}
@@ -198,7 +206,11 @@ export function LatestHandoverAudioCard({
               isPlaying ? 'text-white' : 'text-brand-dark',
             ].join(' ')}
           >
-            {isResolvingUrl ? 'Cargando…' : isPlaying ? 'Pausar' : 'Escuchar'}
+            {isResolvingUrl
+              ? t('common:status.loading')
+              : isPlaying
+                ? t('handoverAudio.pause')
+                : t('handoverAudio.listen')}
           </Text>
         </Pressable>
       </View>
@@ -232,12 +244,13 @@ type EmptyHandoverAudioCardProps = {
 
 export function EmptyHandoverAudioCard({ onRecordPress }: EmptyHandoverAudioCardProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('home');
 
   return (
     <Card
       variant="muted"
       onPress={onRecordPress}
-      accessibilityLabel="Grabar primer audio de relevo"
+      accessibilityLabel={t('handoverAudio.recordFirstA11y')}
       className="flex-row items-start gap-3 px-4 py-4"
     >
       <View className="mt-0.5 shrink-0">
@@ -245,10 +258,10 @@ export function EmptyHandoverAudioCard({ onRecordPress }: EmptyHandoverAudioCard
       </View>
       <View className="min-w-0 flex-1">
         <Text className="font-sans-medium text-[15px] leading-[21px] text-ink">
-          Último audio de relevo
+          {t('handoverAudio.title')}
         </Text>
         <Text className="mt-0.5 font-sans text-[12px] leading-[17px] text-ink-muted">
-          Aún no hay audios registrados. Pulsa para grabar uno.
+          {t('handoverAudio.empty')}
         </Text>
       </View>
       {onRecordPress ? (

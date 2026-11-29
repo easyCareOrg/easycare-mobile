@@ -1,0 +1,75 @@
+{
+  "screen": {
+    "title": "Notificacions",
+    "loading": "Carregant les notificacions…",
+    "markAll": "Marcar-les totes",
+    "markAllA11y": "Marcar-les totes com a llegides",
+    "noData": {
+      "title": "Encara no s'han descarregat dades",
+      "description": "Connecta't a Internet per a sincronitzar les alertes de supervisió."
+    },
+    "empty": {
+      "title": "Sense notificacions",
+      "description": "Quan hi haja alertes de supervisió, apareixeran ací."
+    },
+    "allCaughtUp": {
+      "title": "Tot al dia",
+      "description": "No tens notificacions sense llegir.",
+      "seeAll": "Vore-les totes"
+    }
+  },
+  "card": {
+    "read": "Llegida",
+    "unread": "Sense llegir",
+    "expandHint": "Prem per a vore el detall",
+    "collapseHint": "Prem per a tancar el detall",
+    "notProvided": "No indicat",
+    "connectivityUncertain": "Possible falta de connexió al domicili",
+    "reason": "Motiu",
+    "caregiver": "Cuidador",
+    "eventTime": "Hora del succés",
+    "receivedTime": "Hora de recepció",
+    "markRead": "Marcar com a llegida",
+    "markUnread": "Marcar com a no llegida"
+  },
+  "priority": {
+    "critical": "Crítica",
+    "warning": "Advertència"
+  },
+  "type": {
+    "incident": "Incidència",
+    "doseOmitted": "Dosi omesa",
+    "doseRefused": "Dosi rebutjada",
+    "doseOverdue": "Dosi sense confirmar",
+    "taskCriticalSkipped": "Tasca crítica saltada",
+    "taskCriticalIncomplete": "Tasca crítica incompleta",
+    "general": "Alerta"
+  },
+  "subtitle": {
+    "empty": "Supervisió per excepció",
+    "count_one": "{{count}} notificació",
+    "count_other": "{{count}} notificacions",
+    "read_one": "Llegida",
+    "read_other": "Totes llegides",
+    "unread": "{{count}} sense llegir"
+  },
+  "filters": {
+    "all": "Totes ({{count}})",
+    "allA11y": "Totes les notificacions ({{count}})",
+    "unread": "No llegides ({{count}})",
+    "unreadA11y": "Notificacions sense llegir ({{count}})"
+  },
+  "channels": {
+    "careAlerts": "Alertes de cura",
+    "familyChat": "Xat familiar",
+    "reminders": "Recordatoris"
+  },
+  "reminders": {
+    "medicationFallback": "Medicament",
+    "notProvided": "No indicat",
+    "doseTitle": "Medicació: {{name}}",
+    "taskFallback": "Tasca",
+    "taskTitle": "Tasca: {{label}}",
+    "taskBody": "Revisa i confirma la tasca"
+  }
+}

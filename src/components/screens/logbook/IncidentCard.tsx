@@ -1,7 +1,9 @@
 import { Text, View } from 'react-native';
 import { AlertCircle, Stethoscope } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { Badge, Card, type BadgeTone } from '@/components/ds';
 import { formatLogbookEntryMeta } from '@/domain/logbook';
+import { t as i18nT } from '@/i18n/core';
 import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 import type { IncidentItem, IncidentSeverityKey } from './types';
 
@@ -17,24 +19,33 @@ export const SEVERITY_CONFIG: Record<
   }
 > = {
   LOW: {
-    label: 'Leve',
+    get label() {
+      return i18nT('logbook:severities.low');
+    },
     dsTone: 'brand',
   },
   MEDIUM: {
-    label: 'Moderada',
+    get label() {
+      return i18nT('logbook:severities.medium');
+    },
     dsTone: 'warning',
   },
   HIGH: {
-    label: 'Grave',
+    get label() {
+      return i18nT('logbook:severities.high');
+    },
     dsTone: 'warning',
   },
   CRITICAL: {
-    label: 'Urgente',
+    get label() {
+      return i18nT('logbook:severities.critical');
+    },
     dsTone: 'danger',
   },
 };
 
 export default function IncidentCard({ item }: IncidentCardProps) {
+  const { t } = useTranslation('logbook');
   const theme = useRoleTheme();
   const config = SEVERITY_CONFIG[item.severity] ?? SEVERITY_CONFIG.LOW;
   const severityDisplay = item.severityLabel || config.label;
@@ -56,7 +67,7 @@ export default function IncidentCard({ item }: IncidentCardProps) {
         <View className="min-w-0 flex-1">
           <View className="flex-row flex-wrap items-center gap-2">
             <Text className="font-sans-medium text-[16px] leading-[22px] text-ink">
-              Incidencia · {typeDisplay}
+              {t('incidentCard.title', { type: typeDisplay })}
             </Text>
             <Badge label={severityDisplay} tone={config.dsTone} className="px-2.5 py-0.5" />
           </View>
@@ -69,7 +80,7 @@ export default function IncidentCard({ item }: IncidentCardProps) {
                 strokeWidth={iconStrokes.regular}
               />
               <Text className="font-sans-medium text-[11px] leading-[15px] text-red-700">
-                Atención médica
+                {t('incidentCard.medicalAttention')}
               </Text>
             </View>
           ) : null}

@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { Check } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { getVitalSignDisplayLabel } from '@/domain/logbook';
 import { iconStrokes, useRoleTheme } from '@/theme';
 import { VITAL_SIGN_TYPES, type VitalSignTypeKey } from './types';
@@ -15,6 +16,7 @@ export default function VitalSignFilterChips({
   onToggleType,
   onSelectAll,
 }: VitalSignFilterChipsProps) {
+  const { t } = useTranslation('logbook');
   const theme = useRoleTheme();
   const isAllSelected = selectedTypes.length === 0;
 
@@ -22,7 +24,7 @@ export default function VitalSignFilterChips({
     <View className="w-full flex-row flex-wrap items-center gap-2">
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel="Ver todas las constantes"
+        accessibilityLabel={t('filterChips.allA11y')}
         accessibilityState={{ selected: isAllSelected }}
         onPress={onSelectAll}
         className={[
@@ -40,7 +42,7 @@ export default function VitalSignFilterChips({
             isAllSelected ? 'font-sans-semibold text-white' : 'font-sans-medium text-ink',
           ].join(' ')}
         >
-          Todas
+          {t('filterChips.all')}
         </Text>
       </Pressable>
 
@@ -52,7 +54,7 @@ export default function VitalSignFilterChips({
           <Pressable
             key={typeDef.key}
             accessibilityRole="button"
-            accessibilityLabel={`Filtrar por ${label}`}
+            accessibilityLabel={t('filterChips.filterByA11y', { label })}
             accessibilityState={{ selected: isSelected }}
             onPress={() => onToggleType(typeDef.key)}
             className={[

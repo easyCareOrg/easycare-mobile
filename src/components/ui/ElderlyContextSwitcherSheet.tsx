@@ -1,4 +1,5 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Check, KeyRound, MessageCircle, Plus, Users, X } from 'lucide-react-native';
 import type { Role } from '@/api/types';
 import {
@@ -55,12 +56,13 @@ export function ElderlyContextSwitcherSheet({
   onClose,
 }: Props) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['home', 'common']);
 
   return (
     <BottomSheetModal
       visible={visible}
       onClose={onClose}
-      dismissLabel="Cerrar selector de adulto mayor"
+      dismissLabel={t('shell.switcher.dismiss')}
       maxHeight="84%"
       keyboardAvoiding={false}
       sheetStyle={{ paddingTop: 14 }}
@@ -76,17 +78,17 @@ export function ElderlyContextSwitcherSheet({
           />
           <View className="min-w-0 flex-1">
             <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-              Cambiar persona mayor
+              {t('shell.switcher.title')}
             </AppText>
             <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
-              Selecciona el círculo de cuidado activo en la aplicación
+              {t('shell.switcher.subtitle')}
             </Text>
           </View>
         </View>
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar"
+          accessibilityLabel={t('common:actions.close')}
           onPress={onClose}
           className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
         >
@@ -102,8 +104,7 @@ export function ElderlyContextSwitcherSheet({
         {elderlies.length === 0 ? (
           <Card variant="muted" className="p-4">
             <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
-              Todavía no tienes ninguna persona mayor vinculada. Crea un círculo nuevo o únete con
-              un código de invitación.
+              {t('shell.switcher.empty')}
             </Text>
           </Card>
         ) : (
@@ -171,7 +172,7 @@ export function ElderlyContextSwitcherSheet({
                             style={{ color: palette.coordinator.dark }}
                             className="font-sans-semibold text-[11px]"
                           >
-                            Coordinador
+                            {t('shell.switcher.coordinatorChip')}
                           </Text>
                         </View>
                       ) : null}
@@ -185,7 +186,7 @@ export function ElderlyContextSwitcherSheet({
                             style={{ color: palette.caregiver.dark }}
                             className="font-sans-semibold text-[11px]"
                           >
-                            Cuidador
+                            {t('shell.switcher.caregiverChip')}
                           </Text>
                         </View>
                       ) : null}
@@ -237,8 +238,8 @@ export function ElderlyContextSwitcherSheet({
       <View className="mt-4 gap-2.5">
         {canOpenFamilyChat ? (
           <ActionRowCard
-            label="Chat familiar"
-            accessibilityLabel="Abrir chat familiar del círculo activo"
+            label={t('shell.switcher.familyChat')}
+            accessibilityLabel={t('shell.switcher.familyChatA11y')}
             leadingIcon={
               <MessageCircle
                 size={iconSizes.sm}
@@ -255,8 +256,8 @@ export function ElderlyContextSwitcherSheet({
 
         {canManageActiveCircle ? (
           <ActionRowCard
-            label="Gestionar miembros del círculo activo"
-            accessibilityLabel="Gestionar miembros y permisos del círculo actual"
+            label={t('shell.switcher.manageMembers')}
+            accessibilityLabel={t('shell.switcher.manageMembersA11y')}
             leadingIcon={<CareCircleIcon size={iconSizes.sm} color={theme.brand.dark} />}
             onPress={() => {
               onClose();
@@ -268,8 +269,8 @@ export function ElderlyContextSwitcherSheet({
         <View className="flex-row gap-2.5 pt-0.5">
           <View className="flex-1">
             <Button
-              label="Añadir persona"
-              accessibilityLabel="Añadir nueva persona mayor"
+              label={t('shell.switcher.addPerson')}
+              accessibilityLabel={t('shell.switcher.addPersonA11y')}
               variant="primary"
               size="md"
               fullWidth
@@ -286,8 +287,8 @@ export function ElderlyContextSwitcherSheet({
 
           <View className="flex-1">
             <Button
-              label="Unirme (QR)"
-              accessibilityLabel="Unirme a otro círculo con código o QR"
+              label={t('shell.switcher.join')}
+              accessibilityLabel={t('shell.switcher.joinA11y')}
               variant="brand"
               size="md"
               fullWidth

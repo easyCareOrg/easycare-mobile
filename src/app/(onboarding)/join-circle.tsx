@@ -3,6 +3,7 @@ import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'r
 import { useRouter, type Href } from 'expo-router';
 import type { BarcodeScanningResult } from 'expo-camera';
 import { AlertCircle, ArrowRight, Camera, Check, HelpCircle, X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { acceptInvitation, isApiError } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import {
@@ -44,12 +45,8 @@ const cameraModule = loadCameraModule();
 
 type TabMode = 'manual' | 'qr';
 
-const JOIN_TABS: readonly SegmentedControlOption<TabMode>[] = [
-  { key: 'manual', label: 'Introducir código' },
-  { key: 'qr', label: 'Escanear QR' },
-];
-
 export default function JoinCircleScreen() {
+  const { t } = useTranslation('onboarding');
   const router = useRouter();
   const theme = useRoleTheme();
   const { updateAuthenticatedUser } = useAuth();
@@ -65,6 +62,11 @@ export default function JoinCircleScreen() {
   const inputRef = useRef<TextInput>(null);
   const inFlightRef = useRef(false);
   const scanLockRef = useRef(false);
+
+  const joinTabs: readonly SegmentedControlOption<TabMode>[] = [
+    { key: 'manual', label: t('join.tabs.manual') },
+    { key: 'qr', label: t('join.tabs.qr') },
+  ];
 
   useEffect(() => {
     if (tab !== 'qr' || !cameraModule) {
@@ -129,7 +131,7 @@ export default function JoinCircleScreen() {
       }
     } catch (err) {
       scanLockRef.current = false;
-      setError(isApiError(err) ? err.message : 'No se pudo unir al círculo. Revisa el código.');
+      setError(isApiError(err) ? err.message : t('join.errors.joinFailed'));
     } finally {
       inFlightRef.current = false;
       setSubmitting(false);
@@ -139,7 +141,7 @@ export default function JoinCircleScreen() {
   function handleJoin() {
     const normalized = sanitizeManualInviteCode(code);
     if (normalized.length < INVITATION_CODE_LENGTH) {
-      setError('Introduce el código completo de 6 caracteres.');
+      setError(t('join.errors.incompleteCode'));
       inputRef.current?.focus();
       return;
     }
@@ -152,7 +154,7 @@ export default function JoinCircleScreen() {
     }
     const parsed = parseInvitationCodeFromInput(result.data);
     if (!parsed) {
-      setError('El código QR escaneado no corresponde a una invitación válida de easyCare.');
+      setError(t('join.errors.invalidQr'));
       return;
     }
     scanLockRef.current = true;
@@ -169,10 +171,10 @@ export default function JoinCircleScreen() {
       keyboardAvoiding
       header={
         <OnboardingHeader
-          badge="Invitación"
+          badge={t('join.badge')}
           backDisabled={submitting}
-          title="Unirme con código"
-          subtitle="Introduce el código de 6 caracteres o escanea el QR facilitado por el coordinador familiar para integrarte en su círculo de cuidado."
+          title={t('join.title')}
+          subtitle={t('join.subtitle')}
         />
       }
       footer={
@@ -183,8 +185,8 @@ export default function JoinCircleScreen() {
             fullWidth
             loading={submitting}
             disabled={!isComplete || submitting}
-            label={submitting ? 'Verificando código…' : 'Unirme al círculo'}
-            accessibilityLabel="Unirme al círculo de cuidado"
+            label={submitting ? t('join.submitting') : t('join.submit')}
+            accessibilityLabel={t('join.submitA11y')}
             rightIcon={
               <ArrowRight
                 size={18}
@@ -200,7 +202,7 @@ export default function JoinCircleScreen() {
       <View className="w-full gap-4">
         {/* Manual vs QR segmented selector */}
         <SegmentedControl
-          options={JOIN_TABS}
+          options={joinTabs}
           value={tab}
           onChange={(nextTab) => {
             if (submitting) return;
@@ -216,16 +218,21 @@ export default function JoinCircleScreen() {
           <Card variant="muted" className="p-5">
             <View className="mb-3 flex-row items-center justify-between gap-2">
               <Text className="font-sans-semibold text-[11px] uppercase tracking-wider text-ink-muted">
-                Código de acceso <Text className="text-brand-dark">*</Text>
+                {t('join.codeLabel')} <Text className="text-brand-dark">*</Text>
               </Text>
               {isComplete ? (
                 <View className="flex-row items-center gap-1 rounded-pill bg-brand-soft px-2.5 py-0.5">
                   <Check size={12} color={theme.brand.dark} strokeWidth={2.5} />
-                  <Text className="font-sans-semibold text-[11px] text-brand-dark">Completo</Text>
+                  <Text className="font-sans-semibold text-[11px] text-brand-dark">
+                    {t('join.complete')}
+                  </Text>
                 </View>
               ) : (
                 <Badge
-                  label={`${code.length} de ${INVITATION_CODE_LENGTH} caracteres`}
+                  label={t('join.charsCount', {
+                    current: code.length,
+                    total: INVITATION_CODE_LENGTH,
+                  })}
                   tone="neutral"
                   className="bg-surface px-2.5 py-0.5"
                   textClassName="text-[11px]"
@@ -236,7 +243,7 @@ export default function JoinCircleScreen() {
             {/* Interactive 6-Cell Code Display with Accessible Overlay Input */}
             <Pressable
               accessibilityRole="none"
-              accessibilityLabel="Campo de código de invitación de 6 caracteres"
+              accessibilityLabel={t('join.codeFieldA11y')}
               onPress={() => inputRef.current?.focus()}
               className="relative w-full"
             >
@@ -297,12 +304,12 @@ export default function JoinCircleScreen() {
 
             <View className="mt-3 flex-row items-center justify-between">
               <Text className="font-sans text-[11px] text-ink-muted">
-                No distingue mayúsculas ni minúsculas.
+                {t('join.caseInsensitive')}
               </Text>
               {code.length > 0 && !submitting ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Borrar código"
+                  accessibilityLabel={t('join.clearCodeA11y')}
                   onPress={() => {
                     setCode('');
                     setError(null);
@@ -312,7 +319,9 @@ export default function JoinCircleScreen() {
                   className="flex-row items-center gap-1 rounded-pill bg-surface px-2.5 py-1 active:opacity-75"
                 >
                   <X size={12} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
-                  <Text className="font-sans-medium text-[11px] text-ink-muted">Borrar</Text>
+                  <Text className="font-sans-medium text-[11px] text-ink-muted">
+                    {t('join.clear')}
+                  </Text>
                 </Pressable>
               ) : null}
             </View>
@@ -325,14 +334,13 @@ export default function JoinCircleScreen() {
               icon={<Camera size={24} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />}
             />
             <Text className="text-center font-sans-semibold text-[14px] text-ink">
-              Escáner de cámara no disponible en este entorno
+              {t('join.camera.unavailableTitle')}
             </Text>
             <Text className="text-center font-sans text-[12px] leading-[18px] text-ink-muted">
-              Puedes introducir directamente el código manual de 6 caracteres que aparece debajo del
-              QR de invitación.
+              {t('join.camera.unavailableBody')}
             </Text>
             <Button
-              label="Usar código manual"
+              label={t('join.camera.useManual')}
               variant="brand"
               size="sm"
               onPress={() => setTab('manual')}
@@ -347,15 +355,14 @@ export default function JoinCircleScreen() {
               icon={<Camera size={24} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />}
             />
             <Text className="text-center font-sans-semibold text-[14px] text-ink">
-              Permiso de cámara necesario
+              {t('join.camera.permissionTitle')}
             </Text>
             <Text className="text-center font-sans text-[12px] leading-[18px] text-ink-muted">
-              Autoriza el acceso a la cámara para escanear el código QR mostrado por el coordinador
-              familiar.
+              {t('join.camera.permissionBody')}
             </Text>
             <Button
-              label="Permitir cámara"
-              accessibilityLabel="Permitir acceso a la cámara"
+              label={t('join.camera.allow')}
+              accessibilityLabel={t('join.camera.allowA11y')}
               variant="primary"
               size="sm"
               onPress={() => {
@@ -367,7 +374,9 @@ export default function JoinCircleScreen() {
         ) : cameraGranted === null ? (
           <View className="items-center gap-2 py-8">
             <ActivityIndicator color={theme.brand.primary} />
-            <Text className="font-sans text-[12px] text-ink-muted">Preparando cámara…</Text>
+            <Text className="font-sans text-[12px] text-ink-muted">
+              {t('join.camera.preparing')}
+            </Text>
           </View>
         ) : (
           <View className="overflow-hidden rounded-card border-[1.5px] border-brand-border bg-ink">
@@ -381,9 +390,7 @@ export default function JoinCircleScreen() {
             </View>
             <View className="bg-ink px-4 py-3">
               <Text className="text-center font-sans-medium text-[12px] text-white">
-                {submitting
-                  ? 'Código detectado · Vinculando círculo…'
-                  : 'Apunta al código QR generado desde «Invitar al círculo»'}
+                {submitting ? t('join.camera.detected') : t('join.camera.aim')}
               </Text>
             </View>
           </View>
@@ -400,11 +407,10 @@ export default function JoinCircleScreen() {
           />
           <View className="min-w-0 flex-1">
             <Text className="font-sans-medium text-[14px] leading-[20px] text-ink">
-              ¿Dónde encuentro este código?
+              {t('join.where.title')}
             </Text>
             <Text className="mt-1 font-sans text-[12px] leading-[18px] text-ink-muted">
-              El coordinador familiar puede crearlo desde la app en «Invitar al círculo» y
-              compartírtelo por WhatsApp, mensaje o en persona.
+              {t('join.where.body')}
             </Text>
           </View>
         </Card>
@@ -413,16 +419,16 @@ export default function JoinCircleScreen() {
         <Card
           variant="soft"
           disabled={submitting}
-          accessibilityLabel="Ir a la sala de espera si no tienes código"
+          accessibilityLabel={t('join.noCode.a11y')}
           onPress={() => router.push('/waiting-room' as Href)}
           className="flex-row items-center justify-between gap-3 p-4 disabled:opacity-50"
         >
           <View className="min-w-0 flex-1">
             <Text className="font-sans-medium text-[14px] leading-[20px] text-ink">
-              ¿Todavía no tienes un código de invitación?
+              {t('join.noCode.title')}
             </Text>
             <Text className="mt-0.5 font-sans text-[12px] leading-[18px] text-ink-muted">
-              Accede a la sala de espera para verificar tu perfil hasta recibir la invitación.
+              {t('join.noCode.body')}
             </Text>
           </View>
           <View className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-border">
@@ -430,7 +436,7 @@ export default function JoinCircleScreen() {
           </View>
         </Card>
 
-        <NoticeBanner message="Al introducir el código te vincularás con el rol de esa invitación (cuidador, familiar o adulto sénior) y accederás a lo previsto en ese círculo de cuidado." />
+        <NoticeBanner message={t('join.notice')} />
 
         <ColdStartNotice activeAction={submitting} />
 

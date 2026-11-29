@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -16,18 +16,21 @@ import {
 import { DatabaseProvider } from '@nozbe/watermelondb/react';
 import { useFonts } from 'expo-font';
 import { Slot, SplashScreen, useRouter, useSegments, type Href } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { warmUpServer } from '@/api';
 import { AuthProvider, useAuth } from '@/auth/AuthContext';
 import { LogoutGuardHost } from '@/components/auth/LogoutGuardModal';
 import { NotificationResponseBridge } from '@/components/NotificationResponseBridge';
+import { BrandLoadingScreen } from '@/components/ui/BrandLoadingScreen';
 import {
   ActiveElderlyProvider,
   useCurrentElderlyPermissions,
 } from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
+import { useI18n, I18nProvider } from '@/i18n';
 import { ELDERLY_HOME_HREF, OPERATIONAL_HOME_HREF } from '@/navigation/routes';
 import { SyncProvider } from '@/sync/SyncProvider';
-import { RoleThemeProvider, useRoleTheme } from '@/theme';
+import { RoleThemeProvider } from '@/theme';
 import '../global.css';
 
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -35,9 +38,9 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 });
 
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
-  const { isAuthenticated, isLoading, phase, screensHidden, user } = useAuth();
+  const { isAuthenticated, isLoading, message, phase, screensHidden, user } = useAuth();
   const { isElderlyProfile, isLoading: membershipLoading } = useCurrentElderlyPermissions();
-  const theme = useRoleTheme();
+  const { isReady: i18nReady } = useI18n();
   const segments = useSegments();
   const router = useRouter();
   const isElderlyAccount = isElderlyProfile || user?.role === 'ELDERLY';
@@ -47,7 +50,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   }, []);
 
   useEffect(() => {
-    if (!fontsReady || isLoading || phase === 'closing' || membershipLoading) {
+    if (!fontsReady || !i18nReady || isLoading || phase === 'closing' || membershipLoading) {
       return;
     }
 
@@ -60,7 +63,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
     const needsOnboarding = Boolean(user && !user.onboardingComplete);
 
     if (!isAuthenticated && !inAuthGroup) {
-      router.replace('/login');
+      const target =
+        phase === 'reauthRequired' || Boolean(message) ? '/login' : ('/welcome' as Href);
+      router.replace(target);
       return;
     }
 
@@ -85,9 +90,11 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
     }
   }, [
     fontsReady,
+    i18nReady,
     isAuthenticated,
     isLoading,
     membershipLoading,
+    message,
     phase,
     segments,
     router,
@@ -122,16 +129,18 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
       !isElderlyAccount &&
       inElderlyGroup);
   const showGate =
-    !fontsReady || isLoading || phase === 'closing' || membershipLoading || redirecting;
+    !fontsReady ||
+    !i18nReady ||
+    isLoading ||
+    phase === 'closing' ||
+    membershipLoading ||
+    redirecting;
 
   return (
-    <View className="flex-1">
+    <View className="flex-1 bg-surface">
+      <StatusBar style="dark" />
       <Slot />
-      {showGate ? (
-        <View className="absolute inset-0 z-50 items-center justify-center bg-surface">
-          <ActivityIndicator size="large" color={theme.brand.primary} />
-        </View>
-      ) : null}
+      <BrandLoadingScreen visible={showGate} fontsReady={fontsReady} />
     </View>
   );
 }
@@ -151,18 +160,20 @@ export default function RootLayout() {
   const fontsReady = fontsLoaded || Boolean(fontError);
 
   return (
-    <DatabaseProvider database={database}>
-      <AuthProvider>
-        <SyncProvider>
-          <ActiveElderlyProvider>
-            <RoleThemeProvider>
-              <NotificationResponseBridge />
-              <RootNavigator fontsReady={fontsReady} />
-              <LogoutGuardHost />
-            </RoleThemeProvider>
-          </ActiveElderlyProvider>
-        </SyncProvider>
-      </AuthProvider>
-    </DatabaseProvider>
+    <I18nProvider>
+      <DatabaseProvider database={database}>
+        <AuthProvider>
+          <SyncProvider>
+            <ActiveElderlyProvider>
+              <RoleThemeProvider>
+                <NotificationResponseBridge />
+                <RootNavigator fontsReady={fontsReady} />
+                <LogoutGuardHost />
+              </RoleThemeProvider>
+            </ActiveElderlyProvider>
+          </SyncProvider>
+        </AuthProvider>
+      </DatabaseProvider>
+    </I18nProvider>
   );
 }

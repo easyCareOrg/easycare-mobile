@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Check, Minus, X } from 'lucide-react-native';
 import { AppText, Button, Input } from '@/components/ds';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
@@ -20,10 +21,11 @@ type Props = {
 
 /** Se monta al abrir y se desmonta al cerrar, así cancelar descarta el motivo escrito. */
 export function DoseRecordSheet({ dose, isSaving, errorMessage, onSubmit, onClose }: Props) {
+  const { t } = useTranslation(['medication', 'common']);
   const theme = useRoleTheme();
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | null>(null);
-  const name = dose.medication?.name ?? 'Medicamento no disponible';
+  const name = dose.medication?.name ?? t('health.medicationUnavailable');
   const scheduledLabel = formatMadridTime(dose.scheduledTime);
 
   function submit(outcome: DoseOutcome) {
@@ -61,7 +63,7 @@ export function DoseRecordSheet({ dose, isSaving, errorMessage, onSubmit, onClos
           <SyncStatusBadge variant="compact" />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Cerrar"
+            accessibilityLabel={t('common:actions.close')}
             disabled={isSaving}
             className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
             onPress={onClose}
@@ -73,14 +75,16 @@ export function DoseRecordSheet({ dose, isSaving, errorMessage, onSubmit, onClos
 
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Text className="mt-2 font-sans text-[14px] leading-[20px] text-ink-muted">
-          {formatDoseText(dose.prescription.doseAmount, dose.prescription.doseUnit)} · Programado a
-          las {scheduledLabel}
+          {t('doseSheet.scheduled', {
+            dose: formatDoseText(dose.prescription.doseAmount, dose.prescription.doseUnit),
+            time: scheduledLabel,
+          })}
         </Text>
 
         <View className="mt-5 gap-2.5">
           <Button
-            label={isSaving ? 'Guardando…' : 'Tomado'}
-            accessibilityLabel="Tomado"
+            label={isSaving ? t('common:status.saving') : t('doseStatus.administered')}
+            accessibilityLabel={t('doseStatus.administered')}
             variant="primary"
             size="lg"
             fullWidth
@@ -90,8 +94,8 @@ export function DoseRecordSheet({ dose, isSaving, errorMessage, onSubmit, onClos
           />
 
           <Button
-            label="Omitido"
-            accessibilityLabel="Omitido"
+            label={t('doseStatus.omitted')}
+            accessibilityLabel={t('doseStatus.omitted')}
             variant="accent"
             size="lg"
             fullWidth
@@ -101,8 +105,8 @@ export function DoseRecordSheet({ dose, isSaving, errorMessage, onSubmit, onClos
           />
 
           <Button
-            label="Rechazado"
-            accessibilityLabel="Rechazado"
+            label={t('doseStatus.refused')}
+            accessibilityLabel={t('doseStatus.refused')}
             variant="danger"
             size="lg"
             fullWidth
@@ -114,8 +118,8 @@ export function DoseRecordSheet({ dose, isSaving, errorMessage, onSubmit, onClos
 
         <Input
           containerClassName="mt-5"
-          label="Motivo de excepción (Omitido / Rechazado)"
-          accessibilityLabel="Motivo de excepción"
+          label={t('doseSheet.reasonLabel')}
+          accessibilityLabel={t('doseSheet.reasonA11y')}
           maxLength={500}
           multiline
           error={reasonError}
@@ -123,7 +127,7 @@ export function DoseRecordSheet({ dose, isSaving, errorMessage, onSubmit, onClos
             setReason(text);
             setReasonError(null);
           }}
-          placeholder="Ej: Estaba dormido, se han acabado, náuseas previas…"
+          placeholder={t('doseSheet.reasonPlaceholder')}
           value={reason}
         />
 
@@ -140,7 +144,7 @@ export function DoseRecordSheet({ dose, isSaving, errorMessage, onSubmit, onClos
 
         <View className="mt-5 pb-1">
           <Button
-            label="Cancelar"
+            label={t('common:actions.cancel')}
             variant="outline"
             size="md"
             fullWidth

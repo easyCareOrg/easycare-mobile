@@ -1,6 +1,7 @@
 import { Image } from 'react-native';
 import { File } from 'expo-file-system';
 import * as ImageManipulator from 'expo-image-manipulator';
+import { t } from '@/i18n/core';
 
 const MAX_LONG_EDGE_PX = 1600;
 const COMPRESS_QUALITY = 0.7;
@@ -32,7 +33,7 @@ export async function prepareFamilyChatImage(localUri: string): Promise<string> 
   const preparedUri = manipulated.uri;
   const size = fileSizeBytes(preparedUri);
   if (size != null && size > MAX_BYTES) {
-    throw new Error('La imagen es demasiado grande. Prueba con otra más ligera.');
+    throw new Error(t('familyChat:errors.imageTooLarge'));
   }
   return preparedUri;
 }
@@ -42,7 +43,8 @@ function getImageSize(uri: string): Promise<{ width: number; height: number }> {
     Image.getSize(
       uri,
       (width, height) => resolve({ width, height }),
-      (error) => reject(error instanceof Error ? error : new Error('No se pudo leer la imagen')),
+      (error) =>
+        reject(error instanceof Error ? error : new Error(t('familyChat:errors.imageReadFailed'))),
     );
   });
 }

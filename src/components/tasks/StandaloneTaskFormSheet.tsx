@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ArrowRight, X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { AppText, Badge, Button, Input } from '@/components/ds';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
@@ -36,6 +37,7 @@ export function StandaloneTaskFormSheet({
   onClose,
 }: StandaloneTaskFormSheetProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['activities', 'common']);
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
   const [touched, setTouched] = useState(false);
@@ -55,13 +57,13 @@ export function StandaloneTaskFormSheet({
 
       <View className="flex-row items-center justify-between gap-2">
         <AppText variant="subtitle" tone="brandDark" accessibilityRole="header" className="flex-1">
-          Añadir tarea
+          {t('standaloneForm.title')}
         </AppText>
         <View className="shrink-0 flex-row items-center gap-1.5">
           <SyncStatusBadge variant="compact" />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Cerrar"
+            accessibilityLabel={t('common:actions.close')}
             disabled={isSaving}
             className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
             onPress={onClose}
@@ -73,28 +75,28 @@ export function StandaloneTaskFormSheet({
 
       <View className="mt-2.5 flex-row items-center gap-2">
         <Badge label={formatActivityHeaderDate(scheduledDate)} tone="brand" />
-        <Text className="font-sans text-[12px] text-ink-muted">Tarea puntual</Text>
+        <Text className="font-sans text-[12px] text-ink-muted">{t('standaloneForm.oneOff')}</Text>
       </View>
 
       <Input
         autoFocus
         containerClassName="mt-4"
-        label="Nombre de la tarea *"
+        label={t('standaloneForm.nameLabel')}
         maxLength={120}
         onBlur={() => setTouched(true)}
         onChangeText={setTitle}
-        placeholder="Ej: Preparar merienda"
+        placeholder={t('standaloneForm.namePlaceholder')}
         error={touched ? titleError : null}
         value={title}
       />
 
       <Input
         containerClassName="mt-4"
-        label="Indicaciones (opcional)"
+        label={t('standaloneForm.notesLabel')}
         maxLength={500}
         multiline
         onChangeText={setNotes}
-        placeholder="Ej: Dar con un vaso de agua templada."
+        placeholder={t('standaloneForm.notesPlaceholder')}
         value={notes}
       />
 
@@ -105,7 +107,7 @@ export function StandaloneTaskFormSheet({
           className="mt-3 flex-row items-center justify-between rounded-compact bg-brand-soft px-3.5 py-2.5 active:opacity-80"
         >
           <Text className="flex-1 font-sans-medium text-[13px] text-brand-dark">
-            ¿Se repite varios días? Configurar como rutina
+            {t('standaloneForm.switchToRoutine')}
           </Text>
           <ArrowRight size={15} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
         </Pressable>
@@ -124,7 +126,7 @@ export function StandaloneTaskFormSheet({
 
       <View className="mt-5 flex-row gap-3">
         <Button
-          label="Cancelar"
+          label={t('common:actions.cancel')}
           variant="outline"
           size="md"
           disabled={isSaving}
@@ -132,7 +134,7 @@ export function StandaloneTaskFormSheet({
           className="flex-1"
         />
         <Button
-          label={isSaving ? 'Guardando…' : 'Añadir tarea'}
+          label={isSaving ? t('common:status.saving') : t('standaloneForm.submit')}
           variant="primary"
           size="md"
           loading={isSaving}

@@ -1,0 +1,303 @@
+{
+  "screen": {
+    "title": "Bitàcola",
+    "loading": "Carregant la bitàcola…",
+    "addEntryA11y": "Afegir una entrada a la bitàcola",
+    "noElderlyTitle": "Sense persona major assignada",
+    "noElderlyBody": "No tens cap persona major assignada en este dispositiu. Quan t'unisques a un cercle o en cregues un, voràs ací la bitàcola diària.",
+    "weekStripA11y": "Esta setmana. Obri els calendaris de visites i torns",
+    "datePillA11y": "{{label}}. Prem per a obrir el calendari",
+    "datePillHint": "Obri el calendari mensual per a triar qualsevol data",
+    "showAllVitals": "Vore totes les constants"
+  },
+  "authorFallback": {
+    "family": "Familiar",
+    "caregiver": "Cuidador"
+  },
+  "toasts": {
+    "selectElderly": "Selecciona una persona major abans de guardar.",
+    "vitalSaved": "Constant registrada correctament",
+    "vitalSaveFailed": "Error en guardar la constant",
+    "incidentSaved": "Incidència registrada correctament",
+    "incidentSaveFailed": "Error en guardar la incidència",
+    "turnoverSaved": "Traspàs de torn guardat en el dispositiu",
+    "turnoverSaveFailed": "Error en guardar el traspàs de torn"
+  },
+  "empty": {
+    "filteredTitle": "No hi ha constants d'este tipus",
+    "filteredSubtitle": "Prova de seleccionar un altre tipus de constant o prem «Totes».",
+    "vitalsTitle": "No hi ha constants per a este dia",
+    "vitalsSubtitleCaregiver": "No s'han registrat constants en esta data. Prem «Afegir» per a registrar-ne una.",
+    "vitalsSubtitle": "No s'han registrat constants en esta data.",
+    "incidentsTitle": "No hi ha incidències per a este dia",
+    "incidentsSubtitleCaregiver": "No s'han comunicat incidències en esta data. Prem «Afegir» si necessites registrar-ne una.",
+    "incidentsSubtitle": "No s'han comunicat incidències en esta data.",
+    "turnoversTitle": "No hi ha traspassos per a este dia",
+    "turnoversSubtitleCaregiver": "No s'han gravat àudios de traspàs en esta data. Prem «Afegir» per a fer un àudio.",
+    "turnoversSubtitle": "No s'han gravat àudios de traspàs en esta data.",
+    "allTitle": "No hi ha entrades per a este dia",
+    "allSubtitleCaregiver": "No hi ha registres en la data seleccionada. Prem «Afegir» per a crear-ne un o canvia de dia.",
+    "allSubtitle": "No hi ha registres en la data seleccionada. Pots canviar de dia en el calendari."
+  },
+  "dates": {
+    "today": "Hui",
+    "yesterday": "Ahir"
+  },
+  "tabs": {
+    "all": "Tot",
+    "vitals": "Constants",
+    "incidents": "Incidències",
+    "turnovers": "Traspàs"
+  },
+  "vitalTypes": {
+    "examplePlaceholder": "Ex.: {{value}}",
+    "bloodPressure": {
+      "label": "Tensió arterial",
+      "displayLabel": "Pressió arterial",
+      "primaryLabel": "Sistòlica",
+      "secondaryLabel": "Diastòlica"
+    },
+    "oxygenSaturation": {
+      "label": "Saturació O₂",
+      "displayLabel": "Saturació O₂",
+      "primaryLabel": "Saturació (%)"
+    },
+    "heartRate": {
+      "label": "Pols",
+      "displayLabel": "Freqüència cardíaca",
+      "primaryLabel": "Freqüència cardíaca (ppm)",
+      "unit": "ppm"
+    },
+    "glucose": {
+      "label": "Glucosa",
+      "displayLabel": "Glucosa",
+      "primaryLabel": "Nivell de glucosa (mg/dL)"
+    },
+    "temperature": {
+      "label": "Temperatura",
+      "displayLabel": "Temperatura",
+      "primaryLabel": "Temperatura (ºC)"
+    }
+  },
+  "incidentTypes": {
+    "fall": "Caiguda",
+    "behavioralChange": "Canvi de conducta",
+    "medicalSituation": "Situació mèdica",
+    "other": "Altra"
+  },
+  "severities": {
+    "low": "Lleu",
+    "medium": "Moderada",
+    "high": "Greu",
+    "critical": "Urgent"
+  },
+  "filterChips": {
+    "all": "Totes",
+    "allA11y": "Vore totes les constants",
+    "filterByA11y": "Filtrar per {{label}}"
+  },
+  "incidentCard": {
+    "title": "Incidència · {{type}}",
+    "medicalAttention": "Atenció mèdica"
+  },
+  "turnoverCard": {
+    "title": "Traspàs de torn",
+    "openDetailA11y": "Obrir el detall del traspàs",
+    "pendingReview_one": "{{count}} per revisar",
+    "pendingReview_other": "{{count}} per revisar",
+    "pendingMessage": {
+      "error": "No s'ha pogut processar l'àudio.",
+      "extracting": "Generant el resum i els esborranys a partir de la transcripció…",
+      "processing": "Transcrivint l'àudio en el servidor…",
+      "uploaded": "Àudio pujat al servidor. En cua per a la transcripció…",
+      "uploading": "Pujant l'àudio al servidor…",
+      "completed": "Processament completat. Obri el detall per a revisar-lo.",
+      "pending": "Àudio guardat localment. La transcripció estarà disponible quan es processe."
+    }
+  },
+  "playback": {
+    "offlineError": "Sense connexió: este àudio encara no està descarregat en el dispositiu.",
+    "loading": "Carregant…",
+    "pause": "Pausar",
+    "listen": "Escoltar",
+    "pauseA11y": "Pausar l'àudio del traspàs",
+    "playA11y": "Reproduir l'àudio del traspàs",
+    "heroTitle": "Àudio del traspàs",
+    "unavailable": "Àudio no disponible",
+    "duration": "Duració · {{duration}}",
+    "ready": "Àudio llest per a reproduir"
+  },
+  "processingStatus": {
+    "pending": {
+      "label": "Pendent de pujar",
+      "transcriptionFallback": "Àudio guardat en el dispositiu. La transcripció estarà disponible quan es puge."
+    },
+    "uploading": {
+      "label": "Pujant…",
+      "transcriptionFallback": "Pujant l'àudio al servidor…"
+    },
+    "uploaded": {
+      "label": "En cua…",
+      "transcriptionFallback": "Àudio rebut. En cua per a transcriure…"
+    },
+    "processing": {
+      "label": "Transcrivint…",
+      "transcriptionFallback": "Transcrivint l'àudio en el servidor…"
+    },
+    "extracting": {
+      "label": "Extraent…",
+      "transcriptionFallback": "Generant el resum i els esborranys a partir de la transcripció…"
+    },
+    "completed": {
+      "label": "Completat",
+      "transcriptionFallback": "Encara no hi ha cap transcripció disponible per a este àudio."
+    },
+    "error": {
+      "label": "Error en processar",
+      "transcriptionFallback": "No s'ha pogut processar l'àudio."
+    },
+    "extractionsInProgress": "Els esborranys apareixeran quan acabe el processament.",
+    "extractionsEmpty": "No s'ha extret cap element d'este àudio.",
+    "extractionsFailed": "No s'han pogut extraure esborranys perquè el processament ha fallat."
+  },
+  "newEntry": {
+    "vitalSign": "Registrar una constant",
+    "incident": "Comunicar una incidència",
+    "audio": "Fer un àudio"
+  },
+  "incidentForm": {
+    "title": "Comunicar una incidència",
+    "severityLabel": "Nivell de gravetat",
+    "severityA11y": "Gravetat {{label}}",
+    "typeLabel": "Tipus d'incidència",
+    "selectTypeA11y": "Seleccionar el tipus d'incidència",
+    "descriptionLabel": "Descripció *",
+    "descriptionPlaceholder": "Descriu amb detall què ha passat...",
+    "requiresMedicalAttention": "Requereix atenció mèdica",
+    "submit": "Registrar la incidència"
+  },
+  "vitalForm": {
+    "title": "Registrar una constant",
+    "typeLabel": "Tipus de constant",
+    "selectTypeA11y": "Seleccionar el tipus de constant",
+    "submit": "Guardar la constant"
+  },
+  "calendar": {
+    "title": "Seleccionar una data",
+    "closeA11y": "Tancar el calendari",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes següent",
+    "dayA11y": "Dia {{day}}",
+    "goToToday": "Anar a hui"
+  },
+  "recorder": {
+    "title": "Traspàs de torn",
+    "subtitle": "Grava un àudio amb el resum de hui",
+    "status": {
+      "idle": "Llest per a gravar",
+      "recording": "Gravant...",
+      "paused": "En pausa",
+      "recorded": "Gravació llesta"
+    },
+    "maxHint": "Màxim {{duration}} · Prem el micròfon per a començar",
+    "preview": "Escoltar abans d'enviar",
+    "errors": {
+      "recording": "Error de gravació: {{error}}",
+      "noFile": "No s'ha pogut obtindre el fitxer d'àudio gravat.",
+      "stopFailed": "Error en finalitzar la gravació.",
+      "permissionDenied": "S'ha denegat el permís del micròfon. Activa'l en els ajustos del dispositiu per a poder gravar.",
+      "permissionCheckFailed": "No s'han pogut verificar els permisos del micròfon.",
+      "playbackFailed": "No s'ha pogut reproduir l'àudio gravat.",
+      "startFailed": "No s'ha pogut iniciar la gravació d'àudio.",
+      "resumeFailed": "No s'ha pogut reprendre la gravació.",
+      "pauseFailed": "No s'ha pogut pausar la gravació.",
+      "saveFailed": "Error en guardar el fitxer d'àudio en el dispositiu."
+    },
+    "a11y": {
+      "discard": "Descartar la gravació",
+      "pausePlayback": "Pausar la reproducció",
+      "playRecording": "Reproduir la gravació",
+      "pauseRecording": "Pausar la gravació",
+      "resumeRecording": "Reprendre la gravació",
+      "startRecording": "Iniciar la gravació",
+      "send": "Guardar i enviar el traspàs",
+      "preview": "Escoltar la gravació abans d'enviar-la"
+    }
+  },
+  "extraction": {
+    "types": {
+      "task": "Tasca",
+      "incident": "Incidència",
+      "medicationLog": "Presa de medicació",
+      "vitalSign": "Signe vital",
+      "note": "Nota"
+    },
+    "statuses": {
+      "pendingReview": "Pendent",
+      "confirmed": "Confirmat",
+      "dismissed": "Descartat",
+      "duplicate": "Ja registrat"
+    },
+    "fallback": {
+      "task": "Tasca",
+      "incident": "Incidència",
+      "medication": "Medicació",
+      "vital": "Constant",
+      "draft": "Esborrany"
+    },
+    "actions": {
+      "dismiss": "Descartar",
+      "recover": "Recuperar"
+    },
+    "edit": {
+      "title": "Editar {{type}}",
+      "draftFallback": "esborrany",
+      "taskTitleLabel": "Títol *",
+      "taskTitlePlaceholder": "Títol de la tasca",
+      "notesLabel": "Notes",
+      "notesPlaceholder": "Observacions en completar-la...",
+      "descriptionPlaceholder": "Descriu què ha passat...",
+      "medicationLabel": "Medicament",
+      "medicationPlaceholder": "Nom del medicament",
+      "outcomeLabel": "Resultat",
+      "outcomeA11y": "Resultat {{label}}",
+      "reasonLabel": "Motiu",
+      "reasonLabelRequired": "Motiu *",
+      "reasonPlaceholder": "Motiu o observació...",
+      "requiredField": "{{label}} *",
+      "unitLabel": "Unitat",
+      "save": "Guardar els canvis"
+    },
+    "errors": {
+      "notConfirmable": "Este tipus d'extracció encara no es pot confirmar.",
+      "alreadyDismissed": "Este esborrany ja s'havia descartat.",
+      "unsupportedType": "Tipus no admés",
+      "missingTask": "Falta la tasca que cal completar.",
+      "missingDose": "Falten dades de la presa.",
+      "incidentNeedsDescription": "La incidència necessita una descripció.",
+      "missingVitalSign": "Falten dades del signe vital."
+    }
+  },
+  "detail": {
+    "loading": "Carregant el traspàs…",
+    "notFoundTitle": "No s'ha trobat el traspàs",
+    "notFoundBody": "Este àudio de traspàs ja no està disponible en el dispositiu.",
+    "title": "Detall del traspàs",
+    "readOnlyNotice": "Només qui ha gravat este traspàs pot confirmar o editar els esborranys.",
+    "summaryTitle": "Resum",
+    "summaryPlaceholder": "Escriu o ajusta el resum del traspàs...",
+    "summaryA11y": "Resum del traspàs",
+    "summarySaving": "Guardant els canvis…",
+    "summarySaved": "Guardat automàticament.",
+    "summaryAutoSave": "Es guarda automàticament.",
+    "noSummary": "No hi ha cap resum registrat.",
+    "summarySaveFailed": "No s'ha pogut guardar el resum",
+    "transcriptionTitle": "Transcripció",
+    "showTranscription": "Vore la transcripció completa",
+    "extractionsTitle": "Extraccions",
+    "drafts_one": "{{count}} esborrany",
+    "drafts_other": "{{count}} esborranys",
+    "actionFailedTitle": "No s'ha pogut completar",
+    "actionFailedBody": "Torna-ho a intentar."
+  }
+}

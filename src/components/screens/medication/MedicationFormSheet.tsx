@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react-native';
 import { AppText, Button, Input, SelectField } from '@/components/ds';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
@@ -26,6 +27,7 @@ export function MedicationFormSheet({
   onSubmit,
   onClose,
 }: MedicationFormSheetProps) {
+  const { t } = useTranslation(['medication', 'common']);
   const theme = useRoleTheme();
   const [draft, setDraft] = useState<MedicationDraft>(EMPTY_DRAFT);
   const [showErrors, setShowErrors] = useState(false);
@@ -60,13 +62,13 @@ export function MedicationFormSheet({
           className="flex-1"
           numberOfLines={2}
         >
-          Nuevo medicamento
+          {t('health.newMedicationA11y')}
         </AppText>
         <View className="shrink-0 flex-row items-center gap-1.5">
           <SyncStatusBadge variant="compact" />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Cerrar"
+            accessibilityLabel={t('common:actions.close')}
             disabled={isSaving}
             className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
             onPress={onClose}
@@ -79,31 +81,33 @@ export function MedicationFormSheet({
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         <Input
           containerClassName="mt-5"
-          label="Nombre comercial *"
-          accessibilityLabel="Nombre comercial"
+          label={t('medicationForm.nameLabel')}
+          accessibilityLabel={t('medicationForm.nameA11y')}
           maxLength={150}
           error={showErrors ? errors.name : null}
           onChangeText={(name) => setDraft((current) => ({ ...current, name }))}
-          placeholder="Ej: Paracetamol Cinfa"
+          placeholder={t('medicationForm.namePlaceholder')}
           value={draft.name}
         />
 
         <Input
           containerClassName="mt-4"
-          label="Principio activo (opcional)"
-          accessibilityLabel="Principio activo"
+          label={t('medicationForm.activeIngredientLabel')}
+          accessibilityLabel={t('medicationForm.activeIngredientA11y')}
           maxLength={150}
           error={showErrors ? errors.activeIngredient : null}
           onChangeText={(activeIngredient) =>
             setDraft((current) => ({ ...current, activeIngredient }))
           }
-          placeholder="Ej: Paracetamol"
+          placeholder={t('medicationForm.activeIngredientPlaceholder')}
           value={draft.activeIngredient}
         />
 
-        <Text className="mb-1.5 mt-4 font-sans-medium text-[13px] text-ink">Formato *</Text>
+        <Text className="mb-1.5 mt-4 font-sans-medium text-[13px] text-ink">
+          {t('medicationForm.formatLabel')}
+        </Text>
         <SelectField
-          label="Formato"
+          label={t('medicationForm.formatA11y')}
           hasError={showErrors && Boolean(errors.format)}
           onChange={(format) =>
             setDraft((current) => ({ ...current, format: format as MedicationFormat }))
@@ -128,7 +132,7 @@ export function MedicationFormSheet({
 
         <View className="mt-5 gap-2.5 pb-1">
           <Button
-            label={isSaving ? 'Guardando…' : 'Añadir y crear pauta →'}
+            label={isSaving ? t('common:status.saving') : t('medicationForm.saveAndPrescribe')}
             variant="primary"
             size="md"
             fullWidth
@@ -136,7 +140,7 @@ export function MedicationFormSheet({
             onPress={() => submit('saveAndPrescribe')}
           />
           <Button
-            label="Solo añadir"
+            label={t('medicationForm.saveOnly')}
             variant="brand"
             size="md"
             fullWidth
@@ -144,7 +148,7 @@ export function MedicationFormSheet({
             onPress={() => submit('save')}
           />
           <Button
-            label="Cancelar"
+            label={t('common:actions.cancel')}
             variant="outline"
             size="md"
             fullWidth

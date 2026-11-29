@@ -4,6 +4,7 @@ import {
   statusCodes,
 } from '@react-native-google-signin/google-signin';
 import { env } from '@/config/env';
+import { t } from '@/i18n/core';
 
 let configured = false;
 
@@ -12,9 +13,7 @@ function ensureConfigured(): void {
     return;
   }
   if (!env.googleWebClientId) {
-    throw new Error(
-      'Falta EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID. Configúralo en .env y reconstruye el cliente de desarrollo.',
-    );
+    throw new Error(t('auth:google.missingClientId'));
   }
   GoogleSignin.configure({
     webClientId: env.googleWebClientId,
@@ -47,7 +46,7 @@ export async function signInWithGoogle(): Promise<GoogleSignInResult> {
       return {
         ok: false,
         cancelled: false,
-        message: 'Google no devolvió un idToken. Revisa el Web Client ID.',
+        message: t('auth:google.missingIdToken'),
       };
     }
 
@@ -57,16 +56,16 @@ export async function signInWithGoogle(): Promise<GoogleSignInResult> {
       return { ok: false, cancelled: true };
     }
     if (isErrorWithCode(error) && error.code === statusCodes.IN_PROGRESS) {
-      return { ok: false, cancelled: false, message: 'Inicio de sesión con Google en curso' };
+      return { ok: false, cancelled: false, message: t('auth:google.inProgress') };
     }
     if (isErrorWithCode(error) && error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
       return {
         ok: false,
         cancelled: false,
-        message: 'Google Play Services no está disponible en este dispositivo',
+        message: t('auth:google.playServicesUnavailable'),
       };
     }
-    const message = error instanceof Error ? error.message : 'No se pudo iniciar sesión con Google';
+    const message = error instanceof Error ? error.message : t('auth:google.failed');
     return { ok: false, cancelled: false, message };
   }
 }

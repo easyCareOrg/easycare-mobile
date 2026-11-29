@@ -1,0 +1,303 @@
+{
+  "screen": {
+    "title": "Logbook",
+    "loading": "Loading logbook…",
+    "addEntryA11y": "Add an entry to the logbook",
+    "noElderlyTitle": "No older person assigned",
+    "noElderlyBody": "You don't have any older person assigned on this device. Once you join or create a circle, you'll see the daily logbook here.",
+    "weekStripA11y": "This week. Open visit and shift calendars",
+    "datePillA11y": "{{label}}. Tap to open the calendar",
+    "datePillHint": "Opens the monthly calendar to pick any date",
+    "showAllVitals": "Show all vital signs"
+  },
+  "authorFallback": {
+    "family": "Family member",
+    "caregiver": "Caregiver"
+  },
+  "toasts": {
+    "selectElderly": "Select an older person before saving.",
+    "vitalSaved": "Vital sign recorded successfully",
+    "vitalSaveFailed": "Couldn't save the vital sign",
+    "incidentSaved": "Incident recorded successfully",
+    "incidentSaveFailed": "Couldn't save the incident",
+    "turnoverSaved": "Shift handover saved on this device",
+    "turnoverSaveFailed": "Couldn't save the shift handover"
+  },
+  "empty": {
+    "filteredTitle": "No vital signs of this type",
+    "filteredSubtitle": "Try selecting another vital sign type or tap «All».",
+    "vitalsTitle": "No vital signs for this day",
+    "vitalsSubtitleCaregiver": "No vital signs were recorded on this date. Tap «Add» to record one.",
+    "vitalsSubtitle": "No vital signs were recorded on this date.",
+    "incidentsTitle": "No incidents for this day",
+    "incidentsSubtitleCaregiver": "No incidents were reported on this date. Tap «Add» if you need to record one.",
+    "incidentsSubtitle": "No incidents were reported on this date.",
+    "turnoversTitle": "No handovers for this day",
+    "turnoversSubtitleCaregiver": "No handover audios were recorded on this date. Tap «Add» to record one.",
+    "turnoversSubtitle": "No handover audios were recorded on this date.",
+    "allTitle": "No entries for this day",
+    "allSubtitleCaregiver": "There are no records on the selected date. Tap «Add» to create one or pick another day.",
+    "allSubtitle": "There are no records on the selected date. You can pick another day in the calendar."
+  },
+  "dates": {
+    "today": "Today",
+    "yesterday": "Yesterday"
+  },
+  "tabs": {
+    "all": "All",
+    "vitals": "Vitals",
+    "incidents": "Incidents",
+    "turnovers": "Handover"
+  },
+  "vitalTypes": {
+    "examplePlaceholder": "e.g. {{value}}",
+    "bloodPressure": {
+      "label": "Blood pressure",
+      "displayLabel": "Blood pressure",
+      "primaryLabel": "Systolic",
+      "secondaryLabel": "Diastolic"
+    },
+    "oxygenSaturation": {
+      "label": "O₂ saturation",
+      "displayLabel": "O₂ saturation",
+      "primaryLabel": "Saturation (%)"
+    },
+    "heartRate": {
+      "label": "Pulse",
+      "displayLabel": "Heart rate",
+      "primaryLabel": "Heart rate (bpm)",
+      "unit": "bpm"
+    },
+    "glucose": {
+      "label": "Glucose",
+      "displayLabel": "Glucose",
+      "primaryLabel": "Glucose level (mg/dL)"
+    },
+    "temperature": {
+      "label": "Temperature",
+      "displayLabel": "Temperature",
+      "primaryLabel": "Temperature (ºC)"
+    }
+  },
+  "incidentTypes": {
+    "fall": "Fall",
+    "behavioralChange": "Change in behaviour",
+    "medicalSituation": "Medical situation",
+    "other": "Other"
+  },
+  "severities": {
+    "low": "Mild",
+    "medium": "Moderate",
+    "high": "Serious",
+    "critical": "Urgent"
+  },
+  "filterChips": {
+    "all": "All",
+    "allA11y": "Show all vital signs",
+    "filterByA11y": "Filter by {{label}}"
+  },
+  "incidentCard": {
+    "title": "Incident · {{type}}",
+    "medicalAttention": "Medical attention"
+  },
+  "turnoverCard": {
+    "title": "Shift handover",
+    "openDetailA11y": "Open handover details",
+    "pendingReview_one": "{{count}} to review",
+    "pendingReview_other": "{{count}} to review",
+    "pendingMessage": {
+      "error": "The audio couldn't be processed.",
+      "extracting": "Generating summary and drafts from the transcript…",
+      "processing": "Transcribing the audio on the server…",
+      "uploaded": "Audio uploaded to the server. Queued for transcription…",
+      "uploading": "Uploading audio to the server…",
+      "completed": "Processing complete. Open the details to review.",
+      "pending": "Audio saved locally. The transcript will be available once it's processed."
+    }
+  },
+  "playback": {
+    "offlineError": "Offline: this audio hasn't been downloaded to the device yet.",
+    "loading": "Loading…",
+    "pause": "Pause",
+    "listen": "Listen",
+    "pauseA11y": "Pause handover audio",
+    "playA11y": "Play handover audio",
+    "heroTitle": "Handover audio",
+    "unavailable": "Audio unavailable",
+    "duration": "Duration · {{duration}}",
+    "ready": "Audio ready to play"
+  },
+  "processingStatus": {
+    "pending": {
+      "label": "Waiting to upload",
+      "transcriptionFallback": "Audio saved on the device. The transcript will be available once it's uploaded."
+    },
+    "uploading": {
+      "label": "Uploading…",
+      "transcriptionFallback": "Uploading the audio to the server…"
+    },
+    "uploaded": {
+      "label": "Queued…",
+      "transcriptionFallback": "Audio received. Queued for transcription…"
+    },
+    "processing": {
+      "label": "Transcribing…",
+      "transcriptionFallback": "Transcribing the audio on the server…"
+    },
+    "extracting": {
+      "label": "Extracting…",
+      "transcriptionFallback": "Generating summary and drafts from the transcript…"
+    },
+    "completed": {
+      "label": "Completed",
+      "transcriptionFallback": "No transcript is available for this audio yet."
+    },
+    "error": {
+      "label": "Processing error",
+      "transcriptionFallback": "The audio couldn't be processed."
+    },
+    "extractionsInProgress": "Drafts will appear once processing finishes.",
+    "extractionsEmpty": "No items were extracted from this audio.",
+    "extractionsFailed": "Drafts couldn't be extracted because processing failed."
+  },
+  "newEntry": {
+    "vitalSign": "Record a vital sign",
+    "incident": "Report an incident",
+    "audio": "Record an audio"
+  },
+  "incidentForm": {
+    "title": "Report an incident",
+    "severityLabel": "Severity level",
+    "severityA11y": "Severity {{label}}",
+    "typeLabel": "Incident type",
+    "selectTypeA11y": "Select incident type",
+    "descriptionLabel": "Description *",
+    "descriptionPlaceholder": "Describe what happened in detail...",
+    "requiresMedicalAttention": "Requires medical attention",
+    "submit": "Record incident"
+  },
+  "vitalForm": {
+    "title": "Record a vital sign",
+    "typeLabel": "Vital sign type",
+    "selectTypeA11y": "Select vital sign type",
+    "submit": "Save vital sign"
+  },
+  "calendar": {
+    "title": "Select a date",
+    "closeA11y": "Close calendar",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "dayA11y": "Day {{day}}",
+    "goToToday": "Go to today"
+  },
+  "recorder": {
+    "title": "Shift handover",
+    "subtitle": "Record an audio with today's summary",
+    "status": {
+      "idle": "Ready to record",
+      "recording": "Recording...",
+      "paused": "Paused",
+      "recorded": "Recording ready"
+    },
+    "maxHint": "Max {{duration}} · Tap the microphone to start",
+    "preview": "Listen before sending",
+    "errors": {
+      "recording": "Recording error: {{error}}",
+      "noFile": "Couldn't get the recorded audio file.",
+      "stopFailed": "Couldn't finish the recording.",
+      "permissionDenied": "Microphone permission denied. Enable it in your device settings to record.",
+      "permissionCheckFailed": "Couldn't check microphone permissions.",
+      "playbackFailed": "Couldn't play the recorded audio.",
+      "startFailed": "Couldn't start the audio recording.",
+      "resumeFailed": "Couldn't resume the recording.",
+      "pauseFailed": "Couldn't pause the recording.",
+      "saveFailed": "Couldn't save the audio file on the device."
+    },
+    "a11y": {
+      "discard": "Discard recording",
+      "pausePlayback": "Pause playback",
+      "playRecording": "Play recording",
+      "pauseRecording": "Pause recording",
+      "resumeRecording": "Resume recording",
+      "startRecording": "Start recording",
+      "send": "Save and send handover",
+      "preview": "Listen to the recording before sending"
+    }
+  },
+  "extraction": {
+    "types": {
+      "task": "Task",
+      "incident": "Incident",
+      "medicationLog": "Medication dose",
+      "vitalSign": "Vital sign",
+      "note": "Note"
+    },
+    "statuses": {
+      "pendingReview": "Pending",
+      "confirmed": "Confirmed",
+      "dismissed": "Dismissed",
+      "duplicate": "Already recorded"
+    },
+    "fallback": {
+      "task": "Task",
+      "incident": "Incident",
+      "medication": "Medication",
+      "vital": "Vital sign",
+      "draft": "Draft"
+    },
+    "actions": {
+      "dismiss": "Dismiss",
+      "recover": "Restore"
+    },
+    "edit": {
+      "title": "Edit {{type}}",
+      "draftFallback": "draft",
+      "taskTitleLabel": "Title *",
+      "taskTitlePlaceholder": "Task title",
+      "notesLabel": "Notes",
+      "notesPlaceholder": "Notes on completion...",
+      "descriptionPlaceholder": "Describe what happened...",
+      "medicationLabel": "Medicine",
+      "medicationPlaceholder": "Medicine name",
+      "outcomeLabel": "Outcome",
+      "outcomeA11y": "Outcome {{label}}",
+      "reasonLabel": "Reason",
+      "reasonLabelRequired": "Reason *",
+      "reasonPlaceholder": "Reason or note...",
+      "requiredField": "{{label}} *",
+      "unitLabel": "Unit",
+      "save": "Save changes"
+    },
+    "errors": {
+      "notConfirmable": "This type of extraction can't be confirmed yet.",
+      "alreadyDismissed": "This draft has already been dismissed.",
+      "unsupportedType": "Unsupported type",
+      "missingTask": "The task to complete is missing.",
+      "missingDose": "Dose details are missing.",
+      "incidentNeedsDescription": "The incident needs a description.",
+      "missingVitalSign": "Vital sign details are missing."
+    }
+  },
+  "detail": {
+    "loading": "Loading handover…",
+    "notFoundTitle": "Handover not found",
+    "notFoundBody": "This handover audio is no longer available on the device.",
+    "title": "Handover details",
+    "readOnlyNotice": "Only the person who recorded this handover can confirm or edit the drafts.",
+    "summaryTitle": "Summary",
+    "summaryPlaceholder": "Write or adjust the handover summary...",
+    "summaryA11y": "Handover summary",
+    "summarySaving": "Saving changes…",
+    "summarySaved": "Saved automatically.",
+    "summaryAutoSave": "Saves automatically.",
+    "noSummary": "No summary recorded.",
+    "summarySaveFailed": "Couldn't save the summary",
+    "transcriptionTitle": "Transcript",
+    "showTranscription": "Show full transcript",
+    "extractionsTitle": "Extractions",
+    "drafts_one": "{{count}} draft",
+    "drafts_other": "{{count}} drafts",
+    "actionFailedTitle": "Couldn't complete the action",
+    "actionFailedBody": "Please try again."
+  }
+}

@@ -1,4 +1,5 @@
 import { Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import {
   Activity,
   AlertCircle,
@@ -27,13 +28,23 @@ import {
 import { SEVERITY_CONFIG } from '@/components/screens/logbook/IncidentCard';
 import { INCIDENT_TYPES, VITAL_SIGN_TYPES } from '@/components/screens/logbook/types';
 import { DOSE_STATUS_LABELS } from '@/domain/emar';
-import type { DoseRecord, IncidentRecord, VitalAverage, WeeklyReport } from '@/domain/weeklyReport';
+import { formatVitalUnit } from '@/domain/logbook';
+import {
+  buildWeeklySummaryLines,
+  type DoseRecord,
+  type IncidentRecord,
+  type VitalAverage,
+  type WeeklyReport,
+} from '@/domain/weeklyReport';
+import { t as translate } from '@/i18n/core';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
+import { buildWeeklyLabels } from '@/services/weeklyReports';
 import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 
 const TIME_ZONE = 'Europe/Madrid';
 
 function formatDay(epochMs: number): string {
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(getDateBcp47Tag(), {
     timeZone: TIME_ZONE,
     weekday: 'short',
     day: 'numeric',
@@ -42,7 +53,7 @@ function formatDay(epochMs: number): string {
 }
 
 function formatTime(epochMs: number): string {
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(getDateBcp47Tag(), {
     timeZone: TIME_ZONE,
     hour: '2-digit',
     minute: '2-digit',
@@ -55,12 +66,12 @@ function typeLabel(type: string): string {
 }
 
 // El peso se registra desde el backend y no tiene tipo en el formulario de constantes del móvil.
-const EXTRA_VITAL_LABELS: Record<string, string> = { WEIGHT: 'Peso' };
+function extraVitalLabel(type: string): string | undefined {
+  return type === 'WEIGHT' ? translate('weeklyReport:shared.weight') : undefined;
+}
 
 function vitalLabel(type: string): string {
-  return (
-    VITAL_SIGN_TYPES.find((item) => item.key === type)?.label ?? EXTRA_VITAL_LABELS[type] ?? type
-  );
+  return VITAL_SIGN_TYPES.find((item) => item.key === type)?.label ?? extraVitalLabel(type) ?? type;
 }
 
 function vitalValue(average: VitalAverage): string {
@@ -70,7 +81,7 @@ function vitalValue(average: VitalAverage): string {
 }
 
 function formatVitalCount(count: number): string {
-  return count === 1 ? '1 medición' : `Media de ${count}`;
+  return translate('weeklyReport:shared.vitalCount', { count });
 }
 
 function VitalSignIcon({ type, color }: { type: string; color: string }) {
@@ -124,7 +135,11 @@ function dosePresentation(dose: DoseRecord): {
   iconTone: IconBadgeTone;
 } {
   if (dose.outcome === 'PENDING') {
-    return { label: 'Sin registrar', badgeTone: 'neutral', iconTone: 'neutral' };
+    return {
+      label: translate('weeklyReport:shared.doseUnrecorded'),
+      badgeTone: 'neutral',
+      iconTone: 'neutral',
+    };
   }
   if (dose.outcome === 'REFUSED') {
     return {
@@ -148,6 +163,7 @@ export default function WeeklyReportView({
   elderlyName: string;
 }) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('weeklyReport');
   const { tasks, medication } = report;
   const firstName = elderlyName.split(' ')[0];
 
@@ -171,10 +187,10 @@ export default function WeeklyReportView({
           accessibilityRole="header"
           className="text-center"
         >
-          Sin registros esta semana
+          {t('view.emptyTitle')}
         </AppText>
         <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
-          Cuando se registre actividad de {firstName} podrás ver su informe.
+          {t('view.emptyMessage', { name: firstName })}
         </Text>
       </Card>
     );
@@ -190,21 +206,23 @@ export default function WeeklyReportView({
   );
 
   const tasksExtras = [
-    tasks.skipped > 0 ? `${tasks.skipped} saltadas` : null,
-    tasks.unrecorded > 0 ? `${tasks.unrecorded} sin registrar` : null,
+    tasks.skipped > 0 ? t('shared.skipped', { total: tasks.skipped }) : null,
+    tasks.unrecorded > 0 ? t('shared.unrecorded', { total: tasks.unrecorded }) : null,
   ]
     .filter(Boolean)
     .join(' · ');
+
+  const summaryLines = buildWeeklySummaryLines(report, buildWeeklyLabels());
 
   return (
     <View className="gap-5">
       {/* Resumen de la semana */}
       <Card variant="soft" className="gap-3">
         <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-          Resumen de la semana
+          {t('shared.summaryTitle')}
         </AppText>
         <View className="gap-2">
-          {report.summary.map((line, index) => (
+          {summaryLines.map((line, index) => (
             <View key={`${index}-${line}`} className="flex-row items-start gap-2.5">
               <View className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-brand-dark" />
               <Text className="flex-1 font-sans text-[14px] leading-[20px] text-ink">{line}</Text>
@@ -222,13 +240,13 @@ export default function WeeklyReportView({
               numberOfLines={1}
               className="flex-1 font-serif-medium text-[16px] leading-[21px] text-brand-dark"
             >
-              Tareas
+              {t('shared.tasks')}
             </Text>
           </View>
 
           {tasks.scheduled === 0 ? (
             <Text className="font-sans text-[13px] leading-[19px] text-ink-muted">
-              Sin tareas programadas
+              {t('shared.noTasks')}
             </Text>
           ) : (
             <View className="gap-2">
@@ -251,7 +269,7 @@ export default function WeeklyReportView({
 
               <ReportProgressTrack
                 percent={tasks.percent}
-                accessibilityLabel={`Tareas completadas: ${tasks.percent ?? 0}%`}
+                accessibilityLabel={t('view.tasksProgressA11y', { percent: tasks.percent ?? 0 })}
               />
 
               {tasksExtras ? (
@@ -270,13 +288,13 @@ export default function WeeklyReportView({
               numberOfLines={1}
               className="flex-1 font-serif-medium text-[16px] leading-[21px] text-brand-dark"
             >
-              Medicación
+              {t('shared.medication')}
             </Text>
           </View>
 
           {medication.scheduled === 0 ? (
             <Text className="font-sans text-[13px] leading-[19px] text-ink-muted">
-              Sin dosis programadas
+              {t('shared.noDoses')}
             </Text>
           ) : (
             <View className="gap-2">
@@ -299,14 +317,14 @@ export default function WeeklyReportView({
 
               <ReportProgressTrack
                 percent={medication.percent}
-                accessibilityLabel={`Medicación administrada: ${medication.percent ?? 0}%`}
+                accessibilityLabel={t('view.medicationProgressA11y', {
+                  percent: medication.percent ?? 0,
+                })}
               />
 
               {medication.notAdministered.length > 0 ? (
                 <Text className="font-sans text-[12px] leading-[17px] text-ink-muted">
-                  {medication.notAdministered.length === 1
-                    ? '1 sin administrar'
-                    : `${medication.notAdministered.length} sin administrar`}
+                  {t('view.notAdministered', { total: medication.notAdministered.length })}
                 </Text>
               ) : null}
             </View>
@@ -317,13 +335,16 @@ export default function WeeklyReportView({
       {/* Constantes vitales · media en cuadrícula de 2 columnas */}
       {report.vitals.length > 0 ? (
         <View className="gap-3">
-          <SectionHeader title="Constantes vitales" subtitle="Valores medios de la semana" />
+          <SectionHeader title={t('view.vitalsTitle')} subtitle={t('view.vitalsSubtitle')} />
           <View className="gap-3">
             {vitalRows.map((row, rowIndex) => (
               <View key={`vitals-row-${rowIndex}`} className="flex-row gap-3">
                 {row.map((average) => {
                   const label = vitalLabel(average.type);
-                  const formattedValue = `${vitalValue(average)} ${average.unit}`;
+                  const displayUnit = formatVitalUnit(average.unit);
+                  const formattedValue = displayUnit
+                    ? `${vitalValue(average)} ${displayUnit}`
+                    : vitalValue(average);
                   const countMeta = formatVitalCount(average.count);
 
                   return (
@@ -348,7 +369,7 @@ export default function WeeklyReportView({
       {/* Incidencias en acordeón */}
       {report.incidents.length > 0 ? (
         <AccordionCard
-          title="Incidencias"
+          title={t('view.incidents')}
           defaultExpanded
           leading={
             <AlertCircle
@@ -377,7 +398,7 @@ export default function WeeklyReportView({
       {/* Dosis omitidas en acordeón */}
       {medication.notAdministered.length > 0 ? (
         <AccordionCard
-          title="Dosis omitidas"
+          title={t('view.omittedDoses')}
           defaultExpanded
           leading={<Pill size={20} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />}
           trailingAction={
@@ -412,6 +433,7 @@ function IncidentRow({
   showDivider: boolean;
 }) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('weeklyReport');
   const config = SEVERITY_CONFIG[incident.severity] ?? SEVERITY_CONFIG.LOW;
   const isCritical = incident.severity === 'CRITICAL';
 
@@ -442,7 +464,7 @@ function IncidentRow({
         <View className="mt-0.5 flex-row items-center gap-1 self-start rounded-pill bg-red-50 px-2.5 py-0.5">
           <Stethoscope size={11} color={theme.status.danger} strokeWidth={iconStrokes.regular} />
           <Text className="font-sans-medium text-[11px] leading-[15px] text-red-700">
-            Atención médica
+            {t('shared.medicalAttention')}
           </Text>
         </View>
       ) : null}

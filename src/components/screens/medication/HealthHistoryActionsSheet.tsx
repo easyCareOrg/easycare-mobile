@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { ArrowRight, FileText, ScanLine, ShieldAlert, Stethoscope, X } from 'lucide-react-native';
 import { AppText, Card, IconBadge } from '@/components/ds';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
@@ -74,6 +75,7 @@ export function HealthHistoryActionsSheet({
   onOpenEmergencyCard,
   onClose,
 }: Props) {
+  const { t } = useTranslation(['medication', 'common']);
   const theme = useRoleTheme();
 
   if (!visible) {
@@ -97,16 +99,16 @@ export function HealthHistoryActionsSheet({
       <View className="flex-row items-start justify-between gap-3">
         <View className="min-w-0 flex-1">
           <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-            Documentación e historial
+            {t('historyActions.title')}
           </AppText>
           <Text className="mt-1 font-sans text-[13px] leading-[18px] text-ink-muted">
-            Elige qué acción quieres realizar sobre la documentación médica.
+            {t('historyActions.subtitle')}
           </Text>
         </View>
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar"
+          accessibilityLabel={t('common:actions.close')}
           className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
           onPress={onClose}
         >
@@ -116,23 +118,23 @@ export function HealthHistoryActionsSheet({
 
       <View className="mt-5 gap-3 pb-2">
         <ActionRow
-          title={isScanning ? 'Escaneando receta…' : 'Escanear receta'}
-          description="Digitaliza una receta desde la cámara o la galería"
+          title={isScanning ? t('historyActions.scanning') : t('historyActions.scan')}
+          description={t('historyActions.scanDescription')}
           disabled={isScanning}
           icon={<ScanLine size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />}
           onPress={() => runAndClose(onScanPrescription)}
         />
 
         <ActionRow
-          title="Generar informe semanal"
-          description="Crea el resumen de los últimos 7 días y expórtalo en PDF"
+          title={t('historyActions.weeklyReport')}
+          description={t('historyActions.weeklyReportDescription')}
           icon={<FileText size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />}
           onPress={() => runAndClose(onGenerateWeeklyReport)}
         />
 
         <ActionRow
-          title="Editar datos médicos"
-          description="Actualiza alergias, patologías, nº SIP y médico de cabecera"
+          title={t('historyActions.editMedical')}
+          description={t('historyActions.editMedicalDescription')}
           icon={
             <Stethoscope size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
           }
@@ -140,8 +142,8 @@ export function HealthHistoryActionsSheet({
         />
 
         <ActionRow
-          title="Ver ficha de emergencia"
-          description="Consulta identificación, alergias y contactos sin conexión"
+          title={t('historyActions.emergencyCard')}
+          description={t('historyActions.emergencyCardDescription')}
           tone="warning"
           icon={
             <ShieldAlert

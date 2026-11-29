@@ -1,0 +1,75 @@
+{
+  "screen": {
+    "title": "Notificaciones",
+    "loading": "Cargando notificaciones…",
+    "markAll": "Marcar todas",
+    "markAllA11y": "Marcar todas como leídas",
+    "noData": {
+      "title": "Aún no hay datos descargados",
+      "description": "Conéctate a Internet para sincronizar las alertas de supervisión."
+    },
+    "empty": {
+      "title": "Sin notificaciones",
+      "description": "Cuando haya alertas de supervisión aparecerán aquí."
+    },
+    "allCaughtUp": {
+      "title": "Todo al día",
+      "description": "No tienes notificaciones sin leer.",
+      "seeAll": "Ver todas"
+    }
+  },
+  "card": {
+    "read": "Leída",
+    "unread": "Sin leer",
+    "expandHint": "Pulsa para ver detalle",
+    "collapseHint": "Pulsa para cerrar detalle",
+    "notProvided": "No indicado",
+    "connectivityUncertain": "Posible falta de conexión en el domicilio",
+    "reason": "Motivo",
+    "caregiver": "Cuidador",
+    "eventTime": "Hora del suceso",
+    "receivedTime": "Hora de recepción",
+    "markRead": "Marcar como leída",
+    "markUnread": "Marcar como no leída"
+  },
+  "priority": {
+    "critical": "Crítica",
+    "warning": "Advertencia"
+  },
+  "type": {
+    "incident": "Incidencia",
+    "doseOmitted": "Dosis omitida",
+    "doseRefused": "Dosis rechazada",
+    "doseOverdue": "Dosis sin confirmar",
+    "taskCriticalSkipped": "Tarea crítica saltada",
+    "taskCriticalIncomplete": "Tarea crítica incompleta",
+    "general": "Alerta"
+  },
+  "subtitle": {
+    "empty": "Supervisión por excepción",
+    "count_one": "{{count}} notificación",
+    "count_other": "{{count}} notificaciones",
+    "read_one": "Leída",
+    "read_other": "Todas leídas",
+    "unread": "{{count}} sin leer"
+  },
+  "filters": {
+    "all": "Todas ({{count}})",
+    "allA11y": "Todas las notificaciones ({{count}})",
+    "unread": "No leídas ({{count}})",
+    "unreadA11y": "Notificaciones sin leer ({{count}})"
+  },
+  "channels": {
+    "careAlerts": "Alertas de cuidado",
+    "familyChat": "Chat familiar",
+    "reminders": "Recordatorios"
+  },
+  "reminders": {
+    "medicationFallback": "Medicamento",
+    "notProvided": "No indicado",
+    "doseTitle": "Medicación: {{name}}",
+    "taskFallback": "Tarea",
+    "taskTitle": "Tarea: {{label}}",
+    "taskBody": "Revisa y confirma la tarea"
+  }
+}

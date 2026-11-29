@@ -2,6 +2,7 @@ import { Redirect, Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { CalendarDays, Pill } from 'lucide-react-native';
 import { ActivityIndicator, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import { AppText, FloatingTabBar, NavProfileIcon } from '@/components/ds';
 import { ElderlyAppHeader } from '@/components/ui/ElderlyAppHeader';
@@ -15,13 +16,14 @@ export default function ElderlyLayout() {
   const { phase } = useAuth();
   const { isElderlyProfile, isLoading } = useCurrentElderlyPermissions();
   const theme = useRoleTheme();
+  const { t } = useTranslation('elderly');
 
   if (phase !== 'authenticated' || isLoading) {
     return (
       <View className="flex-1 items-center justify-center gap-3 bg-surface">
         <ActivityIndicator color={theme.brand.primary} />
         <AppText variant="body1" tone="muted">
-          Preparando tu espacio…
+          {t('layout.preparing')}
         </AppText>
       </View>
     );
@@ -54,8 +56,8 @@ export default function ElderlyLayout() {
         <Tabs.Screen
           name="medication"
           options={{
-            title: 'Medicación',
-            tabBarAccessibilityLabel: 'Medicación',
+            title: t('tabs.medication'),
+            tabBarAccessibilityLabel: t('tabs.medicationA11y'),
             tabBarIcon: ({ color, size, focused }) => (
               <Pill
                 color={color}
@@ -68,8 +70,8 @@ export default function ElderlyLayout() {
         <Tabs.Screen
           name="agenda"
           options={{
-            title: 'Agenda',
-            tabBarAccessibilityLabel: 'Tareas y visitas',
+            title: t('tabs.agenda'),
+            tabBarAccessibilityLabel: t('tabs.agendaA11y'),
             tabBarIcon: ({ color, size, focused }) => (
               <CalendarDays
                 color={color}
@@ -82,8 +84,8 @@ export default function ElderlyLayout() {
         <Tabs.Screen
           name="session"
           options={{
-            title: 'Cuenta',
-            tabBarAccessibilityLabel: 'Tu cuenta y cerrar sesión',
+            title: t('tabs.account'),
+            tabBarAccessibilityLabel: t('tabs.accountA11y'),
             tabBarIcon: ({ color, size, focused }) => (
               <NavProfileIcon color={color} size={size} focused={focused} />
             ),

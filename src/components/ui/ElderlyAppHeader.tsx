@@ -1,5 +1,6 @@
 import { Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import { BrandLogo } from '@/components/ds';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
@@ -8,6 +9,7 @@ import { fontFamilies } from '@/theme';
 /** Compact header for the adult-mayor shell: brand, name and sync only. */
 export function ElderlyAppHeader() {
   const { user } = useAuth();
+  const { t } = useTranslation('elderly');
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} className="bg-surface">
@@ -23,7 +25,9 @@ export function ElderlyAppHeader() {
               className="font-sans-medium text-[13px] leading-[18px] text-ink-muted"
               numberOfLines={1}
             >
-              {user?.firstName ? `${user.firstName} · Adulto mayor` : 'Adulto mayor'}
+              {user?.firstName
+                ? t('header.roleWithName', { name: user.firstName })
+                : t('header.role')}
             </Text>
           </View>
           <SyncStatusBadge />

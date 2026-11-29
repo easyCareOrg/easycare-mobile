@@ -2,6 +2,7 @@ import { Q } from '@nozbe/watermelondb';
 import type { AuthUser } from '@/api/types';
 import { todayIso } from '@/domain/recurrence';
 import { normalizeVisitInput, validateVisitInput, type VisitInput } from '@/domain/visits';
+import { t } from '@/i18n/core';
 import { database } from '../index';
 import { newUuid } from '../ids';
 import { assertLocalWriteToken, writeLocalWithToken, type LocalWriteToken } from '../localWrites';
@@ -22,7 +23,7 @@ function assertValid(input: VisitInput, originalDate: string | null, today: stri
 function assertTokenForElderly(token: LocalWriteToken, user: AuthUser, elderlyId: string): void {
   assertLocalWriteToken(token);
   if (token.userId !== user.userId || token.elderlyId !== elderlyId) {
-    throw new Error('El contexto de cuidado ha cambiado.');
+    throw new Error(t('errors:localWrite.careContextChanged'));
   }
 }
 
@@ -30,7 +31,7 @@ async function requireActiveCoordinator(user: AuthUser, elderlyId: string): Prom
   const memberships = await fetchElderlyMemberships(user);
   const scope = memberships.find((entry) => entry.elderlyId === elderlyId);
   if (!scope || !scope.roles.includes('FAMILY_COORDINATOR')) {
-    throw new Error('Solo un coordinador activo de esta persona puede gestionar visitas.');
+    throw new Error(t('shifts:visits.errors.coordinatorOnly'));
   }
 }
 
@@ -60,7 +61,7 @@ async function assertActiveMember(elderlyId: string, userId: string): Promise<vo
     active = elderly?.familyCoordinatorId === userId || assignments > 0;
   }
   if (!active) {
-    throw new Error('La persona encargada debe ser un miembro activo del círculo.');
+    throw new Error(t('shifts:visits.errors.attendeeInactive'));
   }
 }
 

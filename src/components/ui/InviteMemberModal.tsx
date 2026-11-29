@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Pressable,
@@ -38,69 +39,43 @@ import {
 import { useOptionalActiveElderly } from '@/context/ActiveElderlyContext';
 import { CareMembership } from '@/database/models';
 import { buildInvitationQrPayload } from '@/domain/invitationQr';
+import { t as translate } from '@/i18n/core';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 import { BottomSheetModal } from './BottomSheetModal';
 import { QrCodeSvg } from './QrCodeSvg';
 
 type InviteTab = 'qr' | 'email';
 
+type InvitePresetId = 'caregiver' | 'coordinator' | 'both' | 'elderly';
+
 type InvitePreset = {
-  id: 'caregiver' | 'coordinator' | 'both' | 'elderly';
+  id: InvitePresetId;
   label: string;
   description: string;
   roles: Role[];
   badge: string;
 };
 
-const INVITE_TABS: readonly SegmentedControlOption<InviteTab>[] = [
-  { key: 'qr', label: 'QR / Código' },
-  { key: 'email', label: 'Por correo (Próx.)' },
-];
-
-const PRESETS: readonly InvitePreset[] = [
-  {
-    id: 'caregiver',
-    label: 'Cuidador/a',
-    description: 'Acceso operativo a tareas diarias, tomas de medicación y bitácora.',
-    roles: ['CAREGIVER'],
-    badge: 'Turnos y salud',
-  },
-  {
-    id: 'coordinator',
-    label: 'Coordinador Familiar',
-    description: 'Acceso completo para gestionar el equipo, pautas médicas y rutinas.',
-    roles: ['FAMILY_COORDINATOR'],
-    badge: 'Gestión completa',
-  },
-  {
-    id: 'both',
-    label: 'Familiar que también cuida',
-    description: 'Combina la coordinación familiar con herramientas operativas de cuidado.',
-    roles: ['CAREGIVER', 'FAMILY_COORDINATOR'],
-    badge: 'Doble rol',
-  },
-  {
-    id: 'elderly',
-    label: 'Adulto sénior',
-    description:
-      'Invitación exclusiva para que la persona mayor consulte su medicación, tareas y visitas con su propia cuenta.',
-    roles: ['ELDERLY'],
-    badge: 'Solo consulta',
-  },
+const PRESET_ROLES: readonly { id: InvitePresetId; roles: Role[] }[] = [
+  { id: 'caregiver', roles: ['CAREGIVER'] },
+  { id: 'coordinator', roles: ['FAMILY_COORDINATOR'] },
+  { id: 'both', roles: ['CAREGIVER', 'FAMILY_COORDINATOR'] },
+  { id: 'elderly', roles: ['ELDERLY'] },
 ];
 
 function formatExpirationLabel(expiresAt: string): string {
   const parsed = new Date(expiresAt.endsWith('Z') ? expiresAt : `${expiresAt}Z`);
   if (Number.isNaN(parsed.getTime())) {
-    return 'Válida durante 7 días · 1 solo uso';
+    return translate('careCircle:invite.validSevenDaysSingleUse');
   }
-  const formatted = parsed.toLocaleDateString('es-ES', {
+  const formatted = parsed.toLocaleDateString(getDateBcp47Tag(), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
   });
-  return `Caduca el ${formatted} · 1 solo uso`;
+  return translate('careCircle:invite.expiresOnSingleUse', { date: formatted });
 }
 
 type Props = {
@@ -123,6 +98,24 @@ function InviteMemberModalContent({
   onClose,
 }: ContentProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['careCircle', 'common']);
+  const inviteTabs = useMemo<readonly SegmentedControlOption<InviteTab>[]>(
+    () => [
+      { key: 'qr', label: t('invite.tabs.qr') },
+      { key: 'email', label: t('invite.tabs.email') },
+    ],
+    [t],
+  );
+  const presets = useMemo<InvitePreset[]>(
+    () =>
+      PRESET_ROLES.map((preset) => ({
+        ...preset,
+        label: t(`invite.presets.${preset.id}.label`),
+        description: t(`invite.presets.${preset.id}.description`),
+        badge: t(`invite.presets.${preset.id}.badge`),
+      })),
+    [t],
+  );
   const activeContext = useOptionalActiveElderly();
   const isDualRole = Boolean(activeContext?.canCoordinate && activeContext?.canCaregive);
 
@@ -143,9 +136,7 @@ function InviteMemberModalContent({
       setActiveInvitation(created);
       onInvitationCreated?.(created);
     } catch (err) {
-      setError(
-        isApiError(err) ? err.message : 'No se pudo generar la invitación. Inténtalo de nuevo.',
-      );
+      setError(isApiError(err) ? err.message : t('invite.errors.generateFailed'));
     } finally {
       setBusyPresetId(null);
     }
@@ -154,7 +145,7 @@ function InviteMemberModalContent({
   async function handleShare(invitation: InvitationResponse) {
     try {
       await Share.share({
-        message: `Únete al círculo de cuidado de ${elderlyName} en easyCare con el código ${invitation.code}`,
+        message: t('invite.shareMessage', { name: elderlyName, code: invitation.code }),
       }).catch(() => {});
     } catch {
       // Ignored if share sheet is dismissed
@@ -162,10 +153,10 @@ function InviteMemberModalContent({
   }
 
   const headerSubtitle = activeInvitation
-    ? `Escanea el QR o introduce el código temporal para ${elderlyName}`
+    ? t('invite.subtitle.ready', { name: elderlyName })
     : inviteTab === 'email'
-      ? `Invitación directa por correo para ${elderlyName}`
-      : `Elige los permisos con los que se unirá a ${elderlyName}`;
+      ? t('invite.subtitle.email', { name: elderlyName })
+      : t('invite.subtitle.choose', { name: elderlyName });
 
   function renderPresetBadgeIcon(presetId: InvitePreset['id']): ReactNode {
     if (presetId === 'both') {
@@ -239,7 +230,7 @@ function InviteMemberModalContent({
       visible
       onClose={onClose}
       dismissDisabled={busyPresetId !== null}
-      dismissLabel="Cerrar ventana de invitación"
+      dismissLabel={t('invite.closeA11y')}
       maxHeight="88%"
       keyboardAvoiding={false}
       sheetStyle={{ paddingTop: 14 }}
@@ -263,7 +254,7 @@ function InviteMemberModalContent({
           />
           <View className="min-w-0 flex-1">
             <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-              {activeInvitation ? 'Invitación lista' : 'Invitar al círculo'}
+              {activeInvitation ? t('invite.readyTitle') : t('invite.title')}
             </AppText>
             <Text
               className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted"
@@ -276,7 +267,7 @@ function InviteMemberModalContent({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar"
+          accessibilityLabel={t('common:actions.close')}
           disabled={busyPresetId !== null}
           onPress={onClose}
           className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75 disabled:opacity-40"
@@ -288,7 +279,7 @@ function InviteMemberModalContent({
       {!activeInvitation ? (
         <View className="mt-4">
           <SegmentedControl
-            options={INVITE_TABS}
+            options={inviteTabs}
             value={inviteTab}
             dualRole={isDualRole}
             onChange={(nextTab) => {
@@ -320,7 +311,7 @@ function InviteMemberModalContent({
               </View>
 
               <Text className="mt-3.5 font-sans-semibold text-[11px] uppercase tracking-wider text-ink-muted">
-                Código manual temporal
+                {t('invite.manualCode')}
               </Text>
 
               <View className="mt-1.5 w-full items-center justify-center rounded-compact border-[1.5px] border-brand-border bg-surface px-4 py-3">
@@ -341,8 +332,8 @@ function InviteMemberModalContent({
             </Card>
 
             <Button
-              label="Compartir código"
-              accessibilityLabel="Compartir código de invitación"
+              label={t('invite.share')}
+              accessibilityLabel={t('invite.shareA11y')}
               variant="primary"
               size="lg"
               fullWidth
@@ -356,8 +347,8 @@ function InviteMemberModalContent({
 
             {!isViewingExisting ? (
               <Button
-                label="Generar otra invitación"
-                accessibilityLabel="Generar otra invitación distinta"
+                label={t('invite.generateAnother')}
+                accessibilityLabel={t('invite.generateAnotherA11y')}
                 variant="outline"
                 size="md"
                 fullWidth
@@ -370,7 +361,7 @@ function InviteMemberModalContent({
           </>
         ) : inviteTab === 'qr' ? (
           <>
-            {PRESETS.map((preset) => {
+            {presets.map((preset) => {
               const isBusy = busyPresetId === preset.id;
               const isDisabled = busyPresetId !== null;
 
@@ -379,7 +370,7 @@ function InviteMemberModalContent({
                   key={preset.id}
                   variant="outlined"
                   disabled={isDisabled}
-                  accessibilityLabel={`Generar invitación para ${preset.label}`}
+                  accessibilityLabel={t('invite.generateForA11y', { label: preset.label })}
                   onPress={() => {
                     void handleGenerate(preset);
                   }}
@@ -411,7 +402,7 @@ function InviteMemberModalContent({
                         <ActivityIndicator size="small" color={theme.brand.dark} />
                       ) : (
                         <Text className="font-sans-semibold text-[12px] text-brand-dark">
-                          Generar
+                          {t('invite.generate')}
                         </Text>
                       )}
                     </View>
@@ -446,30 +437,29 @@ function InviteMemberModalContent({
                   <Mail size={22} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
                 }
               />
-              <Badge label="Próximamente" tone="warning" className="self-center" />
+              <Badge label={t('profileSheet.comingSoon')} tone="warning" className="self-center" />
               <AppText
                 variant="subtitle"
                 tone="brandDark"
                 accessibilityRole="header"
                 className="text-center"
               >
-                Invitación directa de usuarios
+                {t('invite.email.title')}
               </AppText>
               <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
-                Desde aquí podrás enviar invitaciones directamente a familiares y cuidadores sin
-                necesidad de compartir un código manual.
+                {t('invite.email.body')}
               </Text>
             </View>
 
             <View className="gap-1.5 opacity-60">
               <Text className="font-sans-semibold text-[11px] uppercase tracking-wider text-ink-muted">
-                Correo electrónico
+                {t('profileSheet.email')}
               </Text>
               <View className="flex-row items-center gap-2.5 rounded-compact border border-brand-border bg-surface px-3.5 py-2.5">
                 <Mail size={16} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
                 <TextInput
                   editable={false}
-                  placeholder="nombre@ejemplo.com"
+                  placeholder={t('invite.email.placeholder')}
                   placeholderTextColor={theme.neutral.muted}
                   className="flex-1 py-0.5 font-sans text-[14px] text-ink-muted"
                 />
@@ -477,7 +467,7 @@ function InviteMemberModalContent({
             </View>
 
             <Button
-              label="Enviar invitación"
+              label={t('invite.email.send')}
               variant="brand"
               size="md"
               fullWidth

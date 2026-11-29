@@ -1,0 +1,283 @@
+{
+  "roles": {
+    "caregiver": "Cuidador",
+    "familyCoordinator": "Coordinador familiar",
+    "elderly": "Adulto mayor",
+    "caregiverInclusive": "Cuidador/a",
+    "coordinatorAndCaregiver": "Coordinador y Cuidador",
+    "none": "Sin rol activo"
+  },
+  "elderlyFallback": "Adulto sénior",
+  "actionFailed": "No se pudo completar la acción",
+  "filters": {
+    "active": "Activos",
+    "activeCount": "Activos ({{count}})",
+    "activeA11y": "Activos ({{count}})",
+    "pending": "Pendientes",
+    "pendingCount": "Pend. ({{count}})",
+    "pendingA11y": "Invitaciones pendientes ({{count}})",
+    "inactive": "Pausa",
+    "inactiveCount": "Pausa ({{count}})",
+    "inactiveA11y": "Suspendidos ({{count}})",
+    "revoked": "Bajas",
+    "revokedCount": "Bajas ({{count}})",
+    "revokedA11y": "Desvinculados ({{count}})"
+  },
+  "empty": {
+    "active": "No hay miembros activos en este círculo.",
+    "pending": "No hay invitaciones pendientes de aceptar.",
+    "inactive": "No hay miembros suspendidos temporalmente.",
+    "revoked": "No hay miembros desvinculados."
+  },
+  "status": {
+    "active": "Activo",
+    "suspended": "Suspendido",
+    "suspendedSentence": "Suspendido temporalmente",
+    "revoked": "Desvinculado",
+    "pending": "Pendiente"
+  },
+  "roleChange": {
+    "addCoordinator": {
+      "title": "Añadir rol de Coordinador",
+      "self": "¿Quieres añadirte el rol de Coordinador Familiar? Podrás gestionar pautas médicas, rutinas y permisos del equipo.",
+      "other": "¿Quieres otorgar permisos de Coordinador Familiar a {{name}}? Podrá gestionar pautas médicas, rutinas y los miembros del círculo."
+    },
+    "removeCoordinator": {
+      "title": "Quitar rol de Coordinador",
+      "self": "¿Quieres quitarte el rol de Coordinador Familiar? Dejarás de poder gestionar miembros del equipo o editar pautas médicas en este círculo.",
+      "other": "¿Quieres retirar el rol de Coordinador Familiar a {{name}}? Conservará únicamente sus permisos como cuidador/a."
+    },
+    "addCaregiver": {
+      "title": "Añadir rol de Cuidador/a",
+      "self": "¿Quieres añadirte el rol de Cuidador/a? Podrás completar tareas diarias, registrar tomas de medicación y añadir entradas en la bitácora.",
+      "other": "¿Quieres añadir el rol de Cuidador/a a {{name}}? Podrá completar tareas, registrar tomas y escribir en la bitácora."
+    },
+    "removeCaregiver": {
+      "title": "Quitar rol de Cuidador/a",
+      "self": "¿Quieres quitarte el rol de Cuidador/a? Conservarás la coordinación familiar y médica, pero dejarás de registrar tomas y entradas operativas.",
+      "other": "¿Quieres retirar el rol de Cuidador/a a {{name}}? Conservará únicamente sus permisos de coordinación."
+    }
+  },
+  "errors": {
+    "roleRequired": "Selecciona al menos un rol válido.",
+    "roleRequiredOrRevoke": "Selecciona al menos un rol activo o desvincula al miembro.",
+    "elderlyRoleByInvitation": "El acceso de adulto mayor solo se concede o revoca por invitación.",
+    "keepOneCoordinator": "El adulto mayor debe conservar al menos un coordinador familiar activo.",
+    "reactivateWithoutRoles": "No se puede reactivar una membresía sin roles asignados.",
+    "revokedCannotReactivate": "Una membresía desvinculada definitivamente no puede reactivarse.",
+    "updatePermissionsFailed": "No se pudieron actualizar los permisos.",
+    "suspendFailed": "No se pudo suspender la membresía.",
+    "revokeFailed": "No se pudo desvincular al miembro.",
+    "reactivateFailed": "No se pudo reactivar la membresía.",
+    "cancelInvitationFailed": "No se pudo cancelar la invitación."
+  },
+  "modals": {
+    "closeWindow": "Cerrar ventana",
+    "coordinatorRequired": {
+      "title": "Coordinador obligatorio",
+      "description": "Debe haber al menos un Coordinador Familiar activo en este círculo. Asigna primero el rol de coordinador a otro miembro antes de retirarlo."
+    },
+    "roleRequired": {
+      "title": "Al menos un rol obligatorio",
+      "description": "No puedes dejar a {{name}} sin ningún rol asignado mientras su membresía esté activa.",
+      "descriptionSelf": "No puedes dejar a tu propia cuenta sin ningún rol asignado mientras su membresía esté activa.",
+      "hint": "Si quieres pausar su acceso temporalmente usa «Suspender», o si ya no va a colaborar más usa «Desvincular».",
+      "hintSelf": "Si quieres abandonar este círculo de cuidado de forma definitiva, usa «Desvincular»."
+    },
+    "roleChange": {
+      "badge": "Permisos tras el cambio: {{roles}}",
+      "confirm": "Confirmar cambio"
+    },
+    "suspend": {
+      "title": "Suspender acceso temporalmente",
+      "description": "¿Quieres suspender de forma provisional a {{name}}? Su acceso quedará en pausa, pero se conservará el historial y su configuración de roles para una futura reactivación rápida.",
+      "badge": "Roles conservados: {{roles}}"
+    },
+    "revoke": {
+      "title": "Desvincular definitivamente",
+      "description": "¿Quieres desvincular de forma definitiva a {{name}}? Se cortará la relación con {{elderly}}, se limpiarán los datos locales de su dispositivo al sincronizar y no podrá reactivarse desde aquí.",
+      "descriptionSelf": "¿Quieres desvincular de forma definitiva a tu cuenta? Se cortará la relación con {{elderly}}, se limpiarán los datos locales de su dispositivo al sincronizar y no podrá reactivarse desde aquí.",
+      "badge": "Roles conservados en el historial: {{roles}}"
+    },
+    "reactivate": {
+      "description": "¿Quieres reactivar el acceso de {{name}} al círculo de cuidado de {{elderly}}? Volverá a sincronizar los datos del paciente con sus roles conservados.",
+      "badge": "Permisos a restaurar: {{roles}}"
+    },
+    "cancelInvitation": {
+      "title": "Cancelar invitación pendiente",
+      "description": "¿Quieres anular el código {{code}}? Nadie podrá utilizar este QR ni este código temporal para unirse a {{elderly}}.",
+      "badge": "Perfil invitado: {{roles}}",
+      "confirm": "Anular código"
+    }
+  },
+  "actions": {
+    "suspend": "Suspender",
+    "suspendA11y": "Suspender temporalmente a {{name}}",
+    "revoke": "Desvincular",
+    "revokeA11y": "Desvincular definitivamente a {{name}}",
+    "reactivate": "Reactivar acceso",
+    "reactivateA11y": "Reactivar acceso de {{name}}"
+  },
+  "toast": {
+    "permissionsUpdated": "Permisos actualizados.",
+    "suspended": "Acceso de {{name}} suspendido temporalmente.",
+    "revoked": "{{name}} ha sido desvinculado/a definitivamente.",
+    "reactivated": "Acceso reactivado para {{name}}.",
+    "invitationCancelled": "Invitación {{code}} cancelada.",
+    "circleCreated": "Nuevo círculo de cuidado creado.",
+    "medicalRecordUpdated": "Ficha médica actualizada.",
+    "joined": "Te has unido al círculo de {{name}}."
+  },
+  "screen": {
+    "title": "Círculo de cuidado",
+    "subtitle": "Personas a tu cuidado y coordinación",
+    "addElderly": "Añadir persona a cuidar",
+    "joinCircle": "Unirme a otro círculo",
+    "loadingElderlies": "Cargando personas mayores…",
+    "noElderlies": {
+      "title": "No hay ningún adulto sénior vinculado",
+      "body": "Añade una persona a cuidar o únete a un círculo existente con un código de invitación."
+    },
+    "elderlyRowA11y": "{{name}}, Adulto sénior",
+    "elderlyRowActiveA11y": "{{name}}, Adulto sénior, círculo activo",
+    "editMedicalRecord": "Editar ficha médica de {{name}}",
+    "loadingTeam": "Cargando equipo de cuidado…",
+    "coordinatorOnly": {
+      "title": "Acceso solo para coordinación",
+      "body": "En el círculo de {{name}} tienes permisos de cuidador/a, por lo que no puedes modificar los roles del equipo ni gestionar invitaciones.",
+      "goHome": "Ir a Inicio"
+    },
+    "team": {
+      "title": "Modifica tu rol en el cuidado",
+      "body": "Puedes activar el doble rol (Coordinador + Cuidador) en tu propia cuenta o en cualquier miembro."
+    },
+    "inviteMember": "Invitar miembro",
+    "inviteMemberA11y": "Invitar nuevo miembro al círculo",
+    "inviteMemberToCircle": "Invitar miembro al círculo",
+    "loadingInvitations": "Cargando invitaciones pendientes…"
+  },
+  "member": {
+    "you": "Tú",
+    "viewMyProfile": "Ver mi perfil",
+    "elderlyAccess": "Acceso propio de consulta. Puedes desvincular esta cuenta con la gestión habitual del círculo.",
+    "coordinatorSwitch": "Coordinador Familiar",
+    "coordinatorSwitchA11y": "Rol coordinador familiar para {{name}}",
+    "caregiverSwitchA11y": "Rol cuidador para {{name}}",
+    "suspendedNotice": "Pausa provisional · Roles conservados: {{roles}}",
+    "revokedNotice": "Relación finalizada de forma definitiva · Sin acceso al círculo de cuidado.",
+    "assignCoordinatorFirst": "Asigna otro coordinador antes de desvincularte"
+  },
+  "profileSheet": {
+    "closeA11y": "Cerrar perfil de {{name}}",
+    "myProfile": "Mi perfil",
+    "memberProfile": "Perfil del miembro",
+    "comingSoon": "Próximamente",
+    "fullName": "Nombre completo",
+    "email": "Correo electrónico",
+    "roleInCircle": "Rol en este círculo",
+    "status": "Estado",
+    "activeCircle": "Círculo activo",
+    "comingSoonSelf": "Próximamente podrás editar tus datos personales, contraseña y foto de perfil desde aquí.",
+    "comingSoonOther": "Próximamente podrás consultar y editar más detalles del perfil de este miembro desde aquí."
+  },
+  "invite": {
+    "validSevenDays": "Válida 7 días",
+    "expiresOn": "Caduca {{date}}",
+    "validSevenDaysSingleUse": "Válida durante 7 días · 1 solo uso",
+    "expiresOnSingleUse": "Caduca el {{date}} · 1 solo uso",
+    "codeLabel": "Código: {{code}}",
+    "cancel": "Anular",
+    "cancelA11y": "Anular invitación {{code}}",
+    "viewQr": "Ver QR / Código",
+    "viewQrA11y": "Ver QR y compartir código {{code}}",
+    "qrA11y": "Código QR de invitación al círculo de cuidado",
+    "tabs": {
+      "qr": "QR / Código",
+      "email": "Por correo (Próx.)"
+    },
+    "presets": {
+      "caregiver": {
+        "label": "Cuidador/a",
+        "description": "Acceso operativo a tareas diarias, tomas de medicación y bitácora.",
+        "badge": "Turnos y salud"
+      },
+      "coordinator": {
+        "label": "Coordinador Familiar",
+        "description": "Acceso completo para gestionar el equipo, pautas médicas y rutinas.",
+        "badge": "Gestión completa"
+      },
+      "both": {
+        "label": "Familiar que también cuida",
+        "description": "Combina la coordinación familiar con herramientas operativas de cuidado.",
+        "badge": "Doble rol"
+      },
+      "elderly": {
+        "label": "Adulto sénior",
+        "description": "Invitación exclusiva para que la persona mayor consulte su medicación, tareas y visitas con su propia cuenta.",
+        "badge": "Solo consulta"
+      }
+    },
+    "errors": {
+      "generateFailed": "No se pudo generar la invitación. Inténtalo de nuevo."
+    },
+    "shareMessage": "Únete al círculo de cuidado de {{name}} en easyCare con el código {{code}}",
+    "subtitle": {
+      "ready": "Escanea el QR o introduce el código temporal para {{name}}",
+      "email": "Invitación directa por correo para {{name}}",
+      "choose": "Elige los permisos con los que se unirá a {{name}}"
+    },
+    "closeA11y": "Cerrar ventana de invitación",
+    "readyTitle": "Invitación lista",
+    "title": "Invitar al círculo",
+    "manualCode": "Código manual temporal",
+    "share": "Compartir código",
+    "shareA11y": "Compartir código de invitación",
+    "generateAnother": "Generar otra invitación",
+    "generateAnotherA11y": "Generar otra invitación distinta",
+    "generateForA11y": "Generar invitación para {{label}}",
+    "generate": "Generar",
+    "email": {
+      "title": "Invitación directa de usuarios",
+      "body": "Desde aquí podrás enviar invitaciones directamente a familiares y cuidadores sin necesidad de compartir un código manual.",
+      "placeholder": "nombre@ejemplo.com",
+      "send": "Enviar invitación"
+    }
+  },
+  "join": {
+    "tabs": {
+      "manual": "Introducir código",
+      "qr": "Escanear QR"
+    },
+    "errors": {
+      "joinFailed": "No se pudo unir al círculo. Revisa el código e inténtalo.",
+      "incompleteCode": "Introduce el código completo de 6 caracteres.",
+      "invalidQr": "El código QR escaneado no corresponde a una invitación válida de easyCare."
+    },
+    "closeA11y": "Cerrar ventana para unirse a un círculo",
+    "title": "Unirme a un círculo",
+    "subtitle": "Introduce el código de 6 caracteres o escanea el código QR",
+    "codeLabel": "Código temporal",
+    "complete": "Completo",
+    "charCount": "{{current}}/{{total}} caracteres",
+    "codeFieldA11y": "Campo de código de invitación de 6 caracteres",
+    "caseInsensitive": "No distingue mayúsculas ni minúsculas.",
+    "clearCode": "Borrar código",
+    "clear": "Borrar",
+    "cameraUnavailable": {
+      "title": "Escáner de cámara no disponible en este entorno",
+      "body": "Puedes introducir directamente el código manual de 6 caracteres que aparece debajo del QR de invitación.",
+      "useManual": "Usar código manual"
+    },
+    "cameraPermission": {
+      "title": "Permiso de cámara necesario",
+      "body": "Autoriza el acceso a la cámara para escanear el código QR mostrado por el coordinador familiar.",
+      "allow": "Permitir cámara",
+      "allowA11y": "Permitir acceso a la cámara"
+    },
+    "preparingCamera": "Preparando cámara…",
+    "scanDetected": "Código detectado · Vinculando círculo…",
+    "scanHint": "Apunta al código QR generado desde «Invitar al círculo»",
+    "linking": "Vinculando círculo…",
+    "submit": "Unirme al círculo"
+  }
+}

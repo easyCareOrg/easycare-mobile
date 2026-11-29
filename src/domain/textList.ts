@@ -1,3 +1,5 @@
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
+
 /**
  * Lists stored as plain text, e.g. `elderlies.allergies` and `elderlies.pathologies`:
  * `"Penicilina, Ibuprofeno"`. Not JSON.
@@ -7,6 +9,10 @@
  */
 const SEPARATOR = /[,;\n\r]+/;
 
+function normalizeKey(value: string): string {
+  return value.trim().toLocaleLowerCase(getDateBcp47Tag());
+}
+
 /** Splits, trims, drops empty items and duplicates (case-insensitive, first spelling wins). */
 export function parseList(raw: string | null | undefined): string[] {
   if (!raw) return [];
@@ -14,7 +20,7 @@ export function parseList(raw: string | null | undefined): string[] {
   const items: string[] = [];
   for (const token of raw.split(SEPARATOR)) {
     const item = token.trim();
-    const key = item.toLocaleLowerCase('es-ES');
+    const key = normalizeKey(item);
     if (!item || seen.has(key)) continue;
     seen.add(key);
     items.push(item);
@@ -33,15 +39,15 @@ export function joinList(items: readonly string[]): string | null {
 
 /** Case-insensitive membership check. */
 export function listIncludes(items: readonly string[], item: string): boolean {
-  const key = item.trim().toLocaleLowerCase('es-ES');
-  return items.some((candidate) => candidate.trim().toLocaleLowerCase('es-ES') === key);
+  const key = normalizeKey(item);
+  return items.some((candidate) => normalizeKey(candidate) === key);
 }
 
 /** Adds the item if missing, removes it if present (case-insensitive). */
 export function toggleListItem(items: readonly string[], item: string): string[] {
-  const key = item.trim().toLocaleLowerCase('es-ES');
+  const key = normalizeKey(item);
   if (!key) return [...items];
   return listIncludes(items, item)
-    ? items.filter((candidate) => candidate.trim().toLocaleLowerCase('es-ES') !== key)
+    ? items.filter((candidate) => normalizeKey(candidate) !== key)
     : [...items, item.trim()];
 }

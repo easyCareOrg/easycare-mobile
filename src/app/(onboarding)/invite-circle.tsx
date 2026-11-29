@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { AlertCircle, ArrowRight, Check, Clock3, QrCode, Share2, X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { createInvitation, isApiError } from '@/api';
 import type { InvitationResponse, Role } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
@@ -24,14 +25,14 @@ import { authUserFromAuthResponse, useOnboardingWizard } from '@/context/Onboard
 import { CareMembership } from '@/database/models';
 import { syncDatabase } from '@/database/sync';
 import { buildInvitationQrPayload } from '@/domain/invitationQr';
+import { t as translate } from '@/i18n/core';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { iconSizes, iconStrokes, radii, useRoleTheme } from '@/theme';
 
 type InvitePresetId = 'caregiver' | 'coordinator' | 'both' | 'elderly';
 
 type InvitePreset = {
   id: InvitePresetId;
-  label: string;
-  description: string;
   roles: Role[];
   /** Matches Figma `Invita a tu círculo 3`: card 1 has soft tint, cards 2-4 are outlined. */
   highlighted?: boolean;
@@ -40,27 +41,19 @@ type InvitePreset = {
 const PRESETS: readonly InvitePreset[] = [
   {
     id: 'caregiver',
-    label: 'Cuidador profesional',
-    description: 'Acceso operativo a turnos, medicación y bitácora diaria.',
     roles: ['CAREGIVER'],
     highlighted: true,
   },
   {
     id: 'coordinator',
-    label: 'Familiar co-coordinador',
-    description: 'Puede gestionar el círculo, las pautas y las citas médicas.',
     roles: ['FAMILY_COORDINATOR'],
   },
   {
     id: 'both',
-    label: 'Familiar cuidador',
-    description: 'Coordinación completa con herramientas de cuidador.',
     roles: ['CAREGIVER', 'FAMILY_COORDINATOR'],
   },
   {
     id: 'elderly',
-    label: 'Adulto sénior',
-    description: 'Podrás vincular el dispositivo del adulto sénior.',
     roles: ['ELDERLY'],
   },
 ];
@@ -68,18 +61,19 @@ const PRESETS: readonly InvitePreset[] = [
 function formatExpirationLabel(expiresAt: string): string {
   const parsed = new Date(expiresAt.endsWith('Z') ? expiresAt : `${expiresAt}Z`);
   if (Number.isNaN(parsed.getTime())) {
-    return 'Válida durante 7 días · 1 solo uso';
+    return translate('onboarding:invite.expiresFallback');
   }
-  const formatted = parsed.toLocaleDateString('es-ES', {
+  const formatted = parsed.toLocaleDateString(getDateBcp47Tag(), {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
     minute: '2-digit',
   });
-  return `Caduca el ${formatted} · 1 solo uso`;
+  return translate('onboarding:invite.expiresOn', { date: formatted });
 }
 
 export default function InviteCircleScreen() {
+  const { t } = useTranslation(['onboarding', 'common']);
   const theme = useRoleTheme();
   const { updateAuthenticatedUser } = useAuth();
   const { setActiveElderlyId } = useActiveElderly();
@@ -92,7 +86,8 @@ export default function InviteCircleScreen() {
   const generateInFlightRef = useRef(false);
   const finishInFlightRef = useRef(false);
 
-  const elderlyName = pendingCircle?.elderlyFirstName || draft.firstName || 'tu familiar';
+  const elderlyName =
+    pendingCircle?.elderlyFirstName || draft.firstName || t('invite.elderlyFallback');
   const elderlyId = pendingCircle?.elderlyId;
 
   const canFinish = useMemo(
@@ -102,7 +97,7 @@ export default function InviteCircleScreen() {
 
   async function handleGenerate(preset: InvitePreset) {
     if (!elderlyId) {
-      setError('No se encontró el círculo recién creado. Vuelve a intentarlo.');
+      setError(t('invite.errors.circleNotFound'));
       return;
     }
     if (generateInFlightRef.current || finishing) {
@@ -116,7 +111,7 @@ export default function InviteCircleScreen() {
       setLatestInvitation(invitation);
       setSheetOpen(true);
     } catch (err) {
-      setError(isApiError(err) ? err.message : 'No se pudo generar la invitación.');
+      setError(isApiError(err) ? err.message : t('invite.errors.generateFailed'));
     } finally {
       generateInFlightRef.current = false;
       setBusyPresetId(null);
@@ -126,7 +121,7 @@ export default function InviteCircleScreen() {
   async function handleShare(invitation: InvitationResponse) {
     try {
       await Share.share({
-        message: `Únete al círculo de cuidado de ${elderlyName} en easyCare con el código ${invitation.code}`,
+        message: t('invite.shareMessage', { name: elderlyName, code: invitation.code }),
       });
     } catch {
       // Ignored — user may cancel the share sheet.
@@ -135,7 +130,7 @@ export default function InviteCircleScreen() {
 
   async function handleFinish() {
     if (!pendingCircle || !elderlyId) {
-      setError('No hay una sesión de onboarding pendiente.');
+      setError(t('invite.errors.noPendingOnboarding'));
       return;
     }
     if (finishInFlightRef.current) {
@@ -163,7 +158,7 @@ export default function InviteCircleScreen() {
           ? err.message
           : err instanceof Error
             ? err.message
-            : 'No se pudo finalizar el onboarding.',
+            : t('invite.errors.finishFailed'),
       );
     } finally {
       finishInFlightRef.current = false;
@@ -193,13 +188,13 @@ export default function InviteCircleScreen() {
             step={4}
             totalSteps={4}
             backDisabled={finishing || busyPresetId !== null}
-            title="Invita a tu círculo"
+            title={t('invite.title')}
             subtitle={
               <Text className="font-sans text-[13px] leading-[19px] text-ink-muted">
                 <Text className="font-sans-semibold text-ink-muted">
-                  {`El círculo de ${elderlyName} ya está creado. `}
+                  {t('invite.subtitleCreated', { name: elderlyName })}
                 </Text>
-                Puedes invitar a otras personas en cualquier momento.
+                {t('invite.subtitleRest')}
               </Text>
             }
           />
@@ -208,7 +203,7 @@ export default function InviteCircleScreen() {
           <View className="items-center py-1">
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Empezar e ir al panel de ${elderlyName}`}
+              accessibilityLabel={t('invite.startA11y', { name: elderlyName })}
               accessibilityState={{
                 disabled: !canFinish || finishing || busyPresetId !== null,
                 busy: finishing,
@@ -247,7 +242,7 @@ export default function InviteCircleScreen() {
                   ) : (
                     <>
                       <Text className="font-sans-semibold text-[17px] leading-[22px] text-white">
-                        Empezar
+                        {t('invite.start')}
                       </Text>
                       <ArrowRight
                         size={20}
@@ -264,7 +259,7 @@ export default function InviteCircleScreen() {
       >
         <View className="w-full gap-4">
           <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-            Selecciona un perfil a invitar
+            {t('invite.selectProfile')}
           </AppText>
 
           {/* 4 Figma role invitation cards (node 628:2926) */}
@@ -272,13 +267,15 @@ export default function InviteCircleScreen() {
             {PRESETS.map((preset) => {
               const isBusy = busyPresetId === preset.id;
               const isDisabled = busyPresetId !== null || finishing;
+              const label = t(`invite.presets.${preset.id}.label`);
+              const description = t(`invite.presets.${preset.id}.description`);
 
               return (
                 <Pressable
                   key={preset.id}
                   accessibilityRole="button"
-                  accessibilityLabel={`Generar invitación para ${preset.label}`}
-                  accessibilityHint={preset.description}
+                  accessibilityLabel={t('invite.generateA11y', { label })}
+                  accessibilityHint={description}
                   disabled={isDisabled}
                   onPress={() => {
                     void handleGenerate(preset);
@@ -299,10 +296,10 @@ export default function InviteCircleScreen() {
                     </View>
                     <View className="min-w-0 flex-1 gap-1">
                       <Text className="font-sans-medium text-[16px] leading-[21px] text-ink">
-                        {preset.label}
+                        {label}
                       </Text>
                       <Text className="font-sans text-[12px] leading-[17px] text-ink">
-                        {preset.description}
+                        {description}
                       </Text>
                     </View>
                   </View>
@@ -313,7 +310,7 @@ export default function InviteCircleScreen() {
                     ) : (
                       <>
                         <Text className="font-sans-medium text-[11px] leading-[14px] text-brand-dark">
-                          Invitar
+                          {t('invite.inviteChip')}
                         </Text>
                         <ArrowRight
                           size={13}
@@ -332,7 +329,7 @@ export default function InviteCircleScreen() {
           {latestInvitation && !sheetOpen ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Ver código generado ${latestInvitation.code}`}
+              accessibilityLabel={t('invite.viewCodeA11y', { code: latestInvitation.code })}
               onPress={() => setSheetOpen(true)}
               style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
               className="flex-row items-center justify-between gap-3 rounded-compact border-[1.5px] border-brand-border bg-brand-soft/70 px-4 py-3 active:opacity-90"
@@ -351,7 +348,9 @@ export default function InviteCircleScreen() {
                     numberOfLines={1}
                     className="font-sans-medium text-[13px] leading-[18px] text-ink"
                   >
-                    Última invitación: {CareMembership.formatRolesLabel(latestInvitation.roles)}
+                    {t('invite.latestInvitation', {
+                      roles: CareMembership.formatRolesLabel(latestInvitation.roles),
+                    })}
                   </Text>
                   <Text className="font-mono text-[13px] font-bold tracking-widest text-brand-dark">
                     {latestInvitation.code}
@@ -360,7 +359,9 @@ export default function InviteCircleScreen() {
               </View>
 
               <View className="rounded-pill bg-surface px-3 py-1">
-                <Text className="font-sans-medium text-[12px] text-brand-dark">Ver QR</Text>
+                <Text className="font-sans-medium text-[12px] text-brand-dark">
+                  {t('invite.viewQr')}
+                </Text>
               </View>
             </Pressable>
           ) : null}
@@ -391,7 +392,7 @@ export default function InviteCircleScreen() {
         <BottomSheetModal
           visible={sheetOpen}
           onClose={() => setSheetOpen(false)}
-          dismissLabel="Cerrar código de invitación"
+          dismissLabel={t('invite.sheet.dismissLabel')}
           maxHeight="88%"
           keyboardAvoiding={false}
           sheetStyle={{ paddingTop: 14 }}
@@ -409,20 +410,20 @@ export default function InviteCircleScreen() {
               />
               <View className="min-w-0 flex-1">
                 <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-                  Invitación lista
+                  {t('invite.sheet.title')}
                 </AppText>
                 <Text
                   numberOfLines={2}
                   className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted"
                 >
-                  Escanea el QR o comparte el código temporal para {elderlyName}
+                  {t('invite.sheet.subtitle', { name: elderlyName })}
                 </Text>
               </View>
             </View>
 
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Cerrar"
+              accessibilityLabel={t('common:actions.close')}
               onPress={() => setSheetOpen(false)}
               className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
             >
@@ -448,7 +449,7 @@ export default function InviteCircleScreen() {
               </View>
 
               <Text className="mt-3.5 font-sans-semibold text-[11px] uppercase tracking-wider text-ink-muted">
-                Código manual temporal
+                {t('invite.sheet.manualCode')}
               </Text>
 
               <View className="mt-1.5 w-full items-center justify-center rounded-compact border-[1.5px] border-brand-border bg-surface px-4 py-3">
@@ -469,8 +470,8 @@ export default function InviteCircleScreen() {
             </Card>
 
             <Button
-              label="Compartir código"
-              accessibilityLabel="Compartir código de invitación"
+              label={t('invite.sheet.share')}
+              accessibilityLabel={t('invite.sheet.shareA11y')}
               variant="primary"
               size="lg"
               fullWidth
@@ -483,8 +484,8 @@ export default function InviteCircleScreen() {
             />
 
             <Button
-              label="Invitar a otra persona"
-              accessibilityLabel="Cerrar para invitar a otra persona"
+              label={t('invite.sheet.inviteAnother')}
+              accessibilityLabel={t('invite.sheet.inviteAnotherA11y')}
               variant="outline"
               size="md"
               fullWidth

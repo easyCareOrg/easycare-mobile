@@ -2,6 +2,7 @@ import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import type { Dose } from '@/hooks/useTodayDoses';
 import type { TodayTask } from '@/hooks/useTodayTasks';
+import { t } from '@/i18n/core';
 import { getReminderChannelId } from './pushNotifications';
 
 const PRE_MINUTES = 10;
@@ -98,13 +99,21 @@ export async function rescheduleCaregiverReminders(input: {
     pendingDoses.map(async (dose) => {
       const key = doseKey(dose);
       const dueAt = new Date(dose.scheduledTime);
-      const medName = dose.medication?.name ?? 'Medicamento';
-      const instructions = dose.prescription.instructions?.trim() || 'No indicado';
-      await scheduleSequence('dose', key, dueAt, `Medicación: ${medName}`, instructions, {
-        kind: 'dose',
-        doseKey: key,
-        url: `easycare://medication?doseKey=${encodeURIComponent(key)}`,
-      });
+      const medName = dose.medication?.name ?? t('notifications:reminders.medicationFallback');
+      const instructions =
+        dose.prescription.instructions?.trim() || t('notifications:reminders.notProvided');
+      await scheduleSequence(
+        'dose',
+        key,
+        dueAt,
+        t('notifications:reminders.doseTitle', { name: medName }),
+        instructions,
+        {
+          kind: 'dose',
+          doseKey: key,
+          url: `easycare://medication?doseKey=${encodeURIComponent(key)}`,
+        },
+      );
     }),
   );
 
@@ -116,13 +125,13 @@ export async function rescheduleCaregiverReminders(input: {
       const [hours, minutes] = scheduledTime.split(':').map(Number);
       const dueAt = new Date();
       dueAt.setHours(hours, minutes, 0, 0);
-      const label = title || task.title || 'Tarea';
+      const label = title || task.title || t('notifications:reminders.taskFallback');
       await scheduleSequence(
         'task',
         task.id,
         dueAt,
-        `Tarea: ${label}`,
-        'Revisa y confirma la tarea',
+        t('notifications:reminders.taskTitle', { label }),
+        t('notifications:reminders.taskBody'),
         {
           kind: 'task',
           taskId: task.id,

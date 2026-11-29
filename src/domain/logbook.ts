@@ -5,6 +5,8 @@ import type {
   VitalSignItem,
   VitalSignTypeKey,
 } from '@/components/screens/logbook/types';
+import { t } from '@/i18n/core';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 
 export type LogbookFeedEntry =
   | { kind: 'vital_sign'; id: string; timestamp: number; data: VitalSignItem }
@@ -22,38 +24,34 @@ export type LogbookWeekDay = {
   disabled: boolean;
 };
 
-const WEEKDAYS_MON_FIRST = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as const;
-const WEEKDAYS_SUN_FIRST = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'] as const;
-const MONTHS_SHORT_ES = [
-  'ene',
-  'feb',
-  'mar',
-  'abr',
-  'may',
-  'jun',
-  'jul',
-  'ago',
-  'sep',
-  'oct',
-  'nov',
-  'dic',
-] as const;
+function capitalize(value: string): string {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
+
+function formatShortWeekday(date: Date): string {
+  return capitalize(new Intl.DateTimeFormat(getDateBcp47Tag(), { weekday: 'short' }).format(date));
+}
+
+function formatShortMonth(date: Date): string {
+  return new Intl.DateTimeFormat(getDateBcp47Tag(), { month: 'short' }).format(date);
+}
 
 /**
  * Figma-aligned labels for vital sign cards and filter chips in Bitácora.
  * Kept separate from `VITAL_SIGN_TYPES` labels so existing emergency-card and
  * weekly-report contracts/tests remain unchanged.
  */
-export const VITAL_SIGN_FIGMA_LABELS: Record<VitalSignTypeKey, string> = {
-  BLOOD_PRESSURE: 'Presión arterial',
-  OXYGEN_SATURATION: 'Saturación O₂',
-  HEART_RATE: 'Frecuencia cardíaca',
-  GLUCOSE: 'Glucosa',
-  TEMPERATURE: 'Temperatura',
-};
+const VITAL_SIGN_FIGMA_LABEL_KEYS = {
+  BLOOD_PRESSURE: 'logbook:vitalTypes.bloodPressure.displayLabel',
+  OXYGEN_SATURATION: 'logbook:vitalTypes.oxygenSaturation.displayLabel',
+  HEART_RATE: 'logbook:vitalTypes.heartRate.displayLabel',
+  GLUCOSE: 'logbook:vitalTypes.glucose.displayLabel',
+  TEMPERATURE: 'logbook:vitalTypes.temperature.displayLabel',
+} as const satisfies Record<VitalSignTypeKey, string>;
 
 export function getVitalSignDisplayLabel(type: VitalSignTypeKey, fallback?: string): string {
-  return VITAL_SIGN_FIGMA_LABELS[type] ?? fallback ?? type;
+  const key = VITAL_SIGN_FIGMA_LABEL_KEYS[type];
+  return key ? t(key) : (fallback ?? type);
 }
 
 export function toLocalDateKey(date: Date): string {
@@ -77,7 +75,7 @@ export function isSameLocalCalendarDay(d1?: Date | null, d2?: Date | null): bool
  */
 export function formatLogbookDatePillLabel(selectedDate: Date, referenceToday: Date): string {
   if (isSameLocalCalendarDay(selectedDate, referenceToday)) {
-    return 'Hoy';
+    return t('logbook:dates.today');
   }
 
   const yesterday = new Date(
@@ -86,11 +84,11 @@ export function formatLogbookDatePillLabel(selectedDate: Date, referenceToday: D
     referenceToday.getDate() - 1,
   );
   if (isSameLocalCalendarDay(selectedDate, yesterday)) {
-    return 'Ayer';
+    return t('logbook:dates.yesterday');
   }
 
-  const weekday = WEEKDAYS_SUN_FIRST[selectedDate.getDay()] ?? '';
-  const month = MONTHS_SHORT_ES[selectedDate.getMonth()] ?? '';
+  const weekday = formatShortWeekday(selectedDate);
+  const month = formatShortMonth(selectedDate);
   const sameYear = selectedDate.getFullYear() === referenceToday.getFullYear();
   if (sameYear) {
     return `${weekday} ${selectedDate.getDate()} ${month}`;
@@ -98,18 +96,35 @@ export function formatLogbookDatePillLabel(selectedDate: Date, referenceToday: D
   return `${selectedDate.getDate()} ${month} ${selectedDate.getFullYear()}`;
 }
 
+const HEART_RATE_UNITS = new Set(['lpm', 'ppm', 'bpm']);
+
+/**
+ * Localizes canonical heart-rate units (`lpm` → `lpm` / `ppm` / `bpm`) for display while
+ * keeping persisted/API records canonical.
+ */
+export function formatVitalUnit(unit: string): string {
+  const trimmed = unit.trim();
+  if (!trimmed) {
+    return '';
+  }
+  if (HEART_RATE_UNITS.has(trimmed.toLowerCase())) {
+    return t('logbook:vitalTypes.heartRate.unit');
+  }
+  return trimmed;
+}
+
 /**
  * Formats value + unit matching Figma (`37.5ºC`, `97%`, `110/70 mmHg`, `74 lpm`).
  */
 export function formatVitalValueWithUnit(valueDisplay: string, unit: string): string {
-  const trimmedUnit = unit.trim();
-  if (!trimmedUnit) {
+  const displayUnit = formatVitalUnit(unit);
+  if (!displayUnit) {
     return valueDisplay;
   }
-  if (trimmedUnit.startsWith('º') || trimmedUnit.startsWith('°') || trimmedUnit === '%') {
-    return `${valueDisplay}${trimmedUnit}`;
+  if (displayUnit.startsWith('º') || displayUnit.startsWith('°') || displayUnit === '%') {
+    return `${valueDisplay}${displayUnit}`;
   }
-  return `${valueDisplay} ${trimmedUnit}`;
+  return `${valueDisplay} ${displayUnit}`;
 }
 
 /**
@@ -168,12 +183,12 @@ export function buildLogbookWeekStripDays(
   const todayKey = toLocalDateKey(todayStart);
   const selectedKey = toLocalDateKey(selectedDate);
 
-  return WEEKDAYS_MON_FIRST.map((weekdayLabel, index) => {
+  return Array.from({ length: 7 }, (_, index) => {
     const date = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + index);
     const id = toLocalDateKey(date);
     return {
       id,
-      weekdayLabel,
+      weekdayLabel: formatShortWeekday(date),
       dayNumber: date.getDate(),
       date,
       highlighted: visitDateKeys.has(id),

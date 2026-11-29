@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { Activity, Mic, TriangleAlert } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 
@@ -22,6 +23,7 @@ export default function NewEntryModal({
   onSelectIncident,
   onSelectTurnover,
 }: NewEntryModalProps) {
+  const { t } = useTranslation('logbook');
   const theme = useRoleTheme();
   const backdropColor =
     theme.variant === 'caregiver' ? 'rgba(139, 111, 160, 0.72)' : 'rgba(49, 49, 49, 0.45)';
@@ -46,7 +48,7 @@ export default function NewEntryModal({
       <View className="pb-2">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Registrar constante"
+          accessibilityLabel={t('newEntry.vitalSign')}
           onPress={() => {
             onClose();
             onSelectVitalSign();
@@ -61,7 +63,7 @@ export default function NewEntryModal({
             />
           </View>
           <Text className="flex-1 font-sans-medium text-[18px] leading-[24px] text-ink">
-            Registrar constante
+            {t('newEntry.vitalSign')}
           </Text>
         </Pressable>
 
@@ -69,7 +71,7 @@ export default function NewEntryModal({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Reportar incidencia"
+          accessibilityLabel={t('newEntry.incident')}
           onPress={() => {
             onClose();
             onSelectIncident();
@@ -84,7 +86,7 @@ export default function NewEntryModal({
             />
           </View>
           <Text className="flex-1 font-sans-medium text-[18px] leading-[24px] text-ink">
-            Reportar incidencia
+            {t('newEntry.incident')}
           </Text>
         </Pressable>
 
@@ -92,7 +94,7 @@ export default function NewEntryModal({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Hacer un audio"
+          accessibilityLabel={t('newEntry.audio')}
           onPress={() => {
             onClose();
             onSelectTurnover?.();
@@ -103,7 +105,7 @@ export default function NewEntryModal({
             <Mic size={iconSizes.md} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
           </View>
           <Text className="flex-1 font-sans-medium text-[18px] leading-[24px] text-ink">
-            Hacer un audio
+            {t('newEntry.audio')}
           </Text>
         </Pressable>
       </View>

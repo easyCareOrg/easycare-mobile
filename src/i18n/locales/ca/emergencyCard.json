@@ -1,0 +1,95 @@
+{
+  "notProvided": "No indicat",
+  "lastSynced": {
+    "today": "hui a les {{time}}",
+    "yesterday": "ahir a les {{time}}",
+    "date": "{{date}} a les {{time}}"
+  },
+  "routes": {
+    "oral": "Via oral",
+    "injection": "Injectable",
+    "drops": "Gotes"
+  },
+  "frequency": {
+    "timesPerDay_one": "{{count}} vegada al dia",
+    "timesPerDay_other": "{{count}} vegades al dia",
+    "everyHours": "Cada {{hours}} h",
+    "everyHoursAt": "Cada {{hours}} h ({{time}})",
+    "everyHoursFrom": "Cada {{hours}} h des de les {{time}}",
+    "listJoin": "{{items}} i {{last}}"
+  },
+  "age_one": "{{count}} any",
+  "age_other": "{{count}} anys",
+  "caregiverFallback": "Cuidador",
+  "days": {
+    "today": "Hui",
+    "yesterday": "Ahir"
+  },
+  "logKind": {
+    "vitalSign": "CONSTANT",
+    "incident": "INCIDÈNCIA"
+  },
+  "header": {
+    "title": "Fitxa d'emergència",
+    "subtitle": "Dades crítiques per a actuar amb rapidesa",
+    "loading": "Carregant la fitxa d'emergència…"
+  },
+  "dialerError": {
+    "title": "No s'ha pogut obrir el marcador",
+    "message": "Marca el número manualment des del telèfon."
+  },
+  "medication": {
+    "title": "Medicació actual",
+    "count_one": "{{count}} pauta",
+    "count_other": "{{count}} pautes",
+    "empty": "Sense pautes de medicació actives"
+  },
+  "last24h": {
+    "title": "Últimes 24 hores",
+    "count_one": "{{count}} registre",
+    "count_other": "{{count}} registres",
+    "empty": "Sense registres en les últimes 24 h",
+    "itemA11y": "{{day}} a les {{time}}. {{kind}}: {{text}}. Registrat per {{author}}",
+    "kindIncident": "Incidència",
+    "kindVitalSign": "Constant"
+  },
+  "contacts": {
+    "title": "Contactes d'emergència",
+    "doctor": "Metge de capçalera",
+    "family": "Contactes familiars",
+    "callA11y": "Telefonar a {{name}}",
+    "callHint": "Obri el marcador amb el número {{phone}}",
+    "thisContact": "este contacte"
+  },
+  "notDownloaded": {
+    "title": "Encara no hi ha dades descarregades",
+    "offline": "Connecta't a Internet per a sincronitzar la fitxa d'emergència.",
+    "pending": "La fitxa d'emergència es descarregarà quan acabe la sincronització."
+  },
+  "hero": {
+    "ageMissing": "Edat: {{value}}",
+    "bloodType": "Grup {{value}}",
+    "bloodTypeMissing": "Grup sanguini: {{value}}",
+    "sipA11y": "Número SIP: {{value}}",
+    "sipLabel": "Núm. SIP"
+  },
+  "syncPill": {
+    "updated": "Dades actualitzades {{when}}",
+    "unavailable": "Hora de sincronització no disponible, espera un moment"
+  },
+  "allergies": "Al·lèrgies",
+  "pathologies": "Patologies conegudes",
+  "banner": {
+    "offline": "Sense connexió",
+    "syncing": "Sincronitzant",
+    "notSynced": "Este dispositiu encara no s'ha sincronitzat",
+    "showingSaved": "Es mostren les dades guardades",
+    "lastSync": "Última sincronització: {{when}}",
+    "lastSyncUnavailable": "Última sincronització: no disponible. Connecta't a Internet per a actualitzar"
+  },
+  "unavailable": {
+    "title": "Fitxa no disponible",
+    "message": "Selecciona una persona de la qual sigues cuidador o coordinador familiar per a vore la seua fitxa d'emergència.",
+    "backHome": "Tornar a Inici"
+  }
+}

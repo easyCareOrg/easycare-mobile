@@ -1,0 +1,317 @@
+{
+  "weekdays": {
+    "short": {
+      "mon": "Mon",
+      "tue": "Tue",
+      "wed": "Wed",
+      "thu": "Thu",
+      "fri": "Fri",
+      "sat": "Sat",
+      "sun": "Sun"
+    },
+    "initial": {
+      "mon": "M",
+      "tue": "T",
+      "wed": "W",
+      "thu": "T",
+      "fri": "F",
+      "sat": "S",
+      "sun": "S"
+    },
+    "long": {
+      "mon": "Monday",
+      "tue": "Tuesday",
+      "wed": "Wednesday",
+      "thu": "Thursday",
+      "fri": "Friday",
+      "sat": "Saturday",
+      "sun": "Sunday"
+    }
+  },
+  "months": {
+    "short": {
+      "jan": "Jan",
+      "feb": "Feb",
+      "mar": "Mar",
+      "apr": "Apr",
+      "may": "May",
+      "jun": "Jun",
+      "jul": "Jul",
+      "aug": "Aug",
+      "sep": "Sep",
+      "oct": "Oct",
+      "nov": "Nov",
+      "dec": "Dec"
+    }
+  },
+  "validation": {
+    "invalidStartDate": "The start date is not valid.",
+    "invalidTimeFormat": "Times must use the HH:mm format.",
+    "sameStartEnd": "The end time must be different from the start time.",
+    "onceWithEndDate": "A one-off shift cannot have an end date.",
+    "onceWithWeekDays": "A one-off shift cannot have days of the week.",
+    "invalidAssignmentType": "The assignment type is not valid.",
+    "weekDaysRequired": "Select at least one day of the week.",
+    "invalidWeekDays": "The days of the week are not valid.",
+    "invalidEndDate": "The end date is not valid.",
+    "endBeforeStart": "The end date cannot be before the start date.",
+    "notesTooLong": "Notes cannot exceed {{max}} characters.",
+    "duplicate": "This carer already has an identical shift on {{date}} with the same hours ({{startTime}}–{{endTime}})."
+  },
+  "warnings": {
+    "overlap": "Overlap on {{date}}: your shift ({{draft}}) clashes with another ({{other}}).",
+    "gap": "Gap on {{date}} between {{from}} and {{to}}.",
+    "overlapWithName": "Warning: This shift overlaps with {{name}}'s shift ({{other}}).",
+    "overlapWithNameOnDate": "Warning: This shift overlaps with {{name}}'s shift ({{other}}) on {{date}}.",
+    "overlapOther": "Warning: This shift overlaps with another shift ({{other}}).",
+    "overlapOtherOnDate": "Warning: This shift overlaps with another shift ({{other}}) on {{date}}.",
+    "gapAttention": "Warning: Gap between {{from}} and {{to}} on {{date}}."
+  },
+  "sync": {
+    "lastUpdate": "Last updated: {{value}}",
+    "neverSynced": "Not synced yet",
+    "offline": "Offline · Showing saved data",
+    "notDownloaded": "No data downloaded yet. Connect to the Internet to sync"
+  },
+  "agenda": {
+    "continuesFromPreviousDay": "Continues from the previous day",
+    "plusOneDay": "+1 day"
+  },
+  "handover": {
+    "severalPrevious": "Several previous shifts",
+    "receivesFrom": "Takes over from {{name}}",
+    "coverageStart": "Start of cover",
+    "severalIncoming": "Several possible handovers",
+    "relief": "Handover: {{name}} at {{time}}",
+    "coverageEnd": "End of cover"
+  },
+  "pattern": {
+    "noDays": "No days",
+    "validityBounded": "{{days}} · from {{start}} to {{end}}",
+    "validityOpen": "{{days}} · from {{start}} (no end date)"
+  },
+  "assignmentType": {
+    "once": "One-off shift",
+    "weekly": "Recurring pattern"
+  },
+  "errors": {
+    "caregiverRequired": "Select a carer.",
+    "activeCaregiverRequired": "Select an active carer.",
+    "coordinatorOnly": "Only an active coordinator for this person can manage shifts.",
+    "caregiverNotInCircle": "The carer is not part of this person's care circle.",
+    "notCaregiverRole": "The assignee must have the carer role.",
+    "caregiverInactive": "Shifts can only be assigned to active carers.",
+    "saveFailed": "The shift could not be saved.",
+    "deleteFailed": "The shift could not be deleted."
+  },
+  "screen": {
+    "loading": "Loading visits and shifts…",
+    "loadingShifts": "Loading shifts…",
+    "title": "Visits and shifts",
+    "agendaOf": "Schedule and cover for {{name}}",
+    "selectElderly": "Select an older person to see their schedule",
+    "tabs": {
+      "visits": "Visits",
+      "shifts": "Shifts"
+    },
+    "subtitle": {
+      "dual": "Plan cover and check your shifts",
+      "coordinator": "Plan the team's cover",
+      "caregiver": "Your shifts and the team's handovers"
+    },
+    "accessDenied": {
+      "title": "Access unavailable",
+      "body": "You don't have access to this person. Select another one in the care circle."
+    },
+    "pendingChanges_one": "{{count}} change waiting to sync",
+    "pendingChanges_other": "{{count}} changes waiting to sync",
+    "retrySync": "Retry sync",
+    "rosterTitle": "Shift rota",
+    "newShift": "New shift",
+    "week": {
+      "previous": "Previous week",
+      "next": "Next week",
+      "labelA11y": "Week of {{range}}. Tap to choose a date",
+      "labelHint": "Opens the date picker to go to another week",
+      "backToCurrent": "Back to this week",
+      "pickDate": "Choose a reference date",
+      "closePicker": "Close date picker"
+    },
+    "noElderly": {
+      "title": "No active older person",
+      "body": "Select an older person to see their shift calendar."
+    },
+    "notDownloadedTitle": "No data downloaded yet",
+    "emptyWeek": {
+      "title": "No shifts this week",
+      "body": "There are no shifts scheduled on the rota for this week."
+    },
+    "today": "Today",
+    "selectedDay": "Selected day",
+    "rowA11y": "Shift details for {{name}}",
+    "ownShift": "Your shift"
+  },
+  "toast": {
+    "savedOffline": "Shift saved on the device. Waiting to sync.",
+    "updated": "Shift updated.",
+    "saved": "Shift saved.",
+    "seriesDeleted": "Series deleted.",
+    "deleted": "Shift deleted."
+  },
+  "delete": {
+    "title": "Delete shift",
+    "seriesTitle": "Delete series",
+    "message": "Delete this shift? The deletion will be synced later.",
+    "seriesMessage": "Delete this series of shifts? The deletion will be synced later."
+  },
+  "form": {
+    "editTitle": "Edit shift",
+    "caregiverActive": "Active",
+    "caregiverHistorical": "Past ({{status}})",
+    "historicalCaregiver": "Past carer",
+    "notInCircle": "No longer in the circle",
+    "saveAnyway": "Save anyway",
+    "saveChanges": "Save changes",
+    "saveShift": "Save shift",
+    "editingSeries": "You are editing the whole pattern. Changes apply to the entire series.",
+    "assignmentType": "Assignment type",
+    "caregiver": "Carer",
+    "historicalAssignment": "Past assignment ({{status}}). You can keep it or reassign it to an active carer.",
+    "historicalAssignmentNotInCircle": "Past assignment (no longer in the circle). You can keep it or reassign it.",
+    "noActiveCaregivers": "There are no active carers in the circle.",
+    "caregiverPlaceholder": "Select a carer",
+    "weekDays": "Days of the week",
+    "date": "Date",
+    "startDate": "Start date",
+    "endDate": "End date",
+    "optional": "Optional",
+    "clearEndDate": "Remove end date",
+    "startTime": "Start time",
+    "endTime": "End time",
+    "overnightNotice": "Night shift: ends the following day (+1 day).",
+    "notes": "Cover notes",
+    "notesPlaceholder": "E.g. Covering a bank holiday",
+    "warningsNonBlocking": "These don't block saving. You can continue with “Save anyway”.",
+    "warningsConfirm": "There are warnings. Tap “Save anyway” to confirm."
+  },
+  "weekStrip": {
+    "ownShift": "Your shift",
+    "team": "Team",
+    "noShifts": "No shifts",
+    "covered": "Covered",
+    "a11y": {
+      "ownShift": "your shift",
+      "covered": "covered",
+      "noShifts": "no shifts",
+      "day": "{{weekday}} {{day}}, {{status}}",
+      "dayToday": "{{weekday}} {{day}}, {{status}}, today"
+    }
+  },
+  "detail": {
+    "title": "Shift details",
+    "close": "Close details",
+    "assignedCaregiver": "Assigned carer",
+    "schedule": "Hours",
+    "validity": "Valid",
+    "editPattern": "Edit pattern",
+    "overnightSchedule": "{{start}} – {{end}} (+1 day · {{endDate}})"
+  },
+  "visits": {
+    "notIndicated": "Not specified",
+    "homeLocation": "Usual home",
+    "modality": {
+      "home": "At home",
+      "external": "External"
+    },
+    "validation": {
+      "titleRequired": "The title or reason is required.",
+      "titleTooLong": "The title cannot exceed {{max}} characters.",
+      "professionalTooLong": "The professional cannot exceed {{max}} characters.",
+      "modalityRequired": "Select the type of visit.",
+      "invalidDate": "Select a valid date.",
+      "dateInPast": "The visit date cannot be before today.",
+      "timesRequired": "Enter the start and end times.",
+      "endBeforeStart": "The end time must be after the start time.",
+      "locationRequired": "The place or address is required for external visits.",
+      "locationTooLong": "The place cannot exceed {{max}} characters.",
+      "attendeeRequired": "Select the person in charge."
+    },
+    "overlapWarning": "This visit overlaps in time with {{names}}.",
+    "attendeeRole": {
+      "family": "Family"
+    },
+    "attendeeReview": "Review: the person in charge is no longer in the circle",
+    "lastUpdate": {
+      "today": "Today, {{time}}",
+      "yesterday": "Yesterday, {{time}}",
+      "date": "{{day}} {{month}}, {{time}}"
+    },
+    "errors": {
+      "coordinatorOnly": "Only an active coordinator for this person can manage visits.",
+      "attendeeInactive": "The person in charge must be an active member of the circle.",
+      "loadFailed": "The visits could not be loaded.",
+      "saveFailed": "The visit could not be saved.",
+      "deleteFailed": "The visit could not be deleted."
+    },
+    "members": {
+      "loading": "Loading circle members…",
+      "connectToDownload": "Connect to the Internet to download the circle members",
+      "downloading": "Downloading circle members…",
+      "none": "There are no active members in the circle to assign the visit to."
+    },
+    "you": "You",
+    "toast": {
+      "savedOffline": "Visit saved on the device. Waiting to sync.",
+      "saved": "Visit saved.",
+      "deleted": "Visit deleted."
+    },
+    "delete": {
+      "title": "Delete visit",
+      "message": "Delete the visit “{{title}}”? If you are offline, the deletion will be synced later."
+    },
+    "newVisit": "New visit",
+    "panel": {
+      "title": "Upcoming visits",
+      "subtitleCoordinator": "Organise appointments and professionals",
+      "subtitle": "Check your upcoming appointments",
+      "loading": "Loading visits…",
+      "noElderlyBody": "Select an older person to see their visit calendar.",
+      "downloading": "Downloading visits…",
+      "emptyTitle": "No visits scheduled",
+      "emptyBody": "Upcoming medical appointments and home visits will appear here."
+    },
+    "form": {
+      "editTitle": "Edit visit",
+      "titleLabel": "Title or reason *",
+      "titlePlaceholder": "E.g. Cardiology check-up",
+      "professionalLabel": "Professional or speciality",
+      "professionalPlaceholder": "E.g. Dr Laura Vega · Cardiology",
+      "modality": "Type",
+      "start": "Start",
+      "end": "End",
+      "locationRequiredLabel": "Place or address *",
+      "locationLabel": "Place or address",
+      "locationPlaceholder": "E.g. General Hospital, 2nd floor",
+      "homeLocationHelper": "Home visits always use “{{location}}”.",
+      "attendee": "Person in charge",
+      "attendeePlaceholder": "Select who accompanies or receives them",
+      "attendeeEmpty": "There are no active members in the circle.",
+      "attendeeInactive": "The person in charge is no longer active in the circle. Choose someone else.",
+      "notesLabel": "Preparation notes",
+      "notesPlaceholder": "E.g. Fast for 8 hours beforehand",
+      "overlapQuestion": "Do you want to save it anyway or change the time?",
+      "fixTime": "Change time",
+      "saveAnyway": "Save anyway",
+      "save": "Save visit"
+    },
+    "detail": {
+      "reviewMessage": "{{message}}. Edit it and choose someone else so it can sync.",
+      "location": "Place",
+      "attendee": "Accompanies or receives",
+      "notesA11y": "Preparation notes: {{notes}}"
+    },
+    "card": {
+      "a11y": "{{title}}, {{modality}}, {{weekday}} {{day}} {{month}}, {{time}}. View details."
+    }
+  }
+}

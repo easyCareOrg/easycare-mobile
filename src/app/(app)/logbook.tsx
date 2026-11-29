@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
 import { Q } from '@nozbe/watermelondb';
+import { useTranslation } from 'react-i18next';
 import {
   Activity,
   Calendar as CalendarIcon,
@@ -73,6 +74,7 @@ import {
 import { idsFromScopeKey, useElderlyScopeKey } from '@/hooks/useElderlyIds';
 import { useToday } from '@/hooks/useToday';
 import { useVisits } from '@/hooks/useVisits';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { drainHandoverAudioUploads } from '@/services/handoverAudioUploadWorker';
 import { iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 
@@ -84,9 +86,9 @@ function parseIsoToLocalDate(isoDate: string): Date {
   return new Date(year, month - 1, day);
 }
 
-function formatDisplayTime(date: Date): string {
+function formatDisplayTime(date: Date, language: string): string {
   try {
-    return new Intl.DateTimeFormat('es-ES', {
+    return new Intl.DateTimeFormat(getDateBcp47Tag(language), {
       timeZone: 'Europe/Madrid',
       hour: '2-digit',
       minute: '2-digit',
@@ -120,6 +122,8 @@ function parseExtractedTags(raw: string | null): string[] {
 }
 
 export default function BitacoraScreen() {
+  const { t, i18n } = useTranslation(['logbook', 'common', 'errors']);
+  const language = i18n.language;
   const { user } = useAuth();
   const { activeElderlyId, canCaregive, canCoordinate } = useCurrentElderlyPermissions();
   const router = useRouter();
@@ -187,7 +191,9 @@ export default function BitacoraScreen() {
 
   const currentUserId = user?.userId ?? null;
   const currentUserFirstName = user?.firstName ?? null;
-  const fallbackAuthorName = currentUserFirstName ?? (canCoordinate ? 'Familiar' : 'Cuidador');
+  const fallbackAuthorName =
+    currentUserFirstName ??
+    (canCoordinate ? t('authorFallback.family') : t('authorFallback.caregiver'));
 
   const resolveAuthorName = useCallback(
     (caregiverId?: string | null): string => {
@@ -397,11 +403,11 @@ export default function BitacoraScreen() {
         valueDisplay,
         unit: record.unit,
         userName: resolveAuthorName(record.caregiverId),
-        time: formatDisplayTime(measuredDate),
+        time: formatDisplayTime(measuredDate, language),
         measuredAt: measuredDate,
       };
     });
-  }, [loadedVitals, viewKey, resolveAuthorName]);
+  }, [loadedVitals, viewKey, resolveAuthorName, language]);
 
   const incidents = useMemo<IncidentItem[]>(() => {
     if (loadedIncidents.key !== viewKey) return [];
@@ -419,12 +425,12 @@ export default function BitacoraScreen() {
         description: record.description,
         requiresMedicalAttention: record.requiresMedicalAttention,
         userName: resolveAuthorName(record.caregiverId),
-        time: formatDisplayTime(occurredDate),
-        dateStr: formatDisplayTime(occurredDate),
+        time: formatDisplayTime(occurredDate, language),
+        dateStr: formatDisplayTime(occurredDate, language),
         occurredAt: occurredDate,
       };
     });
-  }, [loadedIncidents, viewKey, resolveAuthorName]);
+  }, [loadedIncidents, viewKey, resolveAuthorName, language]);
 
   const turnovers = useMemo<TurnoverItem[]>(() => {
     if (loadedTurnovers.key !== viewKey) return [];
@@ -445,7 +451,7 @@ export default function BitacoraScreen() {
         id: record.id,
         userName: resolveAuthorName(record.caregiverId),
         dateStr: toLocalDateKey(recordedDate),
-        time: formatDisplayTime(recordedDate),
+        time: formatDisplayTime(recordedDate, language),
         audioUrl: record.audioUrl,
         localAudioPath: record.localAudioPath ?? null,
         urlType: inferredUrlType,
@@ -456,7 +462,7 @@ export default function BitacoraScreen() {
         recordedAt: recordedDate,
       };
     });
-  }, [loadedTurnovers, viewKey, resolveAuthorName]);
+  }, [loadedTurnovers, viewKey, resolveAuthorName, language]);
 
   const prescriptions = useMemo(
     () => (loadedPrescriptions.key === viewKey ? loadedPrescriptions.records : []),
@@ -493,7 +499,8 @@ export default function BitacoraScreen() {
       visitDateKeys,
       medicationDateKeys,
     );
-  }, [visits, prescriptions, referenceToday, selectedDate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visits, prescriptions, referenceToday, selectedDate, language]);
 
   // Filter chips handlers
   const handleToggleVitalType = useCallback((type: VitalSignTypeKey) => {
@@ -600,7 +607,7 @@ export default function BitacoraScreen() {
   }) => {
     const targetElderlyId = entryElderlyId;
     if (!user || !targetElderlyId) {
-      setToastMessage('Selecciona un adulto mayor antes de guardar.');
+      setToastMessage(t('toasts.selectElderly'));
       return;
     }
     const caregiverId = user.userId;
@@ -610,7 +617,7 @@ export default function BitacoraScreen() {
 
       await writeLocal(async () => {
         if (!(await fetchElderlyIds(user)).includes(targetElderlyId))
-          throw new Error('Este adulto mayor ya no está disponible en tu cuenta.');
+          throw new Error(t('errors:generic.elderlyUnavailable'));
         await collection.create((record) => {
           record.elderlyId = targetElderlyId;
           record.caregiverId = caregiverId;
@@ -623,10 +630,10 @@ export default function BitacoraScreen() {
       });
 
       setSelectedDate(new Date());
-      setToastMessage('Constante registrada con éxito');
+      setToastMessage(t('toasts.vitalSaved'));
     } catch (err) {
       console.error('[BitacoraScreen] WatermelonDB write failed:', err);
-      setToastMessage('Error al guardar la constante');
+      setToastMessage(t('toasts.vitalSaveFailed'));
     }
   };
 
@@ -639,7 +646,7 @@ export default function BitacoraScreen() {
   }) => {
     const targetElderlyId = entryElderlyId;
     if (!user || !targetElderlyId) {
-      setToastMessage('Selecciona un adulto mayor antes de guardar.');
+      setToastMessage(t('toasts.selectElderly'));
       return;
     }
     const caregiverId = user.userId;
@@ -649,7 +656,7 @@ export default function BitacoraScreen() {
 
       await writeLocal(async () => {
         if (!(await fetchElderlyIds(user)).includes(targetElderlyId))
-          throw new Error('Este adulto mayor ya no está disponible en tu cuenta.');
+          throw new Error(t('errors:generic.elderlyUnavailable'));
         await collection.create((record) => {
           record.elderlyId = targetElderlyId;
           record.caregiverId = caregiverId;
@@ -662,10 +669,10 @@ export default function BitacoraScreen() {
       });
 
       setSelectedDate(new Date());
-      setToastMessage('Incidencia registrada con éxito');
+      setToastMessage(t('toasts.incidentSaved'));
     } catch (err) {
       console.error('[BitacoraScreen] WatermelonDB write incident failed:', err);
-      setToastMessage('Error al guardar la incidencia');
+      setToastMessage(t('toasts.incidentSaveFailed'));
     }
   };
 
@@ -673,7 +680,7 @@ export default function BitacoraScreen() {
   const handleSaveTurnover = async (payload: TurnoverSavePayload) => {
     const targetElderlyId = entryElderlyId;
     if (!user || !targetElderlyId) {
-      setToastMessage('Selecciona un adulto mayor antes de guardar.');
+      setToastMessage(t('toasts.selectElderly'));
       return;
     }
     const caregiverId = user.userId;
@@ -683,7 +690,7 @@ export default function BitacoraScreen() {
 
       await writeLocal(async () => {
         if (!(await fetchElderlyIds(user)).includes(targetElderlyId))
-          throw new Error('Este adulto mayor ya no está disponible en tu cuenta.');
+          throw new Error(t('errors:generic.elderlyUnavailable'));
         await collection.create((record) => {
           record.elderlyId = targetElderlyId;
           record.caregiverId = caregiverId;
@@ -701,10 +708,10 @@ export default function BitacoraScreen() {
       void drainHandoverAudioUploads();
 
       setSelectedDate(new Date());
-      setToastMessage('Traspaso de turno guardado en el dispositivo');
+      setToastMessage(t('toasts.turnoverSaved'));
     } catch (err) {
       console.error('[BitacoraScreen] WatermelonDB write handover_audio failed:', err);
-      setToastMessage('Error al guardar el traspaso de turno');
+      setToastMessage(t('toasts.turnoverSaveFailed'));
     }
   };
 
@@ -721,8 +728,8 @@ export default function BitacoraScreen() {
     if (isVitalsEmptyDueToFilter) {
       return {
         icon: <Filter size={22} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />,
-        title: 'Sin constantes de este tipo',
-        subtitle: 'Prueba a seleccionar otro tipo de constante o pulsa en «Todas».',
+        title: t('empty.filteredTitle'),
+        subtitle: t('empty.filteredSubtitle'),
         showReset: true,
       };
     }
@@ -730,10 +737,8 @@ export default function BitacoraScreen() {
     if (activeCategoryTab === 'VITALS') {
       return {
         icon: <Activity size={22} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />,
-        title: 'No hay constantes para este día',
-        subtitle: canCaregive
-          ? 'No se han registrado constantes en esta fecha. Pulsa «Añadir» para registrar una.'
-          : 'No se han registrado constantes en esta fecha.',
+        title: t('empty.vitalsTitle'),
+        subtitle: canCaregive ? t('empty.vitalsSubtitleCaregiver') : t('empty.vitalsSubtitle'),
         showReset: false,
       };
     }
@@ -743,10 +748,10 @@ export default function BitacoraScreen() {
         icon: (
           <TriangleAlert size={22} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
         ),
-        title: 'No hay incidencias para este día',
+        title: t('empty.incidentsTitle'),
         subtitle: canCaregive
-          ? 'No se han reportado incidencias en esta fecha. Pulsa «Añadir» si necesitas registrar una.'
-          : 'No se han reportado incidencias en esta fecha.',
+          ? t('empty.incidentsSubtitleCaregiver')
+          : t('empty.incidentsSubtitle'),
         showReset: false,
       };
     }
@@ -754,30 +759,28 @@ export default function BitacoraScreen() {
     if (activeCategoryTab === 'TURNOVERS') {
       return {
         icon: <Mic size={22} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />,
-        title: 'No hay traspasos para este día',
+        title: t('empty.turnoversTitle'),
         subtitle: canCaregive
-          ? 'No se han grabado audios de traspaso en esta fecha. Pulsa «Añadir» para hacer un audio.'
-          : 'No se han grabado audios de traspaso en esta fecha.',
+          ? t('empty.turnoversSubtitleCaregiver')
+          : t('empty.turnoversSubtitle'),
         showReset: false,
       };
     }
 
     return {
       icon: <CalendarIcon size={22} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />,
-      title: 'No hay entradas para este día',
-      subtitle: canCaregive
-        ? 'No hay registros en la fecha seleccionada. Pulsa «Añadir» para crear uno o cambia de día.'
-        : 'No hay registros en la fecha seleccionada. Puedes cambiar de día en el calendario.',
+      title: t('empty.allTitle'),
+      subtitle: canCaregive ? t('empty.allSubtitleCaregiver') : t('empty.allSubtitle'),
       showReset: false,
     };
-  }, [isVitalsEmptyDueToFilter, activeCategoryTab, canCaregive, theme.brand.dark]);
+  }, [isVitalsEmptyDueToFilter, activeCategoryTab, canCaregive, theme.brand.dark, t]);
 
   if (!user) {
     return (
       <View className="flex-1 items-center justify-center gap-2.5 bg-surface">
         <ActivityIndicator color={theme.brand.primary} />
         <AppText variant="body2" tone="muted">
-          Cargando bitácora…
+          {t('screen.loading')}
         </AppText>
       </View>
     );
@@ -799,14 +802,14 @@ export default function BitacoraScreen() {
         {/* 1. Editorial header + Opción A "+ Añadir" pill button for caregiver / combined role */}
         <View className="flex-row items-center justify-between gap-3">
           <AppText variant="title" tone="brandDark" accessibilityRole="header">
-            Bitácora
+            {t('screen.title')}
           </AppText>
 
           {canCaregive && hasElderly ? (
             isDualRole ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Añadir entrada a la bitácora"
+                accessibilityLabel={t('screen.addEntryA11y')}
                 onPress={handleOpenNewEntry}
                 style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.96 : 1 }] }]}
               >
@@ -825,16 +828,16 @@ export default function BitacoraScreen() {
                     style={{ position: 'relative', zIndex: 1 }}
                     className="font-sans-medium text-[13px] leading-[18px] text-brand-dark"
                   >
-                    Añadir
+                    {t('common:actions.add')}
                   </Text>
                 </DualRoleGradientSurface>
               </Pressable>
             ) : (
               <Button
-                label="Añadir"
+                label={t('common:actions.add')}
                 variant="brand"
                 size="sm"
-                accessibilityLabel="Añadir entrada a la bitácora"
+                accessibilityLabel={t('screen.addEntryA11y')}
                 leftIcon={
                   <Plus
                     size={iconSizes.sm}
@@ -858,11 +861,10 @@ export default function BitacoraScreen() {
           >
             <View className="gap-1.5" style={{ position: 'relative', zIndex: 1 }}>
               <AppText variant="subtitle" tone="ink" accessibilityRole="header">
-                Sin persona mayor asignada
+                {t('screen.noElderlyTitle')}
               </AppText>
               <AppText variant="body2" tone="muted">
-                No tienes ninguna persona mayor asignada en este dispositivo. Cuando te unas o crees
-                un círculo verás aquí la bitácora diaria.
+                {t('screen.noElderlyBody')}
               </AppText>
             </View>
           </DualRoleGradientSurface>
@@ -870,10 +872,10 @@ export default function BitacoraScreen() {
           <>
             {/* 2. "Esta semana" card (Figma WeekStripCard -> navigates to /shifts) */}
             <WeekStripCard
-              title="Esta semana"
+              title={t('common:weekStrip.title')}
               days={weekStripDays}
               dualRole={isDualRole}
-              headerAccessibilityLabel="Esta semana. Abrir calendarios de visitas y turnos"
+              headerAccessibilityLabel={t('screen.weekStripA11y')}
               onHeaderPress={
                 canOpenShifts
                   ? () =>
@@ -895,8 +897,8 @@ export default function BitacoraScreen() {
               onNext={handleNextDay}
               nextDisabled={isSelectedToday}
               onLabelPress={() => setIsCalendarOpen(true)}
-              labelAccessibilityLabel={`${datePillLabel}. Pulsa para abrir el calendario`}
-              labelAccessibilityHint="Abre el calendario mensual para elegir cualquier fecha"
+              labelAccessibilityLabel={t('screen.datePillA11y', { label: datePillLabel })}
+              labelAccessibilityHint={t('screen.datePillHint')}
               className="mt-1"
             />
 
@@ -921,7 +923,7 @@ export default function BitacoraScreen() {
               <View className="items-center gap-2.5 py-12">
                 <ActivityIndicator color={theme.brand.primary} />
                 <AppText variant="body2" tone="muted">
-                  Cargando bitácora…
+                  {t('screen.loading')}
                 </AppText>
               </View>
             ) : feedItems.length === 0 ? (
@@ -935,7 +937,7 @@ export default function BitacoraScreen() {
                 </Text>
                 {emptyStateDetails.showReset ? (
                   <Button
-                    label="Ver todas las constantes"
+                    label={t('screen.showAllVitals')}
                     variant="brand"
                     size="sm"
                     onPress={handleSelectAllVitalTypes}

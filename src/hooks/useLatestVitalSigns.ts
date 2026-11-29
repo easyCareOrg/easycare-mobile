@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Q } from '@nozbe/watermelondb';
+import { useTranslation } from 'react-i18next';
 import { VITAL_SIGN_TYPES, type VitalSignTypeKey } from '@/components/screens/logbook/types';
 import { database } from '@/database';
 import type { VitalSign } from '@/database/models';
 import { selectLatestVitalSignsByType } from '@/domain/caregiverHome';
+import { formatVitalUnit, formatVitalValueWithUnit } from '@/domain/logbook';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 
 export type LatestVitalSignCardItem = {
   id: string;
@@ -17,9 +20,9 @@ export type LatestVitalSignCardItem = {
   measuredAt: Date;
 };
 
-function formatVitalTime(date: Date): string {
+function formatVitalTime(date: Date, language: string): string {
   try {
-    return new Intl.DateTimeFormat('es-ES', {
+    return new Intl.DateTimeFormat(getDateBcp47Tag(language), {
       timeZone: 'Europe/Madrid',
       hour: '2-digit',
       minute: '2-digit',
@@ -30,25 +33,14 @@ function formatVitalTime(date: Date): string {
   }
 }
 
-function formatVitalValueWithUnit(valueDisplay: string, unit: string): string {
-  const trimmedUnit = unit.trim();
-  if (!trimmedUnit) {
-    return valueDisplay;
-  }
-  if (trimmedUnit.startsWith('º') || trimmedUnit.startsWith('°') || trimmedUnit === '%') {
-    return `${valueDisplay}${trimmedUnit}`;
-  }
-  return `${valueDisplay} ${trimmedUnit}`;
-}
-
-function mapVitalRecord(record: VitalSign): LatestVitalSignCardItem {
+function mapVitalRecord(record: VitalSign, language: string): LatestVitalSignCardItem {
   const typeDef = VITAL_SIGN_TYPES.find((item) => item.key === record.type);
   const isDual = typeDef?.isDual ?? false;
   const valueDisplay =
     isDual && record.valueSecondary != null
       ? `${record.valuePrimary}/${record.valueSecondary}`
       : `${record.valuePrimary}`;
-  const unit = record.unit || typeDef?.unit || '';
+  const unit = formatVitalUnit(record.unit || typeDef?.unit || '');
   const measuredAt = record.measuredAt ? new Date(record.measuredAt) : new Date();
 
   return {
@@ -59,7 +51,7 @@ function mapVitalRecord(record: VitalSign): LatestVitalSignCardItem {
     valueDisplay,
     unit,
     formattedValue: formatVitalValueWithUnit(valueDisplay, unit),
-    time: formatVitalTime(measuredAt),
+    time: formatVitalTime(measuredAt, language),
     measuredAt,
   };
 }
@@ -69,6 +61,8 @@ function mapVitalRecord(record: VitalSign): LatestVitalSignCardItem {
  * the latest measurement per vital sign type, sorted newest first.
  */
 export function useLatestVitalSigns(elderlyId: string | null) {
+  const { i18n } = useTranslation();
+  const language = i18n.language;
   const [loaded, setLoaded] = useState<{
     elderlyId: string;
     records: VitalSign[];
@@ -99,8 +93,8 @@ export function useLatestVitalSigns(elderlyId: string | null) {
       return [];
     }
     const latestRecords = selectLatestVitalSignsByType(elderlyId, loaded.records);
-    return latestRecords.map(mapVitalRecord);
-  }, [elderlyId, loaded]);
+    return latestRecords.map((record) => mapVitalRecord(record, language));
+  }, [elderlyId, loaded, language]);
 
   return {
     items,

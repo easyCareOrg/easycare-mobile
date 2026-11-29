@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Q } from '@nozbe/watermelondb';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import { database } from '@/database';
 import type { DailyTask, Routine } from '@/database/models';
@@ -9,7 +10,7 @@ import { ROUTINE_COLUMNS } from './useRoutines';
 const TASK_COLUMNS = ['status', 'title', 'routine_id', 'scheduled_date'];
 
 type Loaded<T> = { key: string; records: T[] };
-type KeyedError = { key: string; message: string };
+type KeyedError = { key: string };
 
 export type AgendaTasksState = {
   date: string;
@@ -29,6 +30,7 @@ export function useAgendaTasks(
 ): AgendaTasksState {
   const { user } = useAuth();
   const userId = user?.userId ?? null;
+  const { t } = useTranslation('activities');
   const [tasks, setTasks] = useState<Loaded<DailyTask> | null>(null);
   const [routines, setRoutines] = useState<Loaded<Routine> | null>(null);
   const [error, setError] = useState<KeyedError | null>(null);
@@ -44,7 +46,7 @@ export function useAgendaTasks(
     if (loadKey === null || resolvedElderlyId === null) {
       return undefined;
     }
-    const onError = () => setError({ key: loadKey, message: 'No se pudieron cargar las tareas.' });
+    const onError = () => setError({ key: loadKey });
     const taskSubscription = database
       .get<DailyTask>('daily_tasks')
       .query(Q.where('elderly_id', resolvedElderlyId), Q.where('scheduled_date', date))
@@ -63,7 +65,8 @@ export function useAgendaTasks(
 
   const currentTasks = loadKey !== null && tasks?.key === loadKey ? tasks : null;
   const currentRoutines = loadKey !== null && routines?.key === loadKey ? routines : null;
-  const currentError = loadKey !== null && error?.key === loadKey ? error.message : null;
+  const currentError =
+    loadKey !== null && error?.key === loadKey ? t('errors.loadTasksFailed') : null;
   const hasElderly = resolvedElderlyId !== null;
 
   const items = useMemo(() => {

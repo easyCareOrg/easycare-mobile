@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import {
   CalendarDays,
   ChevronLeft,
@@ -27,6 +28,8 @@ import { useActiveElderly } from '@/context/ActiveElderlyContext';
 import { AGENDA_TASK_STATUS_LABELS, type AgendaTaskStatus } from '@/domain/elderlyAgenda';
 import { resolveElderlyLinkingStatus } from '@/domain/elderlyLinkingStatus';
 import { addDays, toIsoDate, todayIso } from '@/domain/recurrence';
+import { t as translate } from '@/i18n/core';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { useAgendaTasks } from '@/hooks/useAgendaTasks';
 import { useDayAgendaVisits } from '@/hooks/useDayAgendaVisits';
 import { runSyncSafe } from '@/services/syncService';
@@ -34,10 +37,17 @@ import { useSyncStatus } from '@/sync/SyncProvider';
 import { iconStrokes, palette, useRoleTheme } from '@/theme';
 import { formatIsoDate, formatTime } from '@/utils/time';
 
-const CALENDAR_WEEKDAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'] as const;
-
 function capitalizeFirst(value: string): string {
   return value ? value.charAt(0).toUpperCase() + value.slice(1) : value;
+}
+
+/** Monday-first short weekday names, e.g. "Lun" … "Dom". */
+function calendarWeekdays(locale: string): string[] {
+  const formatter = new Intl.DateTimeFormat(locale, { weekday: 'short' });
+  // 1 January 2024 was a Monday.
+  return Array.from({ length: 7 }, (_, index) =>
+    capitalizeFirst(formatter.format(new Date(2024, 0, 1 + index)).replace(/\.$/, '')),
+  );
 }
 
 function parseIsoParts(date: string): { year: number; month: number; day: number } {
@@ -48,7 +58,7 @@ function parseIsoParts(date: string): { year: number; month: number; day: number
 function formatSelectedDateLabel(date: string): string {
   try {
     const { year, month, day } = parseIsoParts(date);
-    const formatted = new Date(year, month - 1, day).toLocaleDateString('es-ES', {
+    const formatted = new Date(year, month - 1, day).toLocaleDateString(getDateBcp47Tag(), {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -63,7 +73,7 @@ function formatSelectedDateLabel(date: string): string {
 function formatCompactDateLabel(date: string): string {
   try {
     const { year, month, day } = parseIsoParts(date);
-    const formatted = new Date(year, month - 1, day).toLocaleDateString('es-ES', {
+    const formatted = new Date(year, month - 1, day).toLocaleDateString(getDateBcp47Tag(), {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
@@ -76,7 +86,7 @@ function formatCompactDateLabel(date: string): string {
 
 function formatMonthHeading(year: number, monthIndex: number): string {
   try {
-    const formatted = new Date(year, monthIndex, 1).toLocaleDateString('es-ES', {
+    const formatted = new Date(year, monthIndex, 1).toLocaleDateString(getDateBcp47Tag(), {
       month: 'long',
       year: 'numeric',
     });
@@ -88,15 +98,15 @@ function formatMonthHeading(year: number, monthIndex: number): string {
 
 function getRelativeDayTag(selectedDate: string, today: string): string {
   if (selectedDate === today) {
-    return 'Hoy';
+    return translate('elderly:agenda.relative.today');
   }
   if (selectedDate === addDays(today, -1)) {
-    return 'Ayer';
+    return translate('elderly:agenda.relative.yesterday');
   }
   if (selectedDate === addDays(today, 1)) {
-    return 'Mañana';
+    return translate('elderly:agenda.relative.tomorrow');
   }
-  return 'Fecha seleccionada';
+  return translate('elderly:agenda.relative.selected');
 }
 
 function taskBadgeTone(status: AgendaTaskStatus): BadgeTone {
@@ -125,16 +135,22 @@ function ElderlyCalendarSheetContent({
   onClose,
 }: Omit<ElderlyCalendarSheetProps, 'visible'>) {
   const theme = useRoleTheme();
+  const { t, i18n } = useTranslation(['elderly', 'common']);
+  const language = i18n.language;
   const initialParts = parseIsoParts(selectedDate);
   const [viewMonth, setViewMonth] = useState(() => ({
     year: initialParts.year,
     monthIndex: initialParts.month - 1,
   }));
 
-  const monthTitle = useMemo(
-    () => formatMonthHeading(viewMonth.year, viewMonth.monthIndex),
-    [viewMonth.year, viewMonth.monthIndex],
-  );
+  const monthTitle = useMemo(() => {
+    void language;
+    return formatMonthHeading(viewMonth.year, viewMonth.monthIndex);
+  }, [viewMonth.year, viewMonth.monthIndex, language]);
+  const weekdays = useMemo(() => {
+    void language;
+    return calendarWeekdays(getDateBcp47Tag());
+  }, [language]);
 
   const calendarCells = useMemo(() => {
     const firstDay = new Date(viewMonth.year, viewMonth.monthIndex, 1);
@@ -189,7 +205,7 @@ function ElderlyCalendarSheetContent({
     <BottomSheetModal
       visible
       onClose={onClose}
-      dismissLabel="Cerrar calendario"
+      dismissLabel={t('calendar.close')}
       keyboardAvoiding={false}
       maxHeight="90%"
       sheetStyle={{ paddingTop: 12 }}
@@ -212,12 +228,12 @@ function ElderlyCalendarSheetContent({
             className="flex-1"
             numberOfLines={1}
           >
-            Elegir fecha
+            {t('calendar.title')}
           </AppText>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar calendario"
+          accessibilityLabel={t('calendar.close')}
           hitSlop={8}
           onPress={onClose}
           className="h-11 w-11 items-center justify-center rounded-full bg-card-gray active:opacity-75"
@@ -230,7 +246,7 @@ function ElderlyCalendarSheetContent({
         <View className="mb-4 flex-row items-center justify-between gap-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Mes anterior"
+            accessibilityLabel={t('calendar.previousMonth')}
             hitSlop={6}
             onPress={() => changeMonth(-1)}
             className="h-12 w-12 items-center justify-center rounded-full bg-brand-soft active:opacity-75"
@@ -242,7 +258,7 @@ function ElderlyCalendarSheetContent({
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Mes siguiente"
+            accessibilityLabel={t('calendar.nextMonth')}
             hitSlop={6}
             onPress={() => changeMonth(1)}
             className="h-12 w-12 items-center justify-center rounded-full bg-brand-soft active:opacity-75"
@@ -252,7 +268,7 @@ function ElderlyCalendarSheetContent({
         </View>
 
         <View className="mb-2 flex-row">
-          {CALENDAR_WEEKDAYS.map((weekday) => (
+          {weekdays.map((weekday) => (
             <View key={weekday} className="w-[14.285%] items-center py-1">
               <Text className="font-sans-semibold text-[13px] leading-[18px] text-ink-muted">
                 {weekday}
@@ -273,7 +289,9 @@ function ElderlyCalendarSheetContent({
               <View key={cell.key} className="h-12 w-[14.285%] items-center justify-center p-0.5">
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={cell.isToday ? `${fullDateLabel}, hoy` : fullDateLabel}
+                  accessibilityLabel={
+                    cell.isToday ? t('calendar.todayA11y', { date: fullDateLabel }) : fullDateLabel
+                  }
                   accessibilityState={{ selected: cell.isSelected }}
                   onPress={() => handlePickDate(isoDate)}
                   className={[
@@ -309,7 +327,7 @@ function ElderlyCalendarSheetContent({
             size="lg"
             fullWidth
             className="min-h-14"
-            label="Ir a hoy"
+            label={t('calendar.goToday')}
             onPress={() => handlePickDate(today)}
           />
           <Button
@@ -317,7 +335,7 @@ function ElderlyCalendarSheetContent({
             size="lg"
             fullWidth
             className="min-h-14"
-            label="Cerrar"
+            label={t('common:actions.close')}
             onPress={onClose}
           />
         </View>
@@ -336,6 +354,8 @@ function ElderlyCalendarSheet({ visible, ...rest }: ElderlyCalendarSheetProps) {
 export default function ElderlyAgendaScreen() {
   const theme = useRoleTheme();
   const insets = useSafeAreaInsets();
+  const { t, i18n } = useTranslation(['elderly', 'common']);
+  const language = i18n.language;
   const { activeElderlyId, isLoading: membershipLoading } = useActiveElderly();
   const [selectedDate, setSelectedDate] = useState(todayIso);
   const [calendarOpen, setCalendarOpen] = useState(false);
@@ -347,14 +367,20 @@ export default function ElderlyAgendaScreen() {
   const today = todayIso();
   const yesterday = addDays(today, -1);
   const tomorrow = addDays(today, 1);
-  const fullDateLabel = useMemo(() => formatSelectedDateLabel(selectedDate), [selectedDate]);
-  const compactDateLabel = useMemo(() => formatCompactDateLabel(selectedDate), [selectedDate]);
+  const fullDateLabel = useMemo(() => {
+    void language;
+    return formatSelectedDateLabel(selectedDate);
+  }, [selectedDate, language]);
+  const compactDateLabel = useMemo(() => {
+    void language;
+    return formatCompactDateLabel(selectedDate);
+  }, [selectedDate, language]);
   const relativeDayTag = getRelativeDayTag(selectedDate, today);
 
   const quickDays = [
-    { key: 'yesterday', label: 'Ayer', iso: yesterday },
-    { key: 'today', label: 'Hoy', iso: today },
-    { key: 'tomorrow', label: 'Mañana', iso: tomorrow },
+    { key: 'yesterday', label: t('agenda.relative.yesterday'), iso: yesterday },
+    { key: 'today', label: t('agenda.relative.today'), iso: today },
+    { key: 'tomorrow', label: t('agenda.relative.tomorrow'), iso: tomorrow },
   ] as const;
 
   const isSyncing = sync.status === 'syncing' || sync.status === 'pending';
@@ -385,7 +411,7 @@ export default function ElderlyAgendaScreen() {
       <View className="flex-1 items-center justify-center gap-3 bg-surface">
         <ActivityIndicator color={theme.brand.primary} />
         <AppText variant="body1" tone="muted">
-          Cargando agenda…
+          {t('agenda.loading')}
         </AppText>
       </View>
     );
@@ -400,10 +426,10 @@ export default function ElderlyAgendaScreen() {
       >
         <View className="gap-1">
           <AppText variant="title" tone="brandDark" accessibilityRole="header">
-            Tareas y visitas
+            {t('agenda.title')}
           </AppText>
           <Text className="font-sans text-[16px] leading-[23px] text-ink-muted">
-            Consulta lo previsto para el día que elijas.
+            {t('agenda.subtitle')}
           </Text>
         </View>
 
@@ -422,8 +448,7 @@ export default function ElderlyAgendaScreen() {
                 }
               />
               <Text className="flex-1 font-sans text-[16px] leading-[23px] text-ink">
-                Sin conexión. Puedes consultar lo ya descargado; las visitas nuevas se actualizarán
-                al recuperar la red.
+                {t('agenda.offline')}
               </Text>
             </View>
           </Card>
@@ -443,7 +468,7 @@ export default function ElderlyAgendaScreen() {
               <View className="flex-row items-center gap-2">
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Día anterior"
+                  accessibilityLabel={t('agenda.previousDay')}
                   onPress={() => setSelectedDate((current) => addDays(current, -1))}
                   className="h-14 w-14 shrink-0 items-center justify-center rounded-full border-[1.5px] border-brand-border bg-surface active:opacity-80"
                 >
@@ -456,7 +481,7 @@ export default function ElderlyAgendaScreen() {
 
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Fecha seleccionada: ${fullDateLabel}. Pulsa para abrir el calendario.`}
+                  accessibilityLabel={t('agenda.selectedDateA11y', { date: fullDateLabel })}
                   onPress={() => setCalendarOpen(true)}
                   className="min-h-14 flex-1 items-center justify-center rounded-compact px-2 py-1 active:bg-surface/60"
                 >
@@ -473,7 +498,7 @@ export default function ElderlyAgendaScreen() {
 
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Día siguiente"
+                  accessibilityLabel={t('agenda.nextDay')}
                   onPress={() => setSelectedDate((current) => addDays(current, 1))}
                   className="h-14 w-14 shrink-0 items-center justify-center rounded-full border-[1.5px] border-brand-border bg-surface active:opacity-80"
                 >
@@ -492,7 +517,10 @@ export default function ElderlyAgendaScreen() {
                     <Pressable
                       key={item.key}
                       accessibilityRole="button"
-                      accessibilityLabel={`${item.label}, ${formatSelectedDateLabel(item.iso)}`}
+                      accessibilityLabel={t('agenda.quickDayA11y', {
+                        label: item.label,
+                        date: formatSelectedDateLabel(item.iso),
+                      })}
                       accessibilityState={{ selected: isSelected }}
                       onPress={() => setSelectedDate(item.iso)}
                       className={[
@@ -520,7 +548,7 @@ export default function ElderlyAgendaScreen() {
                 size="lg"
                 fullWidth
                 className="min-h-14"
-                label="Elegir otra fecha en el calendario"
+                label={t('agenda.pickOtherDate')}
                 leftIcon={
                   <CalendarDays
                     color={theme.brand.dark}
@@ -534,7 +562,7 @@ export default function ElderlyAgendaScreen() {
 
             <View className="gap-3">
               <AppText variant="sectionTitle" tone="brandDark" accessibilityRole="header">
-                Tareas
+                {t('agenda.tasks')}
               </AppText>
               {agenda.error ? (
                 <View className="gap-4 rounded-card border border-red-200 bg-red-50 p-4">
@@ -550,8 +578,8 @@ export default function ElderlyAgendaScreen() {
                     fullWidth
                     className="min-h-14 border-red-200"
                     textClassName="font-sans-semibold text-red-700"
-                    label="Reintentar"
-                    accessibilityLabel="Reintentar tareas"
+                    label={t('common:actions.retry')}
+                    accessibilityLabel={t('agenda.retryTasksA11y')}
                     leftIcon={
                       <RefreshCw
                         color={palette.status.danger}
@@ -566,22 +594,31 @@ export default function ElderlyAgendaScreen() {
                 <Card variant="outlined" className="items-center gap-3 rounded-card px-5 py-6">
                   <ActivityIndicator color={theme.brand.primary} />
                   <Text className="text-center font-sans text-[16px] leading-[22px] text-ink-muted">
-                    Cargando tareas…
+                    {t('agenda.loadingTasks')}
                   </Text>
                 </Card>
               ) : agenda.tasks.length === 0 ? (
                 <Card variant="muted" className="px-5 py-6">
                   <Text className="text-center font-sans text-[16px] leading-[23px] text-ink-muted">
-                    No hay tareas para esta fecha.
+                    {t('agenda.noTasks')}
                   </Text>
                 </Card>
               ) : (
                 agenda.tasks.map((task) => (
                   <View
                     key={task.key}
-                    accessibilityLabel={`${task.title}, ${
-                      task.scheduledTime ? `a las ${formatTime(task.scheduledTime)}, ` : ''
-                    }${AGENDA_TASK_STATUS_LABELS[task.status]}`}
+                    accessibilityLabel={
+                      task.scheduledTime
+                        ? t('agenda.taskWithTimeA11y', {
+                            title: task.title,
+                            time: formatTime(task.scheduledTime),
+                            status: AGENDA_TASK_STATUS_LABELS[task.status],
+                          })
+                        : t('agenda.taskA11y', {
+                            title: task.title,
+                            status: AGENDA_TASK_STATUS_LABELS[task.status],
+                          })
+                    }
                   >
                     <Card variant="outlined" className="rounded-card p-4">
                       <View className="flex-row flex-wrap items-center gap-2">
@@ -612,7 +649,7 @@ export default function ElderlyAgendaScreen() {
                         </View>
                       ) : (
                         <Text className="mt-2 font-sans text-[16px] leading-[22px] text-ink-muted">
-                          Sin hora prevista
+                          {t('agenda.noTime')}
                         </Text>
                       )}
                     </Card>
@@ -623,7 +660,7 @@ export default function ElderlyAgendaScreen() {
 
             <View className="gap-3">
               <AppText variant="sectionTitle" tone="brandDark" accessibilityRole="header">
-                Visitas
+                {t('agenda.visits')}
               </AppText>
               {visits.error ? (
                 <View className="gap-4 rounded-card border border-red-200 bg-red-50 p-4">
@@ -639,8 +676,8 @@ export default function ElderlyAgendaScreen() {
                     fullWidth
                     className="min-h-14 border-red-200"
                     textClassName="font-sans-semibold text-red-700"
-                    label="Reintentar"
-                    accessibilityLabel="Reintentar visitas"
+                    label={t('common:actions.retry')}
+                    accessibilityLabel={t('agenda.retryVisitsA11y')}
                     leftIcon={
                       <RefreshCw
                         color={palette.status.danger}
@@ -655,7 +692,7 @@ export default function ElderlyAgendaScreen() {
                 <Card variant="outlined" className="items-center gap-3 rounded-card px-5 py-6">
                   <ActivityIndicator color={theme.brand.primary} />
                   <Text className="text-center font-sans text-[16px] leading-[22px] text-ink-muted">
-                    Descargando visitas…
+                    {t('agenda.downloadingVisits')}
                   </Text>
                 </Card>
               ) : visitsNeverDownloaded ? (
@@ -672,15 +709,14 @@ export default function ElderlyAgendaScreen() {
                     }
                   />
                   <Text className="text-center font-sans text-[16px] leading-[23px] text-ink">
-                    Aún no se han descargado las visitas en este dispositivo. Conéctate para
-                    sincronizarlas.
+                    {t('agenda.visitsNeverDownloaded')}
                   </Text>
                   <Button
                     variant="primary"
                     size="lg"
                     fullWidth
                     className="min-h-14"
-                    label="Reintentar"
+                    label={t('common:actions.retry')}
                     onPress={retryVisits}
                   />
                 </Card>
@@ -688,27 +724,30 @@ export default function ElderlyAgendaScreen() {
                 <Card variant="outlined" className="items-center gap-3 rounded-card px-5 py-6">
                   <ActivityIndicator color={theme.brand.primary} />
                   <Text className="text-center font-sans text-[16px] leading-[22px] text-ink-muted">
-                    Cargando visitas…
+                    {t('agenda.loadingVisits')}
                   </Text>
                 </Card>
               ) : visits.visits.length === 0 ? (
                 <Card variant="muted" className="px-5 py-6">
                   <Text className="text-center font-sans text-[16px] leading-[23px] text-ink-muted">
-                    No hay visitas para esta fecha.
+                    {t('agenda.noVisits')}
                   </Text>
                 </Card>
               ) : (
                 visits.visits.map((visit) => {
                   const professionalName = visit.professional?.trim();
                   const professionalLabel = professionalName
-                    ? `Profesional: ${professionalName}`
-                    : 'Profesional: no indicado';
+                    ? t('agenda.professional', { name: professionalName })
+                    : t('agenda.professionalMissing');
                   return (
                     <View
                       key={visit.id}
-                      accessibilityLabel={`Visita ${visit.title}, ${formatIsoDate(
-                        visit.visitDate,
-                      )} a las ${formatTime(visit.startTime)}, ${professionalLabel}`}
+                      accessibilityLabel={t('agenda.visitA11y', {
+                        title: visit.title,
+                        date: formatIsoDate(visit.visitDate),
+                        time: formatTime(visit.startTime),
+                        professional: professionalLabel,
+                      })}
                     >
                       <Card variant="outlined" className="rounded-card p-4">
                         <Text className="font-sans-semibold text-[18px] leading-[24px] text-ink">

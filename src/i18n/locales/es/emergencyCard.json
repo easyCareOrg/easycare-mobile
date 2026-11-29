@@ -1,0 +1,95 @@
+{
+  "notProvided": "No indicado",
+  "lastSynced": {
+    "today": "hoy a las {{time}}",
+    "yesterday": "ayer a las {{time}}",
+    "date": "{{date}} a las {{time}}"
+  },
+  "routes": {
+    "oral": "Vía oral",
+    "injection": "Inyectable",
+    "drops": "Gotas"
+  },
+  "frequency": {
+    "timesPerDay_one": "{{count}} vez al día",
+    "timesPerDay_other": "{{count}} veces al día",
+    "everyHours": "Cada {{hours}} h",
+    "everyHoursAt": "Cada {{hours}} h ({{time}})",
+    "everyHoursFrom": "Cada {{hours}} h desde las {{time}}",
+    "listJoin": "{{items}} y {{last}}"
+  },
+  "age_one": "{{count}} año",
+  "age_other": "{{count}} años",
+  "caregiverFallback": "Cuidador",
+  "days": {
+    "today": "Hoy",
+    "yesterday": "Ayer"
+  },
+  "logKind": {
+    "vitalSign": "CONSTANTE",
+    "incident": "INCIDENCIA"
+  },
+  "header": {
+    "title": "Ficha de emergencia",
+    "subtitle": "Datos críticos para actuar con rapidez",
+    "loading": "Cargando ficha de emergencia…"
+  },
+  "dialerError": {
+    "title": "No se pudo abrir el marcador",
+    "message": "Marca el número manualmente desde el teléfono."
+  },
+  "medication": {
+    "title": "Medicación actual",
+    "count_one": "{{count}} pauta",
+    "count_other": "{{count}} pautas",
+    "empty": "Sin pautas de medicación activas"
+  },
+  "last24h": {
+    "title": "Últimas 24 horas",
+    "count_one": "{{count}} registro",
+    "count_other": "{{count}} registros",
+    "empty": "Sin registros en las últimas 24 h",
+    "itemA11y": "{{day}} a las {{time}}. {{kind}}: {{text}}. Registrado por {{author}}",
+    "kindIncident": "Incidencia",
+    "kindVitalSign": "Constante"
+  },
+  "contacts": {
+    "title": "Contactos de emergencia",
+    "doctor": "Médico de cabecera",
+    "family": "Contactos familiares",
+    "callA11y": "Llamar a {{name}}",
+    "callHint": "Abre el marcador con el número {{phone}}",
+    "thisContact": "este contacto"
+  },
+  "notDownloaded": {
+    "title": "Aún no hay datos descargados",
+    "offline": "Conéctate a Internet para sincronizar la ficha de emergencia.",
+    "pending": "Se descargará la ficha de emergencia en cuanto termine la sincronización."
+  },
+  "hero": {
+    "ageMissing": "Edad: {{value}}",
+    "bloodType": "Grupo {{value}}",
+    "bloodTypeMissing": "Grupo sanguíneo: {{value}}",
+    "sipA11y": "Número SIP: {{value}}",
+    "sipLabel": "Nº SIP"
+  },
+  "syncPill": {
+    "updated": "Datos actualizados {{when}}",
+    "unavailable": "Hora de sincronización no disponible, espere un momento"
+  },
+  "allergies": "Alergias",
+  "pathologies": "Patologías conocidas",
+  "banner": {
+    "offline": "Sin conexión",
+    "syncing": "Sincronizando",
+    "notSynced": "Todavía no se ha sincronizado este dispositivo",
+    "showingSaved": "Mostrando los datos guardados",
+    "lastSync": "Última sincronización: {{when}}",
+    "lastSyncUnavailable": "Última sincronización: no disponible. Conéctate a Internet para actualizar"
+  },
+  "unavailable": {
+    "title": "Ficha no disponible",
+    "message": "Selecciona una persona de la que seas cuidador o coordinador familiar para ver su ficha de emergencia.",
+    "backHome": "Volver a Inicio"
+  }
+}

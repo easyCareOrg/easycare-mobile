@@ -15,6 +15,7 @@ import {
   type PrescriptionScanPayload,
 } from '@/domain/prescriptionScan';
 import { discardPrescriptionScan as discardPrescriptionScanApi } from '@/api/endpoints/prescriptionScans';
+import { t } from '@/i18n/core';
 import { isOnline } from '@/services/connectivity';
 import { runSyncSafe } from '@/services/syncService';
 import { database } from '../index';
@@ -105,17 +106,17 @@ export async function confirmSelectedItems(
   for (const input of selected) {
     const medDraft = payloadToMedicationDraft(input.payload);
     if (!input.payload.format) {
-      throw new Error('Elige el formato del medicamento en todos los ítems seleccionados.');
+      throw new Error(t('medication:errors.scanFormatRequired'));
     }
     if (hasErrors(validateMedication(medDraft))) {
-      throw new Error('Revisa los datos del medicamento: hay campos sin completar.');
+      throw new Error(t('medication:errors.scanMedicationIncomplete'));
     }
     const rxDraft = payloadToPrescriptionDraft(input.payload, 'pending');
     // Validate prescription fields except medicationId (assigned next).
     const rxErrors = validatePrescription({ ...rxDraft, medicationId: 'pending' });
     delete rxErrors.medicationId;
     if (hasErrors(rxErrors)) {
-      throw new Error('Revisa las pautas: hay campos obligatorios sin completar.');
+      throw new Error(t('medication:errors.scanPrescriptionIncomplete'));
     }
   }
 
@@ -125,7 +126,7 @@ export async function confirmSelectedItems(
       continue;
     }
     if (item.status === 'DUPLICATE' && !input.confirmDuplicate) {
-      throw new Error('Confirma explícitamente los medicamentos duplicados antes de guardar.');
+      throw new Error(t('medication:errors.scanConfirmDuplicates'));
     }
 
     const medDraft: MedicationDraft = {
@@ -150,7 +151,7 @@ export async function confirmSelectedItems(
 
     const rxDraft: PrescriptionDraft = payloadToPrescriptionDraft(input.payload, medicationId);
     if (hasErrors(validatePrescription(rxDraft)) || !parseDose(rxDraft.dose)) {
-      throw new Error('Revisa los datos de la pauta médica.');
+      throw new Error(t('medication:errors.invalidPrescription'));
     }
 
     const prescription = await createPrescription(newUuid(), scan.elderlyId, rxDraft);

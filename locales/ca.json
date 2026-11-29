@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "NSMicrophoneUsageDescription": "easyCare necessita accés al micròfon per a gravar els relleus de torn per veu.",
+    "NSCameraUsageDescription": "easyCare necessita accés a la càmera per a escanejar codis QR i enviar fotos en el xat familiar.",
+    "NSPhotoLibraryUsageDescription": "easyCare necessita accés a les teues fotos per a enviar-les en el xat familiar."
+  },
+  "android": {
+    "app_name": "easyCare"
+  }
+}

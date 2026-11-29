@@ -5,6 +5,7 @@
  * el Responsable y registra lo que hace el cuidador. Nunca propone ni modifica dosis.
  */
 
+import { t } from '@/i18n/core';
 import { CARE_TIME_ZONE, zonedWallTimeToEpoch } from './madridTime';
 
 /** Mismos valores que `MedicationLogStatus` en easycare-backend. "Pendiente" no se persiste. */
@@ -15,10 +16,18 @@ export type DoseOutcome = 'ADMINISTERED' | 'OMITTED' | 'REFUSED';
 export type DoseStatus = 'PENDING' | DoseOutcome;
 
 export const DOSE_STATUS_LABELS: Record<DoseStatus, string> = {
-  PENDING: 'Pendiente',
-  ADMINISTERED: 'Tomado',
-  OMITTED: 'Omitido',
-  REFUSED: 'Rechazado',
+  get PENDING() {
+    return t('medication:doseStatus.pending');
+  },
+  get ADMINISTERED() {
+    return t('medication:doseStatus.administered');
+  },
+  get OMITTED() {
+    return t('medication:doseStatus.omitted');
+  },
+  get REFUSED() {
+    return t('medication:doseStatus.refused');
+  },
 };
 
 const MAX_REASON_LENGTH = 500;
@@ -162,11 +171,11 @@ export function validateReason(outcome: DoseOutcome, reason: string): string | n
   const text = reason.trim();
   if (text.length === 0) {
     return outcome === 'OMITTED'
-      ? 'Escribe el motivo por el que se ha omitido la toma.'
-      : 'Escribe el motivo por el que se ha rechazado la toma.';
+      ? t('medication:validation.reasonOmittedRequired')
+      : t('medication:validation.reasonRefusedRequired');
   }
   if (text.length > MAX_REASON_LENGTH) {
-    return `El motivo no puede superar los ${MAX_REASON_LENGTH} caracteres.`;
+    return t('medication:validation.reasonTooLong', { max: MAX_REASON_LENGTH });
   }
   return null;
 }
