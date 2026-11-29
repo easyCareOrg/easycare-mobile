@@ -1,14 +1,5 @@
 import { useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  ScrollView,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import type { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import {
   Activity,
@@ -17,7 +8,6 @@ import {
   Check,
   CreditCard,
   Droplet,
-  HeartHandshake,
   Phone,
   Plus,
   ShieldAlert,
@@ -28,13 +18,23 @@ import {
 } from 'lucide-react-native';
 import { createCircle, isApiError, updateElderly } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
+import {
+  AppSwitch,
+  AppText,
+  Button,
+  Card,
+  CareCircleIcon,
+  CaregiverHandIcon,
+  IconBadge,
+} from '@/components/ds';
 import { useOptionalActiveElderly } from '@/context/ActiveElderlyContext';
 import { authUserFromAuthResponse } from '@/context/OnboardingWizardContext';
 import type { Elderly } from '@/database/models';
 import { syncDatabase } from '@/database/sync';
-import { BottomSheetModal } from './BottomSheetModal';
 import { toTelUri } from '@/domain/emergencyCard';
 import { joinList, listIncludes, parseList, toggleListItem } from '@/domain/textList';
+import { iconStrokes, useRoleTheme } from '@/theme';
+import { BottomSheetModal } from './BottomSheetModal';
 
 type PickerModule = typeof import('@react-native-community/datetimepicker');
 
@@ -132,16 +132,20 @@ function FieldLabel({
   optional?: boolean;
   icon?: LucideIcon;
 }) {
+  const theme = useRoleTheme();
+
   return (
     <View className="mb-1.5 flex-row items-center justify-between">
       <View className="flex-row items-center gap-1.5">
-        {Icon ? <Icon size={14} color="#0f766e" /> : null}
-        <Text className="text-xs font-bold uppercase tracking-wider text-slate-600">
+        {Icon ? (
+          <Icon size={14} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+        ) : null}
+        <Text className="font-sans-semibold text-[11px] uppercase tracking-wider text-ink-muted">
           {label}
-          {required ? <Text className="text-teal-700"> *</Text> : null}
+          {required ? <Text className="text-brand-dark"> *</Text> : null}
         </Text>
       </View>
-      {optional ? <Text className="text-[11px] text-slate-400">Opcional</Text> : null}
+      {optional ? <Text className="font-sans text-[11px] text-ink-muted">Opcional</Text> : null}
     </View>
   );
 }
@@ -169,6 +173,7 @@ function ChipListField({
   placeholder: string;
   disabled: boolean;
 }) {
+  const theme = useRoleTheme();
   const customItems = items.filter((item) => !listIncludes(quickOptions, item));
 
   function addDraft() {
@@ -193,18 +198,18 @@ function ChipListField({
               accessibilityState={{ selected }}
               disabled={disabled}
               onPress={() => onChange(toggleListItem(items, tag))}
-              className={`min-h-9 flex-row items-center gap-1 rounded-xl border px-2.5 py-1.5 ${
-                selected ? 'border-teal-600 bg-teal-50' : 'border-slate-200 bg-white'
+              className={`min-h-9 flex-row items-center gap-1 rounded-pill border px-3 py-1.5 ${
+                selected ? 'border-brand-dark bg-brand-soft' : 'border-brand-border bg-surface'
               }`}
             >
               {selected ? (
-                <Check size={12} color="#0f766e" strokeWidth={2.5} />
+                <Check size={12} color={theme.brand.dark} strokeWidth={2.5} />
               ) : (
-                <Plus size={12} color="#94a3b8" strokeWidth={2.5} />
+                <Plus size={12} color={theme.neutral.muted} strokeWidth={2} />
               )}
               <Text
-                className={`text-xs ${
-                  selected ? 'font-semibold text-teal-900' : 'font-medium text-slate-600'
+                className={`text-[12px] ${
+                  selected ? 'font-sans-semibold text-brand-dark' : 'font-sans-medium text-ink'
                 }`}
               >
                 {tag}
@@ -219,20 +224,20 @@ function ChipListField({
             accessibilityLabel={`Quitar ${item}`}
             disabled={disabled}
             onPress={() => onChange(toggleListItem(items, item))}
-            className="min-h-9 flex-row items-center gap-1 rounded-xl border border-teal-600 bg-teal-50 px-2.5 py-1.5"
+            className="min-h-9 flex-row items-center gap-1 rounded-pill border border-brand-dark bg-brand-soft px-3 py-1.5"
           >
-            <Text className="text-xs font-semibold text-teal-900">{item}</Text>
-            <X size={12} color="#0f766e" strokeWidth={2.5} />
+            <Text className="font-sans-semibold text-[12px] text-brand-dark">{item}</Text>
+            <X size={12} color={theme.brand.dark} strokeWidth={2.5} />
           </Pressable>
         ))}
       </View>
 
       <View className="flex-row items-center gap-2">
         <TextInput
-          className="min-h-11 flex-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-slate-900"
+          className="min-h-11 flex-1 rounded-compact border border-brand-border bg-surface px-3.5 py-2.5 font-sans text-[15px] text-ink"
           editable={!disabled}
           placeholder={placeholder}
-          placeholderTextColor="#94a3b8"
+          placeholderTextColor={theme.neutral.muted}
           value={draft}
           onChangeText={onDraftChange}
           onSubmitEditing={addDraft}
@@ -240,16 +245,17 @@ function ChipListField({
           blurOnSubmit={false}
           accessibilityLabel={`Añadir otra opción a ${label.toLowerCase()}`}
         />
-        <Pressable
-          accessibilityRole="button"
+        <Button
+          label="Añadir"
           accessibilityLabel={`Añadir a ${label.toLowerCase()}`}
+          variant="primary"
+          size="md"
           disabled={disabled || !draft.trim()}
+          leftIcon={
+            <Plus size={15} color={theme.brand.onPrimary} strokeWidth={iconStrokes.regular} />
+          }
           onPress={addDraft}
-          className="min-h-11 flex-row items-center gap-1 rounded-xl bg-teal-700 px-3.5 active:bg-teal-800 disabled:opacity-40"
-        >
-          <Plus size={16} color="#ffffff" />
-          <Text className="text-sm font-bold text-white">Añadir</Text>
-        </Pressable>
+        />
       </View>
     </View>
   );
@@ -261,6 +267,7 @@ function ElderlyFormModalContent({
   onSaved,
   onClose,
 }: Omit<Props, 'visible'>) {
+  const theme = useRoleTheme();
   const { updateAuthenticatedUser } = useAuth();
   const activeElderlyContext = useOptionalActiveElderly();
   const initial = mode === 'edit' ? elderly : null;
@@ -435,22 +442,23 @@ function ElderlyFormModalContent({
       onClose={onClose}
       dismissDisabled={submitting}
       dismissLabel="Cerrar formulario de persona mayor"
-      backdropColor="rgba(0, 0, 0, 0.5)"
       maxHeight="90%"
-      sheetStyle={{ paddingTop: 20 }}
+      sheetStyle={{ paddingTop: 14 }}
     >
-      <View className="mb-1 self-center h-1.5 w-12 rounded-full bg-slate-200" />
+      <View className="mb-3 h-1.5 w-12 self-center rounded-full bg-card-gray" />
 
-      <View className="mt-2 flex-row items-center justify-between gap-3">
-        <View className="flex-1 flex-row items-center gap-3">
-          <View className="h-11 w-11 items-center justify-center rounded-2xl bg-teal-50">
-            <HeartHandshake size={22} color="#0f766e" />
-          </View>
-          <View className="flex-1">
-            <Text accessibilityRole="header" className="text-xl font-bold text-slate-900">
-              {mode === 'create' ? 'Añadir persona mayor' : 'Editar ficha médica'}
-            </Text>
-            <Text className="mt-0.5 text-xs text-slate-500">
+      <View className="flex-row items-center justify-between gap-3">
+        <View className="min-w-0 flex-1 flex-row items-center gap-3">
+          <IconBadge
+            size={44}
+            tone="brand"
+            icon={<CareCircleIcon size={22} color={theme.brand.dark} />}
+          />
+          <View className="min-w-0 flex-1">
+            <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
+              {mode === 'create' ? 'Añadir persona a cuidar' : 'Editar ficha médica'}
+            </AppText>
+            <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
               {mode === 'create'
                 ? 'Crea un nuevo círculo de cuidado y configura su ficha básica'
                 : 'Actualiza los datos personales y de salud visibles para el equipo'}
@@ -463,9 +471,9 @@ function ElderlyFormModalContent({
           accessibilityLabel="Cerrar"
           disabled={submitting}
           onPress={onClose}
-          className="h-11 w-11 items-center justify-center rounded-full bg-slate-100 active:bg-slate-200"
+          className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75 disabled:opacity-40"
         >
-          <X size={20} color="#475569" />
+          <X size={18} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
         </Pressable>
       </View>
 
@@ -477,8 +485,8 @@ function ElderlyFormModalContent({
         accessibilityValue={{ min: 1, max: TOTAL_STEPS, now: step }}
       >
         <View className="flex-row items-baseline justify-between">
-          <Text className="text-base font-bold text-slate-900">{stepTitle}</Text>
-          <Text className="text-xs font-semibold text-teal-800">
+          <Text className="font-sans-semibold text-[15px] text-ink">{stepTitle}</Text>
+          <Text className="font-sans-semibold text-[12px] text-brand-dark">
             Paso {step} de {TOTAL_STEPS}
           </Text>
         </View>
@@ -486,7 +494,7 @@ function ElderlyFormModalContent({
           {[1, 2].map((index) => (
             <View
               key={index}
-              className={`h-1.5 flex-1 rounded-full ${index <= step ? 'bg-teal-700' : 'bg-slate-200'}`}
+              className={`h-1.5 flex-1 rounded-pill ${index <= step ? 'bg-brand-dark' : 'bg-card-gray'}`}
             />
           ))}
         </View>
@@ -500,15 +508,20 @@ function ElderlyFormModalContent({
         showsVerticalScrollIndicator={false}
       >
         {step === 1 ? (
-          <View className="gap-3 rounded-2xl border border-slate-200 bg-slate-50/40 p-4">
+          <Card variant="muted" className="gap-3.5 p-4">
             <View>
               <FieldLabel label="Nombre" required />
-              <View className="flex-row items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
-                <User size={17} color="#64748b" style={{ marginRight: 8 }} />
+              <View className="flex-row items-center rounded-compact border border-brand-border bg-surface px-3.5 py-2.5">
+                <User
+                  size={17}
+                  color={theme.neutral.muted}
+                  strokeWidth={iconStrokes.regular}
+                  style={{ marginRight: 8 }}
+                />
                 <TextInput
-                  className="flex-1 text-base text-slate-900"
+                  className="flex-1 font-sans text-[15px] text-ink"
                   placeholder="María"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={theme.neutral.muted}
                   value={firstName}
                   editable={!submitting}
                   accessibilityLabel="Nombre"
@@ -525,13 +538,18 @@ function ElderlyFormModalContent({
 
             <View>
               <FieldLabel label="Apellidos" required />
-              <View className="flex-row items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
-                <User size={17} color="#64748b" style={{ marginRight: 8 }} />
+              <View className="flex-row items-center rounded-compact border border-brand-border bg-surface px-3.5 py-2.5">
+                <User
+                  size={17}
+                  color={theme.neutral.muted}
+                  strokeWidth={iconStrokes.regular}
+                  style={{ marginRight: 8 }}
+                />
                 <TextInput
                   ref={lastNameRef}
-                  className="flex-1 text-base text-slate-900"
+                  className="flex-1 font-sans text-[15px] text-ink"
                   placeholder="López García"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={theme.neutral.muted}
                   value={lastName}
                   editable={!submitting}
                   accessibilityLabel="Apellidos"
@@ -548,13 +566,18 @@ function ElderlyFormModalContent({
 
             <View>
               <FieldLabel label="Fecha de nacimiento" optional />
-              <View className="flex-row items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
-                <Calendar size={17} color="#64748b" style={{ marginRight: 8 }} />
+              <View className="flex-row items-center rounded-compact border border-brand-border bg-surface px-3.5 py-2.5">
+                <Calendar
+                  size={17}
+                  color={theme.neutral.muted}
+                  strokeWidth={iconStrokes.regular}
+                  style={{ marginRight: 8 }}
+                />
                 <TextInput
                   ref={birthDateRef}
-                  className="flex-1 text-base text-slate-900"
+                  className="flex-1 font-sans text-[15px] text-ink"
                   placeholder="AAAA-MM-DD"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={theme.neutral.muted}
                   value={birthDate}
                   editable={!submitting}
                   accessibilityLabel="Fecha de nacimiento"
@@ -570,9 +593,9 @@ function ElderlyFormModalContent({
                     accessibilityLabel="Borrar fecha de nacimiento"
                     onPress={() => setBirthDate('')}
                     hitSlop={8}
-                    className="mr-1.5 rounded-full bg-slate-200/80 p-1"
+                    className="mr-1.5 rounded-full bg-card-gray p-1"
                   >
-                    <X size={12} color="#475569" />
+                    <X size={12} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
                   </Pressable>
                 ) : null}
                 {picker ? (
@@ -581,22 +604,26 @@ function ElderlyFormModalContent({
                     accessibilityLabel="Abrir calendario"
                     disabled={submitting}
                     onPress={openDatePicker}
-                    className="rounded-lg border border-teal-200 bg-teal-50 px-2.5 py-1 active:bg-teal-100"
+                    className="rounded-pill bg-brand-soft px-2.5 py-1 active:opacity-75"
                   >
-                    <Text className="text-xs font-semibold text-teal-800">Calendario</Text>
+                    <Text className="font-sans-semibold text-[12px] text-brand-dark">
+                      Calendario
+                    </Text>
                   </Pressable>
                 ) : null}
               </View>
 
               {Platform.OS === 'ios' && isIosPickerOpen && picker?.default ? (
-                <View className="mt-2.5 rounded-xl border border-teal-100 bg-teal-50/50 p-3">
-                  <View className="flex-row items-center justify-between border-b border-teal-100/60 pb-2">
-                    <Text className="text-xs font-semibold text-teal-800">Seleccionar fecha</Text>
+                <View className="mt-2.5 rounded-compact border border-brand-border bg-brand-soft/60 p-3">
+                  <View className="flex-row items-center justify-between border-b border-brand-border/60 pb-2">
+                    <Text className="font-sans-semibold text-[12px] text-brand-dark">
+                      Seleccionar fecha
+                    </Text>
                     <Pressable
                       onPress={() => setIosPickerOpen(false)}
-                      className="rounded-lg bg-teal-700 px-3 py-1"
+                      className="rounded-pill bg-brand-dark px-3 py-1"
                     >
-                      <Text className="text-xs font-semibold text-white">Listo</Text>
+                      <Text className="font-sans-semibold text-[12px] text-white">Listo</Text>
                     </Pressable>
                   </View>
                   <picker.default
@@ -631,13 +658,15 @@ function ElderlyFormModalContent({
                           accessibilityState={{ selected }}
                           disabled={submitting}
                           onPress={() => setBloodType(selected ? null : option)}
-                          className={`h-11 flex-1 items-center justify-center rounded-xl border ${
-                            selected ? 'border-teal-700 bg-teal-700' : 'border-slate-200 bg-white'
+                          className={`h-11 flex-1 items-center justify-center rounded-compact border ${
+                            selected
+                              ? 'border-brand-dark bg-brand-dark'
+                              : 'border-brand-border bg-surface'
                           }`}
                         >
                           <Text
-                            className={`text-sm font-bold ${
-                              selected ? 'text-white' : 'text-slate-700'
+                            className={`font-sans-semibold text-[14px] ${
+                              selected ? 'text-white' : 'text-ink'
                             }`}
                           >
                             {option}
@@ -654,18 +683,18 @@ function ElderlyFormModalContent({
                 accessibilityState={{ selected: bloodType === 'No lo sé' }}
                 disabled={submitting}
                 onPress={() => setBloodType(bloodType === 'No lo sé' ? null : 'No lo sé')}
-                className={`mt-2 min-h-11 flex-row items-center justify-center rounded-xl border py-2 px-3 ${
+                className={`mt-2 min-h-11 flex-row items-center justify-center rounded-compact border px-3 py-2 ${
                   bloodType === 'No lo sé'
-                    ? 'border-teal-700 bg-teal-50'
-                    : 'border-slate-200 bg-white'
+                    ? 'border-brand-dark bg-brand-soft'
+                    : 'border-brand-border bg-surface'
                 }`}
               >
                 {bloodType === 'No lo sé' ? (
-                  <Check size={13} color="#0f766e" style={{ marginRight: 6 }} />
+                  <Check size={13} color={theme.brand.dark} style={{ marginRight: 6 }} />
                 ) : null}
                 <Text
-                  className={`text-xs font-semibold ${
-                    bloodType === 'No lo sé' ? 'text-teal-900' : 'text-slate-600'
+                  className={`font-sans-medium text-[12px] ${
+                    bloodType === 'No lo sé' ? 'text-brand-dark' : 'text-ink-muted'
                   }`}
                 >
                   No lo sé con certeza por ahora
@@ -676,15 +705,15 @@ function ElderlyFormModalContent({
             <View>
               <FieldLabel label="Nº SIP" icon={CreditCard} optional />
               <View
-                className={`flex-row items-center rounded-xl border bg-white px-3.5 py-2.5 ${
-                  sipError ? 'border-rose-300' : 'border-slate-200'
+                className={`flex-row items-center rounded-compact border bg-surface px-3.5 py-2.5 ${
+                  sipError ? 'border-red-300' : 'border-brand-border'
                 }`}
               >
                 <TextInput
                   ref={sipRef}
-                  className="flex-1 text-base tracking-wider text-slate-900"
+                  className="flex-1 font-sans text-[15px] tracking-wider text-ink"
                   placeholder="Número de la tarjeta sanitaria"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={theme.neutral.muted}
                   value={sipNumber}
                   editable={!submitting}
                   accessibilityLabel="Número SIP"
@@ -698,15 +727,18 @@ function ElderlyFormModalContent({
                 />
               </View>
               {sipError ? (
-                <Text accessibilityLiveRegion="polite" className="mt-1 text-xs text-rose-700">
+                <Text
+                  accessibilityLiveRegion="polite"
+                  className="mt-1 font-sans text-[12px] text-red-700"
+                >
                   {sipError}
                 </Text>
               ) : null}
             </View>
-          </View>
+          </Card>
         ) : (
           <>
-            <View className="gap-4 rounded-2xl border border-slate-200 bg-slate-50/40 p-4">
+            <Card variant="muted" className="gap-4 p-4">
               <ChipListField
                 label="Alergias o intolerancias"
                 icon={ShieldAlert}
@@ -729,23 +761,28 @@ function ElderlyFormModalContent({
                 placeholder="Otra patología…"
                 disabled={submitting}
               />
-            </View>
+            </Card>
 
-            <View className="gap-3 rounded-2xl border border-slate-200 bg-slate-50/40 p-4">
+            <Card variant="muted" className="gap-3 p-4">
               <View className="flex-row items-center gap-1.5">
-                <Stethoscope size={14} color="#0f766e" />
-                <Text className="text-xs font-bold uppercase tracking-wider text-slate-600">
+                <Stethoscope size={14} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+                <Text className="font-sans-semibold text-[11px] uppercase tracking-wider text-ink-muted">
                   Médico de cabecera
                 </Text>
               </View>
               <View>
                 <FieldLabel label="Nombre" optional />
-                <View className="flex-row items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
-                  <User size={17} color="#64748b" style={{ marginRight: 8 }} />
+                <View className="flex-row items-center rounded-compact border border-brand-border bg-surface px-3.5 py-2.5">
+                  <User
+                    size={17}
+                    color={theme.neutral.muted}
+                    strokeWidth={iconStrokes.regular}
+                    style={{ marginRight: 8 }}
+                  />
                   <TextInput
-                    className="flex-1 text-base text-slate-900"
+                    className="flex-1 font-sans text-[15px] text-ink"
                     placeholder="Dra. Lucía Navarro"
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor={theme.neutral.muted}
                     value={doctorName}
                     editable={!submitting}
                     accessibilityLabel="Nombre del médico de cabecera"
@@ -758,13 +795,18 @@ function ElderlyFormModalContent({
               </View>
               <View>
                 <FieldLabel label="Teléfono" optional />
-                <View className="flex-row items-center rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
-                  <Phone size={17} color="#64748b" style={{ marginRight: 8 }} />
+                <View className="flex-row items-center rounded-compact border border-brand-border bg-surface px-3.5 py-2.5">
+                  <Phone
+                    size={17}
+                    color={theme.neutral.muted}
+                    strokeWidth={iconStrokes.regular}
+                    style={{ marginRight: 8 }}
+                  />
                   <TextInput
                     ref={doctorPhoneRef}
-                    className="flex-1 text-base text-slate-900"
+                    className="flex-1 font-sans text-[15px] text-ink"
                     placeholder="96 555 01 23"
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor={theme.neutral.muted}
                     value={doctorPhone}
                     editable={!submitting}
                     accessibilityLabel="Teléfono del médico de cabecera"
@@ -778,29 +820,30 @@ function ElderlyFormModalContent({
                   />
                 </View>
               </View>
-            </View>
+            </Card>
 
             {mode === 'create' ? (
-              <View className="flex-row items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-teal-50/60 p-4">
-                <View className="flex-1 flex-row items-start gap-2.5">
-                  <Stethoscope size={18} color="#0f766e" style={{ marginTop: 2 }} />
-                  <View className="flex-1">
-                    <Text className="text-sm font-bold text-slate-900">
+              <Card variant="soft" className="flex-row items-center justify-between gap-3 p-4">
+                <View className="min-w-0 flex-1 flex-row items-start gap-2.5">
+                  <View className="mt-0.5 shrink-0">
+                    <CaregiverHandIcon size={20} color={theme.brand.dark} />
+                  </View>
+                  <View className="min-w-0 flex-1">
+                    <Text className="font-sans-semibold text-[14px] text-ink">
                       También realizo cuidado diario
                     </Text>
-                    <Text className="mt-0.5 text-xs leading-4 text-slate-600">
+                    <Text className="mt-0.5 font-sans text-[12px] leading-[17px] text-ink-muted">
                       Activa el doble rol (Coordinador + Cuidador) para registrar tomas y tareas.
                     </Text>
                   </View>
                 </View>
-                <Switch
+                <AppSwitch
                   accessibilityLabel="También realizo tareas de cuidado diario"
                   value={alsoCaregiver}
                   disabled={submitting}
                   onValueChange={setAlsoCaregiver}
-                  trackColor={{ false: '#cbd5e1', true: '#0f766e' }}
                 />
-              </View>
+              </Card>
             ) : null}
           </>
         )}
@@ -808,54 +851,56 @@ function ElderlyFormModalContent({
         {error ? (
           <View
             accessibilityRole="alert"
-            className="flex-row items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3.5"
+            className="flex-row items-center gap-2.5 rounded-compact border border-red-200 bg-red-50 p-3.5"
           >
-            <AlertCircle size={18} color="#e11d48" />
-            <Text className="flex-1 text-sm font-medium text-rose-700">{error}</Text>
+            <AlertCircle size={18} color={theme.status.danger} strokeWidth={iconStrokes.regular} />
+            <Text className="flex-1 font-sans-medium text-[13px] leading-[18px] text-red-700">
+              {error}
+            </Text>
           </View>
         ) : null}
 
-        <View className="flex-row gap-3">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={step === 1 ? 'Cancelar' : 'Volver al paso anterior'}
-            disabled={submitting}
-            onPress={step === 1 ? onClose : () => goToStep(1)}
-            className="min-h-12 flex-1 items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-3.5 active:bg-slate-100 disabled:opacity-60"
-          >
-            <Text className="text-base font-bold text-slate-700">
-              {step === 1 ? 'Cancelar' : 'Atrás'}
-            </Text>
-          </Pressable>
+        <View className="flex-row gap-2.5">
+          <View className="flex-1">
+            <Button
+              label={step === 1 ? 'Cancelar' : 'Atrás'}
+              accessibilityLabel={step === 1 ? 'Cancelar' : 'Volver al paso anterior'}
+              variant="outline"
+              size="lg"
+              fullWidth
+              disabled={submitting}
+              onPress={step === 1 ? onClose : () => goToStep(1)}
+            />
+          </View>
 
-          {step === 1 ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Siguiente: datos médicos"
-              disabled={submitting}
-              onPress={handleNext}
-              className="min-h-12 flex-1 items-center justify-center rounded-2xl bg-teal-700 px-4 py-3.5 active:bg-teal-800 disabled:opacity-60"
-            >
-              <Text className="text-base font-bold text-white">Siguiente</Text>
-            </Pressable>
-          ) : (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                mode === 'create' ? 'Guardar y crear círculo de cuidado' : 'Guardar ficha médica'
-              }
-              disabled={submitting}
-              onPress={() => {
-                void handleSubmit();
-              }}
-              className="min-h-12 flex-1 flex-row items-center justify-center gap-2 rounded-2xl bg-teal-700 px-4 py-3.5 active:bg-teal-800 disabled:opacity-60"
-            >
-              {submitting ? <ActivityIndicator size="small" color="#ffffff" /> : null}
-              <Text className="text-base font-bold text-white">
-                {submitting ? 'Guardando…' : 'Guardar'}
-              </Text>
-            </Pressable>
-          )}
+          <View className="flex-1">
+            {step === 1 ? (
+              <Button
+                label="Siguiente"
+                accessibilityLabel="Siguiente: datos médicos"
+                variant="primary"
+                size="lg"
+                fullWidth
+                disabled={submitting}
+                onPress={handleNext}
+              />
+            ) : (
+              <Button
+                label={submitting ? 'Guardando…' : 'Guardar'}
+                accessibilityLabel={
+                  mode === 'create' ? 'Guardar y crear círculo de cuidado' : 'Guardar ficha médica'
+                }
+                variant="primary"
+                size="lg"
+                fullWidth
+                loading={submitting}
+                disabled={submitting}
+                onPress={() => {
+                  void handleSubmit();
+                }}
+              />
+            )}
+          </View>
         </View>
       </ScrollView>
     </BottomSheetModal>

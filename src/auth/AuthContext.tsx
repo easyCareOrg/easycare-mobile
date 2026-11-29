@@ -34,7 +34,6 @@ import {
   type DiscardReason,
   type LogoutOutcome,
 } from './SessionManager';
-import { LogoutGuardModal, type LogoutGuardState } from '@/components/auth/LogoutGuardModal';
 import { database } from '@/database';
 import { countPendingChanges, hasPendingChanges } from '@/database/pendingChanges';
 import { setLocalWritesEnabled } from '@/database/localWrites';
@@ -104,16 +103,27 @@ function confirmDeleteAccount(): Promise<boolean> {
   });
 }
 
+export type LogoutGuardState =
+  | { visible: false }
+  | {
+      visible: true;
+      reason: 'blocked_offline' | 'aborted_sync_error';
+      errorMessage?: string;
+    };
+
 type AuthContextValue = SessionSnapshot & {
   isAuthenticated: boolean;
   isDeletingAccount: boolean;
+  isForcingLogout: boolean;
+  logoutGuard: LogoutGuardState;
+  dismissLogoutGuard: () => void;
   login: (payload: LoginRequest) => Promise<void>;
   register: (payload: RegisterRequest) => Promise<void>;
   /** Returns false if the user cancelled the Google picker. */
   loginWithGoogle: () => Promise<boolean>;
   logout: () => Promise<LogoutOutcome>;
   forceLogout: () => Promise<void>;
-  deleteAccount: () => Promise<void>;
+  deleteAccount: (options?: { skipConfirm?: boolean }) => Promise<void>;
   screensHidden: () => void;
   /**
    * Updates the authenticated user/tokens without wiping local data.
@@ -247,42 +257,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [session]);
 
-  const handleDeleteAccount = useCallback(async (): Promise<void> => {
-    const confirmed = await confirmDeleteAccount();
-    if (!confirmed) {
-      return;
-    }
-
-    setIsDeletingAccount(true);
-    try {
-      syncManager.pause();
-      await syncManager.waitForIdle();
-      await deleteMyAccount();
-      await session.forceLogout();
-      await signOutGoogle();
-      setLogoutGuard({ visible: false });
-    } catch (error) {
-      syncManager.start();
-      const errorMessage = isApiError(error)
-        ? error.message
-        : error instanceof Error
-          ? error.message
-          : 'No se pudo eliminar la cuenta.';
-      if (Platform.OS === 'web') {
-        window.alert(errorMessage);
-      } else {
-        Alert.alert('No se pudo borrar la cuenta', errorMessage);
+  const handleDeleteAccount = useCallback(
+    async (options?: { skipConfirm?: boolean }): Promise<void> => {
+      if (!options?.skipConfirm) {
+        const confirmed = await confirmDeleteAccount();
+        if (!confirmed) {
+          return;
+        }
       }
-    } finally {
-      setIsDeletingAccount(false);
-    }
-  }, [session]);
+
+      setIsDeletingAccount(true);
+      try {
+        syncManager.pause();
+        await syncManager.waitForIdle();
+        await deleteMyAccount();
+        await session.forceLogout();
+        await signOutGoogle();
+        setLogoutGuard({ visible: false });
+      } catch (error) {
+        syncManager.start();
+        const errorMessage = isApiError(error)
+          ? error.message
+          : error instanceof Error
+            ? error.message
+            : 'No se pudo eliminar la cuenta.';
+        if (Platform.OS === 'web') {
+          window.alert(errorMessage);
+        } else {
+          Alert.alert('No se pudo borrar la cuenta', errorMessage);
+        }
+      } finally {
+        setIsDeletingAccount(false);
+      }
+    },
+    [session],
+  );
+
+  const dismissLogoutGuard = useCallback(() => {
+    setLogoutGuard({ visible: false });
+  }, []);
 
   const value = useMemo(
     () => ({
       ...snapshot,
       isAuthenticated: snapshot.phase === 'authenticated',
       isDeletingAccount,
+      isForcingLogout,
+      logoutGuard,
+      dismissLogoutGuard,
       login: async (payload: LoginRequest) => {
         clearDoseSyncNotices();
         await session.signIn(await loginRequest(payload));
@@ -312,19 +334,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         tokens?: { accessToken: string; refreshToken?: string | null },
       ) => session.updateAuthenticatedUser(nextUser, tokens),
     }),
-    [snapshot, session, isDeletingAccount, handleLogout, handleForceLogout, handleDeleteAccount],
+    [
+      snapshot,
+      session,
+      isDeletingAccount,
+      isForcingLogout,
+      logoutGuard,
+      dismissLogoutGuard,
+      handleLogout,
+      handleForceLogout,
+      handleDeleteAccount,
+    ],
   );
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-      <LogoutGuardModal
-        state={logoutGuard}
-        isForcingLogout={isForcingLogout}
-        onClose={() => setLogoutGuard({ visible: false })}
-        onConfirmForceLogout={() => void handleForceLogout()}
-      />
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth(): AuthContextValue {

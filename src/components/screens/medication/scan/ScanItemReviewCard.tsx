@@ -1,4 +1,6 @@
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { AlertCircle } from 'lucide-react-native';
+import { AppText, Card, CheckCircle, Input, SelectField, type SelectOption } from '@/components/ds';
 import { DatePickerField } from '@/components/tasks/DatePickerField';
 import { TimePickerField } from '@/components/tasks/TimePickerField';
 import {
@@ -14,7 +16,7 @@ import {
   displayDetected,
   type PrescriptionScanPayload,
 } from '@/domain/prescriptionScan';
-import { SelectField, type SelectOption } from '../SelectField';
+import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 
 type Props = {
   payload: PrescriptionScanPayload;
@@ -26,42 +28,12 @@ type Props = {
   onChange: (next: PrescriptionScanPayload) => void;
 };
 
-function ErrorText({ message }: { message?: string }) {
-  return message ? <Text className="mt-1 text-sm text-red-700">{message}</Text> : null;
-}
-
-function EditableDetectedInput({
-  label,
-  value,
-  onChangeText,
-  error,
-  showErrors,
-  placeholder = NOT_DETECTED,
-  keyboardType,
-}: {
-  label: string;
-  value: string;
-  onChangeText: (v: string) => void;
-  error?: string;
-  showErrors: boolean;
-  placeholder?: string;
-  keyboardType?: 'default' | 'numeric' | 'decimal-pad';
-}) {
-  return (
-    <View className="mt-3">
-      <Text className="mb-1.5 text-sm font-bold text-slate-600">{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        className="min-h-12 rounded-xl border border-slate-200 px-3 py-3 text-base text-slate-900"
-        keyboardType={keyboardType}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor="#94a3b8"
-        value={value}
-      />
-      {showErrors ? <ErrorText message={error} /> : null}
-    </View>
-  );
+function FieldError({ message }: { message?: string }) {
+  return message ? (
+    <AppText variant="body2" tone="danger">
+      {message}
+    </AppText>
+  ) : null;
 }
 
 export default function ScanItemReviewCard({
@@ -73,6 +45,8 @@ export default function ScanItemReviewCard({
   onToggleSelected,
   onChange,
 }: Props) {
+  const theme = useRoleTheme();
+
   const formatOptions: SelectOption[] = FORMAT_OPTIONS.map((format) => ({
     value: format,
     label: FORMAT_LABELS[format],
@@ -97,10 +71,9 @@ export default function ScanItemReviewCard({
       : '';
 
   return (
-    <View
-      className={`mb-4 rounded-2xl border p-4 ${
-        selected ? 'border-teal-300 bg-white' : 'border-slate-200 bg-slate-50'
-      }`}
+    <Card
+      variant={selected ? 'outlined' : 'muted'}
+      className={selected ? 'gap-3 rounded-card bg-surface' : 'gap-2.5 rounded-card opacity-80'}
     >
       <Pressable
         accessibilityRole="checkbox"
@@ -108,57 +81,70 @@ export default function ScanItemReviewCard({
         className="flex-row items-center gap-3"
         onPress={onToggleSelected}
       >
-        <View
-          className={`h-6 w-6 items-center justify-center rounded-md border ${
-            selected ? 'border-teal-700 bg-teal-700' : 'border-slate-300 bg-white'
-          }`}
-        >
-          {selected ? <Text className="text-xs font-bold text-white">✓</Text> : null}
-        </View>
-        <Text className="flex-1 text-base font-bold text-slate-900">
+        <CheckCircle checked={selected} />
+        <Text className="flex-1 font-sans-semibold text-[16px] leading-[22px] text-ink">
           {displayDetected(payload.name)}
         </Text>
       </Pressable>
 
       {isDuplicate ? (
-        <View className="mt-3 rounded-xl bg-amber-50 px-3 py-2">
-          <Text className="text-sm font-semibold text-amber-900">{DUPLICATE_BANNER}</Text>
-          <Text className="mt-1 text-xs text-amber-800">
-            Si confirmas, se creará una pauta adicional.
-          </Text>
+        <View className="flex-row items-start gap-2.5 rounded-compact border border-accent-yellow bg-accent-yellow-soft px-3.5 py-2.5">
+          <View className="mt-0.5 shrink-0">
+            <AlertCircle
+              size={iconSizes.sm}
+              color={theme.neutral.ink}
+              strokeWidth={iconStrokes.regular}
+            />
+          </View>
+          <View className="min-w-0 flex-1">
+            <Text className="font-sans-semibold text-[13px] leading-[18px] text-ink">
+              {DUPLICATE_BANNER}
+            </Text>
+            <Text className="mt-0.5 font-sans text-[12px] leading-[17px] text-ink">
+              Si confirmas, se creará una pauta adicional.
+            </Text>
+          </View>
         </View>
       ) : null}
 
       {selected ? (
-        <View className="mt-1">
-          <EditableDetectedInput
+        <View className="gap-3.5 pt-1">
+          <Input
             label="Nombre *"
+            accessibilityLabel="Nombre *"
+            placeholder={NOT_DETECTED}
             value={payload.name ?? ''}
             onChangeText={(name) => patch({ name: name || null })}
-            error={fieldErrors.name}
-            showErrors={showErrors}
+            error={showErrors ? fieldErrors.name : undefined}
           />
-          <EditableDetectedInput
+
+          <Input
             label="Principio activo"
+            accessibilityLabel="Principio activo"
+            placeholder={NOT_DETECTED}
             value={payload.activeIngredient ?? ''}
             onChangeText={(activeIngredient) =>
               patch({ activeIngredient: activeIngredient || null })
             }
-            showErrors={false}
           />
 
-          <Text className="mb-1.5 mt-3 text-sm font-bold text-slate-600">Formato *</Text>
-          <SelectField
-            label="Formato"
-            onChange={(value) => patch({ format: value as MedicationFormat })}
-            options={formatOptions}
-            placeholder={NOT_DETECTED}
-            value={payload.format}
-          />
-          {showErrors ? <ErrorText message={fieldErrors.format} /> : null}
+          <View className="gap-1.5">
+            <Text className="font-sans-medium text-[13px] text-ink">Formato *</Text>
+            <SelectField
+              label="Formato"
+              hasError={Boolean(showErrors && fieldErrors.format)}
+              onChange={(value) => patch({ format: value as MedicationFormat })}
+              options={formatOptions}
+              placeholder={NOT_DETECTED}
+              value={payload.format}
+            />
+            {showErrors ? <FieldError message={fieldErrors.format} /> : null}
+          </View>
 
-          <EditableDetectedInput
+          <Input
             label="Dosis *"
+            accessibilityLabel="Dosis *"
+            placeholder="Ej: 10 mg"
             value={doseText}
             onChangeText={(text) => {
               const trimmed = text.trim();
@@ -176,56 +162,60 @@ export default function ScanItemReviewCard({
                 doseUnit: match[2]?.trim() || null,
               });
             }}
-            error={fieldErrors.doseAmount ?? fieldErrors.doseUnit}
-            showErrors={showErrors}
-            placeholder="Ej: 10 mg"
+            error={showErrors ? (fieldErrors.doseAmount ?? fieldErrors.doseUnit) : undefined}
           />
 
-          <Text className="mb-1.5 mt-3 text-sm font-bold text-slate-600">Cada (horas) *</Text>
-          <SelectField
-            label="Cada (horas)"
-            onChange={(value) => patch({ frequencyHours: Number(value) })}
-            options={frequencyOptions}
-            placeholder={NOT_DETECTED}
-            value={payload.frequencyHours != null ? String(payload.frequencyHours) : null}
-          />
-          {showErrors ? <ErrorText message={fieldErrors.frequencyHours} /> : null}
+          <View className="gap-1.5">
+            <Text className="font-sans-medium text-[13px] text-ink">Cada (horas) *</Text>
+            <SelectField
+              label="Cada (horas)"
+              hasError={Boolean(showErrors && fieldErrors.frequencyHours)}
+              onChange={(value) => patch({ frequencyHours: Number(value) })}
+              options={frequencyOptions}
+              placeholder={NOT_DETECTED}
+              value={payload.frequencyHours != null ? String(payload.frequencyHours) : null}
+            />
+            {showErrors ? <FieldError message={fieldErrors.frequencyHours} /> : null}
+          </View>
 
-          <Text className="mb-1.5 mt-3 text-sm font-bold text-slate-600">Hora de toma *</Text>
-          <TimePickerField
-            onChange={(intakeTime) => patch({ intakeTime })}
-            value={payload.intakeTime ?? ''}
-          />
-          {showErrors ? <ErrorText message={fieldErrors.intakeTime} /> : null}
+          <View className="gap-1.5">
+            <Text className="font-sans-medium text-[13px] text-ink">Hora de toma *</Text>
+            <TimePickerField
+              onChange={(intakeTime) => patch({ intakeTime })}
+              value={payload.intakeTime ?? ''}
+            />
+            {showErrors ? <FieldError message={fieldErrors.intakeTime} /> : null}
+          </View>
 
-          <View className="mt-3 flex-row gap-3">
-            <View className="flex-1">
-              <Text className="mb-1.5 text-sm font-bold text-slate-600">Inicio *</Text>
+          <View className="flex-row gap-3">
+            <View className="flex-1 gap-1.5">
+              <Text className="font-sans-medium text-[13px] text-ink">Inicio *</Text>
               <DatePickerField
                 onChange={(startDate) => patch({ startDate })}
                 value={payload.startDate}
               />
-              {showErrors ? <ErrorText message={fieldErrors.startDate} /> : null}
+              {showErrors ? <FieldError message={fieldErrors.startDate} /> : null}
             </View>
-            <View className="flex-1">
-              <Text className="mb-1.5 text-sm font-bold text-slate-600">Fin (opcional)</Text>
+            <View className="flex-1 gap-1.5">
+              <Text className="font-sans-medium text-[13px] text-ink">Fin (opcional)</Text>
               <DatePickerField
                 onChange={(endDate) => patch({ endDate })}
                 onClear={() => patch({ endDate: null })}
                 value={payload.endDate}
               />
-              {showErrors ? <ErrorText message={fieldErrors.endDate} /> : null}
+              {showErrors ? <FieldError message={fieldErrors.endDate} /> : null}
             </View>
           </View>
 
-          <EditableDetectedInput
+          <Input
             label="Instrucciones"
+            accessibilityLabel="Instrucciones"
+            placeholder={NOT_DETECTED}
             value={payload.instructions ?? ''}
             onChangeText={(instructions) => patch({ instructions: instructions || null })}
-            showErrors={false}
           />
         </View>
       ) : null}
-    </View>
+    </Card>
   );
 }

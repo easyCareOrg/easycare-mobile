@@ -66,15 +66,6 @@ export function clearDoseSyncNotices(): void {
   emit();
 }
 
-export function clearDoseSyncNoticesForUser(userId: string): void {
-  const next = notices.filter((notice) => notice.userId !== userId);
-  if (next.length === notices.length) {
-    return;
-  }
-  notices = next;
-  emit();
-}
-
 export function messageForDoseConflictReason(reason: string | null | undefined): string {
   if (reason === 'DOSE_NO_LONGER_SCHEDULED') {
     return 'No se pudo sincronizar esa confirmación: esa toma ya no está prevista.';

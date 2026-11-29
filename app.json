@@ -103,7 +103,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/icon.png",
-          "color": "#0f766e",
+          "color": "#3968D0",
           "defaultChannel": "care-alerts"
         }
       ]

@@ -1,20 +1,30 @@
 import { Redirect, Tabs } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Home, Calendar, Pill, BookOpen, User } from 'lucide-react-native';
 import { ActivityIndicator, Text, View } from 'react-native';
+import { useAuth } from '@/auth/AuthContext';
+import { FloatingTabBar } from '@/components/ds';
 import { AppHeader } from '@/components/ui/AppHeader';
-import { colors } from '@/constants/theme';
+import {
+  NavCalendarIcon,
+  NavHealthIcon,
+  NavHomeIcon,
+  NavLogbookIcon,
+  NavProfileIcon,
+} from '@/components/ui/NavIcons';
 import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 import { ELDERLY_HOME_HREF } from '@/navigation/routes';
+import { useRoleTheme } from '@/theme';
 
 export default function AppLayout() {
+  const { phase } = useAuth();
   const { isElderlyProfile, isLoading } = useCurrentElderlyPermissions();
+  const theme = useRoleTheme();
 
-  if (isLoading) {
+  if (phase !== 'authenticated' || isLoading) {
     return (
-      <View className="flex-1 items-center justify-center gap-3 bg-slate-50">
-        <ActivityIndicator color={colors.primary} />
-        <Text className="text-base text-slate-500">Cargando…</Text>
+      <View className="flex-1 items-center justify-center gap-3 bg-surface">
+        <ActivityIndicator color={theme.brand.primary} />
+        <Text className="font-sans text-base text-ink-muted">Cargando…</Text>
       </View>
     );
   }
@@ -27,49 +37,56 @@ export default function AppLayout() {
     <>
       <StatusBar style="dark" />
       <Tabs
+        tabBar={(props) => <FloatingTabBar {...props} />}
         screenOptions={{
           headerShown: true,
           header: () => <AppHeader />,
-          sceneStyle: { backgroundColor: colors.background },
-          tabBarActiveTintColor: colors.primary,
-          tabBarInactiveTintColor: colors.muted,
-          tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
-          tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+          sceneStyle: { backgroundColor: theme.neutral.surface },
         }}
       >
         <Tabs.Screen
           name="index"
           options={{
             title: 'Inicio',
-            tabBarIcon: ({ color, size }) => <Home color={color} size={size} />,
+            tabBarIcon: ({ color, size, focused }) => (
+              <NavHomeIcon color={color} size={size} focused={focused} />
+            ),
           }}
         />
         <Tabs.Screen
           name="activities"
           options={{
             title: 'Actividades',
-            tabBarIcon: ({ color, size }) => <Calendar color={color} size={size} />,
+            tabBarIcon: ({ color, size, focused }) => (
+              <NavCalendarIcon color={color} size={size} focused={focused} />
+            ),
           }}
         />
         <Tabs.Screen
           name="medication"
           options={{
-            title: 'Medicación',
-            tabBarIcon: ({ color, size }) => <Pill color={color} size={size} />,
+            title: 'Salud',
+            tabBarIcon: ({ color, size, focused }) => (
+              <NavHealthIcon color={color} size={size} focused={focused} />
+            ),
           }}
         />
         <Tabs.Screen
           name="logbook"
           options={{
             title: 'Bitácora',
-            tabBarIcon: ({ color, size }) => <BookOpen color={color} size={size} />,
+            tabBarIcon: ({ color, size, focused }) => (
+              <NavLogbookIcon color={color} size={size} focused={focused} />
+            ),
           }}
         />
         <Tabs.Screen
           name="profile"
           options={{
             title: 'Perfil',
-            tabBarIcon: ({ color, size }) => <User color={color} size={size} />,
+            tabBarIcon: ({ color, size, focused }) => (
+              <NavProfileIcon color={color} size={size} focused={focused} />
+            ),
           }}
         />
         <Tabs.Screen
@@ -125,9 +142,7 @@ export default function AppLayout() {
           name="shifts"
           options={{
             href: null,
-            title: 'Calendarios',
-            // Own compact header (safe area + elderly switcher) to match calendar mockups.
-            headerShown: false,
+            title: 'Visitas y turnos',
           }}
         />
       </Tabs>

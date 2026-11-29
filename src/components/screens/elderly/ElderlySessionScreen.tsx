@@ -1,50 +1,179 @@
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { LogOut, UserRound } from 'lucide-react-native';
+import { useState } from 'react';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Bell, Info, LogOut, User } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
-import { ScreenHeading } from '@/components/ui/ScreenHeading';
-import { colors, ui } from '@/constants/theme';
+import {
+  AccessibilityCircleIcon,
+  ActionRowCard,
+  AppText,
+  Badge,
+  FLOATING_TAB_BAR_CLEARANCE,
+} from '@/components/ds';
+import {
+  MyProfileSheet,
+  ProfilePlaceholderSheet,
+} from '@/components/screens/profile/ProfileModals';
+import { getUserFullName, getUserInitials, type ProfilePlaceholderKey } from '@/domain/profile';
+import { iconStrokes, useRoleTheme } from '@/theme';
 
-/** Account + logout for the adult-mayor shell (no operational profile tools). */
+/** Account screen for the adult-mayor shell, matching ProfileScreen layout with senior-scale controls. */
 export default function ElderlySessionScreen() {
   const { user, logout, isLoggingOut } = useAuth();
+  const theme = useRoleTheme();
+  const insets = useSafeAreaInsets();
+
+  const [profileSheetOpen, setProfileSheetOpen] = useState(false);
+  const [placeholderKey, setPlaceholderKey] = useState<ProfilePlaceholderKey | null>(null);
+
+  const fullName = getUserFullName(user);
+  const initials = getUserInitials(user);
+
+  const avatarContent = user ? (
+    <Text className="font-serif-semibold text-[28px] leading-[34px] text-brand-dark">
+      {initials}
+    </Text>
+  ) : (
+    <User size={30} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+  );
 
   return (
-    <View className={ui.screen}>
-      <ScrollView contentContainerClassName={ui.content}>
-        <ScreenHeading title="Tu cuenta" subtitle="Cierra sesión cuando termines." />
-        <View className={ui.card}>
-          <View className="flex-row items-center gap-3">
-            <View className="h-12 w-12 items-center justify-center rounded-xl bg-teal-50">
-              <UserRound size={24} color={colors.primary} />
-            </View>
-            <View className="flex-1">
-              <Text className="text-lg font-bold text-slate-900">
-                {user ? `${user.firstName} ${user.lastName}`.trim() : 'Cargando…'}
-              </Text>
-              <Text className="mt-1 text-sm font-semibold text-teal-700">Adulto mayor</Text>
-            </View>
+    <View className="flex-1 bg-surface">
+      <MyProfileSheet
+        visible={profileSheetOpen}
+        user={user}
+        roleLabel="Adulto mayor"
+        activeElderlyName={null}
+        isDualRole={false}
+        onClose={() => setProfileSheetOpen(false)}
+      />
+
+      <ProfilePlaceholderSheet
+        placeholderKey={placeholderKey}
+        isDualRole={false}
+        onClose={() => setPlaceholderKey(null)}
+      />
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerClassName="w-full max-w-3xl self-center gap-6 px-5 pt-4"
+        contentContainerStyle={{ paddingBottom: FLOATING_TAB_BAR_CLEARANCE + insets.bottom }}
+      >
+        <AppText variant="title" tone="brandDark" accessibilityRole="header">
+          Tu cuenta
+        </AppText>
+
+        {/* Centered user identity block matching ProfileScreen with senior legibility */}
+        <View className="items-center gap-2">
+          <View
+            style={{ width: 84, height: 84, borderRadius: 42 }}
+            className="items-center justify-center border-[1.5px] border-brand-border bg-brand-soft"
+          >
+            {avatarContent}
           </View>
-          <Text className="mt-4 text-base text-slate-600" selectable>
-            {user?.email}
-          </Text>
+
+          <View className="mt-1 items-center gap-1">
+            <Text className="text-center font-serif-semibold text-[22px] leading-[28px] text-ink">
+              {fullName}
+            </Text>
+            {user?.email ? (
+              <Text
+                selectable
+                className="text-center font-sans text-[16px] leading-[22px] text-ink-muted"
+              >
+                {user.email}
+              </Text>
+            ) : null}
+          </View>
+
+          <Badge
+            label="Adulto mayor"
+            tone="brand"
+            className="mt-1 self-center"
+            textClassName="font-sans-semibold text-[14px]"
+          />
         </View>
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Cerrar sesión"
-          disabled={isLoggingOut}
-          className="min-h-14 flex-row items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3.5 active:bg-slate-100 disabled:opacity-60"
-          onPress={() => void logout()}
-        >
-          {isLoggingOut ? (
-            <ActivityIndicator size="small" color="#334155" />
-          ) : (
-            <LogOut size={18} color="#334155" />
-          )}
-          <Text className="text-base font-semibold text-slate-700">
-            {isLoggingOut ? 'Comprobando cambios…' : 'Cerrar sesión'}
-          </Text>
-        </Pressable>
+        {/* Ajustes generales */}
+        <View className="gap-3.5">
+          <AppText
+            variant="subtitle"
+            tone="brandDark"
+            accessibilityRole="header"
+            className="text-[20px] leading-[26px]"
+          >
+            Ajustes generales
+          </AppText>
+
+          <View className="gap-3">
+            <ActionRowCard
+              label="Mi perfil"
+              className="min-h-14 py-3"
+              textClassName="text-[16px] leading-[22px]"
+              leadingIcon={
+                <User size={20} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              }
+              onPress={() => setProfileSheetOpen(true)}
+            />
+
+            <ActionRowCard
+              label="Notificaciones"
+              className="min-h-14 py-3"
+              textClassName="text-[16px] leading-[22px]"
+              leadingIcon={
+                <Bell size={20} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              }
+              onPress={() => setPlaceholderKey('notifications')}
+            />
+
+            <ActionRowCard
+              label="Accesibilidad"
+              className="min-h-14 py-3"
+              textClassName="text-[16px] leading-[22px]"
+              leadingIcon={<AccessibilityCircleIcon size={20} color={theme.brand.dark} />}
+              onPress={() => setPlaceholderKey('accessibility')}
+            />
+
+            <ActionRowCard
+              label="Ayuda y FAQ"
+              className="min-h-14 py-3"
+              textClassName="text-[16px] leading-[22px]"
+              leadingIcon={
+                <Info size={20} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              }
+              onPress={() => setPlaceholderKey('faq')}
+            />
+          </View>
+        </View>
+
+        {/* Sesión */}
+        <View className="gap-3.5">
+          <AppText
+            variant="subtitle"
+            tone="danger"
+            accessibilityRole="header"
+            className="text-[20px] leading-[26px]"
+          >
+            Sesión
+          </AppText>
+
+          <ActionRowCard
+            tone="danger"
+            label={isLoggingOut ? 'Comprobando cambios…' : 'Cerrar sesión'}
+            accessibilityLabel="Cerrar sesión"
+            disabled={isLoggingOut}
+            className="min-h-14 py-3"
+            textClassName="font-sans-semibold text-[16px] leading-[22px]"
+            leadingIcon={
+              isLoggingOut ? (
+                <ActivityIndicator size="small" color={theme.status.danger} />
+              ) : (
+                <LogOut size={20} color={theme.status.danger} strokeWidth={iconStrokes.regular} />
+              )
+            }
+            onPress={() => void logout()}
+          />
+        </View>
       </ScrollView>
     </View>
   );

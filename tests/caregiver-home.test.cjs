@@ -1,7 +1,9 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { loadTypescript } = require('./load-typescript.cjs');
-const { caregiverHomeSummary } = loadTypescript('src/domain/caregiverHome.ts');
+const { caregiverHomeSummary, selectLatestVitalSignsByType } = loadTypescript(
+  'src/domain/caregiverHome.ts',
+);
 
 function task(id, elderlyId, status, scheduledTime = null) {
   return { task: { id, elderlyId, status }, title: id, scheduledTime };
@@ -113,4 +115,77 @@ test('shift summary selects the latest handover audio and next pending task for 
   const summary = caregiverHomeSummary('person-a', tasks, [], audios);
   assert.equal(summary.latestHandoverAudio.id, 'latest-a');
   assert.equal(summary.nextTask.task.id, 'next');
+});
+
+test('featuredDoses prioritizes pending doses first and fills up to three with latest resolved', () => {
+  const doses = [
+    dose('taken-early', 'person-a', 'ADMINISTERED', 600),
+    dose('taken-mid', 'person-a', 'ADMINISTERED', 700),
+    dose('taken-late', 'person-a', 'ADMINISTERED', 750),
+    dose('pending-one', 'person-a', 'PENDING', 800),
+    dose('other-person', 'person-b', 'PENDING', 500),
+  ];
+  const summary = caregiverHomeSummary('person-a', [], doses);
+  assert.deepEqual(
+    summary.featuredDoses.map((item) => item.key),
+    ['pending-one', 'taken-late', 'taken-mid'],
+  );
+});
+
+test('homeTasks lists pending tasks first then resolved tasks up to five', () => {
+  const tasks = [
+    task('done-2', 'person-a', 'COMPLETED', '09:00'),
+    task('done-1', 'person-a', 'COMPLETED', '07:00'),
+    task('done-3', 'person-a', 'COMPLETED', '10:00'),
+    task('pending-2', 'person-a', 'PENDING', '12:00'),
+    task('pending-1', 'person-a', 'PENDING', '08:00'),
+    task('pending-3', 'person-a', 'PENDING', '15:00'),
+    task('other-person', 'person-b', 'PENDING', '06:00'),
+  ];
+  const summary = caregiverHomeSummary('person-a', tasks, []);
+  assert.deepEqual(
+    summary.homeTasks.map(({ task: item }) => item.id),
+    ['pending-1', 'pending-2', 'pending-3', 'done-1', 'done-2'],
+  );
+});
+
+test('selectLatestVitalSignsByType returns newest measurement per vital type for selected elderly', () => {
+  const vitals = [
+    {
+      id: 'temp-old',
+      elderlyId: 'person-a',
+      type: 'TEMPERATURE',
+      measuredAt: new Date('2026-11-16T08:00:00Z'),
+    },
+    {
+      id: 'hr-new',
+      elderlyId: 'person-a',
+      type: 'HEART_RATE',
+      measuredAt: new Date('2026-11-16T10:05:00Z'),
+    },
+    {
+      id: 'temp-new',
+      elderlyId: 'person-a',
+      type: 'TEMPERATURE',
+      measuredAt: new Date('2026-11-16T10:00:00Z'),
+    },
+    {
+      id: 'bp-new',
+      elderlyId: 'person-a',
+      type: 'BLOOD_PRESSURE',
+      measuredAt: new Date('2026-11-16T10:10:00Z'),
+    },
+    {
+      id: 'other-person',
+      elderlyId: 'person-b',
+      type: 'GLUCOSE',
+      measuredAt: new Date('2026-11-16T12:00:00Z'),
+    },
+  ];
+
+  const latest = selectLatestVitalSignsByType('person-a', vitals);
+  assert.deepEqual(
+    latest.map((item) => item.id),
+    ['bp-new', 'hr-new', 'temp-new'],
+  );
 });

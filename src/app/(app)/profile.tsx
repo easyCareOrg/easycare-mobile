@@ -1,5 +1,5 @@
-import { AccountOverview } from '@/components/screens/home/AccountOverview';
+import ProfileScreen from '@/components/screens/profile/ProfileScreen';
 
 export default function PerfilScreen() {
-  return <AccountOverview profile />;
+  return <ProfileScreen />;
 }

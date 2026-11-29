@@ -3,6 +3,7 @@ import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import type { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Calendar, X } from 'lucide-react-native';
 import { isIsoDate, toIsoDate } from '@/domain/recurrence';
+import { iconStrokes, useRoleTheme } from '@/theme';
 import { formatIsoDate, isoDateToDate } from '@/utils/time';
 
 type PickerModule = typeof import('@react-native-community/datetimepicker');
@@ -41,15 +42,16 @@ export function DatePickerField({
   placeholder = 'dd/mm/aaaa',
   minimumDate,
 }: DatePickerFieldProps) {
+  const theme = useRoleTheme();
   const [isIosPickerOpen, setIosPickerOpen] = useState(false);
   const [text, setText] = useState(value ?? '');
   const showClear = Boolean(onClear && value);
 
   if (!picker) {
     return (
-      <View className="flex-row items-center justify-between rounded-xl border border-slate-200 px-3">
+      <View className="min-h-[48px] flex-row items-center justify-between rounded-compact border-[1.5px] border-brand-border bg-surface px-3.5">
         <TextInput
-          className="flex-1 py-3 text-base text-slate-900"
+          className="flex-1 py-2.5 font-sans text-[15px] text-ink"
           maxLength={10}
           onChangeText={(next) => {
             setText(next);
@@ -62,23 +64,23 @@ export function DatePickerField({
             }
           }}
           placeholder="aaaa-mm-dd"
-          placeholderTextColor="#94a3b8"
+          placeholderTextColor={theme.neutral.muted}
           value={text}
         />
         {showClear ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Quitar fecha"
-            className="ml-2 h-8 w-8 items-center justify-center"
+            className="ml-2 h-8 w-8 items-center justify-center rounded-full active:bg-card-gray"
             onPress={() => {
               setText('');
               onClear?.();
             }}
           >
-            <X color="#64748b" size={16} />
+            <X color={theme.neutral.muted} size={16} strokeWidth={iconStrokes.regular} />
           </Pressable>
         ) : (
-          <Calendar color="#0f172a" size={16} />
+          <Calendar color={theme.brand.dark} size={16} strokeWidth={iconStrokes.regular} />
         )}
       </View>
     );
@@ -112,22 +114,22 @@ export function DatePickerField({
     <View>
       <View className="flex-row items-center gap-2">
         <Pressable
-          className="min-h-12 flex-1 flex-row items-center justify-between rounded-xl border border-slate-200 px-3 py-3"
+          className="min-h-[48px] flex-1 flex-row items-center justify-between rounded-compact border-[1.5px] border-brand-border bg-surface px-3.5 py-2.5 active:bg-brand-soft/40"
           onPress={open}
         >
-          <Text className={`text-base ${value ? 'text-slate-900' : 'text-slate-400'}`}>
+          <Text className={`font-sans text-[15px] ${value ? 'text-ink' : 'text-ink-muted'}`}>
             {value ? formatIsoDate(value) : placeholder}
           </Text>
-          <Calendar color="#0f172a" size={16} />
+          <Calendar color={theme.brand.dark} size={16} strokeWidth={iconStrokes.regular} />
         </Pressable>
         {showClear ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Quitar fecha"
-            className="h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-slate-50"
+            className="h-12 w-12 items-center justify-center rounded-compact border-[1.5px] border-brand-border bg-card-gray active:opacity-75"
             onPress={onClear}
           >
-            <X color="#64748b" size={18} />
+            <X color={theme.neutral.muted} size={18} strokeWidth={iconStrokes.regular} />
           </Pressable>
         ) : null}
       </View>

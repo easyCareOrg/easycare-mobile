@@ -1,25 +1,40 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  View,
-  Text,
-  ScrollView,
-  TextInput,
-  Pressable,
   ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
-  Alert,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Q } from '@nozbe/watermelondb';
-import { ArrowLeft } from 'lucide-react-native';
+import { ArrowLeft, Check, ClipboardList, FileText, Lock, MicOff } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
+import {
+  AccordionCard,
+  AppText,
+  Badge,
+  Button,
+  Card,
+  DualRoleGradientSurface,
+  FLOATING_TAB_BAR_CLEARANCE,
+  IconBadge,
+  Input,
+  NoticeBanner,
+  SectionHeader,
+} from '@/components/ds';
 import ExtractionDraftCard from '@/components/screens/logbook/ExtractionDraftCard';
-import { ScreenHeading } from '@/components/ui/ScreenHeading';
+import HandoverAudioHeroCard from '@/components/screens/logbook/HandoverAudioHeroCard';
+import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
 import { writeLocal } from '@/database/localWrites';
-import type { HandoverAudio } from '@/database/models/HandoverAudio';
+import type { AudioUrlType, HandoverAudio } from '@/database/models/HandoverAudio';
 import type { HandoverExtraction } from '@/database/models/HandoverExtraction';
+import type { User } from '@/database/models/User';
 import {
   confirmExtraction,
   dismissExtraction,
@@ -27,18 +42,63 @@ import {
   recoverDuplicateExtraction,
   updateExtractionPayload,
 } from '@/database/repositories/handoverExtractions';
-import { colors, ui } from '@/constants/theme';
+import {
+  formatHandoverRecordedAt,
+  getHandoverProcessingStatusMeta,
+  sortExtractionsForDisplay,
+} from '@/domain/handoverExtraction';
+import { iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
+
+type SummarySaveState = 'idle' | 'saving' | 'saved';
+
+function formatUserDisplayName(record: User | null | undefined): string | null {
+  if (!record) {
+    return null;
+  }
+  const full = `${record.firstName ?? ''} ${record.lastName ?? ''}`.trim();
+  return full || null;
+}
 
 export default function HandoverDetailScreen() {
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const theme = useRoleTheme();
   const { user } = useAuth();
-  const [audio, setAudio] = useState<HandoverAudio | null>(null);
-  const [extractions, setExtractions] = useState<HandoverExtraction[]>([]);
+  const { canCoordinate, canCaregive } = useCurrentElderlyPermissions();
+
+  const isDualRole = canCoordinate && canCaregive;
+
+  const [audioState, setAudioState] = useState<{
+    id: string | null;
+    record: HandoverAudio | null;
+    revision: number;
+  }>({ id: null, record: null, revision: 0 });
+  const [extractionsState, setExtractionsState] = useState<{
+    id: string | null;
+    rows: HandoverExtraction[];
+    revision: number;
+  }>({ id: null, rows: [], revision: 0 });
+  const [authorState, setAuthorState] = useState<{
+    caregiverId: string | null;
+    name: string | null;
+  }>({ caregiverId: null, name: null });
   const [summaryDraft, setSummaryDraft] = useState('');
+  const [saveFeedback, setSaveFeedback] = useState<{
+    id: string | null;
+    state: SummarySaveState;
+  }>({ id: null, state: 'idle' });
   const [busyId, setBusyId] = useState<string | null>(null);
-  const [loading, setLoading] = useState(() => Boolean(id));
+
+  const audio = id && audioState.id === id ? audioState.record : null;
+  const extractions = useMemo(
+    () => (id && extractionsState.id === id ? extractionsState.rows : []),
+    [id, extractionsState.id, extractionsState.rows],
+  );
+  const loading = Boolean(id) && audioState.id !== id;
+  const summarySaveState: SummarySaveState =
+    id && saveFeedback.id === id ? saveFeedback.state : 'idle';
 
   const audioRef = useRef<HandoverAudio | null>(null);
   const summaryDraftRef = useRef('');
@@ -48,48 +108,11 @@ export default function HandoverDetailScreen() {
 
   useEffect(() => {
     audioRef.current = audio;
-  }, [audio]);
+  }, [audio, audioState.revision]);
 
   useEffect(() => {
     summaryDraftRef.current = summaryDraft;
   }, [summaryDraft]);
-
-  useEffect(() => {
-    if (!id) {
-      return;
-    }
-    summaryDirtyRef.current = false;
-    const query = database.get<HandoverAudio>('handover_audios').query(Q.where('id', id));
-    const sub = query
-      .observeWithColumns([
-        'processing_status',
-        'transcription_text',
-        'summary_text',
-        'audio_url',
-        'caregiver_id',
-      ])
-      .subscribe({
-        next: (rows) => {
-          const row = rows[0] ?? null;
-          setAudio(row);
-          if (row && !summaryDirtyRef.current) {
-            setSummaryDraft(row.summaryText ?? '');
-          }
-          setLoading(false);
-        },
-        error: () => setLoading(false),
-      });
-    return () => sub.unsubscribe();
-  }, [id]);
-
-  useEffect(() => {
-    if (!id) return;
-    const sub = observeExtractionsForHandover(id).subscribe({
-      next: setExtractions,
-      error: (err) => console.warn('[handover-detail] extractions observe failed', err),
-    });
-    return () => sub.unsubscribe();
-  }, [id]);
 
   const canReview = Boolean(user?.userId && audio?.caregiverId === user.userId);
 
@@ -108,6 +131,9 @@ export default function HandoverDetailScreen() {
       return;
     }
 
+    const targetId = currentAudio.id;
+    setSaveFeedback({ id: targetId, state: 'saving' });
+
     try {
       await writeLocal(async () => {
         await currentAudio.update((r) => {
@@ -115,15 +141,99 @@ export default function HandoverDetailScreen() {
         });
       });
       summaryDirtyRef.current = false;
+      setSaveFeedback({ id: targetId, state: 'saved' });
     } catch (err) {
       console.warn('[handover-detail] save summary failed', err);
+      setSaveFeedback({ id: targetId, state: 'idle' });
       Alert.alert('No se pudo guardar el resumen');
     }
   }, []);
 
+  useEffect(() => {
+    if (!id) {
+      return;
+    }
+    summaryDirtyRef.current = false;
+    const query = database.get<HandoverAudio>('handover_audios').query(Q.where('id', id));
+    const sub = query
+      .observeWithColumns([
+        'processing_status',
+        'transcription_text',
+        'summary_text',
+        'audio_url',
+        'local_audio_path',
+        'url_type',
+        'caregiver_id',
+        'recorded_at',
+      ])
+      .subscribe({
+        next: (rows) => {
+          const row = rows[0] ?? null;
+          setAudioState((prev) => ({
+            id,
+            record: row,
+            revision: prev.revision + 1,
+          }));
+          if (row && !summaryDirtyRef.current) {
+            setSummaryDraft(row.summaryText ?? '');
+          }
+        },
+        error: () => {
+          setAudioState((prev) => ({ id, record: null, revision: prev.revision + 1 }));
+        },
+      });
+    return () => {
+      sub.unsubscribe();
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      void persistSummary();
+    };
+  }, [id, persistSummary]);
+
+  useEffect(() => {
+    if (!id) return;
+    const sub = observeExtractionsForHandover(id).subscribe({
+      next: (rows) => {
+        setExtractionsState((prev) => ({
+          id,
+          rows: [...rows],
+          revision: prev.revision + 1,
+        }));
+      },
+      error: (err) => console.warn('[handover-detail] extractions observe failed', err),
+    });
+    return () => sub.unsubscribe();
+  }, [id]);
+
+  const caregiverId = audio?.caregiverId ?? null;
+  useEffect(() => {
+    if (!caregiverId) {
+      return;
+    }
+    const sub = database
+      .get<User>('users')
+      .query(Q.where('id', caregiverId))
+      .observeWithColumns(['first_name', 'last_name'])
+      .subscribe({
+        next: (rows) => {
+          setAuthorState({
+            caregiverId,
+            name: formatUserDisplayName(rows[0]),
+          });
+        },
+        error: () => {
+          setAuthorState({ caregiverId, name: null });
+        },
+      });
+    return () => sub.unsubscribe();
+  }, [caregiverId]);
+
   const onSummaryChange = useCallback((text: string) => {
     summaryDirtyRef.current = true;
     setSummaryDraft(text);
+    setSaveFeedback((prev) => (prev.state === 'idle' ? prev : { id: prev.id, state: 'idle' }));
   }, []);
 
   useEffect(() => {
@@ -139,24 +249,15 @@ export default function HandoverDetailScreen() {
     };
   }, [summaryDraft, canReview, persistSummary]);
 
-  useEffect(() => {
-    return () => {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-      void persistSummary();
-    };
-  }, [persistSummary]);
+  const orderedExtractions = useMemo(() => {
+    void extractionsState.revision;
+    return sortExtractionsForDisplay(extractions);
+  }, [extractions, extractionsState.revision]);
 
-  const grouped = useMemo(() => {
-    const order = ['TASK', 'INCIDENT', 'MEDICATION_LOG', 'VITAL_SIGN', 'NOTE'] as const;
-    return order
-      .map((type) => ({
-        type,
-        items: extractions.filter((e) => e.type === type),
-      }))
-      .filter((g) => g.items.length > 0);
-  }, [extractions]);
-
-  const pendingCount = extractions.filter((e) => e.status === 'PENDING_REVIEW').length;
+  const pendingCount = useMemo(() => {
+    void extractionsState.revision;
+    return extractions.filter((e) => e.status === 'PENDING_REVIEW').length;
+  }, [extractions, extractionsState.revision]);
 
   const runAction = useCallback(async (extractionId: string, action: () => Promise<void>) => {
     setBusyId(extractionId);
@@ -184,97 +285,286 @@ export default function HandoverDetailScreen() {
 
   if (loading) {
     return (
-      <View className="flex-1 items-center justify-center bg-slate-50">
-        <ActivityIndicator color={colors.primary} />
+      <View className="flex-1 items-center justify-center gap-3 bg-surface px-6">
+        <ActivityIndicator color={theme.brand.primary} />
+        <Text className="font-sans text-[14px] text-ink-muted">Cargando traspaso…</Text>
       </View>
     );
   }
 
   if (!id || !audio) {
+    const notFoundIcon = (
+      <MicOff size={iconSizes.md} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+    );
+
     return (
-      <View className="flex-1 items-center justify-center bg-slate-50 px-6">
-        <Text className="text-center text-base text-slate-600">Traspaso no encontrado.</Text>
-        <Pressable onPress={goBack} className="mt-4 rounded-xl bg-teal-700 px-4 py-2">
-          <Text className="font-semibold text-white">Volver</Text>
-        </Pressable>
+      <View className="flex-1 justify-center bg-surface px-5">
+        <Card
+          variant="outlined"
+          className="w-full max-w-md items-center gap-3 self-center rounded-card p-6"
+        >
+          {isDualRole ? (
+            // TODO(dual-role-gradient): provisional, revisar estilo final
+            <DualRoleGradientSurface
+              tone="soft"
+              borderRadius={radii.full}
+              className="items-center justify-center"
+              style={{ width: 52, height: 52 }}
+            >
+              <View style={{ position: 'relative', zIndex: 1 }}>{notFoundIcon}</View>
+            </DualRoleGradientSurface>
+          ) : (
+            <IconBadge size={52} tone="brand" icon={notFoundIcon} />
+          )}
+          <AppText variant="subtitle" tone="brandDark" className="text-center">
+            Traspaso no encontrado
+          </AppText>
+          <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
+            Este audio de traspaso ya no está disponible en el dispositivo.
+          </Text>
+          <Button
+            label="Volver"
+            variant="brand"
+            size="md"
+            className="mt-1 self-center"
+            onPress={goBack}
+          />
+        </Card>
       </View>
     );
   }
 
-  const statusSubtitle =
-    pendingCount > 0
-      ? `${audio.processingStatus} · ${pendingCount} pendientes`
-      : audio.processingStatus;
+  const statusMeta = getHandoverProcessingStatusMeta(audio.processingStatus);
+  const inferredUrlType: AudioUrlType =
+    audio.urlType === 'LOCAL' || audio.urlType === 'REMOTE'
+      ? audio.urlType
+      : audio.audioUrl?.startsWith('file://')
+        ? 'LOCAL'
+        : 'REMOTE';
+
+  const resolvedAuthorName =
+    (authorState.caregiverId === audio.caregiverId ? authorState.name : null) ??
+    (user?.userId && user.userId === audio.caregiverId
+      ? `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || null
+      : null) ??
+    'Cuidador';
+
+  const recordedLabel = formatHandoverRecordedAt(audio.recordedAt);
+  const transcriptionText = audio.transcriptionText?.trim() ?? '';
+  const readOnlySummaryText = summaryDraft.trim();
 
   return (
     <KeyboardAvoidingView
-      className="flex-1 bg-slate-50"
+      className="flex-1 bg-surface"
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
+        showsVerticalScrollIndicator={false}
         className="flex-1"
-        contentContainerClassName={ui.content}
+        contentContainerClassName="w-full max-w-3xl self-center gap-5 px-5 pt-3"
+        contentContainerStyle={{ paddingBottom: FLOATING_TAB_BAR_CLEARANCE + insets.bottom }}
         keyboardShouldPersistTaps="handled"
       >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Volver"
-          onPress={goBack}
-          className="self-start flex-row items-center gap-1.5 rounded-lg py-1 pr-3 active:opacity-70"
-        >
-          <ArrowLeft size={18} color="#0f766e" />
-          <Text className="text-sm font-bold text-teal-800">Volver</Text>
-        </Pressable>
-
-        <ScreenHeading title="Detalle del traspaso" subtitle={statusSubtitle} />
-
-        {!canReview ? (
-          <View className="mb-3 rounded-xl bg-amber-50 px-3 py-2">
-            <Text className="text-xs text-amber-800">
-              Solo quien grabó este traspaso puede confirmar o editar los borradores.
+        {/* Cabecera y navegación atrás */}
+        <View className="gap-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Volver"
+            hitSlop={8}
+            onPress={goBack}
+            className="flex-row items-center gap-1.5 self-start rounded-pill py-1 pr-3 active:opacity-70"
+          >
+            <ArrowLeft size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+            <Text className="font-sans-semibold text-[14px] leading-[18px] text-brand-dark">
+              Volver
             </Text>
+          </Pressable>
+
+          <View className="gap-2">
+            <AppText variant="title" tone="brandDark" accessibilityRole="header">
+              Detalle del traspaso
+            </AppText>
+
+            <View className="flex-row flex-wrap items-center gap-2">
+              {statusMeta.tone === 'success' ? (
+                <View
+                  style={{ backgroundColor: palette.status.successSoft }}
+                  className="self-start rounded-pill px-3 py-1"
+                >
+                  <Text
+                    style={{ color: palette.status.success }}
+                    className="font-sans-medium text-[12px]"
+                  >
+                    {statusMeta.label}
+                  </Text>
+                </View>
+              ) : (
+                <Badge label={statusMeta.label} tone={statusMeta.tone} />
+              )}
+
+              {pendingCount > 0 ? (
+                <Badge
+                  label={pendingCount === 1 ? '1 por revisar' : `${pendingCount} por revisar`}
+                  tone="warning"
+                />
+              ) : null}
+            </View>
           </View>
-        ) : null}
-
-        <Text className="mb-1.5 text-sm font-bold text-slate-800">Resumen</Text>
-        <TextInput
-          editable={canReview}
-          value={summaryDraft}
-          onChangeText={onSummaryChange}
-          onEndEditing={() => void persistSummary()}
-          multiline
-          className="min-h-[96px] rounded-2xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800"
-          placeholder="Resumen del traspaso..."
-          placeholderTextColor="#94a3b8"
-        />
-        {canReview ? (
-          <Text className="mt-1.5 text-[11px] text-slate-400">Se guarda automáticamente.</Text>
-        ) : null}
-
-        <Text className="mb-1.5 mt-5 text-sm font-bold text-slate-800">Transcripción</Text>
-        <View className="rounded-2xl border border-slate-200 bg-white px-3 py-2.5">
-          <Text className="text-sm leading-5 text-slate-700">
-            {audio.transcriptionText?.trim()
-              ? audio.transcriptionText
-              : audio.processingStatus === 'EXTRACTING' || audio.processingStatus === 'PROCESSING'
-                ? 'Procesando en el servidor...'
-                : 'Aún no hay transcripción.'}
-          </Text>
         </View>
 
-        <Text className="mb-1.5 mt-5 text-sm font-bold text-slate-800">
-          Extracciones ({extractions.length})
-        </Text>
-        {grouped.length === 0 ? (
-          <Text className="text-sm text-slate-500">
-            {audio.processingStatus === 'COMPLETED'
-              ? 'No se extrajeron elementos de este audio.'
-              : 'Los borradores aparecerán cuando termine el procesamiento.'}
-          </Text>
-        ) : (
-          grouped.map((group) => (
-            <View key={group.type} className="mb-2">
-              {group.items.map((item) => (
+        {/* Tarjeta cabecera con reproductor inline + metadatos */}
+        <HandoverAudioHeroCard
+          key={audio.id}
+          audioId={audio.id}
+          audioUrl={audio.audioUrl}
+          localAudioPath={audio.localAudioPath ?? null}
+          urlType={inferredUrlType}
+          authorName={resolvedAuthorName}
+          recordedLabel={recordedLabel}
+          dualRole={isDualRole}
+        />
+
+        {/* Aviso de solo lectura para usuarios distintos al autor */}
+        {!canReview ? (
+          <NoticeBanner
+            message="Solo quien grabó este traspaso puede confirmar o editar los borradores."
+            icon={
+              <Lock
+                size={iconSizes.sm}
+                color={theme.neutral.ink}
+                strokeWidth={iconStrokes.regular}
+              />
+            }
+          />
+        ) : null}
+
+        {/* Resumen */}
+        <View className="gap-2.5">
+          <SectionHeader title="Resumen" />
+
+          {canReview ? (
+            <View className="gap-1.5">
+              <Input
+                value={summaryDraft}
+                onChangeText={onSummaryChange}
+                onEndEditing={() => void persistSummary()}
+                multiline
+                placeholder="Escribe o ajusta el resumen del traspaso..."
+                accessibilityLabel="Resumen del traspaso"
+              />
+              <View className="flex-row items-center gap-1.5 px-1">
+                {summarySaveState === 'saved' ? (
+                  <Check
+                    size={13}
+                    color={palette.status.success}
+                    strokeWidth={iconStrokes.active}
+                  />
+                ) : null}
+                <Text
+                  style={
+                    summarySaveState === 'saved' ? { color: palette.status.success } : undefined
+                  }
+                  className="font-sans text-[12px] leading-[16px] text-ink-muted"
+                >
+                  {summarySaveState === 'saving'
+                    ? 'Guardando cambios…'
+                    : summarySaveState === 'saved'
+                      ? 'Guardado automáticamente.'
+                      : 'Se guarda automáticamente.'}
+                </Text>
+              </View>
+            </View>
+          ) : (
+            <Card variant="outlined" className="rounded-card">
+              <Text
+                className={
+                  readOnlySummaryText
+                    ? 'font-sans text-[14px] leading-[21px] text-ink'
+                    : 'font-sans text-[14px] leading-[21px] text-ink-muted'
+                }
+              >
+                {readOnlySummaryText || 'Sin resumen registrado.'}
+              </Text>
+            </Card>
+          )}
+        </View>
+
+        {/* Transcripción en acordeón colapsado por defecto */}
+        <View className="gap-2.5">
+          <SectionHeader title="Transcripción" />
+          <AccordionCard
+            key={audio.id}
+            title="Ver transcripción completa"
+            defaultExpanded={false}
+            dualRole={isDualRole}
+            leading={
+              <FileText size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+            }
+          >
+            {transcriptionText ? (
+              <Text selectable className="font-sans text-[14px] leading-[22px] text-ink">
+                {transcriptionText}
+              </Text>
+            ) : statusMeta.isInProgress ? (
+              <View className="flex-row items-center gap-2.5 py-1">
+                <ActivityIndicator size="small" color={theme.brand.primary} />
+                <Text className="flex-1 font-sans text-[13px] leading-[19px] text-ink-muted">
+                  {statusMeta.transcriptionFallback}
+                </Text>
+              </View>
+            ) : audio.processingStatus === 'ERROR' ? (
+              <Text className="font-sans text-[13px] leading-[19px] text-red-700">
+                {statusMeta.transcriptionFallback}
+              </Text>
+            ) : (
+              <Text className="font-sans text-[13px] leading-[19px] text-ink-muted">
+                {statusMeta.transcriptionFallback}
+              </Text>
+            )}
+          </AccordionCard>
+        </View>
+
+        {/* Extracciones (Opción A: lista continua ordenada por tipo) */}
+        <View className="gap-3">
+          <View className="flex-row flex-wrap items-center justify-between gap-2">
+            <SectionHeader title="Extracciones" className="min-w-0 flex-1" />
+            {orderedExtractions.length > 0 ? (
+              <Badge
+                label={
+                  orderedExtractions.length === 1
+                    ? '1 borrador'
+                    : `${orderedExtractions.length} borradores`
+                }
+                tone="brand"
+              />
+            ) : null}
+          </View>
+
+          {orderedExtractions.length === 0 ? (
+            <Card variant="muted" className="items-center gap-2.5 rounded-card px-5 py-6">
+              {statusMeta.isInProgress ? (
+                <ActivityIndicator color={theme.brand.primary} />
+              ) : (
+                <IconBadge
+                  size={44}
+                  tone="neutral"
+                  className="bg-surface"
+                  icon={
+                    <ClipboardList
+                      size={20}
+                      color={theme.neutral.muted}
+                      strokeWidth={iconStrokes.regular}
+                    />
+                  }
+                />
+              )}
+              <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
+                {statusMeta.extractionsEmptyMessage}
+              </Text>
+            </Card>
+          ) : (
+            <View className="gap-3">
+              {orderedExtractions.map((item) => (
                 <ExtractionDraftCard
                   key={item.id}
                   extraction={item}
@@ -294,8 +584,8 @@ export default function HandoverDetailScreen() {
                 />
               ))}
             </View>
-          ))
-        )}
+          )}
+        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

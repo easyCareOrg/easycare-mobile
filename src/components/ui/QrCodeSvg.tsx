@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import QRCode from 'qrcode';
 import Svg, { Path, Rect } from 'react-native-svg';
+import { palette } from '@/theme';
 
 type Props = {
   value: string;
@@ -17,8 +18,8 @@ type Props = {
 export function QrCodeSvg({
   value,
   size = 188,
-  color = '#0f172a',
-  backgroundColor = '#ffffff',
+  color = palette.neutral.ink,
+  backgroundColor = palette.neutral.surface,
   quietZoneModules = 2,
 }: Props) {
   const { totalModules, pathData } = useMemo(() => {

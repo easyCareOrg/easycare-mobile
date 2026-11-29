@@ -1,40 +1,55 @@
-import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { Bell, CheckCheck, Circle, WifiOff } from 'lucide-react-native';
-import { ScreenHeading } from '@/components/ui/ScreenHeading';
-import { colors, ui } from '@/constants/theme';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { Bell, CheckCheck, WifiOff } from 'lucide-react-native';
+import {
+  AppText,
+  Button,
+  Card,
+  FLOATING_TAB_BAR_CLEARANCE,
+  IconBadge,
+  SegmentedControl,
+} from '@/components/ds';
+import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 import { setAlertRead, setAlertsRead } from '@/database/repositories/alertReadStates';
+import {
+  buildNotificationFilterOptions,
+  buildNotificationsSubtitle,
+  formatElderlyDisplayName,
+  type NotificationFilterKey,
+} from '@/domain/notifications';
+import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { useCareAlerts } from '@/hooks/useCareAlerts';
 import { useSyncStatus } from '@/sync/SyncProvider';
-
-type FilterKey = 'all' | 'unread';
-
-function formatDateTime(value: Date): string {
-  return value.toLocaleString('es-ES', {
-    day: '2-digit',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function priorityStyles(priority: string) {
-  if (priority === 'CRITICAL') {
-    return { badge: 'bg-rose-100', text: 'text-rose-800', label: 'Crítica' };
-  }
-  return { badge: 'bg-amber-100', text: 'text-amber-900', label: 'Advertencia' };
-}
+import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
+import { AlertCard } from './AlertCard';
 
 export default function NotificationsScreen() {
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const theme = useRoleTheme();
   const { alertId } = useLocalSearchParams<{ alertId?: string }>();
   const deepLinkAlertId = typeof alertId === 'string' && alertId.length > 0 ? alertId : null;
+
+  const { canCoordinate, isLoading: permissionsLoading } = useCurrentElderlyPermissions();
+  const { elderlies } = useAvailableElderlies();
   const { items, isLoading, hasScope } = useCareAlerts();
   const sync = useSyncStatus();
+
   const [expandedId, setExpandedId] = useState<string | null>(deepLinkAlertId);
-  const [filter, setFilter] = useState<FilterKey>('all');
+  const [filter, setFilter] = useState<NotificationFilterKey>('all');
   const [markingAll, setMarkingAll] = useState(false);
   const [prevDeepLinkAlertId, setPrevDeepLinkAlertId] = useState(deepLinkAlertId);
+
+  // Redirect caregivers without coordination role back to Home when focused on this screen.
+  useFocusEffect(
+    useCallback(() => {
+      if (!permissionsLoading && !canCoordinate) {
+        router.replace('/' as Href);
+      }
+    }, [permissionsLoading, canCoordinate, router]),
+  );
 
   // Adjust local UI when the deep-link param changes (avoid setState-in-effect).
   if (deepLinkAlertId !== prevDeepLinkAlertId) {
@@ -46,13 +61,12 @@ export default function NotificationsScreen() {
   }
 
   useEffect(() => {
-    if (!deepLinkAlertId) {
+    if (!deepLinkAlertId || permissionsLoading || !canCoordinate) {
       return;
     }
     void setAlertRead(deepLinkAlertId, true);
-  }, [deepLinkAlertId]);
+  }, [deepLinkAlertId, permissionsLoading, canCoordinate]);
 
-  const offline = sync.connection === 'offline' || sync.connection === 'unavailable';
   const unreadItems = useMemo(() => items.filter((item) => !item.isRead), [items]);
   const unreadCount = unreadItems.length;
   const visibleItems = useMemo(
@@ -60,28 +74,28 @@ export default function NotificationsScreen() {
     [filter, items, unreadItems],
   );
 
-  const statusLine = useMemo(() => {
-    if (offline) {
-      if (sync.lastSyncedAt == null) {
-        return 'Aún no hay datos descargados. Conéctate a Internet para sincronizar';
+  const elderlyNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const elderly of elderlies) {
+      const displayName = formatElderlyDisplayName(elderly.firstName, elderly.lastName);
+      if (displayName) {
+        map.set(elderly.id, displayName);
       }
-      return 'Sin conexión · Mostrando los datos guardados';
     }
-    if (sync.lastSyncedAt == null) {
-      return 'Aún no hay datos descargados. Conéctate a Internet para sincronizar';
-    }
-    return `Última sincronización: ${formatDateTime(new Date(sync.lastSyncedAt))}`;
-  }, [offline, sync.lastSyncedAt]);
+    return map;
+  }, [elderlies]);
 
-  const subtitle = useMemo(() => {
-    if (items.length === 0) {
-      return 'Supervisión por excepción';
-    }
-    if (unreadCount === 0) {
-      return `${items.length} notificaciones · Todas leídas`;
-    }
-    return `${items.length} notificaciones · ${unreadCount} sin leer`;
-  }, [items.length, unreadCount]);
+  const showElderlyBadge = elderlies.length > 1;
+
+  const subtitle = useMemo(
+    () => buildNotificationsSubtitle(items.length, unreadCount),
+    [items.length, unreadCount],
+  );
+
+  const filterOptions = useMemo(
+    () => buildNotificationFilterOptions(items.length, unreadCount),
+    [items.length, unreadCount],
+  );
 
   const markAllRead = useCallback(async () => {
     if (unreadItems.length === 0 || markingAll) {
@@ -100,206 +114,162 @@ export default function NotificationsScreen() {
 
   const noDataYet = !hasScope || (sync.lastSyncedAt == null && items.length === 0);
 
-  return (
-    <View className="flex-1 bg-slate-50">
-      <ScrollView contentContainerClassName={ui.content}>
-        <ScreenHeading
-          title="Notificaciones"
-          subtitle={subtitle}
-          action={
-            unreadCount > 0 ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Marcar todas como leídas"
-                disabled={markingAll}
-                onPress={() => {
-                  void markAllRead();
-                }}
-                className="min-h-10 flex-row items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-3 py-2 active:bg-teal-100 disabled:opacity-60"
-              >
-                {markingAll ? (
-                  <ActivityIndicator size="small" color={colors.primary} />
-                ) : (
-                  <CheckCheck size={16} color="#0f766e" />
-                )}
-                <Text className="text-xs font-bold text-teal-800">Marcar todas</Text>
-              </Pressable>
-            ) : null
-          }
-        />
+  if (permissionsLoading) {
+    return (
+      <View className="flex-1 items-center justify-center gap-2.5 bg-surface px-5">
+        <ActivityIndicator color={theme.brand.primary} />
+        <Text className="font-sans text-[13px] text-ink-muted">Cargando notificaciones…</Text>
+      </View>
+    );
+  }
 
-        <View className="mb-3 flex-row items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
-          {offline ? <WifiOff size={16} color="#64748b" /> : <Bell size={16} color="#0f766e" />}
-          <Text className="flex-1 text-sm text-slate-600">{statusLine}</Text>
+  if (!canCoordinate) {
+    return <View className="flex-1 bg-surface" />;
+  }
+
+  return (
+    <View className="flex-1 bg-surface">
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerClassName="w-full max-w-3xl self-center gap-5 px-5 pt-4"
+        contentContainerStyle={{ paddingBottom: FLOATING_TAB_BAR_CLEARANCE + insets.bottom }}
+      >
+        {/* Header */}
+        <View className="flex-row flex-wrap items-end justify-between gap-3">
+          <View className="min-w-[180px] flex-1 gap-1">
+            <AppText variant="title" tone="brandDark" accessibilityRole="header">
+              Notificaciones
+            </AppText>
+            <Text className="font-sans-medium text-[12px] leading-[16px] text-ink-muted">
+              {subtitle}
+            </Text>
+          </View>
+
+          {unreadCount > 0 ? (
+            <Button
+              label="Marcar todas"
+              accessibilityLabel="Marcar todas como leídas"
+              variant="brand"
+              size="sm"
+              loading={markingAll}
+              leftIcon={
+                <CheckCheck size={15} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              }
+              onPress={() => {
+                void markAllRead();
+              }}
+            />
+          ) : null}
         </View>
 
+        {/* Filter segmented control */}
         {items.length > 0 ? (
-          <View className="mb-4 flex-row gap-2">
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: filter === 'all' }}
-              onPress={() => setFilter('all')}
-              className={`min-h-10 flex-1 items-center justify-center rounded-xl border px-3 py-2 ${
-                filter === 'all'
-                  ? 'border-teal-700 bg-teal-700'
-                  : 'border-slate-200 bg-white active:bg-slate-50'
-              }`}
-            >
-              <Text
-                className={`text-sm font-bold ${filter === 'all' ? 'text-white' : 'text-slate-700'}`}
-              >
-                Todas ({items.length})
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: filter === 'unread' }}
-              onPress={() => setFilter('unread')}
-              className={`min-h-10 flex-1 items-center justify-center rounded-xl border px-3 py-2 ${
-                filter === 'unread'
-                  ? 'border-teal-700 bg-teal-700'
-                  : 'border-slate-200 bg-white active:bg-slate-50'
-              }`}
-            >
-              <Text
-                className={`text-sm font-bold ${
-                  filter === 'unread' ? 'text-white' : 'text-slate-700'
-                }`}
-              >
-                No leídas ({unreadCount})
-              </Text>
-            </Pressable>
-          </View>
+          <SegmentedControl options={filterOptions} value={filter} onChange={setFilter} />
         ) : null}
 
+        {/* Content states */}
         {isLoading ? (
-          <Text className="text-base text-slate-500">Cargando notificaciones...</Text>
+          <View className="items-center gap-2.5 py-10">
+            <ActivityIndicator color={theme.brand.primary} />
+            <Text className="font-sans text-[13px] text-ink-muted">Cargando notificaciones…</Text>
+          </View>
         ) : noDataYet ? (
-          <Text className="rounded-xl bg-slate-100 px-4 py-5 text-base leading-6 text-slate-600">
-            Aún no hay datos descargados. Conéctate a Internet para sincronizar
-          </Text>
+          <Card variant="outlined" className="items-center gap-3 rounded-card p-6">
+            <IconBadge
+              size={52}
+              tone="warning"
+              icon={
+                <WifiOff
+                  size={iconSizes.md}
+                  color={theme.neutral.ink}
+                  strokeWidth={iconStrokes.regular}
+                />
+              }
+            />
+            <AppText variant="subtitle" tone="brandDark" className="text-center">
+              Aún no hay datos descargados
+            </AppText>
+            <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
+              Conéctate a Internet para sincronizar las alertas de supervisión.
+            </Text>
+          </Card>
         ) : items.length === 0 ? (
-          <View className="items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-8">
-            <Bell size={28} color="#94a3b8" />
-            <Text className="text-base font-bold text-slate-800">Sin notificaciones</Text>
-            <Text className="text-center text-sm leading-5 text-slate-500">
+          <Card variant="outlined" className="items-center gap-3 rounded-card p-6">
+            <IconBadge
+              size={52}
+              tone="brand"
+              icon={
+                <Bell
+                  size={iconSizes.md}
+                  color={theme.brand.dark}
+                  strokeWidth={iconStrokes.regular}
+                />
+              }
+            />
+            <AppText variant="subtitle" tone="brandDark" className="text-center">
+              Sin notificaciones
+            </AppText>
+            <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
               Cuando haya alertas de supervisión aparecerán aquí.
             </Text>
-          </View>
+          </Card>
         ) : visibleItems.length === 0 ? (
-          <View className="items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-8">
-            <CheckCheck size={28} color="#0f766e" />
-            <Text className="text-base font-bold text-slate-800">Todo al día</Text>
-            <Text className="text-center text-sm leading-5 text-slate-500">
+          <Card variant="outlined" className="items-center gap-3 rounded-card p-6">
+            <IconBadge
+              size={52}
+              tone="brand"
+              icon={
+                <CheckCheck
+                  size={iconSizes.md}
+                  color={theme.brand.dark}
+                  strokeWidth={iconStrokes.regular}
+                />
+              }
+            />
+            <AppText variant="subtitle" tone="brandDark" className="text-center">
+              Todo al día
+            </AppText>
+            <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
               No tienes notificaciones sin leer.
             </Text>
-            <Pressable
-              accessibilityRole="button"
+            <Button
+              label="Ver todas"
+              variant="brand"
+              size="sm"
+              className="mt-1 self-center"
               onPress={() => setFilter('all')}
-              className="mt-1 rounded-lg px-2 py-1 active:opacity-70"
-            >
-              <Text className="text-sm font-bold text-teal-800">Ver todas</Text>
-            </Pressable>
-          </View>
+            />
+          </Card>
         ) : (
           <View className="gap-3">
             {visibleItems.map(({ alert, isRead }) => {
-              const style = priorityStyles(alert.priority);
               const expanded = expandedId === alert.id;
 
-              const openOrToggle = () => {
+              const handleToggleExpand = () => {
                 setExpandedId(expanded ? null : alert.id);
                 if (!isRead) {
                   void setAlertRead(alert.id, true);
                 }
               };
 
-              const toggleRead = () => {
+              const handleToggleRead = () => {
                 void setAlertRead(alert.id, !isRead).catch((err) => {
                   console.warn('[notifications] Failed to toggle read state', alert.id, err);
                 });
               };
 
               return (
-                <View
+                <AlertCard
                   key={alert.id}
-                  className={`rounded-2xl border px-4 py-3 ${
-                    isRead ? 'border-slate-200 bg-white' : 'border-teal-200 bg-teal-50'
-                  }`}
-                >
-                  <View className="flex-row items-start gap-2">
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ expanded }}
-                      accessibilityLabel={expanded ? 'Cerrar detalle' : 'Ver detalle'}
-                      onPress={openOrToggle}
-                      className="min-w-0 flex-1 active:opacity-80"
-                    >
-                      <View className="flex-row flex-wrap items-center gap-2">
-                        {!isRead ? <View className="h-2 w-2 rounded-full bg-teal-600" /> : null}
-                        <View className={`rounded-full px-2.5 py-1 ${style.badge}`}>
-                          <Text className={`text-xs font-bold ${style.text}`}>{style.label}</Text>
-                        </View>
-                        <Text className="text-xs font-medium text-slate-400">
-                          {formatDateTime(alert.eventAt)}
-                        </Text>
-                      </View>
-                      <Text className="mt-2 text-base font-bold text-slate-900">{alert.title}</Text>
-                      <Text
-                        className="mt-1 text-sm leading-5 text-slate-600"
-                        numberOfLines={expanded ? undefined : 2}
-                      >
-                        {alert.body || 'No indicado'}
-                      </Text>
-                    </Pressable>
-
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel={isRead ? 'Marcar como no leída' : 'Marcar como leída'}
-                      hitSlop={8}
-                      onPress={toggleRead}
-                      className="h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white active:bg-slate-50"
-                    >
-                      {isRead ? (
-                        <CheckCheck size={16} color="#0f766e" />
-                      ) : (
-                        <Circle size={16} color="#0f766e" />
-                      )}
-                    </Pressable>
-                  </View>
-
-                  {expanded ? (
-                    <View className="mt-3 gap-1 border-t border-slate-100 pt-3">
-                      <Text className="text-sm text-slate-600">
-                        Motivo: {alert.reason?.trim() || 'No indicado'}
-                      </Text>
-                      <Text className="text-sm text-slate-600">
-                        Cuidador: {alert.caregiverDisplayName?.trim() || 'No indicado'}
-                      </Text>
-                      <Text className="text-sm text-slate-600">
-                        Hora del suceso: {formatDateTime(alert.eventAt)}
-                      </Text>
-                      <Text className="text-sm text-slate-600">
-                        Hora de recepción: {formatDateTime(alert.receivedAt)}
-                      </Text>
-                      {alert.connectivityUncertain ? (
-                        <Text className="mt-1 text-sm font-semibold text-amber-800">
-                          Posible falta de conexión en el domicilio
-                        </Text>
-                      ) : null}
-                      <Pressable
-                        accessibilityRole="button"
-                        accessibilityLabel={isRead ? 'Marcar como no leída' : 'Marcar como leída'}
-                        onPress={toggleRead}
-                        className="mt-2 self-start rounded-lg border border-slate-200 bg-white px-3 py-1.5 active:bg-slate-50"
-                      >
-                        <Text className="text-xs font-semibold text-slate-700">
-                          {isRead ? 'Marcar como no leída' : 'Marcar como leída'}
-                        </Text>
-                      </Pressable>
-                    </View>
-                  ) : null}
-                </View>
+                  alert={alert}
+                  isRead={isRead}
+                  expanded={expanded}
+                  elderlyName={
+                    showElderlyBadge ? (elderlyNameById.get(alert.elderlyId) ?? null) : null
+                  }
+                  onToggleExpand={handleToggleExpand}
+                  onToggleRead={handleToggleRead}
+                />
               );
             })}
           </View>

@@ -1,12 +1,12 @@
-import { ui } from '@/constants/theme';
-import { SyncStatusBadge } from '@/components/SyncStatusBadge';
-import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { ChevronDown, X } from 'lucide-react-native';
+import { AppSwitch, AppText, Button, Input } from '@/components/ds';
+import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { RecurrenceFields } from '@/components/tasks/RecurrenceFields';
-import { DEFAULT_ROUTINE_TIME, RECURRENCE_LABELS, RECURRENCE_OPTIONS } from '@/constants/routines';
 import { TimePickerField } from '@/components/tasks/TimePickerField';
+import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
+import { DEFAULT_ROUTINE_TIME, RECURRENCE_LABELS, RECURRENCE_OPTIONS } from '@/constants/routines';
 import type { Routine } from '@/database/models';
 import type { RoutineInput } from '@/database/repositories/routines';
 import {
@@ -17,6 +17,7 @@ import {
   validateRule,
   type RoutineRecurrence,
 } from '@/domain/recurrence';
+import { iconStrokes, useRoleTheme } from '@/theme';
 import { formatTime, isValidTime } from '@/utils/time';
 
 interface RoutineFormSheetProps {
@@ -48,6 +49,7 @@ export function RoutineFormSheet({
   onSubmit,
   onClose,
 }: RoutineFormSheetProps) {
+  const theme = useRoleTheme();
   const isEditing = Boolean(routine);
   const [draft, setDraft] = useState<RoutineInput>(() => initialDraft(routine));
   // Rule as saved, so past dates that already existed are not rejected.
@@ -79,58 +81,63 @@ export function RoutineFormSheet({
     <BottomSheetModal
       visible
       onClose={onClose}
-      backdropColor="rgba(0, 0, 0, 0.5)"
+      dismissDisabled={isSaving}
+      backdropColor="rgba(0, 0, 0, 0.45)"
       sheetStyle={{ paddingTop: 12 }}
     >
-      <View className="mb-4 h-1.5 w-10 self-center rounded-full bg-slate-200" />
+      <View className="mb-4 h-1.5 w-10 self-center rounded-full bg-brand-border/60" />
 
-      <View className="flex-row items-center justify-between">
-        <Text className="mr-2 flex-1 text-lg font-bold text-slate-900" numberOfLines={2}>
+      <View className="flex-row items-center justify-between gap-2">
+        <AppText
+          variant="subtitle"
+          tone="brandDark"
+          accessibilityRole="header"
+          className="flex-1"
+          numberOfLines={2}
+        >
           {isEditing ? 'Editar rutina' : 'Nueva rutina'}
-        </Text>
-        <View className="shrink-0 flex-row items-center gap-1">
+        </AppText>
+        <View className="shrink-0 flex-row items-center gap-1.5">
           <SyncStatusBadge variant="compact" />
           <Pressable
-            className="h-10 w-10 items-center justify-center rounded-xl bg-slate-100"
+            accessibilityRole="button"
+            accessibilityLabel="Cerrar"
+            disabled={isSaving}
+            className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
             onPress={onClose}
           >
-            <X color="#334155" size={18} />
+            <X color={theme.neutral.ink} size={18} strokeWidth={iconStrokes.regular} />
           </Pressable>
         </View>
       </View>
 
-      <ScrollView keyboardShouldPersistTaps="handled">
-        <Text className="mb-1.5 mt-5 text-sm font-bold text-slate-600">
-          Nombre de la actividad *
-        </Text>
-        <TextInput
-          className="rounded-xl border border-slate-200 px-3 py-3 text-base text-slate-900"
+      <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <Input
+          containerClassName="mt-5"
+          label="Nombre de la actividad *"
           maxLength={120}
           onChangeText={(title) => setDraft((current) => ({ ...current, title }))}
-          placeholder="Ej: Aseo matutino"
-          placeholderTextColor="#94a3b8"
+          placeholder="Ej: Aseo personal"
           value={draft.title}
         />
 
-        <Text className="mb-1.5 mt-4 text-sm font-bold text-slate-600">Descripción *</Text>
-        <TextInput
-          className="h-24 rounded-xl border border-slate-200 px-3 py-3 text-base text-slate-900"
+        <Input
+          containerClassName="mt-4"
+          label="Descripción *"
           maxLength={1000}
           multiline
           onBlur={() => setDescriptionTouched(true)}
           onChangeText={(description) => setDraft((current) => ({ ...current, description }))}
           placeholder="Instrucciones para el cuidador..."
-          placeholderTextColor="#94a3b8"
-          textAlignVertical="top"
+          error={
+            isDescriptionTouched && isDescriptionMissing ? 'La descripción es obligatoria.' : null
+          }
           value={draft.description}
         />
-        {isDescriptionTouched && isDescriptionMissing ? (
-          <Text className="mt-1.5 text-sm text-red-700">La descripción es obligatoria.</Text>
-        ) : null}
 
         <View className="mt-4 flex-row gap-3">
           <View className="flex-1">
-            <Text className="mb-1.5 text-sm font-bold text-slate-600">Horario</Text>
+            <Text className="mb-1.5 font-sans-medium text-[13px] text-ink">Horario</Text>
             <TimePickerField
               onChange={(scheduledTime) => setDraft((current) => ({ ...current, scheduledTime }))}
               value={draft.scheduledTime}
@@ -138,55 +145,61 @@ export function RoutineFormSheet({
           </View>
 
           <View className="flex-1">
-            <Text className="mb-1.5 text-sm font-bold text-slate-600">Frecuencia</Text>
+            <Text className="mb-1.5 font-sans-medium text-[13px] text-ink">Frecuencia</Text>
             <Pressable
-              className="flex-row items-center justify-between rounded-xl border border-slate-200 px-3 py-3"
+              accessibilityRole="button"
+              accessibilityLabel={`Frecuencia: ${RECURRENCE_LABELS[draft.rule.recurrence]}`}
+              className="min-h-[48px] flex-row items-center justify-between rounded-compact border-[1.5px] border-brand-border bg-surface px-3.5 py-2.5 active:bg-brand-soft/40"
               onPress={() => setFrequencyOpen((open) => !open)}
             >
-              <Text className="text-base text-slate-900">
+              <Text className="font-sans text-[15px] text-ink">
                 {RECURRENCE_LABELS[draft.rule.recurrence]}
               </Text>
-              <ChevronDown color="#0f172a" size={16} />
+              <ChevronDown color={theme.neutral.ink} size={16} strokeWidth={iconStrokes.regular} />
             </Pressable>
           </View>
         </View>
 
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: draft.isCritical }}
-          className="mt-4 flex-row items-center justify-between rounded-xl border border-slate-200 px-3 py-3"
-          onPress={() => setDraft((current) => ({ ...current, isCritical: !current.isCritical }))}
-        >
-          <View className="mr-3 flex-1">
-            <Text className="text-base font-bold text-slate-900">Tarea crítica</Text>
-            <Text className="mt-0.5 text-sm text-slate-500">
+        {isFrequencyOpen ? (
+          <View className="mt-2 overflow-hidden rounded-compact border-[1.5px] border-brand-border bg-surface">
+            {RECURRENCE_OPTIONS.map((option) => {
+              const selected = option === draft.rule.recurrence;
+              return (
+                <Pressable
+                  key={option}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  className={`px-3.5 py-3 active:bg-brand-soft/60 ${
+                    selected ? 'bg-brand-soft' : 'bg-surface'
+                  }`}
+                  onPress={() => selectRecurrence(option)}
+                >
+                  <Text
+                    className={`font-sans-medium text-[15px] ${
+                      selected ? 'text-brand-dark' : 'text-ink'
+                    }`}
+                  >
+                    {RECURRENCE_LABELS[option]}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+
+        <View className="mt-4 flex-row items-center justify-between gap-3 rounded-compact border-[1.5px] border-brand-border bg-surface px-3.5 py-3">
+          <View className="min-w-0 flex-1">
+            <Text className="font-sans-medium text-[15px] text-ink">Tarea crítica</Text>
+            <Text className="mt-0.5 font-sans text-[12px] leading-[17px] text-ink-muted">
               Alerta al familiar si no se completa a los 20 minutos de la hora.
             </Text>
           </View>
-          <View
-            className={`h-6 w-6 items-center justify-center rounded-md border ${
-              draft.isCritical ? 'border-teal-600 bg-teal-600' : 'border-slate-300 bg-white'
-            }`}
-          >
-            {draft.isCritical ? <Text className="text-xs font-bold text-white">✓</Text> : null}
-          </View>
-        </Pressable>
-
-        {isFrequencyOpen ? (
-          <View className="mt-2 overflow-hidden rounded-xl border border-slate-200">
-            {RECURRENCE_OPTIONS.map((option) => (
-              <Pressable
-                key={option}
-                className={`px-3 py-3 active:bg-slate-100 ${
-                  option === draft.rule.recurrence ? 'bg-teal-50' : 'bg-white'
-                }`}
-                onPress={() => selectRecurrence(option)}
-              >
-                <Text className="text-base text-slate-900">{RECURRENCE_LABELS[option]}</Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
+          <AppSwitch
+            accessibilityLabel="Tarea crítica"
+            value={draft.isCritical}
+            onValueChange={(isCritical) => setDraft((current) => ({ ...current, isCritical }))}
+          />
+        </View>
 
         <RecurrenceFields
           key={draft.rule.recurrence}
@@ -195,29 +208,39 @@ export function RoutineFormSheet({
           today={today}
         />
 
-        {ruleError ? <Text className="mt-3 text-sm text-red-700">{ruleError}</Text> : null}
-
-        {errorMessage ? (
-          <Text className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
-            {errorMessage}
-          </Text>
+        {ruleError ? (
+          <Text className="mt-3 font-sans text-[12px] text-red-600">{ruleError}</Text>
         ) : null}
 
-        <View className="mt-5 flex-row gap-3">
-          <Pressable className={`flex-1 ${ui.secondaryButton}`} onPress={onClose}>
-            <Text className="text-base font-semibold text-slate-900">Cancelar</Text>
-          </Pressable>
-          <Pressable
-            className={`flex-1 ${ui.primaryButton}`}
+        {errorMessage ? (
+          <View
+            accessibilityRole="alert"
+            className="mt-4 rounded-compact border border-red-200 bg-red-50 px-3.5 py-2.5"
+          >
+            <AppText variant="body2" tone="danger">
+              {errorMessage}
+            </AppText>
+          </View>
+        ) : null}
+
+        <View className="mt-5 flex-row gap-3 pb-1">
+          <Button
+            label="Cancelar"
+            variant="outline"
+            size="md"
+            disabled={isSaving}
+            onPress={onClose}
+            className="flex-1"
+          />
+          <Button
+            label={isSaving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Añadir rutina'}
+            variant="primary"
+            size="md"
+            loading={isSaving}
             disabled={!canSubmit}
             onPress={() => onSubmit({ ...draft, title: draft.title.trim() })}
-          >
-            <Text
-              className={`text-base font-semibold ${canSubmit ? 'text-white' : 'text-slate-500'}`}
-            >
-              {isSaving ? 'Guardando…' : isEditing ? 'Guardar cambios' : 'Añadir rutina'}
-            </Text>
-          </Pressable>
+            className="flex-1"
+          />
         </View>
       </ScrollView>
     </BottomSheetModal>
