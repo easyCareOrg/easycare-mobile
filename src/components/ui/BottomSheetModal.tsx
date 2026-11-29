@@ -13,6 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTranslation } from 'react-i18next';
 import { palette, radii } from '@/theme';
 
 function getSlideOffset(): number {
@@ -40,7 +41,7 @@ export function BottomSheetModal({
   visible = true,
   onClose,
   dismissDisabled = false,
-  dismissLabel = 'Cerrar',
+  dismissLabel: dismissLabelProp,
   backdropColor = 'rgba(0, 0, 0, 0.48)',
   maxHeight = '92%',
   keyboardAvoiding = true,
@@ -48,6 +49,8 @@ export function BottomSheetModal({
   children,
 }: BottomSheetModalProps) {
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation('common');
+  const dismissLabel = dismissLabelProp ?? t('actions.close');
   const [slideAnim] = useState(() => new Animated.Value(getSlideOffset()));
 
   useEffect(() => {

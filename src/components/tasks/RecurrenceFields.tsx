@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Alert, Platform, Pressable, Text, View } from 'react-native';
 import { ChevronDown, Plus, X } from 'lucide-react-native';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { DatePickerField } from '@/components/tasks/DatePickerField';
-import { WEEKDAY_LABELS } from '@/constants/routines';
+import { weekdayLabel } from '@/constants/routines';
 import {
   ISO_WEEKDAYS,
   needsEndOfMonthQuestion,
@@ -21,15 +23,19 @@ interface RecurrenceFieldsProps {
 
 const MONTH_DAYS = Array.from({ length: 31 }, (_, index) => index + 1);
 
-function askEndOfMonth(day: number, onAnswer: (endOfMonth: boolean) => void) {
-  const message = `No todos los meses tienen día ${day}. ¿Quieres que sea todos los fines de mes?`;
+function askEndOfMonth(
+  t: TFunction<['activities', 'common']>,
+  day: number,
+  onAnswer: (endOfMonth: boolean) => void,
+) {
+  const message = t('recurrence.endOfMonthDialog.message', { day });
   if (Platform.OS === 'web') {
     onAnswer(window.confirm(message));
     return;
   }
-  Alert.alert('Fin de mes', message, [
-    { text: `No, solo el día ${day}`, onPress: () => onAnswer(false) },
-    { text: 'Sí, fin de mes', onPress: () => onAnswer(true) },
+  Alert.alert(t('recurrence.endOfMonthDialog.title'), message, [
+    { text: t('recurrence.endOfMonthDialog.onlyDay', { day }), onPress: () => onAnswer(false) },
+    { text: t('recurrence.endOfMonthDialog.endOfMonth'), onPress: () => onAnswer(true) },
   ]);
 }
 
@@ -94,6 +100,7 @@ function DropdownField({
 /** Fields that depend on the recurrence type, plus the validity period. */
 export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['activities', 'common']);
   const [isOpen, setOpen] = useState(false);
   const [pendingDate, setPendingDate] = useState<string | null>(null);
 
@@ -114,7 +121,7 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
       update({ monthDay: day, isEndOfMonth: false });
       return;
     }
-    askEndOfMonth(day, (endOfMonth) =>
+    askEndOfMonth(t, day, (endOfMonth) =>
       update(
         endOfMonth
           ? { monthDay: null, isEndOfMonth: true }
@@ -137,14 +144,14 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
     <View>
       {rule.recurrence === 'WEEKLY' ? (
         <>
-          <Label>Días de la semana *</Label>
+          <Label>{t('recurrence.fields.weekDaysLabel')}</Label>
           <DropdownField
             isPlaceholder={rule.weekDays.length === 0}
             onPress={() => setOpen((open) => !open)}
             text={
               rule.weekDays.length > 0
-                ? rule.weekDays.map((day) => WEEKDAY_LABELS[day]).join(', ')
-                : 'Elige los días'
+                ? rule.weekDays.map(weekdayLabel).join(', ')
+                : t('recurrence.fields.weekDaysPlaceholder')
             }
           />
           {isOpen ? (
@@ -152,7 +159,7 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
               {ISO_WEEKDAYS.map((day) => (
                 <Chip
                   key={day}
-                  label={WEEKDAY_LABELS[day]}
+                  label={weekdayLabel(day)}
                   onPress={() => toggleWeekday(day)}
                   selected={rule.weekDays.includes(day)}
                 />
@@ -164,16 +171,16 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
 
       {rule.recurrence === 'MONTHLY' ? (
         <>
-          <Label>Día del mes *</Label>
+          <Label>{t('recurrence.fields.monthDayLabel')}</Label>
           <DropdownField
             isPlaceholder={!rule.isEndOfMonth && rule.monthDay === null}
             onPress={() => setOpen((open) => !open)}
             text={
               rule.isEndOfMonth
-                ? 'Fin de mes'
+                ? t('recurrence.fields.endOfMonth')
                 : rule.monthDay !== null
-                  ? `Día ${rule.monthDay}`
-                  : 'Elige un día'
+                  ? t('recurrence.fields.monthDayValue', { day: rule.monthDay })
+                  : t('recurrence.fields.monthDayPlaceholder')
             }
           />
           {isOpen ? (
@@ -187,7 +194,7 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
                 />
               ))}
               <Chip
-                label="Fin de mes"
+                label={t('recurrence.fields.endOfMonth')}
                 onPress={() => {
                   setOpen(false);
                   update({ monthDay: null, isEndOfMonth: true });
@@ -202,7 +209,7 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
 
       {rule.recurrence === 'CUSTOM' ? (
         <>
-          <Label>Fechas *</Label>
+          <Label>{t('recurrence.fields.datesLabel')}</Label>
           {rule.specificDates.length > 0 ? (
             <View className="mb-2.5 flex-row flex-wrap gap-2">
               {rule.specificDates.map((date) => (
@@ -215,7 +222,9 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
                   </Text>
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={`Quitar fecha ${formatIsoDate(date)}`}
+                    accessibilityLabel={t('recurrence.fields.removeDateA11y', {
+                      date: formatIsoDate(date),
+                    })}
                     hitSlop={8}
                     onPress={() =>
                       update({
@@ -234,7 +243,7 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
               <DatePickerField
                 minimumDate={today}
                 onChange={setPendingDate}
-                placeholder="Elige una fecha"
+                placeholder={t('recurrence.fields.datePlaceholder')}
                 value={pendingDate}
               />
             </View>
@@ -256,7 +265,7 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
                   pendingDate ? 'text-white' : 'text-ink-muted'
                 }`}
               >
-                Añadir
+                {t('common:actions.add')}
               </Text>
             </Pressable>
           </View>
@@ -264,7 +273,7 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
       ) : (
         <View className="flex-row gap-3">
           <View className="flex-1">
-            <Label>Inicio *</Label>
+            <Label>{t('recurrence.fields.startLabel')}</Label>
             <DatePickerField
               minimumDate={today}
               onChange={(startDate) => update({ startDate })}
@@ -272,16 +281,16 @@ export function RecurrenceFields({ rule, onChange, today }: RecurrenceFieldsProp
             />
           </View>
           <View className="flex-1">
-            <Label>Fin (opcional)</Label>
+            <Label>{t('recurrence.fields.endLabel')}</Label>
             <DatePickerField
               onChange={(endDate) => update({ endDate })}
-              placeholder="Sin fecha de fin"
+              placeholder={t('recurrence.fields.noEndDate')}
               value={rule.endDate}
             />
             {rule.endDate ? (
               <Pressable className="mt-1.5 self-start" onPress={() => update({ endDate: null })}>
                 <Text className="font-sans-medium text-[13px] text-brand-dark">
-                  Quitar fecha de fin
+                  {t('recurrence.fields.removeEndDate')}
                 </Text>
               </Pressable>
             ) : null}

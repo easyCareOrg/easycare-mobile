@@ -2,6 +2,7 @@ import { isIsoDate } from '@/domain/recurrence';
 import { isValidTime } from '@/utils/time';
 import type { MedicationFormat } from '@/constants/medication';
 import { FORMAT_OPTIONS } from '@/constants/medication';
+import { t } from '@/i18n/core';
 
 export type MedicationDraft = {
   name: string;
@@ -49,15 +50,17 @@ export function validateMedication(draft: MedicationDraft): FormErrors<Medicatio
   const errors: FormErrors<MedicationDraft> = {};
   const name = draft.name.trim();
   if (name.length === 0) {
-    errors.name = 'Escribe el nombre comercial del medicamento.';
+    errors.name = t('medication:validation.nameRequired');
   } else if (name.length > MAX_NAME_LENGTH) {
-    errors.name = `El nombre no puede superar los ${MAX_NAME_LENGTH} caracteres.`;
+    errors.name = t('medication:validation.nameTooLong', { max: MAX_NAME_LENGTH });
   }
   if (draft.activeIngredient.trim().length > MAX_NAME_LENGTH) {
-    errors.activeIngredient = `El principio activo no puede superar los ${MAX_NAME_LENGTH} caracteres.`;
+    errors.activeIngredient = t('medication:validation.activeIngredientTooLong', {
+      max: MAX_NAME_LENGTH,
+    });
   }
   if (!FORMAT_OPTIONS.includes(draft.format)) {
-    errors.format = 'Elige el formato del medicamento.';
+    errors.format = t('medication:validation.formatRequired');
   }
   return errors;
 }
@@ -66,51 +69,54 @@ export function validatePrescription(draft: PrescriptionDraft): FormErrors<Presc
   const errors: FormErrors<PrescriptionDraft> = {};
 
   if (!draft.medicationId) {
-    errors.medicationId = 'Elige un medicamento.';
+    errors.medicationId = t('medication:validation.medicationRequired');
   }
 
   const dose = draft.dose.trim();
   const parsed = parseDose(dose);
   if (dose.length === 0) {
-    errors.dose = 'Escribe la dosis a administrar, por ejemplo 10 mg.';
+    errors.dose = t('medication:validation.doseRequired');
   } else if (/^-|^0+([.,]0*)?(\s|$)/.test(dose)) {
-    errors.dose = 'La dosis debe ser mayor que cero.';
+    errors.dose = t('medication:validation.dosePositive');
   } else if (!parsed) {
-    errors.dose =
-      'La dosis debe llevar un número y su unidad, por ejemplo 10 mg o 0,5 comprimidos.';
+    errors.dose = t('medication:validation.doseFormat');
   } else if (parsed.amount <= 0) {
-    errors.dose = 'La dosis debe ser mayor que cero.';
+    errors.dose = t('medication:validation.dosePositive');
   } else if (parsed.unit.length > MAX_UNIT_LENGTH) {
-    errors.dose = `La unidad no puede superar los ${MAX_UNIT_LENGTH} caracteres.`;
+    errors.dose = t('medication:validation.unitTooLong', { max: MAX_UNIT_LENGTH });
   }
 
   const frequency = draft.frequencyHours.trim();
   if (frequency.length === 0) {
-    errors.frequencyHours = 'Elige cada cuántas horas se toma.';
+    errors.frequencyHours = t('medication:validation.frequencyRequired');
   } else if (!/^\d+$/.test(frequency) || Number(frequency) < 1) {
-    errors.frequencyHours = 'La frecuencia debe ser un número entero de horas, mayor que cero.';
+    errors.frequencyHours = t('medication:validation.frequencyInteger');
   } else if (Number(frequency) > MAX_FREQUENCY_HOURS) {
-    errors.frequencyHours = `La frecuencia no puede superar las ${MAX_FREQUENCY_HOURS} horas.`;
+    errors.frequencyHours = t('medication:validation.frequencyTooHigh', {
+      max: MAX_FREQUENCY_HOURS,
+    });
   }
 
   if (!isValidTime(draft.intakeTime)) {
-    errors.intakeTime = 'La hora de toma no es válida.';
+    errors.intakeTime = t('medication:validation.intakeTimeInvalid');
   }
 
   if (!draft.startDate || !isIsoDate(draft.startDate)) {
-    errors.startDate = 'La fecha de inicio no es válida.';
+    errors.startDate = t('medication:validation.startDateInvalid');
   }
 
   if (draft.endDate) {
     if (!isIsoDate(draft.endDate)) {
-      errors.endDate = 'La fecha de fin no es válida.';
+      errors.endDate = t('medication:validation.endDateInvalid');
     } else if (draft.startDate && draft.endDate < draft.startDate) {
-      errors.endDate = 'La fecha de fin no puede ser anterior al inicio.';
+      errors.endDate = t('medication:validation.endDateBeforeStart');
     }
   }
 
   if (draft.instructions.trim().length > MAX_INSTRUCTIONS_LENGTH) {
-    errors.instructions = `Las instrucciones no pueden superar los ${MAX_INSTRUCTIONS_LENGTH} caracteres.`;
+    errors.instructions = t('medication:validation.instructionsTooLong', {
+      max: MAX_INSTRUCTIONS_LENGTH,
+    });
   }
 
   return errors;

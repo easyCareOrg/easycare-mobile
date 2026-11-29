@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { AlertCircle, RefreshCw, Wifi, WifiOff, X } from 'lucide-react-native';
 import { vars } from 'nativewind';
+import { useTranslation } from 'react-i18next';
 import { AppText, Button } from '@/components/ds';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { ColdStartNotice } from '@/components/ui/ColdStartNotice';
 import { useColdStartStatus } from '@/hooks/useColdStartStatus';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { useSyncStatus } from '@/sync/SyncProvider';
 import { getSyncPresentation, type SyncBadgeKind } from '@/sync/statusPresentation';
 import { iconStrokes, useRoleTheme } from '@/theme';
@@ -25,6 +27,7 @@ function SyncStatusIcon({ kind, color }: { kind: SyncBadgeKind; color: string })
 /** `variant` se conserva por compatibilidad; el badge es siempre solo icono circular. */
 export function SyncStatusBadge(_props?: { variant?: 'full' | 'compact' }) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('common');
   const cssVarsStyle = useMemo(() => vars(theme.cssVariables), [theme]);
   const state = useSyncStatus();
   const coldStart = useColdStartStatus();
@@ -50,9 +53,9 @@ export function SyncStatusBadge(_props?: { variant?: 'full' | 'compact' }) {
 
   const spinning = presentation.kind === 'checking' || presentation.kind === 'syncing';
   const wakingServer = coldStart.isWakingUp && spinning;
-  const badgeLabel = wakingServer ? 'Despertando…' : presentation.label;
+  const badgeLabel = wakingServer ? t('sync.badge.wakingUp') : presentation.label;
   const serverLabel = wakingServer
-    ? `Iniciando tras inactividad (${coldStart.elapsedSeconds}s)…`
+    ? t('sync.server.wakingUp', { seconds: coldStart.elapsedSeconds })
     : presentation.serverLabel;
   const showCount =
     state.pendingCount !== null &&
@@ -66,8 +69,11 @@ export function SyncStatusBadge(_props?: { variant?: 'full' | 'compact' }) {
     <>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Estado: ${badgeLabel}. ${presentation.pendingLabel}. Mostrar detalles.`}
-        accessibilityHint="Abre el estado de conexión y sincronización"
+        accessibilityLabel={t('sync.a11y.badgeLabel', {
+          status: badgeLabel,
+          pending: presentation.pendingLabel,
+        })}
+        accessibilityHint={t('sync.a11y.badgeHint')}
         accessibilityState={{ expanded: detailsOpen }}
         accessibilityLiveRegion="polite"
         hitSlop={6}
@@ -92,7 +98,7 @@ export function SyncStatusBadge(_props?: { variant?: 'full' | 'compact' }) {
       <BottomSheetModal
         visible={detailsOpen}
         onClose={() => setDetailsOpen(false)}
-        dismissLabel="Cerrar detalles de sincronización"
+        dismissLabel={t('sync.details.close')}
         maxHeight="85%"
         keyboardAvoiding={false}
         sheetStyle={{ paddingTop: 14 }}
@@ -106,11 +112,11 @@ export function SyncStatusBadge(_props?: { variant?: 'full' | 'compact' }) {
 
           <View className="flex-row items-center gap-2 border-b border-brand-border/40 pb-3">
             <AppText variant="subtitle" tone="ink" accessibilityRole="header" className="flex-1">
-              Conexión y sincronización
+              {t('sync.details.title')}
             </AppText>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Cerrar detalles de sincronización"
+              accessibilityLabel={t('sync.details.close')}
               className="h-11 w-11 items-center justify-center rounded-full bg-card-gray active:opacity-75"
               style={{ minHeight: 44, minWidth: 44 }}
               onPress={() => setDetailsOpen(false)}
@@ -126,16 +132,16 @@ export function SyncStatusBadge(_props?: { variant?: 'full' | 'compact' }) {
             showsVerticalScrollIndicator={false}
           >
             <ColdStartNotice />
-            <Detail label="Dispositivo" value={presentation.deviceLabel} />
-            <Detail label="Servidor" value={serverLabel} />
-            <Detail label="Sincronización" value={presentation.phaseLabel} />
-            <Detail label="Datos locales" value={presentation.pendingLabel} />
+            <Detail label={t('sync.details.device')} value={presentation.deviceLabel} />
+            <Detail label={t('sync.details.server')} value={serverLabel} />
+            <Detail label={t('sync.details.sync')} value={presentation.phaseLabel} />
+            <Detail label={t('sync.details.localData')} value={presentation.pendingLabel} />
             <Detail
-              label="Última sincronización correcta"
+              label={t('sync.details.lastSync')}
               value={
                 state.lastSyncedAt === null
-                  ? 'Todavía no se ha completado ninguna'
-                  : new Date(state.lastSyncedAt).toLocaleString('es-ES', {
+                  ? t('sync.details.neverSynced')
+                  : new Date(state.lastSyncedAt).toLocaleString(getDateBcp47Tag(), {
                       day: '2-digit',
                       month: '2-digit',
                       year: 'numeric',
@@ -160,7 +166,9 @@ export function SyncStatusBadge(_props?: { variant?: 'full' | 'compact' }) {
               fullWidth
               loading={state.status === 'syncing'}
               disabled={state.status === 'syncing'}
-              label={state.status === 'syncing' ? 'Sincronizando…' : 'Reintentar'}
+              label={
+                state.status === 'syncing' ? t('sync.details.syncingButton') : t('actions.retry')
+              }
               leftIcon={
                 <RefreshCw
                   color={theme.brand.onPrimary}

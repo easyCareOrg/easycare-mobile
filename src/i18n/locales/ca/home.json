@@ -1,0 +1,160 @@
+{
+  "loadingHome": "Carregant l'inici…",
+  "loadingCare": "Carregant la informació de cura…",
+  "greeting": {
+    "default": "Hola",
+    "withName": "Hola, {{name}}"
+  },
+  "toasts": {
+    "taskCompleted": "Tasca registrada com a completada.",
+    "taskSkipped": "Tasca registrada com a omesa.",
+    "selectElderlyBeforeSaving": "Selecciona una persona major abans de guardar.",
+    "vitalSaved": "Constant registrada correctament.",
+    "vitalSaveFailed": "Error en guardar la constant.",
+    "incidentSaved": "Incidència registrada correctament.",
+    "incidentSaveFailed": "Error en guardar la incidència.",
+    "handoverSaved": "Relleu de torn guardat en el dispositiu.",
+    "handoverSaveFailed": "Error en guardar el relleu de torn.",
+    "circleCreated": "Nou cercle de cura creat.",
+    "medicalRecordUpdated": "Fitxa mèdica actualitzada.",
+    "joinedCircle": "T'has unit al cercle de {{name}}."
+  },
+  "profileCard": {
+    "seniorLabel": "Persona major",
+    "age_one": "{{count}} any",
+    "age_other": "{{count}} anys",
+    "ageUnknown": "Edat no consta",
+    "bloodType": "Grup {{bloodType}}",
+    "bloodTypeUnknown": "Grup: no consta",
+    "editA11y": "Editar la fitxa mèdica de {{name}}",
+    "allergiesLabel": "Al·lèrgies: ",
+    "allergiesUnknown": "Al·lèrgies: no hi consta informació."
+  },
+  "empty": {
+    "titleCoordinator": "Encara no hi ha cap persona associada",
+    "titleCaregiver": "No tens persones assignades",
+    "description": "Crea un cercle de cura nou per a un familiar major o uneix-te a un d'existent amb un codi QR o un codi temporal.",
+    "addPerson": "Afegir persona",
+    "addPersonA11y": "Afegir persona major",
+    "join": "Unir-me (QR / Codi)",
+    "joinA11y": "Unir-me amb codi o QR"
+  },
+  "emergency": {
+    "title": "Fitxa d'emergència",
+    "subtitle": "Dades per a urgències · Funciona sense connexió",
+    "a11yLabel": "Fitxa d'emergència de {{name}}",
+    "a11yHint": "Dades per a urgències. Funciona sense connexió."
+  },
+  "medication": {
+    "title": "Pròxima medicació",
+    "goTo": "Anar a medicació",
+    "empty": "Hui no hi ha preses programades.",
+    "unavailable": "Medicament no disponible",
+    "everyHours": "Cada {{hours}} h",
+    "exceptionA11y": "{{name}}, {{status}}. Vore el detall del registre",
+    "recordA11y": "Registrar la presa de {{name}} de les {{time}}",
+    "alreadyRecordedA11y": "{{name}} ja registrada com a {{status}}",
+    "noteLabel": "Nota: "
+  },
+  "tasks": {
+    "title": "Tasques pendents",
+    "seeAll": "Vore totes les activitats",
+    "empty": "Hui no hi ha activitats programades.",
+    "status": {
+      "completed": "completada",
+      "skipped": "omesa",
+      "pending": "pendent"
+    },
+    "markCompletedA11y": "Marcar {{title}} com a completada",
+    "alreadyCompletedA11y": "{{title}} ja completada"
+  },
+  "logbook": {
+    "title": "Bitàcola",
+    "goTo": "Anar a la bitàcola",
+    "subtitleDualRole": "Registre i seguiment de {{name}}",
+    "subtitleCaregiver": "Explica com està {{name}}",
+    "subtitleCoordinator": "Últim registre de {{name}}",
+    "quickActions": {
+      "vitals": "Constants",
+      "recordAudio": "Gravar un àudio",
+      "incident": "Incidència",
+      "medication": "Medicació"
+    },
+    "noVitals": "Encara no hi ha constants registrades per a {{name}}."
+  },
+  "handoverAudio": {
+    "title": "Últim àudio de relleu",
+    "available": "Àudio disponible",
+    "availableWithDuration": "Àudio disponible · {{duration}}",
+    "today": "Hui",
+    "yesterday": "Ahir",
+    "processing": "Processant el relleu…",
+    "openDetailA11y": "Vore el detall del relleu de torn",
+    "offlineError": "Sense connexió per a reproduir l'àudio remot.",
+    "pauseA11y": "Pausar l'últim àudio de relleu",
+    "playA11y": "Reproduir l'últim àudio de relleu",
+    "pause": "Pausar",
+    "listen": "Escoltar",
+    "recordFirstA11y": "Gravar el primer àudio de relleu",
+    "empty": "Encara no hi ha àudios registrats. Prem per a gravar-ne un."
+  },
+  "header": {
+    "activeElderlyA11y": "Persona major activa: {{name}}. Prem per a canviar.",
+    "linkOrAddElderlyA11y": "Vincular o afegir una persona major",
+    "addCircle": "Afegir cercle",
+    "familyChatA11y": "Xat familiar",
+    "familyChatUnreadA11y": "Xat familiar, {{count}} sense llegir",
+    "notificationsA11y": "Notificacions",
+    "notificationsUnreadA11y": "Notificacions, {{count}} sense llegir",
+    "variants": {
+      "compact": "Opció 1 · Compacte (actual)",
+      "centeredBrand": "Opció 2 · Marca centrada + fila actual",
+      "brandActionsTop": "Opció 3 · Marca + icones / Píndola de cura"
+    }
+  },
+  "shell": {
+    "tabs": {
+      "home": "Inici",
+      "activities": "Activitats",
+      "health": "Salut",
+      "logbook": "Bitàcola",
+      "profile": "Perfil"
+    },
+    "titles": {
+      "careCircle": "Cercle de cura",
+      "notifications": "Notificacions",
+      "familyChat": "Xat familiar",
+      "emergencyCard": "Fitxa d'emergència",
+      "handoverDetail": "Relleu",
+      "prescriptionScan": "Escaneig de recepta",
+      "weeklyReport": "Informes setmanals",
+      "shifts": "Visites i torns"
+    },
+    "switcher": {
+      "dismiss": "Tancar el selector de persona major",
+      "title": "Canviar de persona major",
+      "subtitle": "Selecciona el cercle de cura actiu en l'aplicació",
+      "empty": "Encara no tens cap persona major vinculada. Crea un cercle nou o uneix-te amb un codi d'invitació.",
+      "coordinatorChip": "Coordinador",
+      "caregiverChip": "Cuidador",
+      "familyChat": "Xat familiar",
+      "familyChatA11y": "Obrir el xat familiar del cercle actiu",
+      "manageMembers": "Gestionar els membres del cercle actiu",
+      "manageMembersA11y": "Gestionar els membres i permisos del cercle actual",
+      "addPerson": "Afegir persona",
+      "addPersonA11y": "Afegir una persona major nova",
+      "join": "Unir-me (QR)",
+      "joinA11y": "Unir-me a un altre cercle amb codi o QR"
+    },
+    "linking": {
+      "checkingA11y": "Comprovant la teua vinculació",
+      "checkingShort": "Comprovant",
+      "checking": "Comprovant la teua vinculació…",
+      "needsConnection": "Cal connexió per a comprovar la teua vinculació.",
+      "syncError": "No s'ha pogut comprovar la teua vinculació. Torna-ho a intentar.",
+      "retryA11y": "Tornar a comprovar la vinculació",
+      "inactive": "La teua vinculació no està activa. Demana al teu coordinador familiar una invitació nova i introdueix el codi ací.",
+      "enterCode": "Introduir codi d'invitació"
+    }
+  }
+}

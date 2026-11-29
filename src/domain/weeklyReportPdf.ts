@@ -5,6 +5,9 @@
  *
  * La numeración de páginas no va aquí: se añade después, sobre el PDF generado.
  */
+import { formatVitalUnit } from '@/domain/logbook';
+import { getAppLanguage, t } from '@/i18n/core';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { palette } from '@/theme/tokens';
 import type {
   DoseRecord,
@@ -50,21 +53,20 @@ export function escapeHtml(value: string): string {
 
 /** "Informe_Carmen_Lopez_26oct-1nov.pdf": sin tildes, espacios ni caracteres no seguros. */
 export function weeklyReportPdfFileName(elderlyName: string, rangeLabel: string): string {
-  const name = elderlyName
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+  const stripDiacritics = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const name = stripDiacritics(elderlyName)
     .trim()
     .replace(/\s+/g, '_')
     .replace(/[^A-Za-z0-9_]/g, '');
-  const range = rangeLabel
+  const range = stripDiacritics(rangeLabel)
     .replace(/\s+/g, '')
     .replace('–', '-')
     .replace(/[^A-Za-z0-9-]/g, '');
-  return `Informe_${name}_${range}.pdf`;
+  return `${t('weeklyReport:pdf.fileNamePrefix')}_${name}_${range}.pdf`;
 }
 
 function formatDay(epochMs: number): string {
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(getDateBcp47Tag(), {
     timeZone: TIME_ZONE,
     weekday: 'short',
     day: 'numeric',
@@ -73,7 +75,7 @@ function formatDay(epochMs: number): string {
 }
 
 function formatTime(epochMs: number): string {
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(getDateBcp47Tag(), {
     timeZone: TIME_ZONE,
     hour: '2-digit',
     minute: '2-digit',
@@ -82,7 +84,7 @@ function formatTime(epochMs: number): string {
 }
 
 function formatGenerated(epochMs: number): string {
-  return new Intl.DateTimeFormat('es-ES', {
+  return new Intl.DateTimeFormat(getDateBcp47Tag(), {
     timeZone: TIME_ZONE,
     day: 'numeric',
     month: 'short',
@@ -96,12 +98,12 @@ function formatGenerated(epochMs: number): string {
 function vitalValue(average: VitalAverage): string {
   const value =
     average.secondary === null ? `${average.primary}` : `${average.primary}/${average.secondary}`;
-  return `${value} ${average.unit}`;
+  return `${value} ${formatVitalUnit(average.unit)}`;
 }
 
 function doseStatusText(dose: DoseRecord, labels: WeeklyReportPdfLabels): string {
   if (dose.outcome === 'PENDING') {
-    return 'Sin registrar';
+    return escapeHtml(t('weeklyReport:shared.doseUnrecorded'));
   }
   const status = labels.doseStatus[dose.outcome] ?? dose.outcome;
   return dose.reason ? `${status} · “${escapeHtml(dose.reason)}”` : status;
@@ -110,7 +112,7 @@ function doseStatusText(dose: DoseRecord, labels: WeeklyReportPdfLabels): string
 function incidentHtml(incident: IncidentRecord, labels: WeeklyReportPdfLabels): string {
   const style = labels.severity[incident.severity] ?? labels.severity.LOW;
   const attention = incident.requiresMedicalAttention
-    ? '<span class="attention">Atención médica</span>'
+    ? `<span class="attention">${escapeHtml(t('weeklyReport:shared.medicalAttention'))}</span>`
     : '';
   const type = labels.incidentType[incident.type] ?? incident.type;
   return `
@@ -141,20 +143,25 @@ function sectionHtml(title: string, body: string): string {
 
 function tasksHtml(report: WeeklyReport): string {
   const { tasks } = report;
+  const title = t('weeklyReport:shared.tasks');
   if (tasks.scheduled === 0) {
     return sectionHtml(
-      'Tareas',
-      '<div class="card"><p class="muted">Sin tareas programadas</p></div>',
+      title,
+      `<div class="card"><p class="muted">${escapeHtml(t('weeklyReport:shared.noTasks'))}</p></div>`,
     );
   }
-  const extras = [
-    tasks.skipped > 0 ? `${tasks.skipped} saltadas` : null,
-    tasks.unrecorded > 0 ? `${tasks.unrecorded} sin registrar` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const extras = escapeHtml(
+    [
+      tasks.skipped > 0 ? t('weeklyReport:shared.skipped', { total: tasks.skipped }) : null,
+      tasks.unrecorded > 0
+        ? t('weeklyReport:shared.unrecorded', { total: tasks.unrecorded })
+        : null,
+    ]
+      .filter(Boolean)
+      .join(' · '),
+  );
   return sectionHtml(
-    'Tareas',
+    title,
     `<div class="card">
        <p class="big">${tasks.completed}/${tasks.scheduled} <span class="muted">· ${tasks.percent}%</span></p>
        ${extras ? `<p class="muted">${extras}</p>` : ''}
@@ -164,14 +171,15 @@ function tasksHtml(report: WeeklyReport): string {
 
 function medicationHtml(report: WeeklyReport, labels: WeeklyReportPdfLabels): string {
   const { medication } = report;
+  const title = t('weeklyReport:shared.medication');
   const summary =
     medication.scheduled === 0
       ? sectionHtml(
-          'Medicación',
-          '<div class="card"><p class="muted">Sin dosis programadas</p></div>',
+          title,
+          `<div class="card"><p class="muted">${escapeHtml(t('weeklyReport:shared.noDoses'))}</p></div>`,
         )
       : sectionHtml(
-          'Medicación',
+          title,
           `<div class="card">
              <p class="big">${medication.administered}/${medication.scheduled} <span class="muted">· ${medication.percent}%</span></p>
            </div>`,
@@ -180,11 +188,17 @@ function medicationHtml(report: WeeklyReport, labels: WeeklyReportPdfLabels): st
     return summary;
   }
   const doses = medication.notAdministered.map((dose) => doseHtml(dose, labels)).join('');
-  return summary + sectionHtml(`Dosis omitidas (${medication.notAdministered.length})`, doses);
+  return (
+    summary +
+    sectionHtml(
+      t('weeklyReport:pdf.omittedDoses', { total: medication.notAdministered.length }),
+      doses,
+    )
+  );
 }
 
 function formatVitalCount(count: number): string {
-  return count === 1 ? '1 medición' : `Media de ${count}`;
+  return t('weeklyReport:shared.vitalCount', { count });
 }
 
 function vitalsHtml(report: WeeklyReport, labels: WeeklyReportPdfLabels): string {
@@ -201,7 +215,7 @@ function vitalsHtml(report: WeeklyReport, labels: WeeklyReportPdfLabels): string
         </div>`,
     )
     .join('');
-  return sectionHtml('Constantes vitales · media', `<div class="vitals-grid">${tiles}</div>`);
+  return sectionHtml(t('weeklyReport:pdf.vitals'), `<div class="vitals-grid">${tiles}</div>`);
 }
 
 function incidentsHtml(report: WeeklyReport, labels: WeeklyReportPdfLabels): string {
@@ -209,13 +223,13 @@ function incidentsHtml(report: WeeklyReport, labels: WeeklyReportPdfLabels): str
     return '';
   }
   const items = report.incidents.map((incident) => incidentHtml(incident, labels)).join('');
-  return sectionHtml(`Incidencias (${report.incidents.length})`, items);
+  return sectionHtml(t('weeklyReport:pdf.incidents', { total: report.incidents.length }), items);
 }
 
 function summaryHtml(report: WeeklyReport): string {
   const lines = report.summary.map((line) => `<li>${escapeHtml(line)}</li>`).join('');
   return sectionHtml(
-    'Resumen de la semana',
+    t('weeklyReport:shared.summaryTitle'),
     `<div class="summary-box"><ul class="summary">${lines}</ul></div>`,
   );
 }
@@ -264,7 +278,7 @@ export function buildWeeklyReportHtml(input: WeeklyReportPdfInput): string {
   ].join('');
 
   return `<!doctype html>
-<html lang="es">
+<html lang="${getAppLanguage()}">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -273,9 +287,9 @@ export function buildWeeklyReportHtml(input: WeeklyReportPdfInput): string {
 <body>
   <header>
     <div class="brand">${logo}<span>easyCare</span></div>
-    <div class="meta">Generado ${formatGenerated(input.generatedAt)}</div>
+    <div class="meta">${escapeHtml(t('weeklyReport:shared.generated', { date: formatGenerated(input.generatedAt) }))}</div>
   </header>
-  <h1>Informe semanal de cuidados</h1>
+  <h1>${escapeHtml(t('weeklyReport:pdf.title'))}</h1>
   <p class="subtitle">${escapeHtml(input.elderlyName)} · ${escapeHtml(input.rangeLabel)}</p>
   ${body}
 </body>

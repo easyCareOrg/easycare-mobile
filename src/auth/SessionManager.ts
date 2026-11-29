@@ -1,4 +1,5 @@
 import type { AuthResponse, AuthUser } from '@/api/types';
+import { t } from '@/i18n/core';
 
 export type SessionPhase = 'signedOut' | 'authenticated' | 'reauthRequired' | 'closing';
 export type SessionSnapshot = {
@@ -68,7 +69,7 @@ function extractErrorMessage(error: unknown): string {
   if (error instanceof Error && error.message.trim().length > 0) {
     return error.message;
   }
-  return 'No se pudieron subir los cambios pendientes al servidor. Se ha cancelado el cierre de sesión para proteger tus datos.';
+  return t('auth:logout.uploadFailedProtected');
 }
 
 function authUserFromResponse(response: AuthResponse): AuthUser {
@@ -157,9 +158,7 @@ export class SessionManager {
     if (this.dependencies.syncOnce) {
       const ok = await this.dependencies.syncOnce();
       if (!ok) {
-        throw new Error(
-          'No se pudieron subir los cambios pendientes al servidor. Se ha cancelado el cierre de sesión.',
-        );
+        throw new Error(t('auth:logout.uploadFailed'));
       }
     }
   }
@@ -176,12 +175,12 @@ export class SessionManager {
       } else if (owner || token || refreshToken || user) {
         this.update({
           phase: 'reauthRequired',
-          message: 'Inicia sesión para recuperar tus datos locales.',
+          message: t('auth:session.restoreReauth'),
         });
       }
     } catch {
       this.update({
-        message: 'No se pudo restaurar la sesión. Los datos locales no se han borrado.',
+        message: t('auth:session.restoreFailed'),
       });
     } finally {
       this.update({ isLoading: false });
@@ -189,8 +188,8 @@ export class SessionManager {
   }
 
   async signIn(response: AuthResponse): Promise<void> {
-    if (this.transition) throw new Error('Espera a que termine la operación de sesión.');
-    if (this.snapshot.phase === 'authenticated') throw new Error('Ya hay una sesión iniciada.');
+    if (this.transition) throw new Error(t('auth:session.operationInProgress'));
+    if (this.snapshot.phase === 'authenticated') throw new Error(t('auth:session.alreadySignedIn'));
     // Finish any refresher-driven invalidation before ownership/token writes.
     if (this.invalidation) {
       await this.invalidation;
@@ -208,12 +207,9 @@ export class SessionManager {
           ))
         ) {
           this.update({
-            message:
-              'Se han conservado los datos. Entra con su cuenta original o confirma su descarte.',
+            message: t('auth:session.dataKept'),
           });
-          throw new Error(
-            'Los datos locales pendientes se han conservado; no se ha cambiado de cuenta.',
-          );
+          throw new Error(t('auth:session.accountNotSwitched'));
         }
         await this.dependencies.resetDatabase();
       }
@@ -351,8 +347,7 @@ export class SessionManager {
       refreshToken: null,
       user: null,
       isLoggingOut: false,
-      message:
-        'Tu sesión ha caducado. Vuelve a entrar con la misma cuenta; los pendientes se conservan.',
+      message: t('auth:session.expired'),
     });
     await this.dependencies.setLocked(true);
     await this.dependencies.clearSession();
@@ -430,13 +425,10 @@ export class SessionManager {
       // 2. Con conexión (online)
       if (hasPending) {
         if (!previous.accessToken) {
-          this.restoreActiveSession(
-            previous,
-            'Inicia sesión para sincronizar tus cambios pendientes antes de salir.',
-          );
+          this.restoreActiveSession(previous, t('auth:logout.signInToSync'));
           return {
             status: 'aborted_sync_error',
-            message: 'Tu sesión había caducado y hay cambios pendientes sin sincronizar.',
+            message: t('auth:logout.expiredWithPending'),
           };
         }
 
@@ -448,10 +440,7 @@ export class SessionManager {
             return { status: 'blocked_offline' };
           }
           const errorMessage = extractErrorMessage(error);
-          this.restoreActiveSession(
-            previous,
-            'No se pudo sincronizar antes de salir. Los cambios pendientes se conservan.',
-          );
+          this.restoreActiveSession(previous, t('auth:logout.syncBeforeExitFailed'));
           return {
             status: 'aborted_sync_error',
             message: errorMessage,
@@ -460,8 +449,7 @@ export class SessionManager {
 
         const stillPending = await this.checkHasUnsyncedChanges();
         if (stillPending) {
-          const pendingMessage =
-            'Quedan registros pendientes que no se han podido subir al servidor. Se ha cancelado el cierre de sesión.';
+          const pendingMessage = t('auth:logout.stillPending');
           this.restoreActiveSession(previous, pendingMessage);
           return {
             status: 'aborted_sync_error',
@@ -482,13 +470,12 @@ export class SessionManager {
         refreshToken: null,
         user: null,
         isLoggingOut: false,
-        message:
-          'No se pudo completar el cierre. Los datos locales se conservan hasta poder comprobarlos.',
+        message: t('auth:logout.incompleteDataKept'),
       });
       console.warn('[session] Logout could not finish', error);
       return {
         status: 'aborted_sync_error',
-        message: 'No se pudo completar el cierre de sesión.',
+        message: t('auth:logout.failed'),
       };
     });
 
@@ -514,8 +501,7 @@ export class SessionManager {
         refreshToken: null,
         user: null,
         isLoggingOut: false,
-        message:
-          'No se pudo completar el cierre forzoso. Los datos locales se conservan hasta poder comprobarlos.',
+        message: t('auth:logout.forceIncompleteDataKept'),
       });
       console.warn('[session] Force logout could not finish', error);
     });

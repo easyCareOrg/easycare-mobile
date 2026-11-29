@@ -1,0 +1,71 @@
+{
+  "errors": {
+    "emptyMessage": "El missatge no pot estar buit.",
+    "imageTooLarge": "La imatge és massa gran. Prova amb una altra més lleugera.",
+    "imageReadFailed": "No s'ha pogut llegir la imatge",
+    "loadImageTitle": "No s'ha pogut carregar la imatge",
+    "sendTitle": "No s'ha pogut enviar",
+    "deleteTitle": "No s'ha pogut eliminar",
+    "tryAgain": "Torna-ho a intentar."
+  },
+  "permission": {
+    "title": "Cal permís",
+    "camera": "Activa l'accés a la càmera per a enviar fotos.",
+    "gallery": "Activa l'accés a la galeria per a enviar fotos."
+  },
+  "toast": {
+    "deleted": "Missatge eliminat."
+  },
+  "bubble": {
+    "you": "Tu",
+    "textA11y": "{{author}}: {{body}}",
+    "imageA11y": "{{author}}: imatge",
+    "imageWithCaptionA11y": "{{author}}: imatge, {{caption}}",
+    "deleteHint": "Mantín premut per a eliminar este missatge",
+    "enlargeImage": "Ampliar la imatge",
+    "uploading": "Pujant…"
+  },
+  "screen": {
+    "title": "Xat familiar",
+    "selectCircle": "Selecciona un cercle actiu per a xatejar",
+    "noCircle": {
+      "title": "Sense cercle actiu",
+      "body": "Crea un cercle de cura o unix-te a un d'existent per a compartir missatges i fotos amb l'equip.",
+      "goToCareCircle": "Anar a Cercle de cura"
+    },
+    "circleOf": "Cercle de {{name}}",
+    "circleMessages": "Missatges del cercle",
+    "loading": "Carregant missatges…",
+    "empty": {
+      "title": "Encara no hi ha missatges",
+      "body": "Escriu el primer o comparteix una foto amb el cercle de cura."
+    },
+    "closeImage": "Tancar la imatge"
+  },
+  "composer": {
+    "removeImage": "Llevar la imatge",
+    "captionHint": "Peu de foto opcional. S'enviarà al cercle juntament amb la imatge.",
+    "attachImage": "Adjuntar imatge",
+    "captionPlaceholder": "Afig un peu de foto…",
+    "messagePlaceholder": "Escriu un missatge…",
+    "send": "Enviar missatge",
+    "deleteHint": "Mantín premut un missatge teu per a eliminar-lo"
+  },
+  "attach": {
+    "closeA11y": "Tancar el selector d'origen de la foto",
+    "title": "Enviar foto",
+    "subtitle": "Tria des d'on compartir una imatge amb el cercle",
+    "gallery": "Triar de la galeria",
+    "camera": "Fer una foto"
+  },
+  "delete": {
+    "photoPreview": "Foto · {{caption}}",
+    "photoSent": "Foto enviada al cercle",
+    "closeA11y": "Tancar la confirmació d'esborrat del missatge",
+    "title": "Vols eliminar el missatge?",
+    "body": "Este missatge s'eliminarà per a tot el cercle de cura.",
+    "confirmA11y": "Confirmar l'eliminació del missatge",
+    "deleting": "Eliminant…",
+    "confirm": "Eliminar missatge"
+  }
+}

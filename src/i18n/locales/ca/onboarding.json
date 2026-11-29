@@ -1,0 +1,326 @@
+{
+  "header": {
+    "stepOf": "Pas {{step}} de {{total}}",
+    "backToPreviousStep": "Tornar al pas anterior",
+    "backToPreviousMenu": "Tornar al menú anterior"
+  },
+  "accountFooter": {
+    "signedInAs": "Sessió iniciada com a",
+    "userFallback": "Usuari d'easyCare",
+    "deleteAccountA11y": "Esborrar el compte",
+    "delete": "Esborrar",
+    "deleting": "Esborrant…",
+    "logoutA11y": "Tancar la sessió",
+    "logout": "Eixir",
+    "loggingOut": "Tancant…"
+  },
+  "welcome": {
+    "greeting": "Hola",
+    "greetingWithName": "Hola, {{name}}",
+    "question": "Com vols començar?",
+    "createCircle": {
+      "title": "Vull organitzar la cura d'un familiar",
+      "hint": "Crear la fitxa de la persona major i convidar familiars o cuidadors."
+    },
+    "joinCircle": {
+      "title": "M'han convidat a un cercle / Soc cuidador",
+      "hint": "Introduir un codi d'invitació, escanejar un QR o anar a la sala d'espera."
+    },
+    "help": {
+      "a11y": "Necessites ajuda? Fes clic per a saber-ne més",
+      "prefix": "Necessites ajuda? ",
+      "action": "Fes clic per a saber-ne més"
+    },
+    "helpSheet": {
+      "dismissLabel": "Tancar l'ajuda d'inici",
+      "title": "Quina opció he de triar?",
+      "subtitle": "Pots canviar o combinar rols més avant",
+      "coordinatorTitle": "Organitzar la cura (Coordinador familiar)",
+      "coordinatorBody": "Tria esta opció si vas a crear la fitxa mèdica del teu familiar, definir pautes i rutines i convidar la resta de l'equip. També podràs activar el rol de cuidador presencial si cuides en persona.",
+      "caregiverTitle": "Unir-me a un cercle (Cuidador o persona convidada)",
+      "caregiverBody": "Tria esta opció si un altre familiar ja ha creat el cercle i t'ha compartit un codi de 6 caràcters o un codi QR (com a cuidador, co-coordinador o persona major). Si encara no el tens, podràs esperar en la sala d'espera.",
+      "notice": "Si vols iniciar la sessió amb un altre compte o començar de zero, pots usar «Eixir» o «Esborrar» en la barra inferior."
+    }
+  },
+  "elderlyForm": {
+    "dismissLabel": "Tancar el formulari de la persona major",
+    "createTitle": "Afegir una persona a cuidar",
+    "editTitle": "Editar la fitxa mèdica",
+    "createSubtitle": "Crea un nou cercle de cura i configura la seua fitxa bàsica",
+    "editSubtitle": "Actualitza les dades personals i de salut visibles per a l'equip",
+    "optional": "Opcional",
+    "steps": {
+      "identification": "Dades identificatives",
+      "medical": "Dades mèdiques",
+      "progress": "Pas {{step}} de {{total}}",
+      "progressA11y": "Pas {{step}} de {{total}}: {{title}}"
+    },
+    "fields": {
+      "firstName": "Nom",
+      "firstNameRequired": "Nom *",
+      "firstNamePlaceholder": "Maria",
+      "lastName": "Cognoms",
+      "lastNameRequired": "Cognoms *",
+      "lastNamePlaceholder": "López Garcia",
+      "birthDate": "Data de naixement",
+      "birthDatePlaceholder": "AAAA-MM-DD",
+      "bloodType": "Grup sanguini",
+      "bloodTypeOption": "Grup sanguini {{type}}",
+      "bloodTypeUnknown": "De moment no ho sé amb certesa",
+      "bloodTypeUnknownA11y": "No conec el grup sanguini",
+      "sip": "Núm. SIP",
+      "sipPlaceholder": "Número de la targeta sanitària",
+      "sipA11y": "Número SIP",
+      "sipHint": "Només dígits",
+      "allergies": "Al·lèrgies o intoleràncies",
+      "allergiesPlaceholder": "Una altra al·lèrgia…",
+      "pathologies": "Patologies conegudes",
+      "pathologiesPlaceholder": "Una altra patologia…",
+      "doctorSection": "Metge de capçalera",
+      "doctorNamePlaceholder": "Dra. Lucía Navarro",
+      "doctorNameA11y": "Nom del metge de capçalera",
+      "doctorPhone": "Telèfon",
+      "doctorPhoneA11y": "Telèfon del metge de capçalera"
+    },
+    "calendar": {
+      "label": "Calendari",
+      "open": "Obrir el calendari",
+      "clearBirthDate": "Esborrar la data de naixement",
+      "selectDate": "Seleccionar una data",
+      "done": "Fet"
+    },
+    "quickAllergies": {
+      "penicillin": "Penicil·lina",
+      "lactose": "Lactosa",
+      "nuts": "Fruits secs",
+      "gluten": "Gluten",
+      "nsaids": "Ibuprofé / AINE",
+      "pollen": "Pol·len"
+    },
+    "quickPathologies": {
+      "hypertension": "Hipertensió arterial",
+      "type2Diabetes": "Diabetis tipus 2",
+      "heartFailure": "Insuficiència cardíaca",
+      "copd": "MPOC",
+      "dementia": "Alzheimer / demència",
+      "osteoarthritis": "Artrosi"
+    },
+    "chips": {
+      "add": "Afegir {{item}}",
+      "remove": "Llevar {{item}}",
+      "addOtherA11y": "Afegir una altra opció a {{label}}",
+      "addToA11y": "Afegir a {{label}}"
+    },
+    "alsoCaregiver": {
+      "title": "També faig cura diària",
+      "body": "Activa el doble rol (Coordinador + Cuidador) per a registrar preses i tasques.",
+      "a11y": "També faig tasques de cura diària"
+    },
+    "actions": {
+      "back": "Arrere",
+      "backA11y": "Tornar al pas anterior",
+      "nextA11y": "Següent: dades mèdiques",
+      "saveCreateA11y": "Guardar i crear el cercle de cura",
+      "saveEditA11y": "Guardar la fitxa mèdica"
+    },
+    "errors": {
+      "nameRequired": "El nom i els cognoms són obligatoris.",
+      "invalidBirthDate": "Introduïx una data de naixement vàlida en format AAAA-MM-DD.",
+      "sipDigits": "El núm. SIP només pot contindre dígits.",
+      "invalidDoctorPhone": "Introduïx un telèfon vàlid per al metge de capçalera.",
+      "notFound": "No s'ha trobat la fitxa que vols editar.",
+      "createFailed": "No s'ha pogut donar d'alta la persona major.",
+      "saveFailed": "No s'ha pogut guardar la fitxa mèdica."
+    }
+  },
+  "elderlyBasic": {
+    "title": "A qui cuidarem?",
+    "subtitle": "Comencem creant la fitxa de la persona major per a organitzar el seu cercle familiar i l'assistència.",
+    "continueA11y": "Continuar a la informació mèdica",
+    "clearFirstName": "Esborrar el nom",
+    "clearLastName": "Esborrar els cognoms",
+    "birthDateHelper": "Format: AAAA-MM-DD (p. ex. 1948-06-15) o prem Calendari.",
+    "notice": "Esta informació serà la base de la fitxa mèdica i d'emergència compartida amb els cuidadors del cercle.",
+    "errors": {
+      "invalidDateFormat": "Usa el format de data AAAA-MM-DD (p. ex. 1948-06-15)."
+    }
+  },
+  "elderlyMedical": {
+    "title": "Informació mèdica",
+    "titleWithName": "Fitxa mèdica de {{name}}",
+    "subtitle": "Estes dades seran visibles en la fitxa d'emergència per a qualsevol cuidador del cercle.",
+    "subtitleWithName": "Estes dades de salut seran visibles en la fitxa d'emergència de {{name}} per a tot el cercle.",
+    "continueA11y": "Continuar al teu rol",
+    "skip": "Ometre de moment",
+    "addAllergyA11y": "Afegir l'al·lèrgia {{tag}}",
+    "allergiesPlaceholder": "P. ex. Penicil·lina, intolerància a la lactosa, marisc…",
+    "allergiesHelper": "Indica qualsevol al·lèrgia a fàrmacs, aliments o condicions rellevants.",
+    "clearAllergies": "Esborrar les al·lèrgies",
+    "notice": "Esta informació és de referència mèdica immediata. Podràs editar-la, adjuntar informes o registrar tractaments una vegada creat el cercle."
+  },
+  "myRole": {
+    "title": "El teu rol en el cercle",
+    "subtitle": "Com a creador del cercle, lideraràs la coordinació i l'assistència diària.",
+    "subtitleWithName": "Com a creador del cercle, lideraràs la coordinació de la cura de {{name}}.",
+    "capabilities": {
+      "routines": "Pautes i rutines",
+      "inviteCaregivers": "Convidar cuidadors",
+      "emergencyAlerts": "Avisos d'emergència",
+      "shifts": "Registre de torns",
+      "logbook": "Bitàcola operativa diària",
+      "medicationCheck": "Control de medicació"
+    },
+    "errors": {
+      "missingBasics": "Falten les dades bàsiques de la persona major.",
+      "createFailed": "No s'ha pogut crear el cercle de cura."
+    },
+    "alsoCaregiver": {
+      "title": "També cuides en persona?",
+      "body": "Activa-ho si vas a anar presencialment a assistir i registrar tasques diàries.",
+      "bodyWithName": "Activa-ho si vas a anar presencialment a assistir {{name}} i registrar tasques diàries.",
+      "dualRole": "Doble rol",
+      "optional": "Opcional",
+      "a11y": "També fas torns de cura presencial?"
+    },
+    "dualRoleChip": {
+      "coordinator": "Coordinador",
+      "caregiver": "Cuidador",
+      "nextInvite": "· Següent: Convidar"
+    },
+    "submit": "Crear el Cercle de Cura",
+    "submitting": "Creant el cercle…",
+    "coordinatorCard": {
+      "title": "Coordinador Familiar",
+      "subtitle": "Rol principal del creador",
+      "assigned": "Assignat",
+      "body": "Supervisaràs tota l'assistència, gestionaràs les pautes mèdiques i coordinaràs l'equip de cura.",
+      "bodyWithName": "Supervisaràs l'assistència de {{name}}, gestionaràs les pautes mèdiques i coordinaràs l'equip."
+    },
+    "notice": "En el pas següent podràs convidar altres familiars o cuidadors. Sempre podràs reajustar els rols des dels ajustos del cercle."
+  },
+  "invite": {
+    "title": "Convida al teu cercle",
+    "subtitleCreated": "El cercle de {{name}} ja està creat. ",
+    "subtitleRest": "Pots convidar altres persones en qualsevol moment.",
+    "elderlyFallback": "el teu familiar",
+    "start": "Començar",
+    "startA11y": "Començar i anar al panell de {{name}}",
+    "selectProfile": "Selecciona un perfil per a convidar",
+    "presets": {
+      "caregiver": {
+        "label": "Cuidador professional",
+        "description": "Accés operatiu a torns, medicació i bitàcola diària."
+      },
+      "coordinator": {
+        "label": "Familiar co-coordinador",
+        "description": "Pot gestionar el cercle, les pautes i les cites mèdiques."
+      },
+      "both": {
+        "label": "Familiar cuidador",
+        "description": "Coordinació completa amb eines de cuidador."
+      },
+      "elderly": {
+        "label": "Persona major",
+        "description": "Podràs vincular el dispositiu de la persona major."
+      }
+    },
+    "generateA11y": "Generar una invitació per a {{label}}",
+    "inviteChip": "Convidar",
+    "viewCodeA11y": "Vore el codi generat {{code}}",
+    "latestInvitation": "Última invitació: {{roles}}",
+    "viewQr": "Vore QR",
+    "expiresFallback": "Vàlida durant 7 dies · 1 sol ús",
+    "expiresOn": "Caduca el {{date}} · 1 sol ús",
+    "shareMessage": "Unix-te al cercle de cura de {{name}} en easyCare amb el codi {{code}}",
+    "sheet": {
+      "dismissLabel": "Tancar el codi d'invitació",
+      "title": "Invitació preparada",
+      "subtitle": "Escaneja el QR o comparteix el codi temporal per a {{name}}",
+      "manualCode": "Codi manual temporal",
+      "share": "Compartir el codi",
+      "shareA11y": "Compartir el codi d'invitació",
+      "inviteAnother": "Convidar una altra persona",
+      "inviteAnotherA11y": "Tancar per a convidar una altra persona"
+    },
+    "errors": {
+      "circleNotFound": "No s'ha trobat el cercle acabat de crear. Torna-ho a intentar.",
+      "generateFailed": "No s'ha pogut generar la invitació.",
+      "noPendingOnboarding": "No hi ha cap sessió d'onboarding pendent.",
+      "finishFailed": "No s'ha pogut finalitzar l'onboarding."
+    }
+  },
+  "join": {
+    "badge": "Invitació",
+    "title": "Unir-me amb un codi",
+    "subtitle": "Introduïx el codi de 6 caràcters o escaneja el QR que t'ha facilitat el coordinador familiar per a integrar-te en el seu cercle de cura.",
+    "tabs": {
+      "manual": "Introduir el codi",
+      "qr": "Escanejar QR"
+    },
+    "submit": "Unir-me al cercle",
+    "submitting": "Verificant el codi…",
+    "submitA11y": "Unir-me al cercle de cura",
+    "codeLabel": "Codi d'accés",
+    "complete": "Complet",
+    "charsCount": "{{current}} de {{total}} caràcters",
+    "codeFieldA11y": "Camp del codi d'invitació de 6 caràcters",
+    "caseInsensitive": "No distingix majúscules de minúscules.",
+    "clearCodeA11y": "Esborrar el codi",
+    "clear": "Esborrar",
+    "camera": {
+      "unavailableTitle": "L'escàner de càmera no està disponible en este entorn",
+      "unavailableBody": "Pots introduir directament el codi manual de 6 caràcters que apareix davall del QR d'invitació.",
+      "useManual": "Usar el codi manual",
+      "permissionTitle": "Cal permís de càmera",
+      "permissionBody": "Autoritza l'accés a la càmera per a escanejar el codi QR que mostra el coordinador familiar.",
+      "allow": "Permetre la càmera",
+      "allowA11y": "Permetre l'accés a la càmera",
+      "preparing": "Preparant la càmera…",
+      "detected": "Codi detectat · Vinculant el cercle…",
+      "aim": "Apunta al codi QR generat des de «Convidar al cercle»"
+    },
+    "where": {
+      "title": "On trobe este codi?",
+      "body": "El coordinador familiar pot crear-lo des de l'app en «Convidar al cercle» i compartir-te'l per WhatsApp, missatge o en persona."
+    },
+    "noCode": {
+      "a11y": "Anar a la sala d'espera si no tens codi",
+      "title": "Encara no tens cap codi d'invitació?",
+      "body": "Accedix a la sala d'espera per a verificar el teu perfil fins a rebre la invitació."
+    },
+    "notice": "En introduir el codi et vincularàs amb el rol d'eixa invitació (cuidador, familiar o persona major) i accediràs al que estiga previst en eixe cercle de cura.",
+    "errors": {
+      "joinFailed": "No s'ha pogut unir al cercle. Revisa el codi.",
+      "incompleteCode": "Introduïx el codi complet de 6 caràcters.",
+      "invalidQr": "El codi QR escanejat no correspon a una invitació vàlida d'easyCare."
+    }
+  },
+  "waitingRoom": {
+    "badge": "Sala d'espera",
+    "title": "El teu compte ja està preparat",
+    "subtitle": "El teu perfil està registrat en easyCare. Tan prompte com el coordinador familiar genere un codi, podràs unir-te al cercle en uns segons.",
+    "enterCode": "Introduir el codi",
+    "enterCodeA11y": "Introduir el codi d'invitació",
+    "fullNameFallback": "Usuari d'easyCare",
+    "noEmail": "Sense correu assignat",
+    "verified": "Verificada",
+    "profileReady": "Perfil individual preparat",
+    "pendingLink": "Pendent de vinculació",
+    "whatNow": "Què pots fer ara",
+    "steps": {
+      "request": {
+        "title": "1. Demana el codi de 6 caràcters",
+        "description": "Demana al coordinador familiar que genere la invitació des de la secció «Cercle de cura» de la seua app easyCare."
+      },
+      "receive": {
+        "title": "2. Rep-lo en el teu mòbil",
+        "description": "El coordinador te'l pot enviar fàcilment per WhatsApp, SMS o mostrar-te el codi QR en persona."
+      },
+      "join": {
+        "title": "3. Unix-te i accedix a les cures",
+        "description": "Introduïx el codi o escaneja el QR en easyCare per a sincronitzar a l'instant tasques, torns i pautes mèdiques."
+      }
+    },
+    "notice": "El teu compte romandrà actiu de manera segura. Podràs eixir i tornar a entrar quan vulgues sense perdre la configuració."
+  }
+}

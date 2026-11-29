@@ -1,4 +1,5 @@
 import { Pressable, Text, View, type GestureResponderEvent } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { ArrowRight } from 'lucide-react-native';
 import { iconSizes, iconStrokes, radii, useRoleTheme } from '@/theme';
 import { Card } from './Card';
@@ -35,19 +36,14 @@ export type WeekStripCardProps = {
   className?: string;
 };
 
-const DEFAULT_LEGEND: WeekStripLegendItem[] = [
-  { label: 'Citas médicas', tone: 'strong' },
-  { label: 'Medicación', tone: 'soft' },
-];
-
 /**
  * "Esta semana" calendar strip card from Figma (`Tarjetas 5`, node 664:860 &
  * `Bitácora COORDINADOR 8`, node 496:5251).
  */
 export function WeekStripCard({
-  title = 'Esta semana',
+  title: titleProp,
   days,
-  legend = DEFAULT_LEGEND,
+  legend: legendProp,
   onHeaderPress,
   headerAccessibilityLabel,
   onSelectDay,
@@ -55,6 +51,12 @@ export function WeekStripCard({
   className,
 }: WeekStripCardProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('common');
+  const title = titleProp ?? t('weekStrip.title');
+  const legend: WeekStripLegendItem[] = legendProp ?? [
+    { label: t('weekStrip.legendMedicalAppointments'), tone: 'strong' },
+    { label: t('weekStrip.legendMedication'), tone: 'soft' },
+  ];
 
   return (
     <Card variant="muted" className={['gap-3.5', className].filter(Boolean).join(' ')}>
@@ -134,7 +136,13 @@ export function WeekStripCard({
             <Pressable
               key={day.id}
               accessibilityRole="button"
-              accessibilityLabel={`${day.weekdayLabel} ${day.dayNumber}${day.highlighted ? ', con cita médica' : ''}`}
+              accessibilityLabel={t(
+                day.highlighted ? 'weekStrip.dayWithAppointment' : 'weekStrip.day',
+                {
+                  weekday: day.weekdayLabel,
+                  day: day.dayNumber,
+                },
+              )}
               accessibilityState={{ selected: Boolean(day.selected), disabled: isDayDisabled }}
               disabled={isDayDisabled}
               onPress={() => onSelectDay?.(day)}

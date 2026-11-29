@@ -1,12 +1,14 @@
+import { useTranslation } from 'react-i18next';
 import { Text, View } from 'react-native';
 import { AlertTriangle, ChevronRight, CloudUpload } from 'lucide-react-native';
 import { Badge, Card, DualRoleGradientSurface } from '@/components/ds';
 import type { Visit } from '@/database/models';
 import {
-  ATTENDEE_REVIEW_MESSAGE,
+  attendeeReviewMessage,
   displayOrNotIndicated,
   formatModality,
   formatVisitDateBlock,
+  formatVisitLocation,
   formatVisitTimeRange,
 } from '@/domain/visits';
 import { iconStrokes, radii, useRoleTheme } from '@/theme';
@@ -23,10 +25,11 @@ type Props = {
 
 export function VisitCard({ visit, pendingSync, needsReview, dualRole = false, onPress }: Props) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['shifts', 'common']);
   const block = formatVisitDateBlock(visit.visitDate);
   const time = formatVisitTimeRange(visit.startTime, visit.endTime);
   const modalityLabel = formatModality(visit.modality);
-  const locationLabel = displayOrNotIndicated(visit.location);
+  const locationLabel = formatVisitLocation(visit.modality, visit.location);
   const professionalLabel = displayOrNotIndicated(visit.professional);
 
   const dateTileContent = (
@@ -46,7 +49,14 @@ export function VisitCard({ visit, pendingSync, needsReview, dualRole = false, o
   return (
     <Card
       variant="outlined"
-      accessibilityLabel={`${visit.title}, ${modalityLabel}, ${block.weekday} ${block.day} ${block.month}, ${time}. Ver detalle.`}
+      accessibilityLabel={t('visits.card.a11y', {
+        title: visit.title,
+        modality: modalityLabel,
+        weekday: block.weekday,
+        day: block.day,
+        month: block.month,
+        time,
+      })}
       onPress={onPress}
       className="rounded-card p-3.5"
     >
@@ -98,14 +108,14 @@ export function VisitCard({ visit, pendingSync, needsReview, dualRole = false, o
                 strokeWidth={iconStrokes.regular}
               />
               <Text className="shrink font-sans-medium text-[11px] leading-[15px] text-red-700">
-                {ATTENDEE_REVIEW_MESSAGE}
+                {attendeeReviewMessage()}
               </Text>
             </View>
           ) : pendingSync ? (
             <View className="mt-1 flex-row items-center gap-1.5 self-start rounded-pill bg-accent-yellow-soft px-2.5 py-1">
               <CloudUpload size={12} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
               <Text className="font-sans-medium text-[11px] leading-[15px] text-ink">
-                Pendiente de sincronizar
+                {t('common:sync.phase.pending')}
               </Text>
             </View>
           ) : null}

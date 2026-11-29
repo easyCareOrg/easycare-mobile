@@ -1,0 +1,34 @@
+{
+  "generic": {
+    "saveFailed": "Couldn't save. Please try again.",
+    "saveFailedWithReason": "Couldn't save: {{reason}}",
+    "saveFailedShort": "Couldn't save",
+    "elderlyUnavailable": "This person is no longer available in your account.",
+    "elderlyUnidentified": "We couldn't identify the person being cared for.",
+    "imageRequired": "An image is required.",
+    "invalidSession": "Invalid session"
+  },
+  "network": {
+    "unreachable": "Couldn't connect to the server. If it was idle, it can take up to 1 minute to start; please try again in a few seconds.",
+    "serverError": "Server error ({{status}})",
+    "serverUnavailable": "Server unavailable."
+  },
+  "localWrite": {
+    "signInBeforeSaving": "Sign in before saving changes.",
+    "sessionChanged": "Your session has changed.",
+    "careContextChanged": "The care context has changed."
+  },
+  "sync": {
+    "cancelled": "Sync cancelled.",
+    "pending": "Sync is pending.",
+    "localStorageCheckFailed": "Couldn't check local storage.",
+    "signInAgain": "Sign in again to sync.",
+    "serverUnreachable": "Couldn't connect to the server. It will retry automatically.",
+    "failedKeepPending": "Couldn't sync. Pending changes are kept on this device."
+  },
+  "doseSync": {
+    "noLongerScheduled": "Couldn't sync that confirmation: the dose is no longer scheduled.",
+    "alreadyRecorded": "Couldn't sync that confirmation: the dose was already recorded on another device.",
+    "generic": "Couldn't sync that dose confirmation."
+  }
+}

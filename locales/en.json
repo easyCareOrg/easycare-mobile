@@ -1,0 +1,10 @@
+{
+  "ios": {
+    "NSMicrophoneUsageDescription": "easyCare needs access to your microphone to record voice shift handovers.",
+    "NSCameraUsageDescription": "easyCare needs access to your camera to scan QR codes and send photos in the family chat.",
+    "NSPhotoLibraryUsageDescription": "easyCare needs access to your photos to share them in the family chat."
+  },
+  "android": {
+    "app_name": "easyCare"
+  }
+}

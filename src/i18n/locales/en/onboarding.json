@@ -1,0 +1,326 @@
+{
+  "header": {
+    "stepOf": "Step {{step}} of {{total}}",
+    "backToPreviousStep": "Back to previous step",
+    "backToPreviousMenu": "Back to previous menu"
+  },
+  "accountFooter": {
+    "signedInAs": "Signed in as",
+    "userFallback": "easyCare user",
+    "deleteAccountA11y": "Delete account",
+    "delete": "Delete",
+    "deleting": "Deleting…",
+    "logoutA11y": "Sign out",
+    "logout": "Sign out",
+    "loggingOut": "Signing out…"
+  },
+  "welcome": {
+    "greeting": "Hello",
+    "greetingWithName": "Hello, {{name}}",
+    "question": "How would you like to get started?",
+    "createCircle": {
+      "title": "I want to organise care for a relative",
+      "hint": "Create the older adult's profile and invite relatives or caregivers."
+    },
+    "joinCircle": {
+      "title": "I've been invited to a circle / I'm a caregiver",
+      "hint": "Enter an invitation code, scan a QR code or go to the waiting room."
+    },
+    "help": {
+      "a11y": "Need help? Tap to find out more",
+      "prefix": "Need help? ",
+      "action": "Tap to find out more"
+    },
+    "helpSheet": {
+      "dismissLabel": "Close getting-started help",
+      "title": "Which option should I choose?",
+      "subtitle": "You can change or combine roles later",
+      "coordinatorTitle": "Organise care (Family coordinator)",
+      "coordinatorBody": "Choose this option if you will create your relative's medical profile, set up guidelines and routines and invite the rest of the team. You can also enable the in-person caregiver role if you provide care yourself.",
+      "caregiverTitle": "Join a circle (Caregiver or invited person)",
+      "caregiverBody": "Choose this option if another relative has already created the circle and shared a 6-character code or QR code with you (as a caregiver, co-coordinator or older adult). If you don't have it yet, you can wait in the waiting room.",
+      "notice": "If you want to sign in with another account or start from scratch, use «Sign out» or «Delete» in the bottom bar."
+    }
+  },
+  "elderlyForm": {
+    "dismissLabel": "Close older adult form",
+    "createTitle": "Add a person to care for",
+    "editTitle": "Edit medical profile",
+    "createSubtitle": "Create a new care circle and set up their basic profile",
+    "editSubtitle": "Update the personal and health details visible to the team",
+    "optional": "Optional",
+    "steps": {
+      "identification": "Personal details",
+      "medical": "Medical details",
+      "progress": "Step {{step}} of {{total}}",
+      "progressA11y": "Step {{step}} of {{total}}: {{title}}"
+    },
+    "fields": {
+      "firstName": "First name",
+      "firstNameRequired": "First name *",
+      "firstNamePlaceholder": "Mary",
+      "lastName": "Surname",
+      "lastNameRequired": "Surname *",
+      "lastNamePlaceholder": "Smith",
+      "birthDate": "Date of birth",
+      "birthDatePlaceholder": "YYYY-MM-DD",
+      "bloodType": "Blood type",
+      "bloodTypeOption": "Blood type {{type}}",
+      "bloodTypeUnknown": "I'm not sure for now",
+      "bloodTypeUnknownA11y": "I don't know the blood type",
+      "sip": "SIP no.",
+      "sipPlaceholder": "Health card number",
+      "sipA11y": "SIP number",
+      "sipHint": "Digits only",
+      "allergies": "Allergies or intolerances",
+      "allergiesPlaceholder": "Another allergy…",
+      "pathologies": "Known conditions",
+      "pathologiesPlaceholder": "Another condition…",
+      "doctorSection": "GP",
+      "doctorNamePlaceholder": "Dr Lucía Navarro",
+      "doctorNameA11y": "GP's name",
+      "doctorPhone": "Phone",
+      "doctorPhoneA11y": "GP's phone number"
+    },
+    "calendar": {
+      "label": "Calendar",
+      "open": "Open calendar",
+      "clearBirthDate": "Clear date of birth",
+      "selectDate": "Select date",
+      "done": "Done"
+    },
+    "quickAllergies": {
+      "penicillin": "Penicillin",
+      "lactose": "Lactose",
+      "nuts": "Nuts",
+      "gluten": "Gluten",
+      "nsaids": "Ibuprofen / NSAIDs",
+      "pollen": "Pollen"
+    },
+    "quickPathologies": {
+      "hypertension": "High blood pressure",
+      "type2Diabetes": "Type 2 diabetes",
+      "heartFailure": "Heart failure",
+      "copd": "COPD",
+      "dementia": "Alzheimer's / dementia",
+      "osteoarthritis": "Osteoarthritis"
+    },
+    "chips": {
+      "add": "Add {{item}}",
+      "remove": "Remove {{item}}",
+      "addOtherA11y": "Add another option to {{label}}",
+      "addToA11y": "Add to {{label}}"
+    },
+    "alsoCaregiver": {
+      "title": "I also provide day-to-day care",
+      "body": "Enable the dual role (Coordinator + Caregiver) to record doses and tasks.",
+      "a11y": "I also carry out day-to-day care tasks"
+    },
+    "actions": {
+      "back": "Back",
+      "backA11y": "Back to previous step",
+      "nextA11y": "Next: medical details",
+      "saveCreateA11y": "Save and create care circle",
+      "saveEditA11y": "Save medical profile"
+    },
+    "errors": {
+      "nameRequired": "First name and surname are required.",
+      "invalidBirthDate": "Enter a valid date of birth in YYYY-MM-DD format.",
+      "sipDigits": "The SIP number can only contain digits.",
+      "invalidDoctorPhone": "Enter a valid phone number for the GP.",
+      "notFound": "The profile to edit could not be found.",
+      "createFailed": "The older adult could not be registered.",
+      "saveFailed": "The medical profile could not be saved."
+    }
+  },
+  "elderlyBasic": {
+    "title": "Who are we going to care for?",
+    "subtitle": "Let's start by creating the older adult's profile to organise their family circle and care.",
+    "continueA11y": "Continue to medical information",
+    "clearFirstName": "Clear first name",
+    "clearLastName": "Clear surname",
+    "birthDateHelper": "Format: YYYY-MM-DD (e.g. 1948-06-15) or tap Calendar.",
+    "notice": "This information will form the basis of the medical and emergency profile shared with the circle's caregivers.",
+    "errors": {
+      "invalidDateFormat": "Use the date format YYYY-MM-DD (e.g. 1948-06-15)."
+    }
+  },
+  "elderlyMedical": {
+    "title": "Medical information",
+    "titleWithName": "{{name}}'s medical profile",
+    "subtitle": "These details will be visible on the emergency card to any caregiver in the circle.",
+    "subtitleWithName": "These health details will be visible on {{name}}'s emergency card to the whole circle.",
+    "continueA11y": "Continue to your role",
+    "skip": "Skip for now",
+    "addAllergyA11y": "Add allergy {{tag}}",
+    "allergiesPlaceholder": "E.g. Penicillin, lactose intolerance, shellfish…",
+    "allergiesHelper": "List any allergies to medicines, foods or other relevant conditions.",
+    "clearAllergies": "Clear allergies",
+    "notice": "This information is for immediate medical reference. You can edit it, attach reports or record treatments once the circle has been created."
+  },
+  "myRole": {
+    "title": "Your role in the circle",
+    "subtitle": "As the circle's creator, you will lead the coordination and day-to-day care.",
+    "subtitleWithName": "As the circle's creator, you will lead the coordination of {{name}}'s care.",
+    "capabilities": {
+      "routines": "Guidelines and routines",
+      "inviteCaregivers": "Invite caregivers",
+      "emergencyAlerts": "Emergency alerts",
+      "shifts": "Shift log",
+      "logbook": "Daily care logbook",
+      "medicationCheck": "Medication check"
+    },
+    "errors": {
+      "missingBasics": "The older adult's basic details are missing.",
+      "createFailed": "The care circle could not be created."
+    },
+    "alsoCaregiver": {
+      "title": "Do you also provide care in person?",
+      "body": "Turn this on if you will attend in person to help and record daily tasks.",
+      "bodyWithName": "Turn this on if you will attend in person to help {{name}} and record daily tasks.",
+      "dualRole": "Dual role",
+      "optional": "Optional",
+      "a11y": "Do you also do in-person care shifts?"
+    },
+    "dualRoleChip": {
+      "coordinator": "Coordinator",
+      "caregiver": "Caregiver",
+      "nextInvite": "· Next: Invite"
+    },
+    "submit": "Create Care Circle",
+    "submitting": "Creating circle…",
+    "coordinatorCard": {
+      "title": "Family Coordinator",
+      "subtitle": "Creator's main role",
+      "assigned": "Assigned",
+      "body": "You will oversee all care, manage medical guidelines and coordinate the care team.",
+      "bodyWithName": "You will oversee {{name}}'s care, manage medical guidelines and coordinate the team."
+    },
+    "notice": "In the next step you can invite other relatives or caregivers. You can always adjust roles later from the circle settings."
+  },
+  "invite": {
+    "title": "Invite people to your circle",
+    "subtitleCreated": "{{name}}'s circle has been created. ",
+    "subtitleRest": "You can invite other people at any time.",
+    "elderlyFallback": "your relative",
+    "start": "Get started",
+    "startA11y": "Get started and go to {{name}}'s dashboard",
+    "selectProfile": "Choose a profile to invite",
+    "presets": {
+      "caregiver": {
+        "label": "Professional caregiver",
+        "description": "Day-to-day access to shifts, medication and the daily logbook."
+      },
+      "coordinator": {
+        "label": "Family co-coordinator",
+        "description": "Can manage the circle, guidelines and medical appointments."
+      },
+      "both": {
+        "label": "Family caregiver",
+        "description": "Full coordination plus caregiver tools."
+      },
+      "elderly": {
+        "label": "Older adult",
+        "description": "You can link the older adult's device."
+      }
+    },
+    "generateA11y": "Generate invitation for {{label}}",
+    "inviteChip": "Invite",
+    "viewCodeA11y": "View generated code {{code}}",
+    "latestInvitation": "Latest invitation: {{roles}}",
+    "viewQr": "View QR",
+    "expiresFallback": "Valid for 7 days · single use",
+    "expiresOn": "Expires {{date}} · single use",
+    "shareMessage": "Join {{name}}'s care circle on easyCare with the code {{code}}",
+    "sheet": {
+      "dismissLabel": "Close invitation code",
+      "title": "Invitation ready",
+      "subtitle": "Scan the QR code or share the temporary code for {{name}}",
+      "manualCode": "Temporary manual code",
+      "share": "Share code",
+      "shareA11y": "Share invitation code",
+      "inviteAnother": "Invite someone else",
+      "inviteAnotherA11y": "Close to invite someone else"
+    },
+    "errors": {
+      "circleNotFound": "The newly created circle could not be found. Please try again.",
+      "generateFailed": "The invitation could not be generated.",
+      "noPendingOnboarding": "There is no pending onboarding session.",
+      "finishFailed": "Onboarding could not be completed."
+    }
+  },
+  "join": {
+    "badge": "Invitation",
+    "title": "Join with a code",
+    "subtitle": "Enter the 6-character code or scan the QR code provided by the family coordinator to join their care circle.",
+    "tabs": {
+      "manual": "Enter code",
+      "qr": "Scan QR"
+    },
+    "submit": "Join the circle",
+    "submitting": "Checking code…",
+    "submitA11y": "Join the care circle",
+    "codeLabel": "Access code",
+    "complete": "Complete",
+    "charsCount": "{{current}} of {{total}} characters",
+    "codeFieldA11y": "6-character invitation code field",
+    "caseInsensitive": "Not case-sensitive.",
+    "clearCodeA11y": "Clear code",
+    "clear": "Clear",
+    "camera": {
+      "unavailableTitle": "Camera scanner not available in this environment",
+      "unavailableBody": "You can enter the 6-character manual code shown below the invitation QR code directly.",
+      "useManual": "Use manual code",
+      "permissionTitle": "Camera permission required",
+      "permissionBody": "Allow camera access to scan the QR code shown by the family coordinator.",
+      "allow": "Allow camera",
+      "allowA11y": "Allow camera access",
+      "preparing": "Preparing camera…",
+      "detected": "Code detected · Linking circle…",
+      "aim": "Point at the QR code generated from «Invite to circle»"
+    },
+    "where": {
+      "title": "Where do I find this code?",
+      "body": "The family coordinator can create it in the app under «Invite to circle» and share it with you via WhatsApp, text message or in person."
+    },
+    "noCode": {
+      "a11y": "Go to the waiting room if you don't have a code",
+      "title": "Don't have an invitation code yet?",
+      "body": "Go to the waiting room to verify your profile until you receive the invitation."
+    },
+    "notice": "When you enter the code you will be linked with that invitation's role (caregiver, relative or older adult) and get access to what has been set up in that care circle.",
+    "errors": {
+      "joinFailed": "Could not join the circle. Please check the code.",
+      "incompleteCode": "Enter the full 6-character code.",
+      "invalidQr": "The scanned QR code is not a valid easyCare invitation."
+    }
+  },
+  "waitingRoom": {
+    "badge": "Waiting room",
+    "title": "Your account is ready",
+    "subtitle": "Your profile is registered with easyCare. As soon as the family coordinator generates a code, you can join the circle in seconds.",
+    "enterCode": "Enter code",
+    "enterCodeA11y": "Enter invitation code",
+    "fullNameFallback": "easyCare user",
+    "noEmail": "No email assigned",
+    "verified": "Verified",
+    "profileReady": "Individual profile ready",
+    "pendingLink": "Waiting to be linked",
+    "whatNow": "What you can do now",
+    "steps": {
+      "request": {
+        "title": "1. Ask for the 6-character code",
+        "description": "Ask the family coordinator to generate the invitation from the «Care circle» section of their easyCare app."
+      },
+      "receive": {
+        "title": "2. Receive it on your phone",
+        "description": "The coordinator can easily send it to you via WhatsApp or text message, or show you the QR code in person."
+      },
+      "join": {
+        "title": "3. Join and access the care",
+        "description": "Enter the code or scan the QR code in easyCare to instantly sync tasks, shifts and medical guidelines."
+      }
+    },
+    "notice": "Your account will remain securely active. You can sign out and back in whenever you like without losing your settings."
+  }
+}

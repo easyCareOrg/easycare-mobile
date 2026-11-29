@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter, type Href } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Bell, CheckCheck, WifiOff } from 'lucide-react-native';
 import {
   AppText,
@@ -29,6 +30,7 @@ export default function NotificationsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const theme = useRoleTheme();
+  const { t, i18n } = useTranslation('notifications');
   const { alertId } = useLocalSearchParams<{ alertId?: string }>();
   const deepLinkAlertId = typeof alertId === 'string' && alertId.length > 0 ? alertId : null;
 
@@ -89,12 +91,14 @@ export default function NotificationsScreen() {
 
   const subtitle = useMemo(
     () => buildNotificationsSubtitle(items.length, unreadCount),
-    [items.length, unreadCount],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items.length, unreadCount, i18n.language],
   );
 
   const filterOptions = useMemo(
     () => buildNotificationFilterOptions(items.length, unreadCount),
-    [items.length, unreadCount],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items.length, unreadCount, i18n.language],
   );
 
   const markAllRead = useCallback(async () => {
@@ -118,7 +122,7 @@ export default function NotificationsScreen() {
     return (
       <View className="flex-1 items-center justify-center gap-2.5 bg-surface px-5">
         <ActivityIndicator color={theme.brand.primary} />
-        <Text className="font-sans text-[13px] text-ink-muted">Cargando notificaciones…</Text>
+        <Text className="font-sans text-[13px] text-ink-muted">{t('screen.loading')}</Text>
       </View>
     );
   }
@@ -138,7 +142,7 @@ export default function NotificationsScreen() {
         <View className="flex-row flex-wrap items-end justify-between gap-3">
           <View className="min-w-[180px] flex-1 gap-1">
             <AppText variant="title" tone="brandDark" accessibilityRole="header">
-              Notificaciones
+              {t('screen.title')}
             </AppText>
             <Text className="font-sans-medium text-[12px] leading-[16px] text-ink-muted">
               {subtitle}
@@ -147,8 +151,8 @@ export default function NotificationsScreen() {
 
           {unreadCount > 0 ? (
             <Button
-              label="Marcar todas"
-              accessibilityLabel="Marcar todas como leídas"
+              label={t('screen.markAll')}
+              accessibilityLabel={t('screen.markAllA11y')}
               variant="brand"
               size="sm"
               loading={markingAll}
@@ -171,7 +175,7 @@ export default function NotificationsScreen() {
         {isLoading ? (
           <View className="items-center gap-2.5 py-10">
             <ActivityIndicator color={theme.brand.primary} />
-            <Text className="font-sans text-[13px] text-ink-muted">Cargando notificaciones…</Text>
+            <Text className="font-sans text-[13px] text-ink-muted">{t('screen.loading')}</Text>
           </View>
         ) : noDataYet ? (
           <Card variant="outlined" className="items-center gap-3 rounded-card p-6">
@@ -187,10 +191,10 @@ export default function NotificationsScreen() {
               }
             />
             <AppText variant="subtitle" tone="brandDark" className="text-center">
-              Aún no hay datos descargados
+              {t('screen.noData.title')}
             </AppText>
             <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
-              Conéctate a Internet para sincronizar las alertas de supervisión.
+              {t('screen.noData.description')}
             </Text>
           </Card>
         ) : items.length === 0 ? (
@@ -207,10 +211,10 @@ export default function NotificationsScreen() {
               }
             />
             <AppText variant="subtitle" tone="brandDark" className="text-center">
-              Sin notificaciones
+              {t('screen.empty.title')}
             </AppText>
             <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
-              Cuando haya alertas de supervisión aparecerán aquí.
+              {t('screen.empty.description')}
             </Text>
           </Card>
         ) : visibleItems.length === 0 ? (
@@ -227,13 +231,13 @@ export default function NotificationsScreen() {
               }
             />
             <AppText variant="subtitle" tone="brandDark" className="text-center">
-              Todo al día
+              {t('screen.allCaughtUp.title')}
             </AppText>
             <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
-              No tienes notificaciones sin leer.
+              {t('screen.allCaughtUp.description')}
             </Text>
             <Button
-              label="Ver todas"
+              label={t('screen.allCaughtUp.seeAll')}
               variant="brand"
               size="sm"
               className="mt-1 self-center"

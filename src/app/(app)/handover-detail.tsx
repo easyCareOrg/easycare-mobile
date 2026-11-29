@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Q } from '@nozbe/watermelondb';
+import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Check, ClipboardList, FileText, Lock, MicOff } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
 import {
@@ -60,6 +61,7 @@ function formatUserDisplayName(record: User | null | undefined): string | null {
 }
 
 export default function HandoverDetailScreen() {
+  const { t } = useTranslation(['logbook', 'common', 'errors']);
   const params = useLocalSearchParams<{ id?: string | string[] }>();
   const id = Array.isArray(params.id) ? params.id[0] : params.id;
   const router = useRouter();
@@ -145,9 +147,9 @@ export default function HandoverDetailScreen() {
     } catch (err) {
       console.warn('[handover-detail] save summary failed', err);
       setSaveFeedback({ id: targetId, state: 'idle' });
-      Alert.alert('No se pudo guardar el resumen');
+      Alert.alert(t('detail.summarySaveFailed'));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!id) {
@@ -259,20 +261,23 @@ export default function HandoverDetailScreen() {
     return extractions.filter((e) => e.status === 'PENDING_REVIEW').length;
   }, [extractions, extractionsState.revision]);
 
-  const runAction = useCallback(async (extractionId: string, action: () => Promise<void>) => {
-    setBusyId(extractionId);
-    try {
-      await action();
-    } catch (err) {
-      console.warn('[handover-detail] action failed', err);
-      Alert.alert(
-        'No se pudo completar',
-        err instanceof Error ? err.message : 'Inténtalo de nuevo.',
-      );
-    } finally {
-      setBusyId(null);
-    }
-  }, []);
+  const runAction = useCallback(
+    async (extractionId: string, action: () => Promise<void>) => {
+      setBusyId(extractionId);
+      try {
+        await action();
+      } catch (err) {
+        console.warn('[handover-detail] action failed', err);
+        Alert.alert(
+          t('detail.actionFailedTitle'),
+          err instanceof Error ? err.message : t('detail.actionFailedBody'),
+        );
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [t],
+  );
 
   function goBack() {
     void persistSummary();
@@ -287,7 +292,7 @@ export default function HandoverDetailScreen() {
     return (
       <View className="flex-1 items-center justify-center gap-3 bg-surface px-6">
         <ActivityIndicator color={theme.brand.primary} />
-        <Text className="font-sans text-[14px] text-ink-muted">Cargando traspaso…</Text>
+        <Text className="font-sans text-[14px] text-ink-muted">{t('detail.loading')}</Text>
       </View>
     );
   }
@@ -317,13 +322,13 @@ export default function HandoverDetailScreen() {
             <IconBadge size={52} tone="brand" icon={notFoundIcon} />
           )}
           <AppText variant="subtitle" tone="brandDark" className="text-center">
-            Traspaso no encontrado
+            {t('detail.notFoundTitle')}
           </AppText>
           <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
-            Este audio de traspaso ya no está disponible en el dispositivo.
+            {t('detail.notFoundBody')}
           </Text>
           <Button
-            label="Volver"
+            label={t('common:actions.back')}
             variant="brand"
             size="md"
             className="mt-1 self-center"
@@ -347,7 +352,7 @@ export default function HandoverDetailScreen() {
     (user?.userId && user.userId === audio.caregiverId
       ? `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || null
       : null) ??
-    'Cuidador';
+    t('authorFallback.caregiver');
 
   const recordedLabel = formatHandoverRecordedAt(audio.recordedAt);
   const transcriptionText = audio.transcriptionText?.trim() ?? '';
@@ -369,20 +374,20 @@ export default function HandoverDetailScreen() {
         <View className="gap-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Volver"
+            accessibilityLabel={t('common:actions.back')}
             hitSlop={8}
             onPress={goBack}
             className="flex-row items-center gap-1.5 self-start rounded-pill py-1 pr-3 active:opacity-70"
           >
             <ArrowLeft size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
             <Text className="font-sans-semibold text-[14px] leading-[18px] text-brand-dark">
-              Volver
+              {t('common:actions.back')}
             </Text>
           </Pressable>
 
           <View className="gap-2">
             <AppText variant="title" tone="brandDark" accessibilityRole="header">
-              Detalle del traspaso
+              {t('detail.title')}
             </AppText>
 
             <View className="flex-row flex-wrap items-center gap-2">
@@ -404,7 +409,7 @@ export default function HandoverDetailScreen() {
 
               {pendingCount > 0 ? (
                 <Badge
-                  label={pendingCount === 1 ? '1 por revisar' : `${pendingCount} por revisar`}
+                  label={t('turnoverCard.pendingReview', { count: pendingCount })}
                   tone="warning"
                 />
               ) : null}
@@ -427,7 +432,7 @@ export default function HandoverDetailScreen() {
         {/* Aviso de solo lectura para usuarios distintos al autor */}
         {!canReview ? (
           <NoticeBanner
-            message="Solo quien grabó este traspaso puede confirmar o editar los borradores."
+            message={t('detail.readOnlyNotice')}
             icon={
               <Lock
                 size={iconSizes.sm}
@@ -440,7 +445,7 @@ export default function HandoverDetailScreen() {
 
         {/* Resumen */}
         <View className="gap-2.5">
-          <SectionHeader title="Resumen" />
+          <SectionHeader title={t('detail.summaryTitle')} />
 
           {canReview ? (
             <View className="gap-1.5">
@@ -449,8 +454,8 @@ export default function HandoverDetailScreen() {
                 onChangeText={onSummaryChange}
                 onEndEditing={() => void persistSummary()}
                 multiline
-                placeholder="Escribe o ajusta el resumen del traspaso..."
-                accessibilityLabel="Resumen del traspaso"
+                placeholder={t('detail.summaryPlaceholder')}
+                accessibilityLabel={t('detail.summaryA11y')}
               />
               <View className="flex-row items-center gap-1.5 px-1">
                 {summarySaveState === 'saved' ? (
@@ -467,10 +472,10 @@ export default function HandoverDetailScreen() {
                   className="font-sans text-[12px] leading-[16px] text-ink-muted"
                 >
                   {summarySaveState === 'saving'
-                    ? 'Guardando cambios…'
+                    ? t('detail.summarySaving')
                     : summarySaveState === 'saved'
-                      ? 'Guardado automáticamente.'
-                      : 'Se guarda automáticamente.'}
+                      ? t('detail.summarySaved')
+                      : t('detail.summaryAutoSave')}
                 </Text>
               </View>
             </View>
@@ -483,7 +488,7 @@ export default function HandoverDetailScreen() {
                     : 'font-sans text-[14px] leading-[21px] text-ink-muted'
                 }
               >
-                {readOnlySummaryText || 'Sin resumen registrado.'}
+                {readOnlySummaryText || t('detail.noSummary')}
               </Text>
             </Card>
           )}
@@ -491,10 +496,10 @@ export default function HandoverDetailScreen() {
 
         {/* Transcripción en acordeón colapsado por defecto */}
         <View className="gap-2.5">
-          <SectionHeader title="Transcripción" />
+          <SectionHeader title={t('detail.transcriptionTitle')} />
           <AccordionCard
             key={audio.id}
-            title="Ver transcripción completa"
+            title={t('detail.showTranscription')}
             defaultExpanded={false}
             dualRole={isDualRole}
             leading={
@@ -527,14 +532,10 @@ export default function HandoverDetailScreen() {
         {/* Extracciones (Opción A: lista continua ordenada por tipo) */}
         <View className="gap-3">
           <View className="flex-row flex-wrap items-center justify-between gap-2">
-            <SectionHeader title="Extracciones" className="min-w-0 flex-1" />
+            <SectionHeader title={t('detail.extractionsTitle')} className="min-w-0 flex-1" />
             {orderedExtractions.length > 0 ? (
               <Badge
-                label={
-                  orderedExtractions.length === 1
-                    ? '1 borrador'
-                    : `${orderedExtractions.length} borradores`
-                }
+                label={t('detail.drafts', { count: orderedExtractions.length })}
                 tone="brand"
               />
             ) : null}
@@ -572,7 +573,7 @@ export default function HandoverDetailScreen() {
                   busy={busyId === item.id}
                   onConfirm={() =>
                     void runAction(item.id, async () => {
-                      if (!user?.userId) throw new Error('Sesión no válida');
+                      if (!user?.userId) throw new Error(t('errors:generic.invalidSession'));
                       await confirmExtraction(item, user.userId);
                     })
                   }

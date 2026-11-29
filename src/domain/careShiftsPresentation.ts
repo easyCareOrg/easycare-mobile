@@ -14,30 +14,17 @@ import {
   type IsoWeekday,
   type ShiftWarning,
   weekDates,
+  weekdayLabels,
 } from '@/domain/careShifts';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
+import { t } from '@/i18n/core';
 
 /** Visual order matching mockups: D L M X J V S (ISO values unchanged). */
 export const WEEKDAY_CHIP_ORDER: readonly IsoWeekday[] = [7, 1, 2, 3, 4, 5, 6];
 
-export const WEEKDAY_CHIP_SHORT: Record<IsoWeekday, string> = {
-  1: 'L',
-  2: 'M',
-  3: 'X',
-  4: 'J',
-  5: 'V',
-  6: 'S',
-  7: 'D',
-};
+export const WEEKDAY_CHIP_SHORT = weekdayLabels('initial');
 
-export const WEEKDAY_CHIP_A11Y: Record<IsoWeekday, string> = {
-  1: 'Lunes',
-  2: 'Martes',
-  3: 'Miércoles',
-  4: 'Jueves',
-  5: 'Viernes',
-  6: 'Sábado',
-  7: 'Domingo',
-};
+export const WEEKDAY_CHIP_A11Y = weekdayLabels('long');
 
 export type CaregiverNameLookup = {
   caregiversById: ReadonlyMap<string, { firstName: string; lastName: string }>;
@@ -53,13 +40,13 @@ export function resolveCaregiverFullName(caregiverId: string, lookup: CaregiverN
       return full;
     }
   }
-  return lookup.membersById.get(caregiverId) ?? 'Cuidador';
+  return lookup.membersById.get(caregiverId) ?? t('careCircle:roles.caregiver');
 }
 
-/** Spanish day heading, e.g. "Martes, 17 de noviembre". */
+/** Day heading, e.g. "Martes, 17 de noviembre". */
 export function formatShiftDayTitle(date: string): string {
   const [year, month, day] = date.split('-').map(Number);
-  const formatted = new Date(year, month - 1, day).toLocaleDateString('es-ES', {
+  const formatted = new Date(year, month - 1, day).toLocaleDateString(getDateBcp47Tag(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -70,7 +57,7 @@ export function formatShiftDayTitle(date: string): string {
 /** Long date for detail rows, e.g. "lunes, 2 de noviembre". */
 export function formatShiftDetailDate(date: string): string {
   const [year, month, day] = date.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString('es-ES', {
+  return new Date(year, month - 1, day).toLocaleDateString(getDateBcp47Tag(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -89,14 +76,14 @@ export function formatAgendaTimeLabels(interval: DayInterval): ShiftTimeLabels {
     return {
       startLabel: interval.absoluteStartTime,
       endLabel: interval.absoluteEndTime,
-      hint: 'Continúa del día anterior',
+      hint: t('shifts:agenda.continuesFromPreviousDay'),
     };
   }
   if (interval.isOvernight || interval.continuesToNextDay) {
     return {
       startLabel: interval.absoluteStartTime,
       endLabel: interval.absoluteEndTime,
-      hint: '+1 día',
+      hint: t('shifts:agenda.plusOneDay'),
     };
   }
   return {
@@ -115,7 +102,11 @@ export function formatDetailSchedule(options: {
   if (options.startDate === options.endDate) {
     return `${options.startTime} – ${options.endTime}`;
   }
-  return `${options.startTime} – ${options.endTime} (+1 día · ${formatShiftDetailDate(options.endDate)})`;
+  return t('shifts:detail.overnightSchedule', {
+    start: options.startTime,
+    end: options.endTime,
+    endDate: formatShiftDetailDate(options.endDate),
+  });
 }
 
 /**
@@ -130,16 +121,16 @@ export function formatHandoverSummary(options: {
   ambiguousIncoming: boolean;
 }): string {
   const startPart = options.ambiguousPrevious
-    ? 'Varios turnos previos'
+    ? t('shifts:handover.severalPrevious')
     : options.previousName
-      ? `Recibe de ${options.previousName}`
-      : 'Inicio de cobertura';
+      ? t('shifts:handover.receivesFrom', { name: options.previousName })
+      : t('shifts:handover.coverageStart');
 
   const endPart = options.ambiguousIncoming
-    ? 'Varios relevos posibles'
+    ? t('shifts:handover.severalIncoming')
     : options.incomingName && options.incomingTime
-      ? `Relevo: ${options.incomingName} a las ${options.incomingTime}`
-      : 'Fin de cobertura';
+      ? t('shifts:handover.relief', { name: options.incomingName, time: options.incomingTime })
+      : t('shifts:handover.coverageEnd');
 
   return `${startPart} · ${endPart}`;
 }
@@ -347,7 +338,7 @@ export function buildShiftAgenda(options: {
 
 export function formatWeeklyDaysLabel(weekDays: readonly IsoWeekday[] | null | undefined): string {
   if (!weekDays || weekDays.length === 0) {
-    return 'Sin días';
+    return t('shifts:pattern.noDays');
   }
   return [...weekDays]
     .sort((a, b) => a - b)
@@ -356,7 +347,9 @@ export function formatWeeklyDaysLabel(weekDays: readonly IsoWeekday[] | null | u
 }
 
 export function formatAssignmentTypeLabel(assignmentType: string): string {
-  return assignmentType === 'WEEKLY' ? 'Patrón recurrente' : 'Turno puntual';
+  return assignmentType === 'WEEKLY'
+    ? t('shifts:assignmentType.weekly')
+    : t('shifts:assignmentType.once');
 }
 
 export function formatPatternValidity(options: {
@@ -367,9 +360,13 @@ export function formatPatternValidity(options: {
   const days = formatWeeklyDaysLabel(options.weekDays);
   const start = formatShiftDetailDate(options.startDate);
   if (options.endDate) {
-    return `${days} · desde ${start} hasta ${formatShiftDetailDate(options.endDate)}`;
+    return t('shifts:pattern.validityBounded', {
+      days,
+      start,
+      end: formatShiftDetailDate(options.endDate),
+    });
   }
-  return `${days} · desde ${start} (sin fecha de fin)`;
+  return t('shifts:pattern.validityOpen', { days, start });
 }
 
 /** Enrich overlap/gap copy for the form without changing detectShiftWarnings. */
@@ -378,16 +375,21 @@ export function presentShiftWarning(
   otherCaregiverName: string | null,
 ): string {
   if (warning.kind === 'overlap') {
+    const params = { name: otherCaregiverName, other: warning.otherLabel, date: warning.date };
     if (otherCaregiverName) {
-      return `Atención: Este turno se solapa con el turno de ${otherCaregiverName} (${warning.otherLabel})${
-        warning.date ? ` el ${warning.date}` : ''
-      }.`;
+      return warning.date
+        ? t('shifts:warnings.overlapWithNameOnDate', params)
+        : t('shifts:warnings.overlapWithName', params);
     }
-    return `Atención: Este turno se solapa con otro turno (${warning.otherLabel})${
-      warning.date ? ` el ${warning.date}` : ''
-    }.`;
+    return warning.date
+      ? t('shifts:warnings.overlapOtherOnDate', params)
+      : t('shifts:warnings.overlapOther', params);
   }
-  return `Atención: Hueco entre ${warning.fromLabel} y ${warning.toLabel} el ${warning.date}.`;
+  return t('shifts:warnings.gapAttention', {
+    from: warning.fromLabel,
+    to: warning.toLabel,
+    date: warning.date,
+  });
 }
 
 export function agendaRangeLabel(anchorDate: string): { start: string; end: string } {

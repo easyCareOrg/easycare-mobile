@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Q } from '@nozbe/watermelondb';
 import type { Role } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { database } from '@/database';
 import type { CaregiverAssignment, Elderly, User } from '@/database/models';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import type { CareCircleMemberItem } from './useCareMemberships';
 
 export type AttendeeCandidate = {
@@ -30,6 +32,8 @@ export function useVisitAttendees(
   members: CareCircleMemberItem[],
   membersLoading: boolean,
 ): { candidates: AttendeeCandidate[]; isLoading: boolean } {
+  const { t, i18n } = useTranslation('common');
+  const sortLocale = getDateBcp47Tag(i18n.language);
   const { user: currentUser } = useAuth();
   const [legacy, setLegacy] = useState<LegacyRows | null>(null);
   const [legacyUsers, setLegacyUsers] = useState<{ key: string; records: User[] } | null>(null);
@@ -127,13 +131,13 @@ export function useVisitAttendees(
       const fullName = user ? `${user.firstName} ${user.lastName}`.trim() : '';
       list.push({
         userId,
-        fullName: fullName || 'Miembro del círculo',
+        fullName: fullName || t('member.circleMemberFallback'),
         roles,
         isCurrentUser: userId === currentUser?.userId,
       });
     }
-    return list.sort((a, b) => a.fullName.localeCompare(b.fullName, 'es'));
-  }, [members, legacyRoles, legacyUsers, legacyKey, currentUser]);
+    return list.sort((a, b) => a.fullName.localeCompare(b.fullName, sortLocale));
+  }, [members, legacyRoles, legacyUsers, legacyKey, currentUser, sortLocale, t]);
 
   return {
     candidates,

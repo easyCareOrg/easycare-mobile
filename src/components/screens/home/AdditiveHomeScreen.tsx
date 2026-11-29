@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Q } from '@nozbe/watermelondb';
 import {
   ArrowRight,
@@ -47,6 +48,7 @@ import { useLatestVitalSigns } from '@/hooks/useLatestVitalSigns';
 import { useTaskResolution } from '@/hooks/useTaskResolution';
 import { useTodayDoses } from '@/hooks/useTodayDoses';
 import { useTodayTasks } from '@/hooks/useTodayTasks';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { drainHandoverAudioUploads } from '@/services/handoverAudioUploadWorker';
 import { iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 import { isoDateToDate } from '@/utils/time';
@@ -86,6 +88,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const theme = useRoleTheme();
+  const { t } = useTranslation(['home', 'common', 'errors']);
   const isDualRole = canCoordinate && canCaregive;
 
   const { activeElderly, activeElderlyId, isLoading: elderlyLoading } = useAvailableElderlies();
@@ -146,13 +149,12 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
     setToast(message);
   }, []);
 
-  const handleTaskResolved = useCallback((outcome: 'COMPLETED' | 'SKIPPED') => {
-    setToast(
-      outcome === 'COMPLETED'
-        ? 'Tarea registrada como completada.'
-        : 'Tarea registrada como omitida.',
-    );
-  }, []);
+  const handleTaskResolved = useCallback(
+    (outcome: 'COMPLETED' | 'SKIPPED') => {
+      setToast(outcome === 'COMPLETED' ? t('toasts.taskCompleted') : t('toasts.taskSkipped'));
+    },
+    [t],
+  );
 
   const {
     activeDose,
@@ -192,7 +194,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
   }) => {
     const targetElderlyId = activeElderly?.id ?? null;
     if (!user || !targetElderlyId) {
-      setToast('Selecciona un adulto mayor antes de guardar.');
+      setToast(t('toasts.selectElderlyBeforeSaving'));
       return;
     }
 
@@ -200,7 +202,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
       const collection = database.get<VitalSign>('vital_signs');
       await writeLocal(async () => {
         if (!(await fetchElderlyIds(user)).includes(targetElderlyId)) {
-          throw new Error('Este adulto mayor ya no está disponible en tu cuenta.');
+          throw new Error(t('errors:generic.elderlyUnavailable'));
         }
         await collection.create((record) => {
           record.elderlyId = targetElderlyId;
@@ -212,10 +214,10 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
           record.measuredAt = new Date();
         });
       });
-      setToast('Constante registrada con éxito.');
+      setToast(t('toasts.vitalSaved'));
     } catch (err) {
       console.error('[AdditiveHomeScreen] Failed to save vital sign:', err);
-      setToast('Error al guardar la constante.');
+      setToast(t('toasts.vitalSaveFailed'));
     }
   };
 
@@ -227,7 +229,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
   }) => {
     const targetElderlyId = activeElderly?.id ?? null;
     if (!user || !targetElderlyId) {
-      setToast('Selecciona un adulto mayor antes de guardar.');
+      setToast(t('toasts.selectElderlyBeforeSaving'));
       return;
     }
 
@@ -235,7 +237,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
       const collection = database.get<Incident>('incidents');
       await writeLocal(async () => {
         if (!(await fetchElderlyIds(user)).includes(targetElderlyId)) {
-          throw new Error('Este adulto mayor ya no está disponible en tu cuenta.');
+          throw new Error(t('errors:generic.elderlyUnavailable'));
         }
         await collection.create((record) => {
           record.elderlyId = targetElderlyId;
@@ -247,17 +249,17 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
           record.requiresMedicalAttention = payload.requiresMedicalAttention;
         });
       });
-      setToast('Incidencia registrada con éxito.');
+      setToast(t('toasts.incidentSaved'));
     } catch (err) {
       console.error('[AdditiveHomeScreen] Failed to save incident:', err);
-      setToast('Error al guardar la incidencia.');
+      setToast(t('toasts.incidentSaveFailed'));
     }
   };
 
   const handleSaveTurnover = async (payload: TurnoverSavePayload) => {
     const targetElderlyId = activeElderly?.id ?? null;
     if (!user || !targetElderlyId) {
-      setToast('Selecciona un adulto mayor antes de guardar.');
+      setToast(t('toasts.selectElderlyBeforeSaving'));
       return;
     }
 
@@ -265,7 +267,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
       const collection = database.get<HandoverAudio>('handover_audios');
       await writeLocal(async () => {
         if (!(await fetchElderlyIds(user)).includes(targetElderlyId)) {
-          throw new Error('Este adulto mayor ya no está disponible en tu cuenta.');
+          throw new Error(t('errors:generic.elderlyUnavailable'));
         }
         await collection.create((record) => {
           record.elderlyId = targetElderlyId;
@@ -282,10 +284,10 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
       });
 
       void drainHandoverAudioUploads();
-      setToast('Traspaso de turno guardado en el dispositivo.');
+      setToast(t('toasts.handoverSaved'));
     } catch (err) {
       console.error('[AdditiveHomeScreen] Failed to save handover audio:', err);
-      setToast('Error al guardar el traspaso de turno.');
+      setToast(t('toasts.handoverSaveFailed'));
     }
   };
 
@@ -298,22 +300,24 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
       )
     : null;
 
-  const dateLabel = isoDateToDate(todayTasks.today).toLocaleDateString('es-ES', {
+  const dateLabel = isoDateToDate(todayTasks.today).toLocaleDateString(getDateBcp47Tag(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   });
   const formattedDate = dateLabel.charAt(0).toUpperCase() + dateLabel.slice(1);
-  const greetingTitle = `Hola${user?.firstName ? `, ${user.firstName}` : ''}`;
+  const greetingTitle = user?.firstName
+    ? t('greeting.withName', { name: user.firstName })
+    : t('greeting.default');
 
   const age = activeElderly ? ageInYears(activeElderly.birthDate) : null;
   const allergiesList = parseList(activeElderly?.allergies);
   const bloodTypeLabel = activeElderly?.bloodType?.trim()
-    ? `Grupo ${activeElderly.bloodType.trim()}`
-    : 'Grupo: no consta';
+    ? t('profileCard.bloodType', { bloodType: activeElderly.bloodType.trim() })
+    : t('profileCard.bloodTypeUnknown');
   const profileMetaItems = [
-    'Adulto Sénior',
-    age !== null ? `${age} años` : 'Edad no consta',
+    t('profileCard.seniorLabel'),
+    age !== null ? t('profileCard.age', { count: age }) : t('profileCard.ageUnknown'),
     bloodTypeLabel,
   ];
 
@@ -333,12 +337,14 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
         {canCoordinate ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`Editar ficha médica de ${fullName(activeElderly)}`}
+            accessibilityLabel={t('profileCard.editA11y', { name: fullName(activeElderly) })}
             onPress={() => setElderlyModalMode('edit')}
             className="flex-row items-center gap-1 rounded-pill bg-surface/80 px-3 py-1 active:opacity-75"
           >
             <Pencil size={12} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
-            <Text className="font-sans-medium text-[12px] text-brand-dark">Editar</Text>
+            <Text className="font-sans-medium text-[12px] text-brand-dark">
+              {t('common:actions.edit')}
+            </Text>
           </Pressable>
         ) : null}
       </View>
@@ -360,13 +366,13 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
             style={{ marginTop: 1 }}
           />
           <Text className="flex-1 font-sans text-[12px] leading-[17px] text-ink">
-            <Text className="font-sans-medium">Alergias: </Text>
+            <Text className="font-sans-medium">{t('profileCard.allergiesLabel')}</Text>
             {allergiesList.join(', ')}
           </Text>
         </View>
       ) : (
         <Text className="font-sans text-[12px] leading-[16px] text-ink-muted">
-          Alergias: no consta información.
+          {t('profileCard.allergiesUnknown')}
         </Text>
       )}
     </View>
@@ -383,8 +389,8 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
         onSaved={() =>
           setToast(
             elderlyModalMode === 'create'
-              ? 'Nuevo círculo de cuidado creado.'
-              : 'Ficha médica actualizada.',
+              ? t('toasts.circleCreated')
+              : t('toasts.medicalRecordUpdated'),
           )
         }
         onClose={() => setElderlyModalMode(null)}
@@ -392,7 +398,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
 
       <JoinCircleModal
         visible={joinCircleOpen}
-        onJoined={(res) => setToast(`Te has unido al círculo de ${res.elderlyFirstName}.`)}
+        onJoined={(res) => setToast(t('toasts.joinedCircle', { name: res.elderlyFirstName }))}
         onClose={() => setJoinCircleOpen(false)}
       />
 
@@ -461,7 +467,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
           <View className="items-center gap-3 py-12">
             <ActivityIndicator color={theme.brand.primary} />
             <AppText variant="body2" tone="muted">
-              Cargando información de cuidado…
+              {t('loadingCare')}
             </AppText>
           </View>
         ) : !activeElderly || !summary ? (
@@ -474,24 +480,23 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
           >
             <View className="gap-3.5" style={{ position: 'relative', zIndex: 1 }}>
               <AppText variant="subtitle" tone="ink" accessibilityRole="header">
-                {canCoordinate ? 'Aún no hay una persona asociada' : 'No tienes personas asignadas'}
+                {canCoordinate ? t('empty.titleCoordinator') : t('empty.titleCaregiver')}
               </AppText>
               <AppText variant="body2" tone="muted">
-                Crea un nuevo círculo de cuidado para un familiar mayor o únete a uno existente con
-                un código QR o código temporal.
+                {t('empty.description')}
               </AppText>
               <View className="mt-1 flex-row flex-wrap gap-2.5">
                 <Button
-                  label="Añadir persona"
+                  label={t('empty.addPerson')}
                   variant="primary"
                   size="md"
                   leftIcon={<Plus size={16} color={theme.brand.onPrimary} strokeWidth={2} />}
-                  accessibilityLabel="Añadir persona mayor"
+                  accessibilityLabel={t('empty.addPersonA11y')}
                   onPress={() => setElderlyModalMode('create')}
                   className="flex-1"
                 />
                 <Button
-                  label="Unirme (QR / Código)"
+                  label={t('empty.join')}
                   variant="outline"
                   size="md"
                   leftIcon={
@@ -501,7 +506,7 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                       strokeWidth={iconStrokes.regular}
                     />
                   }
-                  accessibilityLabel="Unirme con código o QR"
+                  accessibilityLabel={t('empty.joinA11y')}
                   onPress={() => setJoinCircleOpen(true)}
                   className="flex-1"
                 />
@@ -524,8 +529,8 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
             {canCaregive || canCoordinate ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`Ficha de emergencia de ${fullName(activeElderly)}`}
-                accessibilityHint="Datos para urgencias. Funciona sin conexión."
+                accessibilityLabel={t('emergency.a11yLabel', { name: fullName(activeElderly) })}
+                accessibilityHint={t('emergency.a11yHint')}
                 onPress={() => router.push('/emergency-card' as Href)}
                 style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
                 className="flex-row items-center gap-3 rounded-card border-[1.5px] border-red-200 bg-red-50/75 px-4 py-3.5"
@@ -539,10 +544,10 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                 </View>
                 <View className="min-w-0 flex-1">
                   <Text className="font-sans-semibold text-[15px] leading-[20px] text-red-900">
-                    Ficha de emergencia
+                    {t('emergency.title')}
                   </Text>
                   <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-red-700">
-                    Datos para urgencias · Funciona sin conexión
+                    {t('emergency.subtitle')}
                   </Text>
                 </View>
                 <View className="h-7 w-7 items-center justify-center rounded-full bg-red-100">

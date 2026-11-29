@@ -5,6 +5,8 @@
 
 import type { BadgeTone } from '@/components/ds/variants';
 import type { AudioProcessingStatus } from '@/database/models/HandoverAudio';
+import { t } from '@/i18n/core';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 
 export type HandoverExtractionType = 'TASK' | 'INCIDENT' | 'MEDICATION_LOG' | 'VITAL_SIGN' | 'NOTE';
 
@@ -18,20 +20,26 @@ export const EXTRACTION_DISPLAY_ORDER: readonly HandoverExtractionType[] = [
   'NOTE',
 ];
 
-export const EXTRACTION_TYPE_LABELS: Record<HandoverExtractionType, string> = {
-  TASK: 'Tarea',
-  INCIDENT: 'Incidencia',
-  MEDICATION_LOG: 'Toma de medicación',
-  VITAL_SIGN: 'Signo vital',
-  NOTE: 'Nota',
-};
+const EXTRACTION_TYPE_LABEL_KEYS = {
+  TASK: 'logbook:extraction.types.task',
+  INCIDENT: 'logbook:extraction.types.incident',
+  MEDICATION_LOG: 'logbook:extraction.types.medicationLog',
+  VITAL_SIGN: 'logbook:extraction.types.vitalSign',
+  NOTE: 'logbook:extraction.types.note',
+} as const satisfies Record<HandoverExtractionType, string>;
 
-export const EXTRACTION_STATUS_LABELS: Record<HandoverExtractionStatus, string> = {
-  PENDING_REVIEW: 'Pendiente',
-  CONFIRMED: 'Confirmado',
-  DISMISSED: 'Descartado',
-  DUPLICATE: 'Ya registrado',
-};
+const EXTRACTION_STATUS_LABEL_KEYS = {
+  PENDING_REVIEW: 'logbook:extraction.statuses.pendingReview',
+  CONFIRMED: 'logbook:extraction.statuses.confirmed',
+  DISMISSED: 'logbook:extraction.statuses.dismissed',
+  DUPLICATE: 'logbook:extraction.statuses.duplicate',
+} as const satisfies Record<HandoverExtractionStatus, string>;
+
+/** Localized label for an extraction type, or `null` for unknown API values. */
+export function getExtractionTypeLabel(type: string): string | null {
+  const key = EXTRACTION_TYPE_LABEL_KEYS[type as HandoverExtractionType];
+  return key ? t(key) : null;
+}
 
 /** MVP types that can be confirmed into real entities. */
 export const CONFIRMABLE_EXTRACTION_TYPES: ReadonlySet<HandoverExtractionType> = new Set([
@@ -51,66 +59,73 @@ export type HandoverProcessingStatusMeta = {
   extractionsEmptyMessage: string;
 };
 
-const PROCESSING_STATUS_META: Record<AudioProcessingStatus, HandoverProcessingStatusMeta> = {
+type ProcessingStatusConfig = {
+  i18nKey:
+    'pending' | 'uploading' | 'uploaded' | 'processing' | 'extracting' | 'completed' | 'error';
+  tone: HandoverProcessingBadgeTone;
+  isInProgress: boolean;
+  extractionsEmptyKey: 'extractionsInProgress' | 'extractionsEmpty' | 'extractionsFailed';
+};
+
+const PROCESSING_STATUS_CONFIG: Record<AudioProcessingStatus, ProcessingStatusConfig> = {
   PENDING: {
-    label: 'Pendiente de subir',
+    i18nKey: 'pending',
     tone: 'warning',
     isInProgress: false,
-    transcriptionFallback:
-      'Audio guardado en el dispositivo. La transcripción estará disponible tras subirlo.',
-    extractionsEmptyMessage: 'Los borradores aparecerán cuando termine el procesamiento.',
+    extractionsEmptyKey: 'extractionsInProgress',
   },
   UPLOADING: {
-    label: 'Subiendo…',
+    i18nKey: 'uploading',
     tone: 'brand',
     isInProgress: true,
-    transcriptionFallback: 'Subiendo el audio al servidor…',
-    extractionsEmptyMessage: 'Los borradores aparecerán cuando termine el procesamiento.',
+    extractionsEmptyKey: 'extractionsInProgress',
   },
   UPLOADED: {
-    label: 'En cola…',
+    i18nKey: 'uploaded',
     tone: 'brand',
     isInProgress: true,
-    transcriptionFallback: 'Audio recibido. En cola para transcribir…',
-    extractionsEmptyMessage: 'Los borradores aparecerán cuando termine el procesamiento.',
+    extractionsEmptyKey: 'extractionsInProgress',
   },
   PROCESSING: {
-    label: 'Transcribiendo…',
+    i18nKey: 'processing',
     tone: 'brand',
     isInProgress: true,
-    transcriptionFallback: 'Transcribiendo el audio en el servidor…',
-    extractionsEmptyMessage: 'Los borradores aparecerán cuando termine el procesamiento.',
+    extractionsEmptyKey: 'extractionsInProgress',
   },
   EXTRACTING: {
-    label: 'Extrayendo…',
+    i18nKey: 'extracting',
     tone: 'brand',
     isInProgress: true,
-    transcriptionFallback: 'Generando resumen y borradores a partir de la transcripción…',
-    extractionsEmptyMessage: 'Los borradores aparecerán cuando termine el procesamiento.',
+    extractionsEmptyKey: 'extractionsInProgress',
   },
   COMPLETED: {
-    label: 'Completado',
+    i18nKey: 'completed',
     tone: 'success',
     isInProgress: false,
-    transcriptionFallback: 'Aún no hay transcripción disponible para este audio.',
-    extractionsEmptyMessage: 'No se extrajeron elementos de este audio.',
+    extractionsEmptyKey: 'extractionsEmpty',
   },
   ERROR: {
-    label: 'Error al procesar',
+    i18nKey: 'error',
     tone: 'danger',
     isInProgress: false,
-    transcriptionFallback: 'No se pudo procesar el audio.',
-    extractionsEmptyMessage: 'No se pudieron extraer borradores porque el procesamiento falló.',
+    extractionsEmptyKey: 'extractionsFailed',
   },
 };
 
 export function getHandoverProcessingStatusMeta(
   status: AudioProcessingStatus | string | null | undefined,
 ): HandoverProcessingStatusMeta {
-  if (status && status in PROCESSING_STATUS_META) {
-    return PROCESSING_STATUS_META[status as AudioProcessingStatus];
-  }
-  return PROCESSING_STATUS_META.PENDING;
+  const config =
+    status && status in PROCESSING_STATUS_CONFIG
+      ? PROCESSING_STATUS_CONFIG[status as AudioProcessingStatus]
+      : PROCESSING_STATUS_CONFIG.PENDING;
+  return {
+    label: t(`logbook:processingStatus.${config.i18nKey}.label`),
+    tone: config.tone,
+    isInProgress: config.isInProgress,
+    transcriptionFallback: t(`logbook:processingStatus.${config.i18nKey}.transcriptionFallback`),
+    extractionsEmptyMessage: t(`logbook:processingStatus.${config.extractionsEmptyKey}`),
+  };
 }
 
 export type ExtractionStatusVisual = {
@@ -125,26 +140,26 @@ export function getExtractionStatusVisual(
   switch (status) {
     case 'CONFIRMED':
       return {
-        label: EXTRACTION_STATUS_LABELS.CONFIRMED,
+        label: t(EXTRACTION_STATUS_LABEL_KEYS.CONFIRMED),
         tone: 'success',
         isActionable: false,
       };
     case 'DISMISSED':
       return {
-        label: EXTRACTION_STATUS_LABELS.DISMISSED,
+        label: t(EXTRACTION_STATUS_LABEL_KEYS.DISMISSED),
         tone: 'neutral',
         isActionable: false,
       };
     case 'DUPLICATE':
       return {
-        label: EXTRACTION_STATUS_LABELS.DUPLICATE,
+        label: t(EXTRACTION_STATUS_LABEL_KEYS.DUPLICATE),
         tone: 'brand',
         isActionable: true,
       };
     case 'PENDING_REVIEW':
     default:
       return {
-        label: EXTRACTION_STATUS_LABELS.PENDING_REVIEW,
+        label: t(EXTRACTION_STATUS_LABEL_KEYS.PENDING_REVIEW),
         tone: 'warning',
         isActionable: true,
       };
@@ -167,21 +182,6 @@ export function sortExtractionsForDisplay<T extends { type: string }>(items: rea
     .sort((a, b) => (a.rank !== b.rank ? a.rank - b.rank : a.index - b.index))
     .map((entry) => entry.item);
 }
-
-const MONTHS_SHORT_ES = [
-  'ene',
-  'feb',
-  'mar',
-  'abr',
-  'may',
-  'jun',
-  'jul',
-  'ago',
-  'sep',
-  'oct',
-  'nov',
-  'dic',
-] as const;
 
 function isSameCalendarDay(d1: Date, d2: Date): boolean {
   return (
@@ -214,7 +214,7 @@ export function formatHandoverRecordedAt(
 
   const timeStr = formatHourMinute(date);
   if (isSameCalendarDay(date, referenceNow)) {
-    return `Hoy · ${timeStr}`;
+    return `${t('logbook:dates.today')} · ${timeStr}`;
   }
 
   const yesterday = new Date(
@@ -223,10 +223,10 @@ export function formatHandoverRecordedAt(
     referenceNow.getDate() - 1,
   );
   if (isSameCalendarDay(date, yesterday)) {
-    return `Ayer · ${timeStr}`;
+    return `${t('logbook:dates.yesterday')} · ${timeStr}`;
   }
 
-  const month = MONTHS_SHORT_ES[date.getMonth()] ?? '';
+  const month = new Intl.DateTimeFormat(getDateBcp47Tag(), { month: 'short' }).format(date);
   const dayStr =
     date.getFullYear() === referenceNow.getFullYear()
       ? `${date.getDate()} ${month}`

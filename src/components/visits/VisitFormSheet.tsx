@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { AlertTriangle, X } from 'lucide-react-native';
 import {
@@ -16,12 +17,13 @@ import type { Visit } from '@/database/models';
 import {
   HOME_LOCATION,
   LOCATION_MAX_LENGTH,
-  MODALITY_LABELS,
   NOTES_MAX_LENGTH,
   PROFESSIONAL_MAX_LENGTH,
   TITLE_MAX_LENGTH,
   findOverlappingVisits,
   formatOverlapWarning,
+  homeLocationLabel,
+  modalityLabel,
   normalizeVisitInput,
   validateVisitInput,
   type VisitInput,
@@ -96,6 +98,7 @@ export function VisitFormSheet({
   onClose,
 }: Props) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['shifts', 'common']);
   const isEditing = visit !== null;
   const staleAttendee =
     visit !== null && !attendeeOptions.some((option) => option.value === visit.attendeeId);
@@ -179,11 +182,11 @@ export function VisitFormSheet({
 
       <View className="mb-3 flex-row items-center justify-between gap-3">
         <AppText variant="subtitle" tone="brandDark" accessibilityRole="header" className="flex-1">
-          {isEditing ? 'Editar visita' : 'Nueva visita'}
+          {isEditing ? t('visits.form.editTitle') : t('visits.newVisit')}
         </AppText>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar"
+          accessibilityLabel={t('common:actions.close')}
           disabled={isSaving}
           className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card-gray active:opacity-75"
           onPress={onClose}
@@ -199,25 +202,25 @@ export function VisitFormSheet({
         contentContainerClassName="gap-4 pb-4"
       >
         <Input
-          label="Título o motivo *"
+          label={t('visits.form.titleLabel')}
           editable={!isSaving}
           maxLength={TITLE_MAX_LENGTH}
           onChangeText={(title) => update({ title })}
-          placeholder="Ej: Revisión Cardiología"
+          placeholder={t('visits.form.titlePlaceholder')}
           value={draft.title}
         />
 
         <Input
-          label="Profesional o especialidad"
+          label={t('visits.form.professionalLabel')}
           editable={!isSaving}
           maxLength={PROFESSIONAL_MAX_LENGTH}
           onChangeText={(professional) => update({ professional })}
-          placeholder="Ej: Dra. Laura Vega · Cardiología"
+          placeholder={t('visits.form.professionalPlaceholder')}
           value={draft.professional ?? ''}
         />
 
         <View className="gap-1.5">
-          <FieldLabel required>Modalidad</FieldLabel>
+          <FieldLabel required>{t('visits.form.modality')}</FieldLabel>
           <View className="flex-row gap-2.5">
             {(['EXTERNAL', 'HOME'] as const).map((value) => {
               const selected = draft.modality === value;
@@ -239,7 +242,7 @@ export function VisitFormSheet({
                       selected ? 'text-brand-dark' : 'text-ink'
                     }`}
                   >
-                    {MODALITY_LABELS[value]}
+                    {modalityLabel(value)}
                   </Text>
                 </Pressable>
               );
@@ -248,7 +251,7 @@ export function VisitFormSheet({
         </View>
 
         <View className="gap-1.5">
-          <FieldLabel required>Fecha</FieldLabel>
+          <FieldLabel required>{t('form.date')}</FieldLabel>
           <DatePickerField
             value={draft.visitDate}
             minimumDate={today}
@@ -258,58 +261,62 @@ export function VisitFormSheet({
 
         <View className="flex-row gap-3">
           <View className="flex-1 gap-1.5">
-            <FieldLabel required>Inicio</FieldLabel>
+            <FieldLabel required>{t('visits.form.start')}</FieldLabel>
             <TimePickerField
               value={draft.startTime}
               onChange={(startTime) => update({ startTime })}
             />
           </View>
           <View className="flex-1 gap-1.5">
-            <FieldLabel required>Fin</FieldLabel>
+            <FieldLabel required>{t('visits.form.end')}</FieldLabel>
             <TimePickerField value={draft.endTime} onChange={(endTime) => update({ endTime })} />
           </View>
         </View>
 
         <Input
-          label={draft.modality === 'EXTERNAL' ? 'Lugar o dirección *' : 'Lugar o dirección'}
+          label={
+            draft.modality === 'EXTERNAL'
+              ? t('visits.form.locationRequiredLabel')
+              : t('visits.form.locationLabel')
+          }
           editable={!isSaving && draft.modality === 'EXTERNAL'}
           maxLength={LOCATION_MAX_LENGTH}
           onChangeText={(location) => update({ location })}
-          placeholder="Ej: Hospital Clínico, Planta 2"
+          placeholder={t('visits.form.locationPlaceholder')}
           inputClassName={draft.modality === 'HOME' ? 'text-ink-muted' : undefined}
           helperText={
             draft.modality === 'HOME'
-              ? `Las visitas en el domicilio usan siempre «${HOME_LOCATION}».`
+              ? t('visits.form.homeLocationHelper', { location: homeLocationLabel() })
               : undefined
           }
-          value={draft.modality === 'HOME' ? HOME_LOCATION : (draft.location ?? '')}
+          value={draft.modality === 'HOME' ? homeLocationLabel() : (draft.location ?? '')}
         />
 
         <View className="gap-1.5">
-          <FieldLabel required>Persona encargada</FieldLabel>
+          <FieldLabel required>{t('visits.form.attendee')}</FieldLabel>
           <SelectField
-            label="Persona encargada"
+            label={t('visits.form.attendee')}
             options={attendeeOptions}
             value={draft.attendeeId || null}
-            placeholder="Selecciona quién acompaña o recibe"
-            emptyMessage="No hay miembros activos en el círculo."
+            placeholder={t('visits.form.attendeePlaceholder')}
+            emptyMessage={t('visits.form.attendeeEmpty')}
             hasError={attemptedSubmit && !draft.attendeeId}
             onChange={(attendeeId) => update({ attendeeId })}
           />
           {(staleAttendee || attendeeDropped) && !draft.attendeeId ? (
             <View accessibilityLiveRegion="polite" className="mt-1">
-              <NoticeBanner message="La persona encargada ya no está activa en el círculo. Elige otra." />
+              <NoticeBanner message={t('visits.form.attendeeInactive')} />
             </View>
           ) : null}
         </View>
 
         <Input
-          label="Notas preparatorias"
+          label={t('visits.form.notesLabel')}
           multiline
           editable={!isSaving}
           maxLength={NOTES_MAX_LENGTH}
           onChangeText={(notes) => update({ notes })}
-          placeholder="Ej: Acudir en ayunas de 8 horas"
+          placeholder={t('visits.form.notesPlaceholder')}
           value={draft.notes ?? ''}
         />
 
@@ -342,11 +349,11 @@ export function VisitFormSheet({
               </Text>
             </View>
             <Text className="font-sans text-[13px] leading-[18px] text-ink">
-              ¿Quieres guardarla de todos modos o corregir la hora?
+              {t('visits.form.overlapQuestion')}
             </Text>
             <View className="flex-row flex-wrap gap-2">
               <Button
-                label="Corregir hora"
+                label={t('visits.form.fixTime')}
                 variant="outline"
                 size="sm"
                 disabled={isSaving}
@@ -354,7 +361,7 @@ export function VisitFormSheet({
                 className="flex-1"
               />
               <Button
-                label="Guardar de todos modos"
+                label={t('visits.form.saveAnyway')}
                 variant="primary"
                 size="sm"
                 disabled={isSaving}
@@ -379,8 +386,8 @@ export function VisitFormSheet({
 
       <View className="mt-2 flex-row gap-3 border-t border-brand-border/40 pt-3">
         <Button
-          label="Cancelar"
-          accessibilityLabel="Cancelar"
+          label={t('common:actions.cancel')}
+          accessibilityLabel={t('common:actions.cancel')}
           variant="outline"
           size="md"
           disabled={isSaving}
@@ -388,8 +395,8 @@ export function VisitFormSheet({
           className="flex-1"
         />
         <Button
-          label={isSaving ? 'Guardando…' : 'Guardar visita'}
-          accessibilityLabel="Guardar visita"
+          label={isSaving ? t('common:status.saving') : t('visits.form.save')}
+          accessibilityLabel={t('visits.form.save')}
           variant="primary"
           size="md"
           loading={isSaving}

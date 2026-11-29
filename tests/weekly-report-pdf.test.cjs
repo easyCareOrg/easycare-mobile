@@ -40,6 +40,10 @@ test('el nombre del archivo sigue el formato Informe_<Nombre>_<rango>.pdf sin ti
     weeklyReportPdfFileName('María José  Núñez/Pérez', '26 oct – 1 nov'),
     'Informe_Maria_Jose_NunezPerez_26oct-1nov.pdf',
   );
+  assert.equal(
+    weeklyReportPdfFileName('Carmen López', '1 de març – 7 de març'),
+    'Informe_Carmen_Lopez_1demarc-7demarc.pdf',
+  );
 });
 
 test('escapeHtml neutraliza caracteres especiales', () => {

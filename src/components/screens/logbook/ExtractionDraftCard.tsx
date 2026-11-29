@@ -11,12 +11,14 @@ import {
   TriangleAlert,
   X,
 } from 'lucide-react-native';
+import type { TFunction } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { Badge, Button, Card, IconBadge } from '@/components/ds';
 import type { HandoverExtraction } from '@/database/models/HandoverExtraction';
 import { DOSE_STATUS_LABELS, type DoseOutcome } from '@/domain/emar';
 import {
-  EXTRACTION_TYPE_LABELS,
   getExtractionStatusVisual,
+  getExtractionTypeLabel,
   parsePayload,
   type HandoverExtractionType,
   type IncidentPayload,
@@ -25,6 +27,7 @@ import {
   type VitalSignPayload,
 } from '@/domain/handoverExtraction';
 import { isConfirmableExtractionType } from '@/domain/handoverExtractionHandlers';
+import { formatVitalUnit } from '@/domain/logbook';
 import { iconStrokes, palette, useRoleTheme } from '@/theme';
 import ExtractionEditModal from './ExtractionEditModal';
 import { INCIDENT_SEVERITIES, INCIDENT_TYPES, VITAL_SIGN_TYPES } from './types';
@@ -58,15 +61,18 @@ function ExtractionTypeIcon({ type, color }: { type: HandoverExtractionType; col
   }
 }
 
-function summarize(extraction: HandoverExtraction): string {
+function summarize(extraction: HandoverExtraction, t: TFunction<'logbook'>): string {
   const type = extraction.type as HandoverExtractionType;
   if (type === 'TASK') {
     const p = parsePayload<TaskPayload>(extraction.payloadJson);
-    return `${p.title ?? 'Tarea'}${p.notes ? ` — ${p.notes}` : ''}`;
+    return `${p.title ?? t('extraction.fallback.task')}${p.notes ? ` — ${p.notes}` : ''}`;
   }
   if (type === 'INCIDENT') {
     const p = parsePayload<IncidentPayload>(extraction.payloadJson);
-    const typeLabel = INCIDENT_TYPES.find((t) => t.key === p.type)?.label ?? p.type ?? 'Incidencia';
+    const typeLabel =
+      INCIDENT_TYPES.find((item) => item.key === p.type)?.label ??
+      p.type ??
+      t('extraction.fallback.incident');
     const severityLabel =
       INCIDENT_SEVERITIES.find((s) => s.key === p.severity)?.label ?? p.severity ?? '';
     return `${typeLabel}${severityLabel ? ` · ${severityLabel}` : ''}: ${p.description ?? ''}`;
@@ -75,16 +81,18 @@ function summarize(extraction: HandoverExtraction): string {
     const p = parsePayload<MedicationLogPayload>(extraction.payloadJson);
     const outcomeLabel =
       DOSE_STATUS_LABELS[(p.outcome as DoseOutcome) ?? 'ADMINISTERED'] ?? p.outcome;
-    return `${p.medicationName ?? 'Medicación'} · ${outcomeLabel}${p.reason ? ` — ${p.reason}` : ''}`;
+    return `${p.medicationName ?? t('extraction.fallback.medication')} · ${outcomeLabel}${p.reason ? ` — ${p.reason}` : ''}`;
   }
   if (type === 'VITAL_SIGN') {
     const p = parsePayload<VitalSignPayload>(extraction.payloadJson);
     const label =
-      VITAL_SIGN_TYPES.find((t) => t.key === p.vitalType)?.label ?? p.vitalType ?? 'Vital';
+      VITAL_SIGN_TYPES.find((item) => item.key === p.vitalType)?.label ??
+      p.vitalType ??
+      t('extraction.fallback.vital');
     const secondary = p.valueSecondary != null ? `/${p.valueSecondary}` : '';
-    return `${label}: ${p.valuePrimary}${secondary} ${p.unit ?? ''}`.trim();
+    return `${label}: ${p.valuePrimary}${secondary} ${formatVitalUnit(p.unit ?? '')}`.trim();
   }
-  return extraction.sourceExcerpt ?? 'Borrador';
+  return extraction.sourceExcerpt ?? t('extraction.fallback.draft');
 }
 
 export default function ExtractionDraftCard({
@@ -96,6 +104,7 @@ export default function ExtractionDraftCard({
   onRecover,
   onSavePayload,
 }: Props) {
+  const { t } = useTranslation(['logbook', 'common']);
   const theme = useRoleTheme();
   const [editing, setEditing] = useState(false);
   const [lastAction, setLastAction] = useState<ActiveAction>(null);
@@ -103,13 +112,13 @@ export default function ExtractionDraftCard({
   const extractionType = extraction.type as HandoverExtractionType;
   const confirmable = isConfirmableExtractionType(extractionType);
   const statusVisual = getExtractionStatusVisual(extraction.status);
-  const typeLabel = EXTRACTION_TYPE_LABELS[extractionType] ?? extraction.type;
+  const typeLabel = getExtractionTypeLabel(extractionType) ?? extraction.type;
   const { payloadJson, sourceExcerpt } = extraction;
   const summary = useMemo(
-    () => summarize(extraction),
+    () => summarize(extraction, t),
     // WatermelonDB mutates model fields in place on the same reference; track columns explicitly.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [extraction, extractionType, payloadJson, sourceExcerpt],
+    [extraction, extractionType, payloadJson, sourceExcerpt, t],
   );
 
   const showPendingActions = canReview && extraction.status === 'PENDING_REVIEW';
@@ -201,7 +210,7 @@ export default function ExtractionDraftCard({
               {confirmable ? (
                 <>
                   <Button
-                    label="Confirmar"
+                    label={t('common:actions.confirm')}
                     variant="primary"
                     size="sm"
                     loading={busy && lastAction === 'confirm'}
@@ -219,7 +228,7 @@ export default function ExtractionDraftCard({
                     }}
                   />
                   <Button
-                    label="Editar"
+                    label={t('common:actions.edit')}
                     variant="outline"
                     size="sm"
                     disabled={busy}
@@ -236,7 +245,7 @@ export default function ExtractionDraftCard({
               ) : null}
 
               <Button
-                label="Descartar"
+                label={t('extraction.actions.dismiss')}
                 variant="danger"
                 size="sm"
                 loading={busy && lastAction === 'dismiss'}
@@ -254,7 +263,7 @@ export default function ExtractionDraftCard({
 
           {showRecoverAction ? (
             <Button
-              label="Recuperar"
+              label={t('extraction.actions.recover')}
               variant="brand"
               size="sm"
               loading={busy && lastAction === 'recover'}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from 'expo-router';
 import { Q } from '@nozbe/watermelondb';
 import { ArrowUpRight, Download, Plus, ScanLine } from 'lucide-react-native';
@@ -9,6 +10,7 @@ import type { PrescriptionScan } from '@/database/models/PrescriptionScan';
 import type { PrescriptionScanItem } from '@/database/models/PrescriptionScanItem';
 import { observeScansForElderly } from '@/database/repositories/prescriptionScans';
 import { formatRangeLabel } from '@/domain/weeklyReport';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { exportWeeklyReportPdf } from '@/services/weeklyReportPdf';
 import { listWeeklyReports, type StoredWeeklyReport } from '@/services/weeklyReports';
 import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
@@ -97,6 +99,7 @@ export function HealthHistorySection({
   onOpenWeeklyReports,
   onToast,
 }: Props) {
+  const { t } = useTranslation('medication');
   const theme = useRoleTheme();
 
   const [loadedScans, setLoadedScans] = useState<{
@@ -181,7 +184,7 @@ export function HealthHistorySection({
         return;
       }
       if (!record.report.hasData) {
-        onToast('Este informe no tiene registros para exportar en PDF.');
+        onToast(t('history.reportNoData'));
         return;
       }
       exportingRef.current = true;
@@ -191,27 +194,25 @@ export function HealthHistorySection({
         await exportWeeklyReportPdf(record);
       } catch (err) {
         console.warn('[HealthHistorySection] Could not export weekly report PDF', err);
-        setExportError('No se pudo generar el PDF. Inténtalo de nuevo.');
+        setExportError(t('history.pdfFailed'));
       } finally {
         exportingRef.current = false;
         setExportingReportId(null);
       }
     },
-    [onToast],
+    [onToast, t],
   );
 
   const allergiesSubtitle =
-    allergiesCount > 0
-      ? `${allergiesCount} ${allergiesCount === 1 ? 'alergia registrada' : 'alergias registradas'}`
-      : null;
+    allergiesCount > 0 ? t('history.allergiesCount', { count: allergiesCount }) : null;
 
   return (
     <View className="gap-4">
-      <SectionHeader title="Historial médico" />
+      <SectionHeader title={t('history.title')} />
 
       {canCoordinate ? (
         <Button
-          label="Gestionar documentación"
+          label={t('history.manageDocs')}
           variant="brand"
           size="sm"
           rightIcon={<Plus size={15} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />}
@@ -220,22 +221,22 @@ export function HealthHistorySection({
       ) : null}
 
       <View className="gap-3">
-        <AccordionCard title="Documentación" defaultExpanded dualRole={isDualRole}>
+        <AccordionCard title={t('history.documentation')} defaultExpanded dualRole={isDualRole}>
           <View className="gap-2">
             <DocumentLinkRow
-              title="Ficha de identificación"
-              chipLabel="Ver"
-              accessibilityLabel="Abrir ficha de identificación en ficha de emergencia"
+              title={t('history.idCard')}
+              chipLabel={t('history.view')}
+              accessibilityLabel={t('history.idCardA11y')}
               onPress={onOpenEmergencyCard}
             />
             <DocumentLinkRow
-              title="Carnet Alergias"
+              title={t('history.allergyCard')}
               subtitle={allergiesSubtitle}
-              chipLabel="Ver"
+              chipLabel={t('history.view')}
               accessibilityLabel={
                 allergiesSubtitle
-                  ? `Abrir carnet de alergias, ${allergiesSubtitle}`
-                  : 'Abrir carnet de alergias en ficha de emergencia'
+                  ? t('history.allergyCardWithCountA11y', { summary: allergiesSubtitle })
+                  : t('history.allergyCardA11y')
               }
               onPress={onOpenEmergencyCard}
             />
@@ -245,12 +246,12 @@ export function HealthHistorySection({
         {canCoordinate ? (
           <>
             <AccordionCard
-              title="Recetas médicas"
+              title={t('history.prescriptions')}
               defaultExpanded={false}
               trailingAction={
                 pendingScanItemsCount > 0 ? (
                   <Badge
-                    label={`${pendingScanItemsCount} por revisar`}
+                    label={t('history.pendingReview', { count: pendingScanItemsCount })}
                     tone="warning"
                     className="px-2.5 py-0.5"
                     textClassName="text-[11px]"
@@ -259,8 +260,8 @@ export function HealthHistorySection({
               }
             >
               <Button
-                label={isScanning ? 'Escaneando…' : 'Escanear receta'}
-                accessibilityLabel="Escanear receta"
+                label={isScanning ? t('history.scanning') : t('historyActions.scan')}
+                accessibilityLabel={t('historyActions.scan')}
                 variant="brand"
                 size="sm"
                 disabled={isScanning}
@@ -272,8 +273,7 @@ export function HealthHistorySection({
 
               {scans.length === 0 ? (
                 <Text className="font-sans text-[12px] leading-[18px] text-ink-muted">
-                  Todavía no hay recetas escaneadas. Usa «Escanear receta» para digitalizar una y
-                  crear sus pautas automáticamente.
+                  {t('history.noScans')}
                 </Text>
               ) : (
                 <View className="gap-2.5">
@@ -285,7 +285,7 @@ export function HealthHistorySection({
             </AccordionCard>
 
             <AccordionCard
-              title="Informes médicos"
+              title={t('history.reports')}
               defaultExpanded={false}
               trailingAction={
                 reports && reports.length > 0 ? (
@@ -304,12 +304,12 @@ export function HealthHistorySection({
                 </View>
               ) : reports.length === 0 ? (
                 <Text className="font-sans text-[12px] leading-[18px] text-ink-muted">
-                  Todavía no hay informes semanales guardados en este dispositivo.
+                  {t('history.noReports')}
                 </Text>
               ) : (
                 <View className="gap-2.5">
                   {reports.map((record) => {
-                    const rangeLabel = formatRangeLabel(record.report.range);
+                    const rangeLabel = formatRangeLabel(record.report.range, getDateBcp47Tag());
                     const isExportingThis = exportingReportId === record.id;
 
                     return (
@@ -319,7 +319,7 @@ export function HealthHistorySection({
                       >
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={`Abrir informe semanal del ${rangeLabel}`}
+                          accessibilityLabel={t('history.openReportA11y', { range: rangeLabel })}
                           onPress={() => onOpenWeeklyReports(false)}
                           className="min-w-0 flex-1 active:opacity-70"
                         >
@@ -333,15 +333,18 @@ export function HealthHistorySection({
                             numberOfLines={1}
                             className="mt-0.5 font-sans text-[11px] leading-[15px] text-ink-muted"
                           >
-                            Medicación {record.report.medication.administered}/
-                            {record.report.medication.scheduled} · Tareas{' '}
-                            {record.report.tasks.completed}/{record.report.tasks.scheduled}
+                            {t('history.reportSummary', {
+                              medsDone: record.report.medication.administered,
+                              medsTotal: record.report.medication.scheduled,
+                              tasksDone: record.report.tasks.completed,
+                              tasksTotal: record.report.tasks.scheduled,
+                            })}
                           </Text>
                         </Pressable>
 
                         <Pressable
                           accessibilityRole="button"
-                          accessibilityLabel={`Exportar informe del ${rangeLabel} en PDF`}
+                          accessibilityLabel={t('history.exportReportA11y', { range: rangeLabel })}
                           disabled={exportingReportId !== null}
                           onPress={() => void handleExportPdf(record)}
                           className="shrink-0 flex-row items-center gap-2 py-1 active:opacity-70 disabled:opacity-50"
@@ -380,7 +383,7 @@ export function HealthHistorySection({
 
               <View className="flex-row flex-wrap items-center gap-2 pt-1">
                 <Button
-                  label="Generar informe"
+                  label={t('history.generateReport')}
                   variant="brand"
                   size="sm"
                   leftIcon={
@@ -390,7 +393,7 @@ export function HealthHistorySection({
                 />
                 {reports && reports.length > 0 ? (
                   <Button
-                    label="Ver todos"
+                    label={t('history.viewAll')}
                     variant="ghost"
                     size="sm"
                     onPress={() => onOpenWeeklyReports(false)}

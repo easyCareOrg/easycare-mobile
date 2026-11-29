@@ -1,0 +1,77 @@
+{
+  "language": {
+    "rowLabel": "Idioma",
+    "sheetTitle": "Idioma",
+    "sheetDescription": "Elige el idioma de la aplicación. Esta preferencia se guarda en este dispositivo."
+  },
+  "screen": {
+    "title": "Perfil"
+  },
+  "sections": {
+    "general": "Ajustes generales",
+    "circle": "Gestión de círculo",
+    "danger": "Zona de peligro"
+  },
+  "rows": {
+    "myProfile": "Mi perfil",
+    "notifications": "Notificaciones",
+    "accessibility": "Accesibilidad",
+    "faq": "FAQ",
+    "careCircle": "Círculo de cuidado",
+    "joinCircle": "Unirme a otro círculo",
+    "logout": "Cerrar sesión",
+    "loggingOut": "Comprobando cambios…",
+    "deleteAccount": "Borrar cuenta",
+    "deleteAccountTesting": "Borrar cuenta (pruebas onboarding)"
+  },
+  "toasts": {
+    "joinedCircle": "Te has unido al círculo de {{name}}."
+  },
+  "identity": {
+    "loading": "Cargando perfil…",
+    "accountFallback": "Cuenta en easyCare"
+  },
+  "roles": {
+    "elderly": "Adulto mayor",
+    "coordinatorAndCaregiver": "Coordinador y Cuidador",
+    "coordinator": "Coordinador familiar",
+    "caregiver": "Cuidador/a",
+    "none": "Sin rol activo"
+  },
+  "myProfile": {
+    "dismiss": "Cerrar ventana de Mi perfil",
+    "firstName": "Nombre",
+    "lastName": "Apellidos",
+    "email": "Correo electrónico",
+    "activeRole": "Rol activo",
+    "activeCircle": "Círculo activo",
+    "notProvided": "No indicado",
+    "comingSoonNotice": "Próximamente podrás editar tus datos personales, contraseña y foto de perfil desde aquí."
+  },
+  "placeholders": {
+    "badge": "Próximamente",
+    "dismiss": "Cerrar aviso de {{title}}",
+    "notifications": {
+      "title": "Notificaciones",
+      "description": "Muy pronto podrás configurar aquí tus preferencias de recordatorios, avisos de medicación y alertas del círculo de cuidado."
+    },
+    "accessibility": {
+      "title": "Accesibilidad",
+      "description": "Muy pronto podrás personalizar el tamaño de texto, el contraste y otras ayudas visuales de easyCare."
+    },
+    "faq": {
+      "title": "FAQ",
+      "description": "Muy pronto encontrarás aquí guías rápidas y respuestas a las dudas más frecuentes sobre el uso de easyCare."
+    }
+  },
+  "deleteAccount": {
+    "dismiss": "Cerrar confirmación de borrado de cuenta",
+    "badge": "Acción irreversible",
+    "title": "¿Borrar tu cuenta?",
+    "description": "Se eliminará tu cuenta del servidor junto con los círculos e invitaciones que hayas creado. Esta acción no se puede deshacer.",
+    "confirmA11y": "Confirmar borrado de cuenta",
+    "deleting": "Borrando cuenta…",
+    "confirmCountdown": "Borrar cuenta ({{seconds}}s)",
+    "confirmFinal": "Borrar cuenta definitivamente"
+  }
+}

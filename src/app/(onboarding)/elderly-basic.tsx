@@ -1,11 +1,13 @@
 import { useRef, useState } from 'react';
 import { Platform, Pressable, Text, type TextInput, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import type { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { AlertCircle, ArrowRight, Calendar, User, X } from 'lucide-react-native';
 import { Badge, Button, Card, Input, NoticeBanner } from '@/components/ds';
 import { OnboardingHeader, OnboardingScreenShell } from '@/components/onboarding';
 import { useOnboardingWizard } from '@/context/OnboardingWizardContext';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { iconStrokes, useRoleTheme } from '@/theme';
 
 type PickerModule = typeof import('@react-native-community/datetimepicker');
@@ -44,6 +46,7 @@ function toIsoDateString(date: Date): string {
 }
 
 export default function ElderlyBasicScreen() {
+  const { t } = useTranslation(['onboarding', 'common']);
   const router = useRouter();
   const theme = useRoleTheme();
   const { draft, setBasicInfo } = useOnboardingWizard();
@@ -99,11 +102,11 @@ export default function ElderlyBasicScreen() {
     const trimmedBirth = birthDate.trim();
 
     if (!trimmedFirst || !trimmedLast) {
-      setError('El nombre y los apellidos son obligatorios.');
+      setError(t('elderlyForm.errors.nameRequired'));
       return;
     }
     if (trimmedBirth && !/^\d{4}-\d{2}-\d{2}$/.test(trimmedBirth)) {
-      setError('Usa el formato de fecha AAAA-MM-DD (ej. 1948-06-15).');
+      setError(t('elderlyBasic.errors.invalidDateFormat'));
       return;
     }
 
@@ -122,8 +125,8 @@ export default function ElderlyBasicScreen() {
         <OnboardingHeader
           step={1}
           totalSteps={4}
-          title="¿A quién vamos a cuidar?"
-          subtitle="Empezamos creando la ficha del adulto sénior para organizar su círculo familiar y asistencia."
+          title={t('elderlyBasic.title')}
+          subtitle={t('elderlyBasic.subtitle')}
         />
       }
       footer={
@@ -131,8 +134,8 @@ export default function ElderlyBasicScreen() {
           variant="primary"
           size="lg"
           fullWidth
-          label="Continuar"
-          accessibilityLabel="Continuar a información médica"
+          label={t('common:actions.continue')}
+          accessibilityLabel={t('elderlyBasic.continueA11y')}
           rightIcon={
             <ArrowRight size={18} color={theme.brand.onPrimary} strokeWidth={iconStrokes.regular} />
           }
@@ -144,7 +147,7 @@ export default function ElderlyBasicScreen() {
         <Card variant="outlined" className="gap-4 p-5">
           {/* Field: First Name */}
           <Input
-            label="Nombre *"
+            label={t('elderlyForm.fields.firstNameRequired')}
             leftIcon={
               <User size={18} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
             }
@@ -152,7 +155,7 @@ export default function ElderlyBasicScreen() {
               firstName.length > 0 ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Borrar nombre"
+                  accessibilityLabel={t('elderlyBasic.clearFirstName')}
                   onPress={() => setFirstName('')}
                   hitSlop={8}
                   className="h-6 w-6 items-center justify-center rounded-full bg-card-gray active:opacity-75"
@@ -161,7 +164,7 @@ export default function ElderlyBasicScreen() {
                 </Pressable>
               ) : null
             }
-            placeholder="María"
+            placeholder={t('elderlyForm.fields.firstNamePlaceholder')}
             value={firstName}
             onChangeText={(val) => {
               setFirstName(val);
@@ -176,7 +179,7 @@ export default function ElderlyBasicScreen() {
           {/* Field: Last Name */}
           <Input
             inputRef={lastNameInputRef}
-            label="Apellidos *"
+            label={t('elderlyForm.fields.lastNameRequired')}
             leftIcon={
               <User size={18} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
             }
@@ -184,7 +187,7 @@ export default function ElderlyBasicScreen() {
               lastName.length > 0 ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Borrar apellidos"
+                  accessibilityLabel={t('elderlyBasic.clearLastName')}
                   onPress={() => setLastName('')}
                   hitSlop={8}
                   className="h-6 w-6 items-center justify-center rounded-full bg-card-gray active:opacity-75"
@@ -193,7 +196,7 @@ export default function ElderlyBasicScreen() {
                 </Pressable>
               ) : null
             }
-            placeholder="López García"
+            placeholder={t('elderlyForm.fields.lastNamePlaceholder')}
             value={lastName}
             onChangeText={(val) => {
               setLastName(val);
@@ -208,9 +211,11 @@ export default function ElderlyBasicScreen() {
           {/* Field: Birth Date (Optional) */}
           <View className="gap-1.5">
             <View className="flex-row items-center justify-between gap-2">
-              <Text className="font-sans-medium text-[13px] text-ink">Fecha de nacimiento</Text>
+              <Text className="font-sans-medium text-[13px] text-ink">
+                {t('elderlyForm.fields.birthDate')}
+              </Text>
               <Badge
-                label="Opcional"
+                label={t('elderlyForm.optional')}
                 tone="neutral"
                 className="px-2.5 py-0.5"
                 textClassName="text-[11px]"
@@ -222,7 +227,7 @@ export default function ElderlyBasicScreen() {
               leftIcon={
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Abrir calendario"
+                  accessibilityLabel={t('elderlyForm.calendar.open')}
                   hitSlop={8}
                   onPress={openDatePicker}
                   className="items-center justify-center active:opacity-70"
@@ -239,7 +244,7 @@ export default function ElderlyBasicScreen() {
                   {birthDate.length > 0 ? (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Borrar fecha de nacimiento"
+                      accessibilityLabel={t('elderlyForm.calendar.clearBirthDate')}
                       onPress={() => setBirthDate('')}
                       hitSlop={8}
                       className="h-6 w-6 items-center justify-center rounded-full bg-card-gray active:opacity-75"
@@ -250,26 +255,26 @@ export default function ElderlyBasicScreen() {
                   {picker ? (
                     <Pressable
                       accessibilityRole="button"
-                      accessibilityLabel="Abrir calendario"
+                      accessibilityLabel={t('elderlyForm.calendar.open')}
                       onPress={openDatePicker}
                       hitSlop={6}
                       className="rounded-pill bg-brand-soft px-3 py-1 active:opacity-80"
                     >
                       <Text className="font-sans-medium text-[12px] text-brand-dark">
-                        Calendario
+                        {t('elderlyForm.calendar.label')}
                       </Text>
                     </Pressable>
                   ) : null}
                 </View>
               }
-              placeholder="AAAA-MM-DD"
+              placeholder={t('elderlyForm.fields.birthDatePlaceholder')}
               value={birthDate}
               onChangeText={handleBirthDateChange}
               autoCapitalize="none"
               keyboardType="numbers-and-punctuation"
               returnKeyType="done"
               onSubmitEditing={handleContinue}
-              helperText="Formato: AAAA-MM-DD (ej. 1948-06-15) o pulsa Calendario."
+              helperText={t('elderlyBasic.birthDateHelper')}
             />
 
             {/* iOS Inline Picker if open */}
@@ -277,10 +282,10 @@ export default function ElderlyBasicScreen() {
               <Card variant="soft" className="mt-2 gap-2 p-3">
                 <View className="flex-row items-center justify-between border-b border-brand-border/50 pb-2">
                   <Text className="font-sans-medium text-[12px] text-brand-dark">
-                    Seleccionar fecha
+                    {t('elderlyForm.calendar.selectDate')}
                   </Text>
                   <Button
-                    label="Listo"
+                    label={t('elderlyForm.calendar.done')}
                     variant="primary"
                     size="sm"
                     onPress={() => setIosPickerOpen(false)}
@@ -288,7 +293,7 @@ export default function ElderlyBasicScreen() {
                 </View>
                 <picker.default
                   display="spinner"
-                  locale="es-ES"
+                  locale={getDateBcp47Tag()}
                   maximumDate={new Date()}
                   mode="date"
                   value={parseBirthDate(birthDate)}
@@ -304,7 +309,7 @@ export default function ElderlyBasicScreen() {
           </View>
         </Card>
 
-        <NoticeBanner message="Esta información será la base de la ficha médica y de emergencia compartida con los cuidadores del círculo." />
+        <NoticeBanner message={t('elderlyBasic.notice')} />
 
         {error ? (
           <View

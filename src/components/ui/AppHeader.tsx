@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bell, ChevronDown, MessageCircle, Plus } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -28,11 +29,11 @@ const HEADER_VARIANT_ORDER: readonly AppHeaderVariant[] = [
   'brand-actions-top',
 ];
 
-const HEADER_VARIANT_LABELS: Record<AppHeaderVariant, string> = {
-  compact: 'Opción 1 · Compacto (actual)',
-  'centered-brand': 'Opción 2 · Branding centrado + fila actual',
-  'brand-actions-top': 'Opción 3 · Branding + iconos / Pill cuidado',
-};
+const HEADER_VARIANT_LABEL_KEYS = {
+  compact: 'header.variants.compact',
+  'centered-brand': 'header.variants.centeredBrand',
+  'brand-actions-top': 'header.variants.brandActionsTop',
+} as const satisfies Record<AppHeaderVariant, string>;
 
 type AppHeaderProps = {
   variant?: AppHeaderVariant;
@@ -49,6 +50,7 @@ export function AppHeader({ variant }: AppHeaderProps) {
   const router = useRouter();
   const pathname = usePathname();
   const theme = useRoleTheme();
+  const { t } = useTranslation('home');
   const { canCoordinate, canCaregive } = useCurrentElderlyPermissions();
   const { elderlies, activeElderly, activeElderlyId, setActiveElderlyId, rolesByElderlyId } =
     useAvailableElderlies();
@@ -107,10 +109,10 @@ export function AppHeader({ variant }: AppHeaderProps) {
     setPreviewVariant((current) => {
       const nextIndex = (HEADER_VARIANT_ORDER.indexOf(current) + 1) % HEADER_VARIANT_ORDER.length;
       const nextVariant = HEADER_VARIANT_ORDER[nextIndex];
-      setToast(HEADER_VARIANT_LABELS[nextVariant]);
+      setToast(t(HEADER_VARIANT_LABEL_KEYS[nextVariant]));
       return nextVariant;
     });
-  }, [variant]);
+  }, [t, variant]);
 
   const brandIdentity = (
     <View className="flex-row items-center gap-2">
@@ -124,8 +126,8 @@ export function AppHeader({ variant }: AppHeaderProps) {
       accessibilityRole="button"
       accessibilityLabel={
         activeFullName
-          ? `Adulto mayor activo: ${activeFullName}. Pulsa para cambiar.`
-          : 'Vincular o añadir persona mayor'
+          ? t('header.activeElderlyA11y', { name: activeFullName })
+          : t('header.linkOrAddElderlyA11y')
       }
       onPress={() => setSwitcherOpen(true)}
       style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.98 : 1 }] }]}
@@ -162,7 +164,7 @@ export function AppHeader({ variant }: AppHeaderProps) {
         numberOfLines={1}
         className="shrink font-serif-medium text-[14px] leading-[18px] text-ink"
       >
-        {activeFullName ?? 'Añadir círculo'}
+        {activeFullName ?? t('header.addCircle')}
       </Text>
 
       {elderlies.length > 1 ? (
@@ -183,7 +185,9 @@ export function AppHeader({ variant }: AppHeaderProps) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
-            chatUnreadCount > 0 ? `Chat familiar, ${chatUnreadCount} sin leer` : 'Chat familiar'
+            chatUnreadCount > 0
+              ? t('header.familyChatUnreadA11y', { count: chatUnreadCount })
+              : t('header.familyChatA11y')
           }
           accessibilityState={{ selected: isOnFamilyChat }}
           hitSlop={6}
@@ -211,7 +215,9 @@ export function AppHeader({ variant }: AppHeaderProps) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
-            unreadCount > 0 ? `Notificaciones, ${unreadCount} sin leer` : 'Notificaciones'
+            unreadCount > 0
+              ? t('header.notificationsUnreadA11y', { count: unreadCount })
+              : t('header.notificationsA11y')
           }
           accessibilityState={{ selected: isOnNotifications }}
           hitSlop={6}
@@ -290,13 +296,13 @@ export function AppHeader({ variant }: AppHeaderProps) {
       <ElderlyFormModal
         visible={addElderlyOpen}
         mode="create"
-        onSaved={() => setToast('Nuevo círculo de cuidado creado.')}
+        onSaved={() => setToast(t('toasts.circleCreated'))}
         onClose={() => setAddElderlyOpen(false)}
       />
 
       <JoinCircleModal
         visible={joinCircleOpen}
-        onJoined={(res) => setToast(`Te has unido al círculo de ${res.elderlyFirstName}.`)}
+        onJoined={(res) => setToast(t('toasts.joinedCircle', { name: res.elderlyFirstName }))}
         onClose={() => setJoinCircleOpen(false)}
       />
     </SafeAreaView>

@@ -9,6 +9,7 @@ import {
   type TaskPayload,
   type VitalSignPayload,
 } from '@/domain/handoverExtraction';
+import { t } from '@/i18n/core';
 import { database } from '../index';
 import { writeLocal } from '../localWrites';
 import type { DailyTask } from '../models/DailyTask';
@@ -72,13 +73,13 @@ export async function confirmExtraction(
   caregiverId: string,
 ): Promise<'CONFIRMED' | 'DUPLICATE'> {
   if (!CONFIRMABLE_EXTRACTION_TYPES.has(extraction.type)) {
-    throw new Error('Este tipo de extracción aún no se puede confirmar.');
+    throw new Error(t('logbook:extraction.errors.notConfirmable'));
   }
   if (extraction.status === 'CONFIRMED') {
     return 'CONFIRMED';
   }
   if (extraction.status === 'DISMISSED') {
-    throw new Error('Este borrador ya fue descartado.');
+    throw new Error(t('logbook:extraction.errors.alreadyDismissed'));
   }
 
   switch (extraction.type) {
@@ -91,7 +92,7 @@ export async function confirmExtraction(
     case 'VITAL_SIGN':
       return confirmVitalSign(extraction, caregiverId);
     default:
-      throw new Error('Tipo no soportado');
+      throw new Error(t('logbook:extraction.errors.unsupportedType'));
   }
 }
 
@@ -102,7 +103,7 @@ async function confirmTask(
   const payload = parsePayload<TaskPayload>(extraction.payloadJson);
   const taskId = payload.dailyTaskId || extraction.matchedEntityId;
   if (!taskId) {
-    throw new Error('Falta la tarea a completar.');
+    throw new Error(t('logbook:extraction.errors.missingTask'));
   }
   try {
     const task = await database.get<DailyTask>('daily_tasks').find(taskId);
@@ -131,7 +132,7 @@ async function confirmMedicationLog(
 ): Promise<'CONFIRMED' | 'DUPLICATE'> {
   const payload = parsePayload<MedicationLogPayload>(extraction.payloadJson);
   if (!payload.prescriptionId || !payload.scheduledTime) {
-    throw new Error('Faltan datos de la toma.');
+    throw new Error(t('logbook:extraction.errors.missingDose'));
   }
   try {
     const prescription = await database
@@ -163,7 +164,7 @@ async function confirmIncident(
 ): Promise<'CONFIRMED' | 'DUPLICATE'> {
   const payload = parsePayload<IncidentPayload>(extraction.payloadJson);
   if (!payload.description?.trim()) {
-    throw new Error('La incidencia necesita descripción.');
+    throw new Error(t('logbook:extraction.errors.incidentNeedsDescription'));
   }
 
   const created = await writeLocal(async () => {
@@ -189,7 +190,7 @@ async function confirmVitalSign(
 ): Promise<'CONFIRMED' | 'DUPLICATE'> {
   const payload = parsePayload<VitalSignPayload>(extraction.payloadJson);
   if (payload.valuePrimary == null || !payload.vitalType) {
-    throw new Error('Faltan datos del signo vital.');
+    throw new Error(t('logbook:extraction.errors.missingVitalSign'));
   }
 
   const created = await writeLocal(async () => {

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Q } from '@nozbe/watermelondb';
+import { useTranslation } from 'react-i18next';
 import type { Role } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { database } from '@/database';
 import type { CareMembership, MembershipStatus, User } from '@/database/models';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 
 export type CareCircleMemberItem = {
   membership: CareMembership;
@@ -26,6 +28,8 @@ function computeInitials(firstName: string, lastName: string): string {
 }
 
 export function useCareMemberships(elderlyId: string | null) {
+  const { t, i18n } = useTranslation('common');
+  const sortLocale = getDateBcp47Tag(i18n.language);
   const { user: currentUser } = useAuth();
   const [loadedMemberships, setLoadedMemberships] = useState<{
     elderlyId: string;
@@ -101,7 +105,7 @@ export function useCareMemberships(elderlyId: string | null) {
           memberUser?.firstName ?? (isCurrentUser ? (currentUser?.firstName ?? '') : '');
         const lastName =
           memberUser?.lastName ?? (isCurrentUser ? (currentUser?.lastName ?? '') : '');
-        const fullName = `${firstName} ${lastName}`.trim() || 'Miembro del círculo';
+        const fullName = `${firstName} ${lastName}`.trim() || t('member.circleMemberFallback');
         const email = memberUser?.email ?? (isCurrentUser ? (currentUser?.email ?? '') : '');
         const roles = membership.parsedRoles;
         const isActiveCoordinator =
@@ -130,9 +134,17 @@ export function useCareMemberships(elderlyId: string | null) {
         if (a.isCurrentUser !== b.isCurrentUser) {
           return a.isCurrentUser ? -1 : 1;
         }
-        return a.fullName.localeCompare(b.fullName, 'es');
+        return a.fullName.localeCompare(b.fullName, sortLocale);
       });
-  }, [membershipRecords, loadedUsers, userIdsKey, currentUser, activeCoordinatorCount]);
+  }, [
+    membershipRecords,
+    loadedUsers,
+    userIdsKey,
+    currentUser,
+    activeCoordinatorCount,
+    sortLocale,
+    t,
+  ]);
 
   const activeCount = useMemo(() => members.filter((m) => m.status === 'ACTIVE').length, [members]);
   const inactiveCount = useMemo(

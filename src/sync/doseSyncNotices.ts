@@ -1,3 +1,5 @@
+import { t } from '@/i18n/core';
+
 export type DoseSyncNotice = {
   id: string;
   userId: string;
@@ -68,10 +70,10 @@ export function clearDoseSyncNotices(): void {
 
 export function messageForDoseConflictReason(reason: string | null | undefined): string {
   if (reason === 'DOSE_NO_LONGER_SCHEDULED') {
-    return 'No se pudo sincronizar esa confirmación: esa toma ya no está prevista.';
+    return t('errors:doseSync.noLongerScheduled');
   }
   if (reason === 'DOSE_ALREADY_RECORDED') {
-    return 'No se pudo sincronizar esa confirmación: la toma ya estaba registrada en otro dispositivo.';
+    return t('errors:doseSync.alreadyRecorded');
   }
-  return 'No se pudo sincronizar esa confirmación de toma.';
+  return t('errors:doseSync.generic');
 }

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Check, ChevronDown, X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { AppText, Button } from '@/components/ds';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
-import { getVitalSignDisplayLabel } from '@/domain/logbook';
+import { formatVitalUnit, getVitalSignDisplayLabel } from '@/domain/logbook';
 import { iconStrokes, useRoleTheme } from '@/theme';
 import { VITAL_SIGN_TYPES, type VitalSignTypeDef, type VitalSignTypeKey } from './types';
 
@@ -22,6 +23,7 @@ interface VitalSignModalProps {
 }
 
 export default function VitalSignModal({ visible, onClose, onSave }: VitalSignModalProps) {
+  const { t } = useTranslation(['logbook', 'common']);
   const theme = useRoleTheme();
   const [selectedKey, setSelectedKey] = useState<VitalSignTypeKey>('BLOOD_PRESSURE');
   const [primaryVal, setPrimaryVal] = useState('');
@@ -94,13 +96,13 @@ export default function VitalSignModal({ visible, onClose, onSave }: VitalSignMo
 
       <View className="mb-4 flex-row items-center justify-between gap-2">
         <AppText variant="subtitle" tone="brandDark" className="flex-1" numberOfLines={2}>
-          Registrar constante
+          {t('vitalForm.title')}
         </AppText>
         <View className="shrink-0 flex-row items-center gap-1.5">
           <SyncStatusBadge variant="compact" />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Cerrar modal"
+            accessibilityLabel={t('common:a11y.closeModal')}
             onPress={handleClose}
             className="h-8 w-8 items-center justify-center rounded-full bg-card-gray active:opacity-75"
           >
@@ -112,10 +114,12 @@ export default function VitalSignModal({ visible, onClose, onSave }: VitalSignMo
       <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
         <View className="gap-4 pb-2">
           <View className="gap-1.5">
-            <Text className="font-sans-medium text-[13px] text-ink-muted">Tipo de constante</Text>
+            <Text className="font-sans-medium text-[13px] text-ink-muted">
+              {t('vitalForm.typeLabel')}
+            </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Seleccionar tipo de constante"
+              accessibilityLabel={t('vitalForm.selectTypeA11y')}
               onPress={() => setIsDropdownOpen((prev) => !prev)}
               className="min-h-[46px] flex-row items-center justify-between rounded-compact border-[1.5px] border-brand-border bg-surface px-4 py-2.5 active:bg-brand-soft/40"
             >
@@ -150,7 +154,7 @@ export default function VitalSignModal({ visible, onClose, onSave }: VitalSignMo
                           isSelected ? 'font-sans-semibold text-brand-dark' : 'font-sans text-ink',
                         ].join(' ')}
                       >
-                        {displayLabel} ({typeDef.unit})
+                        {displayLabel} ({formatVitalUnit(typeDef.unit)})
                       </Text>
                       {isSelected ? (
                         <Check
@@ -213,12 +217,12 @@ export default function VitalSignModal({ visible, onClose, onSave }: VitalSignMo
           )}
 
           <Button
-            label="Guardar constante"
+            label={t('vitalForm.submit')}
             variant="primary"
             size="lg"
             fullWidth
             disabled={!isFormValid}
-            accessibilityLabel="Guardar constante"
+            accessibilityLabel={t('vitalForm.submit')}
             onPress={handleSubmit}
             className="mt-2"
           />

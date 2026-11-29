@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Check, ChevronDown, X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { AppText, Button, Input } from '@/components/ds';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { DOSE_STATUS_LABELS, type DoseOutcome } from '@/domain/emar';
 import {
-  EXTRACTION_TYPE_LABELS,
+  getExtractionTypeLabel,
   parsePayload,
   type HandoverExtractionType,
   type IncidentPayload,
@@ -14,6 +15,7 @@ import {
   type TaskPayload,
   type VitalSignPayload,
 } from '@/domain/handoverExtraction';
+import { formatVitalUnit } from '@/domain/logbook';
 import { iconStrokes, useRoleTheme } from '@/theme';
 import {
   INCIDENT_SEVERITIES,
@@ -50,6 +52,7 @@ export default function ExtractionEditModal({
   onClose,
   onSave,
 }: Props) {
+  const { t } = useTranslation(['logbook', 'common']);
   const theme = useRoleTheme();
   const basePayload = useMemo(
     () => parsePayload<Record<string, unknown>>(payloadJson),
@@ -96,9 +99,9 @@ export default function ExtractionEditModal({
       }
       if (type === 'INCIDENT') {
         const p = basePayload as IncidentPayload;
-        const t = INCIDENT_TYPES.find((x) => x.key === p.type)?.key ?? 'OTHER';
+        const typeKey = INCIDENT_TYPES.find((x) => x.key === p.type)?.key ?? 'OTHER';
         const s = INCIDENT_SEVERITIES.find((x) => x.key === p.severity)?.key ?? 'MEDIUM';
-        setIncidentType(t);
+        setIncidentType(typeKey);
         setSeverity(s);
         setDescription(p.description ?? '');
         setRequiresMedicalAttention(Boolean(p.requiresMedicalAttention));
@@ -178,7 +181,9 @@ export default function ExtractionEditModal({
     onClose();
   };
 
-  const title = `Editar ${EXTRACTION_TYPE_LABELS[type] ?? 'borrador'}`;
+  const title = t('extraction.edit.title', {
+    type: getExtractionTypeLabel(type) ?? t('extraction.edit.draftFallback'),
+  });
   const backdropColor =
     theme.variant === 'caregiver' ? 'rgba(139, 111, 160, 0.72)' : 'rgba(49, 49, 49, 0.45)';
 
@@ -204,7 +209,7 @@ export default function ExtractionEditModal({
           <SyncStatusBadge variant="compact" />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Cerrar modal"
+            accessibilityLabel={t('common:a11y.closeModal')}
             onPress={onClose}
             className="h-8 w-8 items-center justify-center rounded-full bg-card-gray active:opacity-75"
           >
@@ -218,17 +223,17 @@ export default function ExtractionEditModal({
           {type === 'TASK' ? (
             <>
               <Input
-                label="Título *"
+                label={t('extraction.edit.taskTitleLabel')}
                 value={taskTitle}
                 onChangeText={setTaskTitle}
-                placeholder="Título de la tarea"
+                placeholder={t('extraction.edit.taskTitlePlaceholder')}
               />
               <Input
-                label="Notas"
+                label={t('extraction.edit.notesLabel')}
                 value={taskNotes}
                 onChangeText={setTaskNotes}
                 multiline
-                placeholder="Observaciones al completar..."
+                placeholder={t('extraction.edit.notesPlaceholder')}
               />
             </>
           ) : null}
@@ -236,7 +241,9 @@ export default function ExtractionEditModal({
           {type === 'INCIDENT' ? (
             <>
               <View className="gap-2">
-                <Text className="font-sans-medium text-[13px] text-ink">Nivel de gravedad</Text>
+                <Text className="font-sans-medium text-[13px] text-ink">
+                  {t('incidentForm.severityLabel')}
+                </Text>
                 <View className="flex-row flex-wrap justify-between gap-y-2.5">
                   {INCIDENT_SEVERITIES.map((item) => {
                     const isSelected = item.key === severity;
@@ -245,7 +252,7 @@ export default function ExtractionEditModal({
                       <Pressable
                         key={item.key}
                         accessibilityRole="button"
-                        accessibilityLabel={`Gravedad ${item.label}`}
+                        accessibilityLabel={t('incidentForm.severityA11y', { label: item.label })}
                         accessibilityState={{ selected: isSelected }}
                         onPress={() => setSeverity(item.key)}
                         style={
@@ -281,10 +288,12 @@ export default function ExtractionEditModal({
               </View>
 
               <View className="gap-1.5">
-                <Text className="font-sans-medium text-[13px] text-ink">Tipo de incidencia</Text>
+                <Text className="font-sans-medium text-[13px] text-ink">
+                  {t('incidentForm.typeLabel')}
+                </Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Seleccionar tipo de incidencia"
+                  accessibilityLabel={t('incidentForm.selectTypeA11y')}
                   onPress={() => setTypeDropdownOpen((prev) => !prev)}
                   className="min-h-[46px] flex-row items-center justify-between rounded-compact border-[1.5px] border-brand-border bg-surface px-4 py-2.5 active:bg-brand-soft/40"
                 >
@@ -339,17 +348,17 @@ export default function ExtractionEditModal({
               </View>
 
               <Input
-                label="Descripción *"
+                label={t('incidentForm.descriptionLabel')}
                 value={description}
                 onChangeText={setDescription}
                 multiline
-                placeholder="Describe lo ocurrido..."
+                placeholder={t('extraction.edit.descriptionPlaceholder')}
               />
 
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: requiresMedicalAttention }}
-                accessibilityLabel="Requiere atención médica"
+                accessibilityLabel={t('incidentForm.requiresMedicalAttention')}
                 onPress={() => setRequiresMedicalAttention((prev) => !prev)}
                 className="flex-row items-center gap-3 py-1 active:opacity-80"
               >
@@ -372,7 +381,7 @@ export default function ExtractionEditModal({
                   ) : null}
                 </View>
                 <Text className="flex-1 font-sans-medium text-[14px] text-ink">
-                  Requiere atención médica
+                  {t('incidentForm.requiresMedicalAttention')}
                 </Text>
               </Pressable>
             </>
@@ -381,14 +390,16 @@ export default function ExtractionEditModal({
           {type === 'MEDICATION_LOG' ? (
             <>
               <Input
-                label="Medicamento"
+                label={t('extraction.edit.medicationLabel')}
                 value={medicationName}
                 onChangeText={setMedicationName}
-                placeholder="Nombre del medicamento"
+                placeholder={t('extraction.edit.medicationPlaceholder')}
               />
 
               <View className="gap-2">
-                <Text className="font-sans-medium text-[13px] text-ink">Resultado</Text>
+                <Text className="font-sans-medium text-[13px] text-ink">
+                  {t('extraction.edit.outcomeLabel')}
+                </Text>
                 <View className="flex-row flex-wrap gap-2">
                   {OUTCOMES.map((item) => {
                     const selected = item === outcome;
@@ -396,7 +407,9 @@ export default function ExtractionEditModal({
                       <Pressable
                         key={item}
                         accessibilityRole="button"
-                        accessibilityLabel={`Resultado ${DOSE_STATUS_LABELS[item]}`}
+                        accessibilityLabel={t('extraction.edit.outcomeA11y', {
+                          label: DOSE_STATUS_LABELS[item],
+                        })}
                         accessibilityState={{ selected }}
                         onPress={() => setOutcome(item)}
                         className={[
@@ -423,11 +436,15 @@ export default function ExtractionEditModal({
               </View>
 
               <Input
-                label={`Motivo${outcome === 'ADMINISTERED' ? '' : ' *'}`}
+                label={
+                  outcome === 'ADMINISTERED'
+                    ? t('extraction.edit.reasonLabel')
+                    : t('extraction.edit.reasonLabelRequired')
+                }
                 value={reason}
                 onChangeText={setReason}
                 multiline
-                placeholder="Motivo u observación..."
+                placeholder={t('extraction.edit.reasonPlaceholder')}
               />
             </>
           ) : null}
@@ -435,10 +452,12 @@ export default function ExtractionEditModal({
           {type === 'VITAL_SIGN' ? (
             <>
               <View className="gap-1.5">
-                <Text className="font-sans-medium text-[13px] text-ink">Tipo de constante</Text>
+                <Text className="font-sans-medium text-[13px] text-ink">
+                  {t('vitalForm.typeLabel')}
+                </Text>
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel="Seleccionar tipo de constante"
+                  accessibilityLabel={t('vitalForm.selectTypeA11y')}
                   onPress={() => setVitalDropdownOpen((prev) => !prev)}
                   className="min-h-[46px] flex-row items-center justify-between rounded-compact border-[1.5px] border-brand-border bg-surface px-4 py-2.5 active:bg-brand-soft/40"
                 >
@@ -478,7 +497,7 @@ export default function ExtractionEditModal({
                                 : 'font-sans text-ink',
                             ].join(' ')}
                           >
-                            {item.label} ({item.unit})
+                            {item.label} ({formatVitalUnit(item.unit)})
                           </Text>
                           {selected ? (
                             <Check
@@ -498,7 +517,9 @@ export default function ExtractionEditModal({
                 <View className="flex-row gap-3">
                   <Input
                     containerClassName="flex-1"
-                    label={`${selectedVital.primaryLabel} *`}
+                    label={t('extraction.edit.requiredField', {
+                      label: selectedVital.primaryLabel,
+                    })}
                     value={valuePrimary}
                     onChangeText={setValuePrimary}
                     keyboardType="decimal-pad"
@@ -506,7 +527,9 @@ export default function ExtractionEditModal({
                   />
                   <Input
                     containerClassName="flex-1"
-                    label={`${selectedVital.secondaryLabel} *`}
+                    label={t('extraction.edit.requiredField', {
+                      label: selectedVital.secondaryLabel,
+                    })}
                     value={valueSecondary}
                     onChangeText={setValueSecondary}
                     keyboardType="decimal-pad"
@@ -515,7 +538,7 @@ export default function ExtractionEditModal({
                 </View>
               ) : (
                 <Input
-                  label={`${selectedVital.primaryLabel} *`}
+                  label={t('extraction.edit.requiredField', { label: selectedVital.primaryLabel })}
                   value={valuePrimary}
                   onChangeText={setValuePrimary}
                   keyboardType="decimal-pad"
@@ -524,16 +547,16 @@ export default function ExtractionEditModal({
               )}
 
               <Input
-                label="Unidad"
+                label={t('extraction.edit.unitLabel')}
                 value={unit}
                 onChangeText={setUnit}
-                placeholder={selectedVital.unit}
+                placeholder={formatVitalUnit(selectedVital.unit)}
               />
             </>
           ) : null}
 
           <Button
-            label="Guardar cambios"
+            label={t('extraction.edit.save')}
             variant="primary"
             size="lg"
             fullWidth

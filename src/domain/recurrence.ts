@@ -168,34 +168,46 @@ export function normalizeRule(rule: RecurrenceRule): RecurrenceRule {
   }
 }
 
-/** Error message for an incomplete or inconsistent rule, or null when it is valid. */
-export function validateRule(rule: RecurrenceRule): string | null {
+/** Why a rule is rejected; the UI maps each code to a translated message. */
+export type RecurrenceRuleError =
+  | 'datesRequired'
+  | 'invalidDate'
+  | 'startDateInvalid'
+  | 'endDateInvalid'
+  | 'endBeforeStart'
+  | 'weekDaysRequired'
+  | 'monthDayRequired'
+  | 'datesInPast'
+  | 'startDateInPast';
+
+/** Error code for an incomplete or inconsistent rule, or null when it is valid. */
+export function validateRule(rule: RecurrenceRule): RecurrenceRuleError | null {
   if (rule.recurrence === 'CUSTOM') {
     if (rule.specificDates.length === 0) {
-      return 'Añade al menos una fecha.';
+      return 'datesRequired';
     }
-    return rule.specificDates.every(isIsoDate) ? null : 'Hay una fecha no válida.';
+    return rule.specificDates.every(isIsoDate) ? null : 'invalidDate';
   }
 
   if (!rule.startDate || !isIsoDate(rule.startDate)) {
-    return 'Indica una fecha de inicio válida.';
+    return 'startDateInvalid';
   }
   if (rule.endDate !== null) {
     if (!isIsoDate(rule.endDate)) {
-      return 'La fecha de fin no es válida.';
+      return 'endDateInvalid';
     }
     if (rule.endDate < rule.startDate) {
-      return 'La fecha de fin no puede ser anterior a la de inicio.';
+      return 'endBeforeStart';
     }
   }
 
   if (rule.recurrence === 'WEEKLY' && rule.weekDays.length === 0) {
-    return 'Elige al menos un día de la semana.';
+    return 'weekDaysRequired';
   }
   if (rule.recurrence === 'MONTHLY' && !rule.isEndOfMonth) {
     const day = rule.monthDay;
     if (day === null || !Number.isInteger(day) || day < 1 || day > 31) {
-      return 'Elige un día del mes.';
+      return 'monthDayRequired';
     }
   }
   return null;
@@ -223,7 +235,7 @@ export function isExpired(rule: RecurrenceRule, today: string): boolean {
 }
 
 /**
- * Error message when `rule` has a date before `today` that is new or changed
+ * Error code when `rule` has a date before `today` that is new or changed
  * compared with `original` (the routine as saved; null when creating). Past
  * dates that were already saved are allowed, so editing an existing routine
  * never forces changing them. The end date is not checked here.
@@ -232,16 +244,16 @@ export function validateNotPast(
   rule: RecurrenceRule,
   original: RecurrenceRule | null,
   today: string,
-): string | null {
+): RecurrenceRuleError | null {
   if (rule.recurrence === 'CUSTOM') {
     const saved = original?.recurrence === 'CUSTOM' ? original.specificDates : [];
     const newPast = rule.specificDates.some((date) => date < today && !saved.includes(date));
-    return newPast ? 'Las fechas no pueden ser anteriores a hoy.' : null;
+    return newPast ? 'datesInPast' : null;
   }
 
   const savedStart = original && original.recurrence !== 'CUSTOM' ? original.startDate : null;
   if (rule.startDate !== null && rule.startDate < today && rule.startDate !== savedStart) {
-    return 'La fecha de inicio no puede ser anterior a hoy.';
+    return 'startDateInPast';
   }
   return null;
 }

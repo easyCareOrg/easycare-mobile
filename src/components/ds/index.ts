@@ -2,7 +2,13 @@ export { ActionRowCard, type ActionRowCardProps, type ActionRowCardTone } from '
 export { AppText, type AppTextProps } from './AppText';
 export { AccordionCard, type AccordionCardProps } from './AccordionCard';
 export { Badge, NoticeBanner, type BadgeProps, type NoticeBannerProps } from './Badge';
-export { BrandLogo, type BrandLogoProps, type BrandLogoVariant } from './BrandLogo';
+export {
+  BrandLogo,
+  BrandWordmark,
+  type BrandLogoProps,
+  type BrandLogoVariant,
+  type BrandWordmarkProps,
+} from './BrandLogo';
 export { Button, type ButtonProps } from './Button';
 export { Card, type CardProps } from './Card';
 export {

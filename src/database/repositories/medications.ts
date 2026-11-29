@@ -8,6 +8,7 @@ import {
   type MedicationDraft,
   type PrescriptionDraft,
 } from '@/domain/medication';
+import { t } from '@/i18n/core';
 import { database } from '../index';
 import type { Medication, Prescription } from '../models';
 
@@ -20,7 +21,7 @@ export async function createMedication(
   draft: MedicationDraft,
 ): Promise<Medication> {
   if (hasErrors(validateMedication(draft))) {
-    throw new Error('Revisa los datos del medicamento.');
+    throw new Error(t('medication:errors.invalidMedication'));
   }
 
   return writeLocal(async () => {
@@ -49,7 +50,7 @@ type ValidPrescription = {
 function assertValidPrescription(draft: PrescriptionDraft): ValidPrescription {
   const dose = parseDose(draft.dose);
   if (hasErrors(validatePrescription(draft)) || !dose || !draft.medicationId || !draft.startDate) {
-    throw new Error('Revisa los datos de la pauta médica.');
+    throw new Error(t('medication:errors.invalidPrescription'));
   }
   return {
     medicationId: draft.medicationId,
@@ -80,7 +81,7 @@ async function assertMedicationOf(elderlyId: string, medicationId: string): Prom
     .query(Q.where('id', medicationId), Q.where('elderly_id', elderlyId))
     .fetch();
   if (!medication) {
-    throw new Error('El medicamento elegido ya no está disponible.');
+    throw new Error(t('medication:errors.medicationUnavailable'));
   }
 }
 

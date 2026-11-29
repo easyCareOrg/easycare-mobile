@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Q } from '@nozbe/watermelondb';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import { database } from '@/database';
 import type { Elderly, Medication, MedicationLog, Prescription } from '@/database/models';
@@ -44,7 +45,7 @@ const PRESCRIPTION_COLUMNS = [
 const LOG_COLUMNS = ['status', 'administered_at', 'exception_reason', 'scheduled_time'];
 
 type Loaded<T> = { key: string; records: T[] };
-type KeyedError = { key: string; message: string };
+type KeyedError = { key: string };
 
 /** Stable Madrid civil-day calculator for useToday (no Date.now during render). */
 function madridCivilDay(epochMs: number): string {
@@ -58,6 +59,7 @@ function madridCivilDay(epochMs: number): string {
 export function useTodayDoses(elderlyId?: string | null): TodayDosesState {
   const { user } = useAuth();
   const userId = user?.userId ?? null;
+  const { t } = useTranslation('medication');
   const scopeKey = useElderlyScopeKey();
   const { today, civilDay: madridToday } = useToday({ computeCivilDay: madridCivilDay });
   const [elderlies, setElderlies] = useState<Loaded<Elderly> | null>(null);
@@ -91,7 +93,7 @@ export function useTodayDoses(elderlyId?: string | null): TodayDosesState {
       return undefined;
     }
     const [dayStart, dayEnd] = madridDayRange(madridToday);
-    const onError = () => setError({ key: loadKey, message: 'No se pudo cargar la medicación.' });
+    const onError = () => setError({ key: loadKey });
     const subscriptions = [
       database
         .get<Elderly>('elderlies')
@@ -122,7 +124,7 @@ export function useTodayDoses(elderlyId?: string | null): TodayDosesState {
   const currentPrescriptions = current(prescriptions);
   const currentMedications = current(medications);
   const currentLogs = current(logs);
-  const currentError = loadKey !== null && error?.key === loadKey ? error.message : null;
+  const currentError = loadKey !== null && error?.key === loadKey ? t('errors.loadFailed') : null;
 
   const dosesByElderly = useMemo(() => {
     const medicationById = new Map(

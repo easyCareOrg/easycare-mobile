@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Mic, Pause, Play } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { Card, DualRoleGradientSurface, IconBadge } from '@/components/ds';
 import type { AudioUrlType } from '@/database/models/HandoverAudio';
 import { formatHandoverAudioDuration } from '@/domain/handoverExtraction';
@@ -31,6 +32,7 @@ export default function HandoverAudioHeroCard({
   recordedLabel,
   dualRole = false,
 }: HandoverAudioHeroCardProps) {
+  const { t } = useTranslation('logbook');
   const theme = useRoleTheme();
   const {
     hasAudioSource,
@@ -61,12 +63,12 @@ export default function HandoverAudioHeroCard({
   const elapsedLabel = `${Math.floor(elapsedSeconds / 60)}:${String(elapsedSeconds % 60).padStart(2, '0')}`;
 
   const playbackMetaLabel = !hasAudioSource
-    ? 'Audio no disponible'
+    ? t('playback.unavailable')
     : isPlaying && durationLabel
       ? `${elapsedLabel} / ${durationLabel}`
       : durationLabel
-        ? `Duración · ${durationLabel}`
-        : 'Audio listo para reproducir';
+        ? t('playback.duration', { duration: durationLabel })
+        : t('playback.ready');
 
   const authorMeta = [authorName, recordedLabel].filter(Boolean).join(' · ');
 
@@ -82,7 +84,7 @@ export default function HandoverAudioHeroCard({
 
         <View className="min-w-0 flex-1 gap-0.5">
           <Text className="font-sans-semibold text-[15px] leading-[21px] text-ink">
-            Audio del traspaso
+            {t('playback.heroTitle')}
           </Text>
           {authorMeta ? (
             <Text className="font-sans text-[13px] leading-[18px] text-ink-muted" numberOfLines={2}>
@@ -94,7 +96,7 @@ export default function HandoverAudioHeroCard({
 
       {offlineError ? (
         <Text className="font-sans text-[12px] leading-[17px] text-red-700">
-          Sin conexión: este audio aún no está descargado en el dispositivo.
+          {t('playback.offlineError')}
         </Text>
       ) : null}
 
@@ -108,9 +110,7 @@ export default function HandoverAudioHeroCard({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={
-            isPlaying ? 'Pausar audio de traspaso' : 'Reproducir audio de traspaso'
-          }
+          accessibilityLabel={isPlaying ? t('playback.pauseA11y') : t('playback.playA11y')}
           disabled={!hasAudioSource || isResolvingUrl}
           hitSlop={6}
           onPress={() => {
@@ -150,7 +150,11 @@ export default function HandoverAudioHeroCard({
               isPlaying ? 'text-white' : 'text-brand-dark',
             ].join(' ')}
           >
-            {isResolvingUrl ? 'Cargando…' : isPlaying ? 'Pausar' : 'Escuchar'}
+            {isResolvingUrl
+              ? t('playback.loading')
+              : isPlaying
+                ? t('playback.pause')
+                : t('playback.listen')}
           </Text>
         </Pressable>
       </View>

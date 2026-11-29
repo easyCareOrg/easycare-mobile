@@ -10,10 +10,12 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { Check, Lock, Mail, User } from 'lucide-react-native';
 import { isApiError } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import {
+  AuthBackButton,
   AuthBrandHeader,
   AuthDivider,
   AuthErrorBanner,
@@ -27,6 +29,7 @@ import { iconStrokes, useRoleTheme } from '@/theme';
 const MIN_PASSWORD_LENGTH = 8;
 
 export default function RegisterScreen() {
+  const { t } = useTranslation('auth');
   const { register, loginWithGoogle } = useAuth();
   const theme = useRoleTheme();
 
@@ -51,7 +54,7 @@ export default function RegisterScreen() {
   const passwordsMatch = confirmPassword.length > 0 && confirmPassword === password;
   const confirmPasswordError =
     confirmPassword.length > 0 && confirmPassword !== password
-      ? 'Las contraseñas no coinciden'
+      ? t('register.passwordsMismatch')
       : null;
 
   const canSubmit =
@@ -77,7 +80,7 @@ export default function RegisterScreen() {
         password,
       });
     } catch (err) {
-      setError(isApiError(err) ? err.message : 'No se pudo registrar');
+      setError(isApiError(err) ? err.message : t('register.failed'));
     } finally {
       setSubmitting(false);
     }
@@ -93,11 +96,7 @@ export default function RegisterScreen() {
       }
     } catch (err) {
       setError(
-        isApiError(err)
-          ? err.message
-          : err instanceof Error
-            ? err.message
-            : 'No se pudo iniciar sesión con Google',
+        isApiError(err) ? err.message : err instanceof Error ? err.message : t('google.failed'),
       );
     } finally {
       setGoogleSubmitting(false);
@@ -110,19 +109,20 @@ export default function RegisterScreen() {
         className="flex-1 bg-surface"
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        <View className="w-full max-w-lg self-center px-5 pt-2">
+          <AuthBackButton />
+        </View>
+
         <ScrollView
           contentContainerClassName="w-full max-w-lg flex-grow self-center justify-center gap-5 px-5 py-6"
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <AuthBrandHeader
-            title="Crear cuenta"
-            subtitle="Regístrate en easyCare. Eliges cómo empezar en el siguiente paso."
-          />
+          <AuthBrandHeader title={t('register.title')} subtitle={t('register.subtitle')} />
 
           <View className="gap-4 rounded-card bg-surface p-5">
             <Input
-              label="Nombre"
+              label={t('register.firstName')}
               leftIcon={
                 <User size={18} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
               }
@@ -130,7 +130,7 @@ export default function RegisterScreen() {
               textContentType="givenName"
               returnKeyType="next"
               editable={!busy}
-              placeholder="Ana"
+              placeholder={t('register.firstNamePlaceholder')}
               value={firstName}
               onChangeText={setFirstName}
               onSubmitEditing={() => lastNameRef.current?.focus()}
@@ -138,7 +138,7 @@ export default function RegisterScreen() {
 
             <Input
               inputRef={lastNameRef}
-              label="Apellido"
+              label={t('register.lastName')}
               leftIcon={
                 <User size={18} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
               }
@@ -146,7 +146,7 @@ export default function RegisterScreen() {
               textContentType="familyName"
               returnKeyType="next"
               editable={!busy}
-              placeholder="García"
+              placeholder={t('register.lastNamePlaceholder')}
               value={lastName}
               onChangeText={setLastName}
               onSubmitEditing={() => emailRef.current?.focus()}
@@ -154,7 +154,7 @@ export default function RegisterScreen() {
 
             <Input
               inputRef={emailRef}
-              label="Email"
+              label={t('fields.email')}
               leftIcon={
                 <Mail size={18} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
               }
@@ -165,7 +165,7 @@ export default function RegisterScreen() {
               keyboardType="email-address"
               returnKeyType="next"
               editable={!busy}
-              placeholder="tu@email.com"
+              placeholder={t('fields.emailPlaceholder')}
               value={email}
               onChangeText={setEmail}
               onSubmitEditing={() => passwordRef.current?.focus()}
@@ -174,7 +174,7 @@ export default function RegisterScreen() {
             <View className="gap-1.5">
               <Input
                 inputRef={passwordRef}
-                label="Contraseña"
+                label={t('fields.password')}
                 leftIcon={
                   <Lock size={18} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
                 }
@@ -190,7 +190,7 @@ export default function RegisterScreen() {
                 textContentType="newPassword"
                 returnKeyType="next"
                 editable={!busy}
-                placeholder="Mínimo 8 caracteres"
+                placeholder={t('register.passwordPlaceholder')}
                 value={password}
                 onChangeText={setPassword}
                 onSubmitEditing={() => confirmPasswordRef.current?.focus()}
@@ -208,8 +208,11 @@ export default function RegisterScreen() {
                   }
                 >
                   {passwordMeetsLength
-                    ? 'Contraseña válida (8 o más caracteres)'
-                    : `Mínimo ${MIN_PASSWORD_LENGTH} caracteres (${password.length}/${MIN_PASSWORD_LENGTH})`}
+                    ? t('register.passwordValid')
+                    : t('register.passwordMinLength', {
+                        min: MIN_PASSWORD_LENGTH,
+                        current: password.length,
+                      })}
                 </Text>
               </View>
             </View>
@@ -217,7 +220,7 @@ export default function RegisterScreen() {
             <View className="gap-1.5">
               <Input
                 inputRef={confirmPasswordRef}
-                label="Confirmar contraseña"
+                label={t('register.confirmPassword')}
                 leftIcon={
                   <Lock size={18} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
                 }
@@ -233,7 +236,7 @@ export default function RegisterScreen() {
                 textContentType="newPassword"
                 returnKeyType="done"
                 editable={!busy}
-                placeholder="Repite tu contraseña"
+                placeholder={t('register.confirmPasswordPlaceholder')}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 error={confirmPasswordError}
@@ -248,7 +251,7 @@ export default function RegisterScreen() {
                 <View className="flex-row items-center gap-1.5 px-0.5">
                   <Check size={14} color={theme.status.success} strokeWidth={2.2} />
                   <Text className="font-sans-medium text-[12px] text-green-700">
-                    Las contraseñas coinciden
+                    {t('register.passwordsMatch')}
                   </Text>
                 </View>
               ) : null}
@@ -262,7 +265,7 @@ export default function RegisterScreen() {
               variant="primary"
               size="lg"
               fullWidth
-              label="Registrarme"
+              label={t('register.submit')}
               loading={submitting}
               disabled={busy || !canSubmit}
               className="mt-1"
@@ -283,15 +286,15 @@ export default function RegisterScreen() {
           </View>
 
           <View className="flex-row flex-wrap items-center justify-center gap-1 pt-1">
-            <Text className="font-sans text-[14px] text-ink-muted">¿Ya tienes cuenta?</Text>
-            <Link href="/login" asChild>
+            <Text className="font-sans text-[14px] text-ink-muted">{t('register.hasAccount')}</Text>
+            <Link href="/login" replace asChild>
               <Pressable
                 accessibilityRole="link"
                 hitSlop={8}
                 className="px-1 py-1.5 active:opacity-70"
               >
                 <Text className="font-sans-semibold text-[14px] text-brand-dark">
-                  Inicia sesión
+                  {t('register.loginLink')}
                 </Text>
               </Pressable>
             </Link>

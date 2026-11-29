@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, Text, View } from 'react-native';
 import { Card } from '@/components/ds';
 import {
@@ -42,6 +43,8 @@ export function ShiftWeekStrip({
   onSelectDate,
 }: ShiftWeekStripProps) {
   const theme = useRoleTheme();
+  const { t, i18n } = useTranslation('shifts');
+  const language = i18n.language;
   const isDualRole = canCoordinate && canCaregive;
   const isCaregiverOnly = !canCoordinate && canCaregive;
 
@@ -65,28 +68,29 @@ export function ShiftWeekStrip({
         isToday: date === today,
       };
     });
-  }, [anchorDate, records, currentUserId, selectedDate, today]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- weekday labels follow the language
+  }, [anchorDate, records, currentUserId, selectedDate, today, language]);
 
   const legendItems = useMemo(() => {
     if (isDualRole) {
       return [
-        { label: 'Tu turno', bgClass: 'bg-caregiver-border' },
-        { label: 'Equipo', bgClass: 'bg-brand-soft border border-brand-border/70' },
-        { label: 'Sin turnos', bgClass: 'bg-surface border border-brand-border/40' },
+        { label: t('weekStrip.ownShift'), bgClass: 'bg-caregiver-border' },
+        { label: t('weekStrip.team'), bgClass: 'bg-brand-soft border border-brand-border/70' },
+        { label: t('weekStrip.noShifts'), bgClass: 'bg-surface border border-brand-border/40' },
       ];
     }
     if (isCaregiverOnly) {
       return [
-        { label: 'Tu turno', bgClass: 'bg-brand-border' },
-        { label: 'Equipo', bgClass: 'bg-brand-soft' },
-        { label: 'Sin turnos', bgClass: 'bg-surface border border-brand-border/40' },
+        { label: t('weekStrip.ownShift'), bgClass: 'bg-brand-border' },
+        { label: t('weekStrip.team'), bgClass: 'bg-brand-soft' },
+        { label: t('weekStrip.noShifts'), bgClass: 'bg-surface border border-brand-border/40' },
       ];
     }
     return [
-      { label: 'Con cobertura', bgClass: 'bg-brand-border' },
-      { label: 'Sin turnos', bgClass: 'bg-surface border border-brand-border/40' },
+      { label: t('weekStrip.covered'), bgClass: 'bg-brand-border' },
+      { label: t('weekStrip.noShifts'), bgClass: 'bg-surface border border-brand-border/40' },
     ];
-  }, [isCaregiverOnly, isDualRole]);
+  }, [isCaregiverOnly, isDualRole, t]);
 
   return (
     <Card variant="muted" className="gap-3">
@@ -126,13 +130,14 @@ export function ShiftWeekStrip({
             : 'transparent';
 
           const statusText = day.hasOwnShift
-            ? 'tu turno'
+            ? t('weekStrip.a11y.ownShift')
             : day.hasCoverage
-              ? 'con cobertura'
-              : 'sin turnos';
-          const a11yLabel = `${day.weekdayLabel} ${day.dayNumber}, ${statusText}${
-            day.isToday ? ', hoy' : ''
-          }`;
+              ? t('weekStrip.a11y.covered')
+              : t('weekStrip.a11y.noShifts');
+          const a11yParams = { weekday: day.weekdayLabel, day: day.dayNumber, status: statusText };
+          const a11yLabel = day.isToday
+            ? t('weekStrip.a11y.dayToday', a11yParams)
+            : t('weekStrip.a11y.day', a11yParams);
 
           return (
             <Pressable

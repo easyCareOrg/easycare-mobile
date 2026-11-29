@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { iconSizes, iconStrokes, radii, useRoleTheme } from '@/theme';
 import { DualRoleGradientSurface } from './DualRoleGradientSurface';
@@ -34,13 +35,16 @@ export function DatePillSelector({
   nextDisabled = false,
   labelAccessibilityLabel,
   labelAccessibilityHint,
-  prevAccessibilityLabel = 'Día anterior',
-  nextAccessibilityLabel = 'Día siguiente',
+  prevAccessibilityLabel: prevAccessibilityLabelProp,
+  nextAccessibilityLabel: nextAccessibilityLabelProp,
   dualRole = false,
   fullWidth = false,
   className,
 }: DatePillSelectorProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('common');
+  const prevAccessibilityLabel = prevAccessibilityLabelProp ?? t('datePill.previousDay');
+  const nextAccessibilityLabel = nextAccessibilityLabelProp ?? t('datePill.nextDay');
   const pillWidthClassName = fullWidth ? 'w-full' : 'w-[248px] max-w-full';
 
   const innerContent = (

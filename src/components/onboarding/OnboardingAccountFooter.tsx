@@ -1,5 +1,6 @@
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { LogOut, Trash2 } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { DualRoleGradientSurface } from '@/components/ds';
 import { iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 
@@ -32,6 +33,7 @@ export function OnboardingAccountFooter({
   bordered = true,
   className,
 }: OnboardingAccountFooterProps) {
+  const { t } = useTranslation('onboarding');
   const theme = useRoleTheme();
   const busy = isLoggingOut || isDeletingAccount;
 
@@ -69,13 +71,13 @@ export function OnboardingAccountFooter({
 
           <View className="min-w-0 flex-1">
             <Text className="font-sans text-[11px] leading-[14px] text-ink-muted">
-              Sesión iniciada como
+              {t('accountFooter.signedInAs')}
             </Text>
             <Text
               numberOfLines={1}
               className="font-sans-medium text-[13px] leading-[18px] text-ink"
             >
-              {email ?? 'Usuario de easyCare'}
+              {email ?? t('accountFooter.userFallback')}
             </Text>
           </View>
         </View>
@@ -83,7 +85,7 @@ export function OnboardingAccountFooter({
         <View className="shrink-0 flex-row items-center gap-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Borrar cuenta"
+            accessibilityLabel={t('accountFooter.deleteAccountA11y')}
             disabled={busy}
             onPress={onDeleteAccount}
             style={({ pressed }) => [{ transform: [{ scale: pressed && !busy ? 0.96 : 1 }] }]}
@@ -95,13 +97,13 @@ export function OnboardingAccountFooter({
               <Trash2 size={14} color={theme.status.danger} strokeWidth={iconStrokes.regular} />
             )}
             <Text className="font-sans-medium text-[12px] text-red-700">
-              {isDeletingAccount ? 'Borrando…' : 'Borrar'}
+              {isDeletingAccount ? t('accountFooter.deleting') : t('accountFooter.delete')}
             </Text>
           </Pressable>
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Cerrar sesión"
+            accessibilityLabel={t('accountFooter.logoutA11y')}
             disabled={busy}
             onPress={onLogout}
             style={({ pressed }) => [{ transform: [{ scale: pressed && !busy ? 0.96 : 1 }] }]}
@@ -113,7 +115,7 @@ export function OnboardingAccountFooter({
               <LogOut size={14} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
             )}
             <Text className="font-sans-medium text-[12px] text-ink">
-              {isLoggingOut ? 'Cerrando…' : 'Salir'}
+              {isLoggingOut ? t('accountFooter.loggingOut') : t('accountFooter.logout')}
             </Text>
           </Pressable>
         </View>

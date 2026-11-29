@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { AppText, Button, Input } from '@/components/ds';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import { iconStrokes, useRoleTheme } from '@/theme';
@@ -19,22 +20,8 @@ interface TaskActionSheetProps {
 }
 
 const COPY = {
-  COMPLETED: {
-    title: '¿Cómo ha ido la actividad?',
-    hint: 'Añade observaciones para el registro del historial.',
-    label: 'Observaciones (opcional)',
-    placeholder: 'Ej: Comió bien, terminó el zumo.',
-    submit: 'Registrar completada',
-    required: false,
-  },
-  SKIPPED: {
-    title: '¿Por qué se omite esta actividad?',
-    hint: 'Indica el motivo para el registro del historial.',
-    label: 'Motivo *',
-    placeholder: 'Ej: Se encontraba indispuesto.',
-    submit: 'Registrar omitida',
-    required: true,
-  },
+  COMPLETED: { keyPrefix: 'completed', required: false },
+  SKIPPED: { keyPrefix: 'skipped', required: true },
 } as const;
 
 /** Modal inferior para completar u omitir una tarea. Se monta al abrir y se desmonta al cerrar. */
@@ -49,10 +36,12 @@ export function TaskActionSheet({
   onClose,
 }: TaskActionSheetProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['activities', 'common']);
   const [selectedOutcome, setSelectedOutcome] = useState<TaskSheetOutcome>(initialOutcome);
   const [note, setNote] = useState(initialOutcome === 'COMPLETED' ? initialNote : '');
 
   const copy = COPY[selectedOutcome];
+  const copyKey = copy.keyPrefix;
   const canSubmit = !isSaving && (!copy.required || note.trim().length > 0);
 
   function switchOutcome(next: TaskSheetOutcome) {
@@ -78,7 +67,7 @@ export function TaskActionSheet({
       <View className="flex-row items-start justify-between gap-3">
         <View className="min-w-0 flex-1">
           <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-            {copy.title}
+            {t(`taskSheet.${copyKey}.title`)}
           </AppText>
           {taskTitle ? (
             <Text className="mt-1 font-sans-medium text-[15px] leading-[20px] text-ink">
@@ -89,7 +78,7 @@ export function TaskActionSheet({
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar"
+          accessibilityLabel={t('common:actions.close')}
           disabled={isSaving}
           className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
           onPress={onClose}
@@ -116,7 +105,7 @@ export function TaskActionSheet({
                 selectedOutcome === 'COMPLETED' ? 'text-brand-dark' : 'text-ink-muted',
               ].join(' ')}
             >
-              Completada
+              {t('taskSheet.completedOption')}
             </Text>
           </Pressable>
 
@@ -136,22 +125,24 @@ export function TaskActionSheet({
                 selectedOutcome === 'SKIPPED' ? 'text-red-700' : 'text-ink-muted',
               ].join(' ')}
             >
-              Omitir
+              {t('taskSheet.skipOption')}
             </Text>
           </Pressable>
         </View>
       ) : null}
 
-      <Text className="mt-4 font-sans text-[14px] leading-[20px] text-ink-muted">{copy.hint}</Text>
+      <Text className="mt-4 font-sans text-[14px] leading-[20px] text-ink-muted">
+        {t(`taskSheet.${copyKey}.hint`)}
+      </Text>
 
       <Input
         autoFocus
         containerClassName="mt-4"
-        label={copy.label}
+        label={t(`taskSheet.${copyKey}.label`)}
         maxLength={500}
         multiline
         onChangeText={setNote}
-        placeholder={copy.placeholder}
+        placeholder={t(`taskSheet.${copyKey}.placeholder`)}
         value={note}
       />
 
@@ -168,7 +159,7 @@ export function TaskActionSheet({
 
       <View className="mt-5 flex-row gap-3">
         <Button
-          label="Cancelar"
+          label={t('common:actions.cancel')}
           variant="outline"
           size="md"
           disabled={isSaving}
@@ -176,7 +167,7 @@ export function TaskActionSheet({
           className="flex-1"
         />
         <Button
-          label={isSaving ? 'Guardando…' : copy.submit}
+          label={isSaving ? t('common:status.saving') : t(`taskSheet.${copyKey}.submit`)}
           variant={selectedOutcome === 'SKIPPED' ? 'danger' : 'primary'}
           size="md"
           loading={isSaving}

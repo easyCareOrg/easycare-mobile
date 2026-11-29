@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { AlertCircle, Mic, Pause, Play, Send, Trash2, X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import {
   useAudioRecorder,
   useAudioPlayer,
@@ -126,6 +127,7 @@ export default function TurnoverRecordModal({
   onClose,
   onSave,
 }: TurnoverRecordModalProps) {
+  const { t } = useTranslation(['logbook', 'common']);
   const theme = useRoleTheme();
 
   const [status, setStatus] = useState<RecordingModalStatus>('idle');
@@ -142,7 +144,7 @@ export default function TurnoverRecordModal({
 
   const recorder = useAudioRecorder(RECORDING_OPTIONS, (recStatus) => {
     if (recStatus.hasError && recStatus.error) {
-      setErrorMessage(`Error de grabación: ${recStatus.error}`);
+      setErrorMessage(t('recorder.errors.recording', { error: recStatus.error }));
     }
   });
 
@@ -167,7 +169,7 @@ export default function TurnoverRecordModal({
       });
       const uri = recorder.uri ?? recorder.getStatus().url;
       if (!uri) {
-        setErrorMessage('No se pudo obtener el archivo de audio grabado.');
+        setErrorMessage(t('recorder.errors.noFile'));
         setStatus('idle');
         return null;
       }
@@ -178,13 +180,13 @@ export default function TurnoverRecordModal({
       return uri;
     } catch (err) {
       console.error('[TurnoverRecordModal] Error stopping recording:', err);
-      setErrorMessage('Error al finalizar la grabación.');
+      setErrorMessage(t('recorder.errors.stopFailed'));
       setStatus('idle');
       return null;
     } finally {
       isStoppingRef.current = false;
     }
-  }, [recorder]);
+  }, [recorder, t]);
 
   // Live timer + waveform updates during recording
   useEffect(() => {
@@ -289,13 +291,11 @@ export default function TurnoverRecordModal({
       if (requested.granted) {
         return true;
       }
-      setErrorMessage(
-        'Permiso de micrófono denegado. Actívalo en los ajustes del dispositivo para poder grabar.',
-      );
+      setErrorMessage(t('recorder.errors.permissionDenied'));
       return false;
     } catch (err) {
       console.error('[TurnoverRecordModal] Permission error:', err);
-      setErrorMessage('No se pudieron verificar los permisos del micrófono.');
+      setErrorMessage(t('recorder.errors.permissionCheckFailed'));
       return false;
     }
   };
@@ -314,7 +314,7 @@ export default function TurnoverRecordModal({
         }
       } catch (err) {
         console.error('[TurnoverRecordModal] Playback error:', err);
-        setErrorMessage('No se pudo reproducir el audio grabado.');
+        setErrorMessage(t('recorder.errors.playbackFailed'));
       }
       return;
     }
@@ -334,7 +334,7 @@ export default function TurnoverRecordModal({
         setStatus('recording');
       } catch (err) {
         console.error('[TurnoverRecordModal] Error starting recording:', err);
-        setErrorMessage('No se pudo iniciar la grabación de audio.');
+        setErrorMessage(t('recorder.errors.startFailed'));
       }
     } else if (status === 'paused') {
       try {
@@ -342,7 +342,7 @@ export default function TurnoverRecordModal({
         setStatus('recording');
       } catch (err) {
         console.error('[TurnoverRecordModal] Error resuming recording:', err);
-        setErrorMessage('No se pudo reanudar la grabación.');
+        setErrorMessage(t('recorder.errors.resumeFailed'));
       }
     } else if (status === 'recording') {
       try {
@@ -351,7 +351,7 @@ export default function TurnoverRecordModal({
         setBars(IDLE_BARS);
       } catch (err) {
         console.error('[TurnoverRecordModal] Error pausing recording:', err);
-        setErrorMessage('No se pudo pausar la grabación.');
+        setErrorMessage(t('recorder.errors.pauseFailed'));
       }
     }
   };
@@ -403,7 +403,7 @@ export default function TurnoverRecordModal({
       if (permanentUri && permanentUri !== sourceUri) {
         deleteTempAudioFile(permanentUri);
       }
-      setErrorMessage('Error al guardar el archivo de audio en el dispositivo.');
+      setErrorMessage(t('recorder.errors.saveFailed'));
       setIsSaving(false);
     }
   };
@@ -415,12 +415,7 @@ export default function TurnoverRecordModal({
   const canDiscard = status !== 'idle' && !isSaving;
   const canSend = !isSaving && (isRecorded ? Boolean(recordedUri) : elapsed > 0);
 
-  const statusLabel = {
-    idle: 'Listo para grabar',
-    recording: 'Grabando...',
-    paused: 'En pausa',
-    recorded: 'Grabación lista',
-  }[status];
+  const statusLabel = t(`recorder.status.${status}`);
 
   const pulseScale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.48] });
   const pulseOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.42, 0] });
@@ -464,17 +459,17 @@ export default function TurnoverRecordModal({
           </View>
           <View className="min-w-0 flex-1">
             <Text className="font-sans-medium text-[18px] leading-[22px] text-brand-dark">
-              Traspaso de turno
+              {t('recorder.title')}
             </Text>
             <Text className="mt-1 font-sans text-[12px] leading-[16px] text-ink-muted">
-              Graba un audio con el resumen de hoy
+              {t('recorder.subtitle')}
             </Text>
           </View>
         </View>
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar modal"
+          accessibilityLabel={t('common:a11y.closeModal')}
           disabled={isSaving}
           hitSlop={10}
           onPress={() => {
@@ -526,7 +521,7 @@ export default function TurnoverRecordModal({
           </Text>
           {status === 'idle' ? (
             <Text className="mt-1 font-sans text-[11px] leading-[15px] text-ink-muted">
-              Máximo {formatDuration(MAX_DURATION_SECONDS)} · Pulsa el micrófono para empezar
+              {t('recorder.maxHint', { duration: formatDuration(MAX_DURATION_SECONDS) })}
             </Text>
           ) : null}
         </View>
@@ -560,7 +555,7 @@ export default function TurnoverRecordModal({
         <View className="w-full max-w-[272px] flex-row items-center justify-between px-2 pt-1">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Descartar grabación"
+            accessibilityLabel={t('recorder.a11y.discard')}
             disabled={!canDiscard}
             hitSlop={10}
             onPress={() => {
@@ -588,13 +583,13 @@ export default function TurnoverRecordModal({
               accessibilityLabel={
                 isRecorded
                   ? isPlaying
-                    ? 'Pausar reproducción'
-                    : 'Reproducir grabación'
+                    ? t('recorder.a11y.pausePlayback')
+                    : t('recorder.a11y.playRecording')
                   : isRecording
-                    ? 'Pausar grabación'
+                    ? t('recorder.a11y.pauseRecording')
                     : isPaused
-                      ? 'Reanudar grabación'
-                      : 'Iniciar grabación'
+                      ? t('recorder.a11y.resumeRecording')
+                      : t('recorder.a11y.startRecording')
               }
               disabled={isSaving}
               onPress={() => {
@@ -632,7 +627,7 @@ export default function TurnoverRecordModal({
 
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Guardar y enviar traspaso"
+            accessibilityLabel={t('recorder.a11y.send')}
             disabled={!canSend}
             hitSlop={10}
             onPress={() => {
@@ -651,7 +646,7 @@ export default function TurnoverRecordModal({
         {isPaused && elapsed > 0 ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Escuchar grabación antes de enviar"
+            accessibilityLabel={t('recorder.a11y.preview')}
             disabled={isSaving}
             onPress={() => {
               void handlePreviewRecorded();
@@ -659,7 +654,7 @@ export default function TurnoverRecordModal({
             className="rounded-pill bg-surface px-3.5 py-1.5 active:opacity-75"
           >
             <Text className="font-sans-medium text-[12px] leading-[16px] text-brand-dark">
-              Escuchar antes de enviar
+              {t('recorder.preview')}
             </Text>
           </Pressable>
         ) : null}

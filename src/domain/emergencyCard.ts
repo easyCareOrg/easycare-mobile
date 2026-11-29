@@ -1,7 +1,10 @@
 import type { SyncSnapshot } from '@/sync/SyncManager';
 import { CareMembership } from '@/database/models/CareMembership';
 import { INCIDENT_TYPES, VITAL_SIGN_TYPES } from '@/components/screens/logbook/types';
+import { getAppLanguage, t } from '@/i18n/core';
+import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { scheduledTimesOn } from './emar';
+import { formatVitalUnit } from './logbook';
 import { formatDoseText } from './medication';
 import { parseList } from './textList';
 
@@ -13,7 +16,13 @@ import { parseList } from './textList';
  * assessments of vital signs (the app is an administrative tool, not a medical device).
  */
 
-export const NOT_PROVIDED = 'No indicado';
+/** "No indicado" in the active language. */
+export function notProvided(): string {
+  return t('emergencyCard:notProvided');
+}
+
+/** Snapshot taken when the module loads; render-time code must call `notProvided()`. */
+export const NOT_PROVIDED = notProvided();
 
 export type EmergencyElderlyInput = {
   id: string;
@@ -184,7 +193,7 @@ export type EmergencyCardReady = {
 
 export type EmergencyCard = EmergencyCardNotDownloaded | EmergencyCardReady;
 
-const missing = (): CardText => ({ text: NOT_PROVIDED, provided: false });
+const missing = (): CardText => ({ text: notProvided(), provided: false });
 
 function text(raw: string | null | undefined): CardText {
   const value = raw?.trim();
@@ -237,14 +246,17 @@ function sameDay(a: Date, b: Date): boolean {
   );
 }
 
-/** Spanish, 24 h, device local time. */
+/** 24 h, dd/MM/yyyy, device local time. */
 export function formatLastSynced(syncedAt: number, now: Date): string {
   const date = new Date(syncedAt);
   const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-  if (sameDay(date, now)) return `hoy a las ${time}`;
+  if (sameDay(date, now)) return t('emergencyCard:lastSynced.today', { time });
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  if (sameDay(date, yesterday)) return `ayer a las ${time}`;
-  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} a las ${time}`;
+  if (sameDay(date, yesterday)) return t('emergencyCard:lastSynced.yesterday', { time });
+  return t('emergencyCard:lastSynced.date', {
+    date: `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`,
+    time,
+  });
 }
 
 function initialsOf(firstName: string, lastName: string): string {
@@ -277,7 +289,7 @@ export function selectFamilyContacts(
     const name = `${user?.firstName?.trim() ?? ''} ${user?.lastName?.trim() ?? ''}`.trim();
     contacts.push({ key: membership.userId, name: text(name), phone: phone(user?.phone) });
   }
-  return contacts.sort((a, b) => a.name.text.localeCompare(b.name.text, 'es'));
+  return contacts.sort((a, b) => a.name.text.localeCompare(b.name.text, getDateBcp47Tag()));
 }
 
 export const LAST_HOURS = 24;
@@ -287,11 +299,19 @@ const CLOCK_SKEW_MS = 5 * 60 * 1000;
 const MAX_LISTED_INTAKES = 4;
 
 /** Route as far as the stored format tells it; never guessed for injections or drops. */
-export const ROUTE_LABELS: Record<string, string> = {
-  PILL: 'Vía oral',
-  LIQUID: 'Vía oral',
-  INJECTION: 'Inyectable',
-  DROPS: 'Gotas',
+export const ROUTE_LABELS: Readonly<Record<string, string>> = {
+  get PILL() {
+    return t('emergencyCard:routes.oral');
+  },
+  get LIQUID() {
+    return t('emergencyCard:routes.oral');
+  },
+  get INJECTION() {
+    return t('emergencyCard:routes.injection');
+  },
+  get DROPS() {
+    return t('emergencyCard:routes.drops');
+  },
 };
 
 function isoDate(date: Date): string {
@@ -302,10 +322,13 @@ function clockTime(date: Date): string {
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function joinSpanish(items: string[]): string {
+function joinList(items: string[]): string {
   return items.length <= 1
     ? (items[0] ?? '')
-    : `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`;
+    : t('emergencyCard:frequency.listJoin', {
+        items: items.slice(0, -1).join(', '),
+        last: items[items.length - 1],
+      });
 }
 
 /** "1 vez al día (08:30)", "2 veces al día (09:00 y 21:00)", "Cada 48 h (08:00)", "Cada 3 h desde las 08:00". */
@@ -317,7 +340,7 @@ export function formatFrequency(frequencyHours: number, intakeTime: string): str
 
   const perDay = 24 / frequencyHours;
   if (Number.isInteger(perDay) && perDay <= MAX_LISTED_INTAKES) {
-    const label = `${perDay} ${perDay === 1 ? 'vez' : 'veces'} al día`;
+    const label = t('emergencyCard:frequency.timesPerDay', { count: perDay });
     if (first === null) return label;
     const times = Array.from(
       { length: perDay },
@@ -325,14 +348,14 @@ export function formatFrequency(frequencyHours: number, intakeTime: string): str
     )
       .sort((a, b) => a - b)
       .map((total) => `${pad(Math.floor(total / 60))}:${pad(total % 60)}`);
-    return `${label} (${joinSpanish(times)})`;
+    return `${label} (${joinList(times)})`;
   }
-  if (frequencyHours > 24) {
-    return first === null ? `Cada ${frequencyHours} h` : `Cada ${frequencyHours} h (${firstLabel})`;
+  if (first === null) {
+    return t('emergencyCard:frequency.everyHours', { hours: frequencyHours });
   }
-  return first === null
-    ? `Cada ${frequencyHours} h`
-    : `Cada ${frequencyHours} h desde las ${firstLabel}`;
+  return frequencyHours > 24
+    ? t('emergencyCard:frequency.everyHoursAt', { hours: frequencyHours, time: firstLabel })
+    : t('emergencyCard:frequency.everyHoursFrom', { hours: frequencyHours, time: firstLabel });
 }
 
 /**
@@ -375,24 +398,25 @@ export function selectRecentMedication(
     });
   }
   return items.sort(
-    (a, b) => a.name.text.localeCompare(b.name.text, 'es') || a.key.localeCompare(b.key),
+    (a, b) =>
+      a.name.text.localeCompare(b.name.text, getDateBcp47Tag()) || a.key.localeCompare(b.key),
   );
 }
 
 function formatNumber(value: number): string {
-  return String(value).replace('.', ',');
+  return getAppLanguage() === 'en' ? String(value) : String(value).replace('.', ',');
 }
 
 function authorName(caregiverId: string, usersById: Map<string, EmergencyUserInput>): string {
   const user = usersById.get(caregiverId);
   const name = `${user?.firstName?.trim() ?? ''} ${user?.lastName?.trim() ?? ''}`.trim();
-  return name || 'Cuidador';
+  return name || t('emergencyCard:caregiverFallback');
 }
 
 function dayLabel(at: Date, now: Date): string {
-  if (sameDay(at, now)) return 'Hoy';
+  if (sameDay(at, now)) return t('emergencyCard:days.today');
   const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
-  if (sameDay(at, yesterday)) return 'Ayer';
+  if (sameDay(at, yesterday)) return t('emergencyCard:days.yesterday');
   return `${pad(at.getDate())}/${pad(at.getMonth() + 1)}`;
 }
 
@@ -420,7 +444,10 @@ export function selectLast24h(
     return {
       key: `${kind}:${id}`,
       kind,
-      kindLabel: kind === 'VITAL_SIGN' ? 'CONSTANTE' : 'INCIDENCIA',
+      kindLabel:
+        kind === 'VITAL_SIGN'
+          ? t('emergencyCard:logKind.vitalSign')
+          : t('emergencyCard:logKind.incident'),
       at,
       timeLabel: clockTime(date),
       dayLabel: dayLabel(date, now),
@@ -437,7 +464,7 @@ export function selectLast24h(
       typeDef?.isDual && vital.valueSecondary != null
         ? `${formatNumber(vital.valuePrimary)}/${formatNumber(vital.valueSecondary)}`
         : formatNumber(vital.valuePrimary);
-    const unit = vital.unit?.trim() || typeDef?.unit || '';
+    const unit = formatVitalUnit(vital.unit?.trim() || typeDef?.unit || '');
     const label = typeDef?.label ?? vital.type;
     items.push(
       item(
@@ -453,7 +480,7 @@ export function selectLast24h(
     if (!inWindow(incident.occurredAt)) continue;
     const description = incident.description?.trim();
     const fallback =
-      INCIDENT_TYPES.find((type) => type.key === incident.type)?.label ?? NOT_PROVIDED;
+      INCIDENT_TYPES.find((type) => type.key === incident.type)?.label ?? notProvided();
     items.push(
       item(
         'INCIDENT',
@@ -494,10 +521,10 @@ export function buildEmergencyCard({
     offline,
     lastSyncedAt,
     lastSyncedLabel: lastSyncedAt === null ? null : formatLastSynced(lastSyncedAt, now),
-    fullName: `${firstName} ${lastName}`.trim() || NOT_PROVIDED,
+    fullName: `${firstName} ${lastName}`.trim() || notProvided(),
     initials: initialsOf(firstName, lastName),
     age:
-      age === null ? missing() : { text: `${age} ${age === 1 ? 'año' : 'años'}`, provided: true },
+      age === null ? missing() : { text: t('emergencyCard:age', { count: age }), provided: true },
     bloodType: text(elderly.bloodType),
     sipNumber: text(elderly.sipNumber),
     allergies: listBlock(elderly.allergies),

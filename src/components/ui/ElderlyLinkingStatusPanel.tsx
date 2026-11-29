@@ -1,4 +1,5 @@
 import { ActivityIndicator, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { AlertCircle, RefreshCw, WifiOff } from 'lucide-react-native';
 import { Button, Card, IconBadge } from '@/components/ds';
 import type { ElderlyLinkingPhase } from '@/domain/elderlyLinkingStatus';
@@ -13,14 +14,18 @@ type Props = {
 /** Shared linking gate for elderly Medicación and Tareas y visitas. */
 export function ElderlyLinkingStatusPanel({ phase, onRetry, onIntroduceCode }: Props) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['home', 'common']);
 
   if (phase === 'checking') {
     return (
       <Card variant="outlined" className="rounded-card px-5 py-8">
-        <View accessibilityLabel="Comprobando tu vinculación" className="items-center gap-3">
-          <ActivityIndicator color={theme.brand.primary} accessibilityLabel="Comprobando" />
+        <View accessibilityLabel={t('shell.linking.checkingA11y')} className="items-center gap-3">
+          <ActivityIndicator
+            color={theme.brand.primary}
+            accessibilityLabel={t('shell.linking.checkingShort')}
+          />
           <Text className="text-center font-sans text-[16px] leading-[23px] text-ink-muted">
-            Comprobando tu vinculación…
+            {t('shell.linking.checking')}
           </Text>
         </View>
       </Card>
@@ -39,7 +44,7 @@ export function ElderlyLinkingStatusPanel({ phase, onRetry, onIntroduceCode }: P
             }
           />
           <Text className="flex-1 font-sans text-[16px] leading-[23px] text-ink">
-            Se necesita conexión para comprobar tu vinculación.
+            {t('shell.linking.needsConnection')}
           </Text>
         </View>
       </Card>
@@ -62,7 +67,7 @@ export function ElderlyLinkingStatusPanel({ phase, onRetry, onIntroduceCode }: P
             accessibilityRole="alert"
             className="flex-1 font-sans-medium text-[16px] leading-[23px] text-ink"
           >
-            No se pudo comprobar tu vinculación. Reinténtalo.
+            {t('shell.linking.syncError')}
           </Text>
         </View>
         <Button
@@ -70,8 +75,8 @@ export function ElderlyLinkingStatusPanel({ phase, onRetry, onIntroduceCode }: P
           size="lg"
           fullWidth
           className="min-h-14"
-          label="Reintentar"
-          accessibilityLabel="Reintentar comprobación de vinculación"
+          label={t('common:actions.retry')}
+          accessibilityLabel={t('shell.linking.retryA11y')}
           leftIcon={
             <RefreshCw color={theme.neutral.ink} size={18} strokeWidth={iconStrokes.regular} />
           }
@@ -96,8 +101,7 @@ export function ElderlyLinkingStatusPanel({ phase, onRetry, onIntroduceCode }: P
           accessibilityRole="alert"
           className="flex-1 font-sans-medium text-[16px] leading-[23px] text-ink"
         >
-          Tu vinculación no está activa. Pide a tu coordinador familiar una nueva invitación e
-          introduce el código aquí.
+          {t('shell.linking.inactive')}
         </Text>
       </View>
       <Button
@@ -105,7 +109,7 @@ export function ElderlyLinkingStatusPanel({ phase, onRetry, onIntroduceCode }: P
         size="lg"
         fullWidth
         className="min-h-14"
-        label="Introducir código de invitación"
+        label={t('shell.linking.enterCode')}
         onPress={onIntroduceCode}
       />
     </View>

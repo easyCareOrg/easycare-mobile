@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Check, ChevronDown, X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { AppText, Button } from '@/components/ds';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
@@ -25,6 +26,7 @@ interface IncidentModalProps {
 }
 
 export default function IncidentModal({ visible, onClose, onSave }: IncidentModalProps) {
+  const { t } = useTranslation(['logbook', 'common']);
   const theme = useRoleTheme();
   const [severity, setSeverity] = useState<IncidentSeverityKey>('LOW');
   const [type, setType] = useState<IncidentTypeKey>('FALL');
@@ -78,13 +80,13 @@ export default function IncidentModal({ visible, onClose, onSave }: IncidentModa
 
       <View className="mb-4 flex-row items-center justify-between gap-2">
         <AppText variant="subtitle" tone="brandDark" className="flex-1" numberOfLines={2}>
-          Reportar incidencia
+          {t('incidentForm.title')}
         </AppText>
         <View className="shrink-0 flex-row items-center gap-1.5">
           <SyncStatusBadge variant="compact" />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Cerrar modal"
+            accessibilityLabel={t('common:a11y.closeModal')}
             onPress={handleClose}
             className="h-8 w-8 items-center justify-center rounded-full bg-card-gray active:opacity-75"
           >
@@ -97,7 +99,9 @@ export default function IncidentModal({ visible, onClose, onSave }: IncidentModa
         <View className="gap-4 pb-2">
           {/* Nivel de gravedad */}
           <View className="gap-2">
-            <Text className="font-sans-medium text-[13px] text-ink-muted">Nivel de gravedad</Text>
+            <Text className="font-sans-medium text-[13px] text-ink-muted">
+              {t('incidentForm.severityLabel')}
+            </Text>
             <View className="flex-row flex-wrap justify-between gap-y-2.5">
               {INCIDENT_SEVERITIES.map((item) => {
                 const isSelected = item.key === severity;
@@ -106,7 +110,7 @@ export default function IncidentModal({ visible, onClose, onSave }: IncidentModa
                   <Pressable
                     key={item.key}
                     accessibilityRole="button"
-                    accessibilityLabel={`Gravedad ${item.label}`}
+                    accessibilityLabel={t('incidentForm.severityA11y', { label: item.label })}
                     accessibilityState={{ selected: isSelected }}
                     onPress={() => setSeverity(item.key)}
                     style={
@@ -143,10 +147,12 @@ export default function IncidentModal({ visible, onClose, onSave }: IncidentModa
 
           {/* Tipo de incidencia */}
           <View className="gap-1.5">
-            <Text className="font-sans-medium text-[13px] text-ink-muted">Tipo de incidencia</Text>
+            <Text className="font-sans-medium text-[13px] text-ink-muted">
+              {t('incidentForm.typeLabel')}
+            </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Seleccionar tipo de incidencia"
+              accessibilityLabel={t('incidentForm.selectTypeA11y')}
               onPress={() => setIsDropdownOpen((prev) => !prev)}
               className="min-h-[46px] flex-row items-center justify-between rounded-compact border-[1.5px] border-brand-border bg-surface px-4 py-2.5 active:bg-brand-soft/40"
             >
@@ -199,10 +205,12 @@ export default function IncidentModal({ visible, onClose, onSave }: IncidentModa
 
           {/* Descripción */}
           <View className="gap-1.5">
-            <Text className="font-sans-medium text-[13px] text-ink-muted">Descripción *</Text>
+            <Text className="font-sans-medium text-[13px] text-ink-muted">
+              {t('incidentForm.descriptionLabel')}
+            </Text>
             <TextInput
               className="min-h-[108px] rounded-compact border-[1.5px] border-brand-border bg-surface p-3.5 font-sans text-[15px] leading-[21px] text-ink"
-              placeholder="Describe lo ocurrido con detalle..."
+              placeholder={t('incidentForm.descriptionPlaceholder')}
               placeholderTextColor={theme.neutral.muted}
               multiline
               numberOfLines={4}
@@ -216,7 +224,7 @@ export default function IncidentModal({ visible, onClose, onSave }: IncidentModa
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: requiresMedicalAttention }}
-            accessibilityLabel="Requiere atención médica"
+            accessibilityLabel={t('incidentForm.requiresMedicalAttention')}
             onPress={() => setRequiresMedicalAttention((prev) => !prev)}
             className="flex-row items-center gap-3 py-1 active:opacity-80"
           >
@@ -238,16 +246,18 @@ export default function IncidentModal({ visible, onClose, onSave }: IncidentModa
                 <Check size={14} color={theme.brand.onPrimary} strokeWidth={3} />
               ) : null}
             </View>
-            <Text className="font-sans-medium text-[14px] text-ink">Requiere atención médica</Text>
+            <Text className="font-sans-medium text-[14px] text-ink">
+              {t('incidentForm.requiresMedicalAttention')}
+            </Text>
           </Pressable>
 
           <Button
-            label="Registrar incidencia"
+            label={t('incidentForm.submit')}
             variant="primary"
             size="lg"
             fullWidth
             disabled={!isFormValid}
-            accessibilityLabel="Registrar incidencia"
+            accessibilityLabel={t('incidentForm.submit')}
             onPress={handleSubmit}
           />
         </View>

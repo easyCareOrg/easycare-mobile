@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
-import { Bell, Info, Trash2, TriangleAlert, User, X } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
+import { Bell, Check, Globe, Info, Trash2, TriangleAlert, User, X } from 'lucide-react-native';
 import type { AuthUser } from '@/api/types';
 import {
   AccessibilityCircleIcon,
@@ -21,6 +22,7 @@ import {
   getUserInitials,
   type ProfilePlaceholderKey,
 } from '@/domain/profile';
+import { LANGUAGE_METADATA, SUPPORTED_LANGUAGES, useI18n, type AppLanguage } from '@/i18n';
 import { iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 
 type MyProfileSheetProps = {
@@ -67,6 +69,7 @@ export function MyProfileSheet({
   onClose,
 }: MyProfileSheetProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['profile', 'common']);
   const fullName = getUserFullName(user);
   const initials = getUserInitials(user);
 
@@ -82,7 +85,7 @@ export function MyProfileSheet({
     <BottomSheetModal
       visible={visible}
       onClose={onClose}
-      dismissLabel="Cerrar ventana de Mi perfil"
+      dismissLabel={t('myProfile.dismiss')}
       keyboardAvoiding={false}
       maxHeight="85%"
       sheetStyle={{ paddingTop: 14 }}
@@ -92,13 +95,13 @@ export function MyProfileSheet({
       <View className="flex-row items-center justify-between gap-3">
         <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
           <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-            Mi perfil
+            {t('rows.myProfile')}
           </AppText>
-          <Badge label="Próximamente" tone="warning" />
+          <Badge label={t('placeholders.badge')} tone="warning" />
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar"
+          accessibilityLabel={t('common:actions.close')}
           onPress={onClose}
           className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
         >
@@ -146,28 +149,40 @@ export function MyProfileSheet({
         </View>
 
         <Card variant="muted" className="gap-3.5">
-          <DetailRow label="Nombre" value={user?.firstName?.trim() || 'No indicado'} />
-          <View className="h-px bg-surface" />
-          <DetailRow label="Apellidos" value={user?.lastName?.trim() || 'No indicado'} />
+          <DetailRow
+            label={t('myProfile.firstName')}
+            value={user?.firstName?.trim() || t('myProfile.notProvided')}
+          />
           <View className="h-px bg-surface" />
           <DetailRow
-            label="Correo electrónico"
-            value={user?.email?.trim() || 'No indicado'}
+            label={t('myProfile.lastName')}
+            value={user?.lastName?.trim() || t('myProfile.notProvided')}
+          />
+          <View className="h-px bg-surface" />
+          <DetailRow
+            label={t('myProfile.email')}
+            value={user?.email?.trim() || t('myProfile.notProvided')}
             selectable
           />
           <View className="h-px bg-surface" />
-          <DetailRow label="Rol activo" value={roleLabel} />
+          <DetailRow label={t('myProfile.activeRole')} value={roleLabel} />
           {activeElderlyName ? (
             <>
               <View className="h-px bg-surface" />
-              <DetailRow label="Círculo activo" value={activeElderlyName} />
+              <DetailRow label={t('myProfile.activeCircle')} value={activeElderlyName} />
             </>
           ) : null}
         </Card>
 
-        <NoticeBanner message="Próximamente podrás editar tus datos personales, contraseña y foto de perfil desde aquí." />
+        <NoticeBanner message={t('myProfile.comingSoonNotice')} />
 
-        <Button label="Entendido" variant="brand" size="md" fullWidth onPress={onClose} />
+        <Button
+          label={t('common:actions.understood')}
+          variant="brand"
+          size="md"
+          fullWidth
+          onPress={onClose}
+        />
       </ScrollView>
     </BottomSheetModal>
   );
@@ -189,6 +204,7 @@ export function ProfilePlaceholderSheet({
   onClose,
 }: ProfilePlaceholderSheetProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['profile', 'common']);
 
   if (!placeholderKey) {
     return null;
@@ -209,7 +225,7 @@ export function ProfilePlaceholderSheet({
     <BottomSheetModal
       visible
       onClose={onClose}
-      dismissLabel={`Cerrar aviso de ${meta.title}`}
+      dismissLabel={t('placeholders.dismiss', { title: meta.title })}
       keyboardAvoiding={false}
       maxHeight="70%"
       sheetStyle={{ paddingTop: 14 }}
@@ -219,7 +235,7 @@ export function ProfilePlaceholderSheet({
       <View className="flex-row items-center justify-end">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar"
+          accessibilityLabel={t('common:actions.close')}
           onPress={onClose}
           className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
         >
@@ -258,7 +274,13 @@ export function ProfilePlaceholderSheet({
         </Text>
 
         <View className="mt-2 w-full">
-          <Button label="Entendido" variant="brand" size="md" fullWidth onPress={onClose} />
+          <Button
+            label={t('common:actions.understood')}
+            variant="brand"
+            size="md"
+            fullWidth
+            onPress={onClose}
+          />
         </View>
       </View>
     </BottomSheetModal>
@@ -278,6 +300,7 @@ function DeleteAccountConfirmSheetContent({
   onClose,
 }: Omit<DeleteAccountConfirmSheetProps, 'visible'>) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['profile', 'common']);
   const [remainingSeconds, setRemainingSeconds] = useState(DELETE_ACCOUNT_COUNTDOWN_SECONDS);
 
   useEffect(() => {
@@ -298,7 +321,7 @@ function DeleteAccountConfirmSheetContent({
       visible
       onClose={onClose}
       dismissDisabled={isDeleting}
-      dismissLabel="Cerrar confirmación de borrado de cuenta"
+      dismissLabel={t('deleteAccount.dismiss')}
       keyboardAvoiding={false}
       maxHeight="75%"
       sheetStyle={{ paddingTop: 14 }}
@@ -308,7 +331,7 @@ function DeleteAccountConfirmSheetContent({
       <View className="flex-row items-center justify-end">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar"
+          accessibilityLabel={t('common:actions.close')}
           disabled={isDeleting}
           onPress={onClose}
           className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75 disabled:opacity-40"
@@ -329,7 +352,7 @@ function DeleteAccountConfirmSheetContent({
           />
         </View>
 
-        <Badge label="Acción irreversible" tone="danger" className="self-center" />
+        <Badge label={t('deleteAccount.badge')} tone="danger" className="self-center" />
 
         <AppText
           variant="subtitle"
@@ -337,12 +360,11 @@ function DeleteAccountConfirmSheetContent({
           accessibilityRole="header"
           className="text-center"
         >
-          ¿Borrar tu cuenta?
+          {t('deleteAccount.title')}
         </AppText>
 
         <Text className="text-center font-sans text-[14px] leading-[21px] text-ink-muted">
-          Se eliminará tu cuenta del servidor junto con los círculos e invitaciones que hayas
-          creado. Esta acción no se puede deshacer.
+          {t('deleteAccount.description')}
         </Text>
 
         <View className="mt-2 w-full gap-2.5">
@@ -351,7 +373,7 @@ function DeleteAccountConfirmSheetContent({
             size="md"
             fullWidth
             disabled={confirmDisabled}
-            accessibilityLabel="Confirmar borrado de cuenta"
+            accessibilityLabel={t('deleteAccount.confirmA11y')}
             label={confirmLabel}
             leftIcon={
               isDeleting ? (
@@ -372,10 +394,114 @@ function DeleteAccountConfirmSheetContent({
             size="md"
             fullWidth
             disabled={isDeleting}
-            label="Cancelar"
+            label={t('common:actions.cancel')}
             onPress={onClose}
           />
         </View>
+      </View>
+    </BottomSheetModal>
+  );
+}
+
+type LanguagePreferenceSheetProps = {
+  visible: boolean;
+  onClose: () => void;
+};
+
+/**
+ * Language picker for profile preferences. Option labels use native language names;
+ * sheet chrome uses the profile i18n namespace.
+ */
+export function LanguagePreferenceSheet({ visible, onClose }: LanguagePreferenceSheetProps) {
+  const theme = useRoleTheme();
+  const { t } = useTranslation(['profile', 'common']);
+  const { language, setLanguage } = useI18n();
+
+  if (!visible) {
+    return null;
+  }
+
+  const selectLanguage = (next: AppLanguage) => {
+    void setLanguage(next).then(() => {
+      onClose();
+    });
+  };
+
+  return (
+    <BottomSheetModal
+      visible
+      onClose={onClose}
+      dismissLabel={t('language.sheetTitle')}
+      keyboardAvoiding={false}
+      maxHeight="70%"
+      sheetStyle={{ paddingTop: 14 }}
+    >
+      <View className="mb-3 h-1.5 w-12 self-center rounded-full bg-card-gray" />
+
+      <View className="mb-3 flex-row items-center justify-between gap-3">
+        <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
+          <IconBadge
+            icon={
+              <Globe
+                size={iconSizes.md - 2}
+                color={theme.brand.dark}
+                strokeWidth={iconStrokes.regular}
+              />
+            }
+            tone="brand"
+            size={40}
+          />
+          <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
+            {t('language.sheetTitle')}
+          </AppText>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('common:actions.close')}
+          onPress={onClose}
+          className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75"
+        >
+          <X size={18} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
+        </Pressable>
+      </View>
+
+      <Text className="mb-4 font-sans text-[14px] leading-[21px] text-ink-muted">
+        {t('language.sheetDescription')}
+      </Text>
+
+      <View className="gap-2.5 pb-2">
+        {SUPPORTED_LANGUAGES.map((code) => {
+          const selected = code === language;
+          const nativeName = LANGUAGE_METADATA[code].nativeName;
+          return (
+            <Pressable
+              key={code}
+              accessibilityRole="radio"
+              accessibilityState={{ selected }}
+              accessibilityLabel={nativeName}
+              onPress={() => selectLanguage(code)}
+              className={[
+                'min-h-[46px] w-full flex-row items-center justify-between gap-3 rounded-compact border-[1.5px] px-4 py-2.5',
+                selected
+                  ? 'border-brand-border bg-brand-soft/50'
+                  : 'border-brand-border bg-surface active:bg-brand-soft/40',
+              ].join(' ')}
+            >
+              <Text className="font-sans-medium text-[15px] leading-[20px] text-ink">
+                {nativeName}
+              </Text>
+              {selected ? (
+                <Check
+                  size={iconSizes.sm}
+                  color={theme.brand.primary}
+                  strokeWidth={iconStrokes.regular}
+                />
+              ) : (
+                <View className="h-5 w-5" />
+              )}
+            </Pressable>
+          );
+        })}
       </View>
     </BottomSheetModal>
   );

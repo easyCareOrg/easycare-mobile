@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import { iconStrokes, useRoleTheme } from '@/theme';
 
@@ -21,11 +22,14 @@ export function SelectField({
   options,
   value,
   onChange,
-  placeholder = 'Selecciona una opción',
-  emptyMessage = 'No hay opciones disponibles.',
+  placeholder: placeholderProp,
+  emptyMessage: emptyMessageProp,
   hasError = false,
 }: SelectFieldProps) {
   const theme = useRoleTheme();
+  const { t } = useTranslation('common');
+  const placeholder = placeholderProp ?? t('select.placeholder');
+  const emptyMessage = emptyMessageProp ?? t('select.empty');
   const [isOpen, setOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
 

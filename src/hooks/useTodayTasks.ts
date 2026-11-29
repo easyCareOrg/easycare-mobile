@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Q } from '@nozbe/watermelondb';
+import { useTranslation } from 'react-i18next';
 import { useOptionalActiveElderly } from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
 import type { DailyTask, Routine } from '@/database/models';
@@ -63,7 +64,9 @@ export function useTodayTasks({
   const { today, openCount } = useToday();
   const [tasks, setTasks] = useState<Loaded<DailyTask> | null>(null);
   const [routines, setRoutines] = useState<Loaded<Routine> | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [generationFailed, setGenerationFailed] = useState(false);
+  const { t } = useTranslation('activities');
+  const fallbackTitle = t('fallbackTitle');
 
   const scopeIds = useMemo(() => idsFromScopeKey(scopeKey), [scopeKey]);
   const preferredId = targetElderlyId ?? activeElderly?.activeElderlyId ?? null;
@@ -87,10 +90,10 @@ export function useTodayTasks({
     removeExpired
       .then(() => ensureTasksForDate(targetIds, today))
       .then(
-        () => setError(null),
+        () => setGenerationFailed(false),
         (generationError: unknown) => {
           console.warn('[tasks] Could not update today tasks', generationError);
-          setError('No se pudieron generar las tareas de hoy.');
+          setGenerationFailed(true);
         },
       );
   }, [resolvedElderlyId, today, openCount, shouldDeleteExpired]);
@@ -131,13 +134,13 @@ export function useTodayTasks({
         return {
           task,
           routine,
-          title: routine?.title ?? task.title ?? 'Actividad',
+          title: routine?.title ?? task.title ?? fallbackTitle,
           description: routine?.description ?? null,
           scheduledTime: routine?.scheduledTime ?? null,
         };
       })
       .sort(byTime);
-  }, [currentTasks, currentRoutines]);
+  }, [currentTasks, currentRoutines, fallbackTitle]);
 
   return {
     today,
@@ -148,6 +151,6 @@ export function useTodayTasks({
       : 0,
     isLoading:
       scopeKey === null || (hasElderly && (currentTasks === null || currentRoutines === null)),
-    error: hasElderly ? error : null,
+    error: hasElderly && generationFailed ? t('errors.generateTodayFailed') : null,
   };
 }

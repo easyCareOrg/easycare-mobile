@@ -3,6 +3,7 @@ import { isValidElement } from 'react';
 import { type DimensionValue, Pressable, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { ArrowLeft, type LucideProps } from 'lucide-react-native';
+import { useTranslation } from 'react-i18next';
 import { AppText, Badge } from '@/components/ds';
 import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 
@@ -50,6 +51,7 @@ export function OnboardingTopBar({
   backAccessibilityLabel,
   className,
 }: OnboardingTopBarProps) {
+  const { t } = useTranslation('onboarding');
   const router = useRouter();
   const theme = useRoleTheme();
 
@@ -62,11 +64,12 @@ export function OnboardingTopBar({
   };
 
   const hasStep = typeof step === 'number' && totalSteps > 0;
-  const stepText = hasStep ? `Paso ${step} de ${totalSteps}` : null;
+  const stepText = hasStep ? t('header.stepOf', { step, total: totalSteps }) : null;
   const modeBadgeText = !hasStep ? (badge ?? null) : null;
 
   const resolvedBackLabel =
-    backAccessibilityLabel ?? (hasStep ? 'Volver al paso anterior' : 'Volver al menú anterior');
+    backAccessibilityLabel ??
+    (hasStep ? t('header.backToPreviousStep') : t('header.backToPreviousMenu'));
 
   return (
     <View

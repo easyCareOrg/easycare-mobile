@@ -1,15 +1,17 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { AlertTriangle, CloudUpload, Pencil, Trash2, X } from 'lucide-react-native';
 import { AppText, Button, Card, NoticeBanner } from '@/components/ds';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import type { Visit } from '@/database/models';
 import {
-  ATTENDEE_REVIEW_MESSAGE,
-  NOT_INDICATED,
+  attendeeReviewMessage,
   displayOrNotIndicated,
   formatModality,
+  formatVisitLocation,
   formatVisitLongDate,
   formatVisitTimeRange,
+  notIndicatedLabel,
 } from '@/domain/visits';
 import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 
@@ -29,7 +31,7 @@ type Props = {
 };
 
 function DetailRow({ label, value }: { label: string; value: string }) {
-  const isMissing = value === NOT_INDICATED;
+  const isMissing = value === notIndicatedLabel();
   return (
     <View className="gap-0.5">
       <Text className="font-sans-medium text-[11px] uppercase tracking-wider text-ink-muted">
@@ -61,8 +63,9 @@ export function VisitDetailSheet({
   onClose,
 }: Props) {
   const theme = useRoleTheme();
+  const { t } = useTranslation(['shifts', 'common']);
   const notes = displayOrNotIndicated(visit.notes);
-  const hasNotes = notes !== NOT_INDICATED;
+  const hasNotes = Boolean(visit.notes?.trim());
 
   return (
     <BottomSheetModal
@@ -86,7 +89,7 @@ export function VisitDetailSheet({
         </AppText>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Cerrar detalle"
+          accessibilityLabel={t('detail.close')}
           className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card-gray active:opacity-75"
           onPress={onClose}
         >
@@ -111,12 +114,12 @@ export function VisitDetailSheet({
               style={{ marginTop: 2 }}
             />
             <Text className="flex-1 font-sans text-[13px] leading-[19px] text-red-700">
-              {ATTENDEE_REVIEW_MESSAGE}. Edítala y elige otra persona para poder sincronizarla.
+              {t('visits.detail.reviewMessage', { message: attendeeReviewMessage() })}
             </Text>
           </View>
         ) : pendingSync ? (
           <NoticeBanner
-            message="Pendiente de sincronizar"
+            message={t('common:sync.phase.pending')}
             icon={
               <CloudUpload
                 color={theme.neutral.ink}
@@ -129,23 +132,29 @@ export function VisitDetailSheet({
 
         <Card variant="muted" className="gap-3">
           <DetailRow
-            label="Profesional o especialidad"
+            label={t('visits.form.professionalLabel')}
             value={displayOrNotIndicated(visit.professional)}
           />
           <View className="h-px bg-surface" />
-          <DetailRow label="Modalidad" value={formatModality(visit.modality)} />
+          <DetailRow label={t('visits.form.modality')} value={formatModality(visit.modality)} />
           <View className="h-px bg-surface" />
-          <DetailRow label="Fecha" value={formatVisitLongDate(visit.visitDate, today)} />
+          <DetailRow label={t('form.date')} value={formatVisitLongDate(visit.visitDate, today)} />
           <View className="h-px bg-surface" />
-          <DetailRow label="Horario" value={formatVisitTimeRange(visit.startTime, visit.endTime)} />
+          <DetailRow
+            label={t('detail.schedule')}
+            value={formatVisitTimeRange(visit.startTime, visit.endTime)}
+          />
           <View className="h-px bg-surface" />
-          <DetailRow label="Lugar" value={displayOrNotIndicated(visit.location)} />
+          <DetailRow
+            label={t('visits.detail.location')}
+            value={formatVisitLocation(visit.modality, visit.location)}
+          />
           <View className="h-px bg-surface" />
-          <DetailRow label="Acompaña o recibe" value={attendeeLabel} />
+          <DetailRow label={t('visits.detail.attendee')} value={attendeeLabel} />
         </Card>
 
         <View
-          accessibilityLabel={`Notas preparatorias: ${notes}`}
+          accessibilityLabel={t('visits.detail.notesA11y', { notes })}
           className={
             hasNotes
               ? 'gap-1.5 rounded-card border border-accent-yellow bg-accent-yellow-soft px-4 py-3.5'
@@ -157,7 +166,7 @@ export function VisitDetailSheet({
               hasNotes ? 'text-ink' : 'text-ink-muted'
             }`}
           >
-            Notas preparatorias
+            {t('visits.form.notesLabel')}
           </Text>
           <Text
             className={
@@ -180,8 +189,8 @@ export function VisitDetailSheet({
       {canEdit ? (
         <View className={`${editBlockedMessage ? 'mt-2.5' : 'mt-4'} flex-row gap-3`}>
           <Button
-            label="Editar"
-            accessibilityLabel="Editar visita"
+            label={t('common:actions.edit')}
+            accessibilityLabel={t('visits.form.editTitle')}
             variant="outline"
             size="md"
             disabled={editBlockedMessage !== null}
@@ -192,8 +201,8 @@ export function VisitDetailSheet({
             className="flex-1"
           />
           <Button
-            label="Eliminar"
-            accessibilityLabel="Eliminar visita"
+            label={t('common:actions.delete')}
+            accessibilityLabel={t('visits.delete.title')}
             variant="danger"
             size="md"
             leftIcon={
