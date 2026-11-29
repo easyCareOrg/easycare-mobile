@@ -15,17 +15,42 @@ const cacheInFlightById = new Map<string, Promise<string | null>>();
 /** Session-level: skip re-fetch/cache attempts that already failed (e.g. seed placeholders). */
 const cacheFailedIds = new Set<string>();
 
+const SEED_PLACEHOLDER_HOSTS = new Set([
+  'storage.easycare.com',
+  'example.com',
+  'example.org',
+  'example.net',
+]);
+
 function isHttpPlaybackUrl(url: string): boolean {
   const trimmed = url.trim().toLowerCase();
   return trimmed.startsWith('https://') || trimmed.startsWith('http://');
 }
 
-function markCacheFailed(audioId: string, reason: string): void {
+function isSeedPlaceholderUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) {
+    return true;
+  }
+  if (!isHttpPlaybackUrl(trimmed)) {
+    return true;
+  }
+  try {
+    const host = new URL(trimmed).hostname.toLowerCase();
+    return SEED_PLACEHOLDER_HOSTS.has(host);
+  } catch {
+    return false;
+  }
+}
+
+function markCacheFailed(audioId: string, reason: string, { silent = false } = {}): void {
   if (cacheFailedIds.has(audioId)) {
     return;
   }
   cacheFailedIds.add(audioId);
-  console.warn(`[handoverUploadWorker] Skipping cache for ${audioId}: ${reason}`);
+  if (!silent) {
+    console.warn(`[handoverUploadWorker] Skipping cache for ${audioId}: ${reason}`);
+  }
 }
 
 /**
@@ -91,6 +116,10 @@ async function drainOnce(): Promise<void> {
       return;
     }
     if (cacheFailedIds.has(record.id)) {
+      continue;
+    }
+    if (record.audioUrl && isSeedPlaceholderUrl(record.audioUrl)) {
+      markCacheFailed(record.id, 'seed/placeholder URL (no remote file)', { silent: true });
       continue;
     }
     if (!record.localAudioPath || !localFileExists(record.localAudioPath)) {
@@ -177,8 +206,8 @@ export function resolveAndCacheHandoverAudio(audioId: string): Promise<string | 
         return record.localAudioPath;
       }
 
-      if (record?.audioUrl && !isHttpPlaybackUrl(record.audioUrl)) {
-        markCacheFailed(audioId, 'seed/placeholder URL (no remote file)');
+      if (record?.audioUrl && isSeedPlaceholderUrl(record.audioUrl)) {
+        markCacheFailed(audioId, 'seed/placeholder URL (no remote file)', { silent: true });
         return null;
       }
 
@@ -200,8 +229,8 @@ export function resolveAndCacheHandoverAudio(audioId: string): Promise<string | 
         markCacheFailed(audioId, 'empty playback URL');
         return null;
       }
-      if (!isHttpPlaybackUrl(signedUrl)) {
-        markCacheFailed(audioId, 'non-HTTP playback URL');
+      if (isSeedPlaceholderUrl(signedUrl)) {
+        markCacheFailed(audioId, 'seed/placeholder playback URL', { silent: true });
         return null;
       }
 

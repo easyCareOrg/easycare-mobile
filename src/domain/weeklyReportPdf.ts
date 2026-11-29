@@ -5,6 +5,7 @@
  *
  * La numeración de páginas no va aquí: se añade después, sobre el PDF generado.
  */
+import { palette } from '@/theme/tokens';
 import type {
   DoseRecord,
   IncidentRecord,
@@ -141,7 +142,10 @@ function sectionHtml(title: string, body: string): string {
 function tasksHtml(report: WeeklyReport): string {
   const { tasks } = report;
   if (tasks.scheduled === 0) {
-    return sectionHtml('Tareas', '<p class="muted">Sin tareas programadas</p>');
+    return sectionHtml(
+      'Tareas',
+      '<div class="card"><p class="muted">Sin tareas programadas</p></div>',
+    );
   }
   const extras = [
     tasks.skipped > 0 ? `${tasks.skipped} saltadas` : null,
@@ -151,8 +155,10 @@ function tasksHtml(report: WeeklyReport): string {
     .join(' · ');
   return sectionHtml(
     'Tareas',
-    `<p class="big">${tasks.completed}/${tasks.scheduled} <span class="muted">· ${tasks.percent}%</span></p>
-     ${extras ? `<p class="muted">${extras}</p>` : ''}`,
+    `<div class="card">
+       <p class="big">${tasks.completed}/${tasks.scheduled} <span class="muted">· ${tasks.percent}%</span></p>
+       ${extras ? `<p class="muted">${extras}</p>` : ''}
+     </div>`,
   );
 }
 
@@ -160,10 +166,15 @@ function medicationHtml(report: WeeklyReport, labels: WeeklyReportPdfLabels): st
   const { medication } = report;
   const summary =
     medication.scheduled === 0
-      ? sectionHtml('Medicación', '<p class="muted">Sin dosis programadas</p>')
+      ? sectionHtml(
+          'Medicación',
+          '<div class="card"><p class="muted">Sin dosis programadas</p></div>',
+        )
       : sectionHtml(
           'Medicación',
-          `<p class="big">${medication.administered}/${medication.scheduled} <span class="muted">· ${medication.percent}%</span></p>`,
+          `<div class="card">
+             <p class="big">${medication.administered}/${medication.scheduled} <span class="muted">· ${medication.percent}%</span></p>
+           </div>`,
         );
   if (medication.notAdministered.length === 0) {
     return summary;
@@ -172,20 +183,25 @@ function medicationHtml(report: WeeklyReport, labels: WeeklyReportPdfLabels): st
   return summary + sectionHtml(`Dosis omitidas (${medication.notAdministered.length})`, doses);
 }
 
+function formatVitalCount(count: number): string {
+  return count === 1 ? '1 medición' : `Media de ${count}`;
+}
+
 function vitalsHtml(report: WeeklyReport, labels: WeeklyReportPdfLabels): string {
   if (report.vitals.length === 0) {
     return '';
   }
-  const rows = report.vitals
+  const tiles = report.vitals
     .map(
       (average) => `
-        <div class="line">
-          <span>${escapeHtml(labels.vitalType[average.type] ?? average.type)}</span>
-          <strong>${escapeHtml(vitalValue(average))}</strong>
+        <div class="vital-tile">
+          <span class="vital-label">${escapeHtml(labels.vitalType[average.type] ?? average.type)}</span>
+          <strong class="vital-value">${escapeHtml(vitalValue(average))}</strong>
+          <span class="vital-meta">${escapeHtml(formatVitalCount(average.count))}</span>
         </div>`,
     )
     .join('');
-  return sectionHtml('Constantes vitales · media', rows);
+  return sectionHtml('Constantes vitales · media', `<div class="vitals-grid">${tiles}</div>`);
 }
 
 function incidentsHtml(report: WeeklyReport, labels: WeeklyReportPdfLabels): string {
@@ -198,31 +214,42 @@ function incidentsHtml(report: WeeklyReport, labels: WeeklyReportPdfLabels): str
 
 function summaryHtml(report: WeeklyReport): string {
   const lines = report.summary.map((line) => `<li>${escapeHtml(line)}</li>`).join('');
-  return sectionHtml('Resumen de la semana', `<ul class="summary">${lines}</ul>`);
+  return sectionHtml(
+    'Resumen de la semana',
+    `<div class="summary-box"><ul class="summary">${lines}</ul></div>`,
+  );
 }
 
+/* Paleta alineada con el Design System de easyCare (tema Coordinador azul). */
 const STYLES = `
   @page { size: A4; margin: 16mm 14mm 20mm; }
-  body { font-family: Helvetica, Arial, sans-serif; color: #1e293b; font-size: 12px; line-height: 1.45; margin: 0; }
-  header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid #0f766e; padding-bottom: 8px; margin-bottom: 12px; }
-  .brand { display: flex; align-items: center; gap: 8px; font-weight: bold; color: #0f766e; font-size: 16px; }
-  .brand img { width: 30px; height: 30px; border-radius: 7px; }
-  .meta { text-align: right; color: #64748b; font-size: 10px; }
-  h1 { font-size: 18px; margin: 0 0 2px; }
-  .subtitle { color: #475569; margin: 0 0 12px; }
-  h2 { font-size: 13px; color: #475569; margin: 16px 0 6px; break-after: avoid; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; color: ${palette.neutral.ink}; font-size: 12px; line-height: 1.5; margin: 0; }
+  header { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid ${palette.coordinator.dark}; padding-bottom: 10px; margin-bottom: 14px; }
+  .brand { display: flex; align-items: center; gap: 8px; font-family: Georgia, 'Times New Roman', serif; font-weight: bold; color: ${palette.coordinator.dark}; font-size: 18px; }
+  .brand img { width: 30px; height: 30px; border-radius: 8px; }
+  .meta { text-align: right; color: ${palette.neutral.muted}; font-size: 10px; background: ${palette.neutral.cardGray}; border-radius: 999px; padding: 3px 10px; }
+  h1 { font-family: Georgia, 'Times New Roman', serif; font-size: 20px; font-weight: 600; color: ${palette.coordinator.dark}; margin: 0 0 3px; }
+  .subtitle { color: ${palette.neutral.muted}; font-size: 12px; margin: 0 0 14px; }
+  h2 { font-family: Georgia, 'Times New Roman', serif; font-size: 14px; font-weight: 600; color: ${palette.coordinator.dark}; margin: 16px 0 8px; break-after: avoid; }
   section { break-inside: auto; }
-  .summary { margin: 0; padding-left: 18px; }
-  .big { font-size: 18px; font-weight: bold; margin: 2px 0; }
-  .muted { color: #64748b; font-weight: normal; }
-  .card { border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; margin-bottom: 6px; break-inside: avoid; page-break-inside: avoid; }
-  .row { display: flex; gap: 6px; align-items: center; }
-  .badge { font-size: 10px; font-weight: bold; border-radius: 10px; padding: 1px 8px; }
-  .attention { font-size: 10px; color: #dc2626; font-weight: bold; }
-  .item-title { font-weight: bold; margin: 4px 0 2px; }
-  .description { margin: 2px 0 0; color: #334155; }
-  .status { font-weight: bold; color: #334155; margin: 2px 0 0; }
-  .line { display: flex; justify-content: space-between; border-bottom: 1px solid #f1f5f9; padding: 4px 0; }
+  .summary-box { background: ${palette.coordinator.soft}; border-radius: 14px; padding: 10px 14px; }
+  .summary { margin: 0; padding-left: 18px; color: ${palette.neutral.ink}; }
+  .summary li { margin-bottom: 3px; }
+  .summary li:last-child { margin-bottom: 0; }
+  .big { font-size: 19px; font-weight: bold; color: ${palette.neutral.ink}; margin: 2px 0; }
+  .muted { color: ${palette.neutral.muted}; font-weight: normal; }
+  .card { border: 1.5px solid ${palette.coordinator.border}; border-radius: 14px; padding: 9px 12px; margin-bottom: 7px; background: ${palette.neutral.surface}; break-inside: avoid; page-break-inside: avoid; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .badge { font-size: 10px; font-weight: 600; border-radius: 999px; padding: 2px 9px; }
+  .attention { font-size: 10px; color: ${palette.status.danger}; background: ${palette.status.dangerSoft}; border: 1px solid ${palette.status.dangerBorder}; border-radius: 999px; padding: 1px 8px; font-weight: 600; }
+  .item-title { font-weight: 600; color: ${palette.neutral.ink}; margin: 5px 0 2px; }
+  .description { margin: 3px 0 0; color: ${palette.neutral.ink}; font-style: italic; }
+  .status { font-weight: 600; color: ${palette.neutral.ink}; background: ${palette.accent.yellowSoft}; border-radius: 8px; padding: 4px 8px; margin: 5px 0 0; display: inline-block; font-size: 11px; }
+  .vitals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .vital-tile { background: ${palette.neutral.cardGray}; border-radius: 14px; padding: 9px 12px; display: flex; flex-direction: column; gap: 2px; break-inside: avoid; page-break-inside: avoid; }
+  .vital-label { font-size: 11px; color: ${palette.neutral.muted}; }
+  .vital-value { font-size: 15px; color: ${palette.coordinator.dark}; }
+  .vital-meta { font-size: 10px; color: ${palette.neutral.muted}; }
 `;
 
 export function buildWeeklyReportHtml(input: WeeklyReportPdfInput): string {

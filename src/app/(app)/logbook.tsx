@@ -1,54 +1,88 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, ScrollView, Pressable, ActivityIndicator, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
-import { ScreenHeading } from '@/components/ui/ScreenHeading';
-import { colors } from '@/constants/theme';
-import { Plus, Activity, Calendar as CalendarIcon, Filter, Users } from 'lucide-react-native';
 import { Q } from '@nozbe/watermelondb';
+import {
+  Activity,
+  Calendar as CalendarIcon,
+  Filter,
+  Mic,
+  Plus,
+  TriangleAlert,
+} from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
-import WeeklyReportCard from '@/components/screens/logbook/WeeklyReportCard';
-import { useToday } from '@/hooks/useToday';
-import LogbookDateSelector from '@/components/screens/logbook/LogbookDateSelector';
-import LogbookCalendarModal from '@/components/screens/logbook/LogbookCalendarModal';
-import LogbookCategoryTabs from '@/components/screens/logbook/LogbookCategoryTabs';
-import VitalSignFilterChips from '@/components/screens/logbook/VitalSignFilterChips';
-import VitalSignCard from '@/components/screens/logbook/VitalSignCard';
-import VitalSignModal from '@/components/screens/logbook/VitalSignModal';
+import {
+  AppText,
+  Button,
+  Card,
+  DatePillSelector,
+  DualRoleGradientSurface,
+  FLOATING_TAB_BAR_CLEARANCE,
+  IconBadge,
+  SuccessToast,
+  WeekStripCard,
+  type WeekStripDay,
+} from '@/components/ds';
 import IncidentCard from '@/components/screens/logbook/IncidentCard';
 import IncidentModal from '@/components/screens/logbook/IncidentModal';
+import LogbookCalendarModal from '@/components/screens/logbook/LogbookCalendarModal';
+import LogbookCategoryTabs from '@/components/screens/logbook/LogbookCategoryTabs';
 import NewEntryModal from '@/components/screens/logbook/NewEntryModal';
 import TurnoverCard from '@/components/screens/logbook/TurnoverCard';
 import TurnoverRecordModal, {
   type TurnoverSavePayload,
 } from '@/components/screens/logbook/TurnoverRecordModal';
-import SuccessToast from '@/components/screens/logbook/SuccessToast';
-import { database } from '@/database';
-import { writeLocal } from '@/database/localWrites';
-import { fetchElderlyIds } from '@/database/scope';
-import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
-import { useElderlyScopeKey, idsFromScopeKey } from '@/hooks/useElderlyIds';
-import type { VitalSign } from '@/database/models/VitalSign';
-import type { Incident } from '@/database/models/Incident';
-import type {
-  HandoverAudio,
-  AudioProcessingStatus,
-  AudioUrlType,
-} from '@/database/models/HandoverAudio';
-import type { HandoverExtraction } from '@/database/models/HandoverExtraction';
-import { drainHandoverAudioUploads } from '@/services/handoverAudioUploadWorker';
+import VitalSignCard from '@/components/screens/logbook/VitalSignCard';
+import VitalSignFilterChips from '@/components/screens/logbook/VitalSignFilterChips';
+import VitalSignModal from '@/components/screens/logbook/VitalSignModal';
 import {
-  VITAL_SIGN_TYPES,
-  INCIDENT_TYPES,
   INCIDENT_SEVERITIES,
-  type VitalSignItem,
-  type VitalSignTypeKey,
+  INCIDENT_TYPES,
+  VITAL_SIGN_TYPES,
   type IncidentItem,
   type IncidentSeverityKey,
   type IncidentTypeKey,
-  type TurnoverItem,
   type LogbookCategoryTab,
+  type TurnoverItem,
+  type VitalSignItem,
+  type VitalSignTypeKey,
 } from '@/components/screens/logbook/types';
+import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
+import { database } from '@/database';
+import { writeLocal } from '@/database/localWrites';
+import type {
+  AudioProcessingStatus,
+  AudioUrlType,
+  HandoverAudio,
+} from '@/database/models/HandoverAudio';
+import type { HandoverExtraction } from '@/database/models/HandoverExtraction';
+import type { Incident } from '@/database/models/Incident';
+import type { Prescription } from '@/database/models/Prescription';
+import type { User } from '@/database/models/User';
+import type { VitalSign } from '@/database/models/VitalSign';
+import { fetchElderlyIds } from '@/database/scope';
+import {
+  buildLogbookFeed,
+  buildLogbookWeekStripDays,
+  formatLogbookDatePillLabel,
+  isPrescriptionActiveOnIsoDate,
+  isSameLocalCalendarDay,
+  toLocalDateKey,
+} from '@/domain/logbook';
+import { idsFromScopeKey, useElderlyScopeKey } from '@/hooks/useElderlyIds';
+import { useToday } from '@/hooks/useToday';
+import { useVisits } from '@/hooks/useVisits';
+import { drainHandoverAudioUploads } from '@/services/handoverAudioUploadWorker';
+import { iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
+
+function parseIsoToLocalDate(isoDate: string): Date {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  if (!year || !month || !day) {
+    return new Date();
+  }
+  return new Date(year, month - 1, day);
+}
 
 function formatDisplayTime(date: Date): string {
   try {
@@ -63,22 +97,6 @@ function formatDisplayTime(date: Date): string {
     const minutes = String(date.getMinutes()).padStart(2, '0');
     return `${hours}:${minutes}`;
   }
-}
-
-function isSameCalendarDay(d1?: Date, d2?: Date): boolean {
-  if (!d1 || !d2) return false;
-  return (
-    d1.getFullYear() === d2.getFullYear() &&
-    d1.getMonth() === d2.getMonth() &&
-    d1.getDate() === d2.getDate()
-  );
-}
-
-function toDateKey(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
 }
 
 function parseExtractedTags(raw: string | null): string[] {
@@ -101,17 +119,19 @@ function parseExtractedTags(raw: string | null): string[] {
     .filter(Boolean);
 }
 
-type FeedEntry =
-  | { kind: 'vital_sign'; id: string; timestamp: number; data: VitalSignItem }
-  | { kind: 'incident'; id: string; timestamp: number; data: IncidentItem }
-  | { kind: 'turnover'; id: string; timestamp: number; data: TurnoverItem };
-
 export default function BitacoraScreen() {
   const { user } = useAuth();
   const { activeElderlyId, canCaregive, canCoordinate } = useCurrentElderlyPermissions();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const theme = useRoleTheme();
   const { today } = useToday();
+  const { visits } = useVisits();
   const scopeKey = useElderlyScopeKey();
+
+  const isDualRole = canCoordinate && canCaregive;
+  const referenceToday = useMemo(() => parseIsoToLocalDate(today), [today]);
+
   const elderlyIds = useMemo(() => idsFromScopeKey(scopeKey), [scopeKey]);
   const [entryElderlyId, setEntryElderlyId] = useState<string | null>(null);
   const selectedElderlyId =
@@ -124,32 +144,27 @@ export default function BitacoraScreen() {
     () => (selectedElderlyId ? [selectedElderlyId] : []),
     [selectedElderlyId],
   );
+
+  // Raw reactive WatermelonDB collections
+  const [loadedUsers, setLoadedUsers] = useState<Record<string, string>>({});
   const [loadedVitals, setLoadedVitals] = useState<{
     key: string | null;
-    records: VitalSignItem[];
+    records: VitalSign[];
   }>({ key: null, records: [] });
-  const vitalSigns = useMemo(
-    () => (loadedVitals.key === viewKey ? loadedVitals.records : []),
-    [loadedVitals, viewKey],
-  );
   const [loadedIncidents, setLoadedIncidents] = useState<{
     key: string | null;
-    records: IncidentItem[];
+    records: Incident[];
   }>({ key: null, records: [] });
-  const incidents = useMemo(
-    () => (loadedIncidents.key === viewKey ? loadedIncidents.records : []),
-    [loadedIncidents, viewKey],
-  );
   const [loadedTurnovers, setLoadedTurnovers] = useState<{
     key: string | null;
-    records: TurnoverItem[];
+    records: HandoverAudio[];
+  }>({ key: null, records: [] });
+  const [loadedPrescriptions, setLoadedPrescriptions] = useState<{
+    key: string | null;
+    records: Prescription[];
   }>({ key: null, records: [] });
   const [pendingReviewByHandover, setPendingReviewByHandover] = useState<Record<string, number>>(
     {},
-  );
-  const turnovers = useMemo(
-    () => (loadedTurnovers.key === viewKey ? loadedTurnovers.records : []),
-    [loadedTurnovers, viewKey],
   );
   const [isVitalsLoading, setIsVitalsLoading] = useState(true);
   const [isIncidentsLoading, setIsIncidentsLoading] = useState(true);
@@ -168,103 +183,72 @@ export default function BitacoraScreen() {
   const [isTurnoverModalOpen, setIsTurnoverModalOpen] = useState(false);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const dismissToast = useCallback(() => setToastMessage(null), []);
 
-  const authorName =
-    user?.firstName ?? (user?.role === 'FAMILY_COORDINATOR' ? 'Familiar' : 'Cuidador');
+  const currentUserId = user?.userId ?? null;
+  const currentUserFirstName = user?.firstName ?? null;
+  const fallbackAuthorName = currentUserFirstName ?? (canCoordinate ? 'Familiar' : 'Cuidador');
 
-  // Helper to map a WatermelonDB VitalSign record into UI VitalSignItem
-  const mapVitalRecordToItem = useCallback(
-    (record: VitalSign): VitalSignItem => {
-      const typeDef = VITAL_SIGN_TYPES.find((t) => t.key === record.type);
-      const isDual = typeDef?.isDual ?? false;
-
-      const valueDisplay =
-        isDual && record.valueSecondary != null
-          ? `${record.valuePrimary}/${record.valueSecondary}`
-          : `${record.valuePrimary}`;
-
-      const measuredDate = record.measuredAt ? new Date(record.measuredAt) : new Date();
-
-      return {
-        id: record.id,
-        type: (record.type as VitalSignTypeKey) || 'BLOOD_PRESSURE',
-        label: typeDef?.label ?? record.type,
-        valueDisplay,
-        unit: record.unit,
-        userName: authorName,
-        time: formatDisplayTime(measuredDate),
-        measuredAt: measuredDate,
-      };
+  const resolveAuthorName = useCallback(
+    (caregiverId?: string | null): string => {
+      if (caregiverId && loadedUsers[caregiverId]) {
+        return loadedUsers[caregiverId];
+      }
+      if (caregiverId && currentUserId === caregiverId && currentUserFirstName) {
+        return currentUserFirstName;
+      }
+      return fallbackAuthorName;
     },
-    [authorName],
+    [loadedUsers, currentUserId, currentUserFirstName, fallbackAuthorName],
   );
 
-  // Helper to map a WatermelonDB Incident record into UI IncidentItem
-  const mapIncidentRecordToItem = useCallback(
-    (record: Incident): IncidentItem => {
-      const typeDef = INCIDENT_TYPES.find((t) => t.key === record.type);
-      const severityDef = INCIDENT_SEVERITIES.find((s) => s.key === record.severity);
-      const occurredDate = record.occurredAt ? new Date(record.occurredAt) : new Date();
-
-      return {
-        id: record.id,
-        type: (record.type as IncidentTypeKey) || 'FALL',
-        typeLabel: typeDef?.label ?? record.type,
-        severity: (record.severity as IncidentSeverityKey) || 'LOW',
-        severityLabel: severityDef?.label ?? record.severity,
-        description: record.description,
-        requiresMedicalAttention: record.requiresMedicalAttention,
-        userName: authorName,
-        time: formatDisplayTime(occurredDate),
-        dateStr: formatDisplayTime(occurredDate),
-        occurredAt: occurredDate,
-      };
-    },
-    [authorName],
-  );
-
-  // Helper to map a WatermelonDB HandoverAudio record into UI TurnoverItem
-  const mapTurnoverRecordToItem = useCallback(
-    (record: HandoverAudio): TurnoverItem => {
-      const recordedDate = record.recordedAt ? new Date(record.recordedAt) : new Date();
-      const inferredUrlType: AudioUrlType =
-        record.urlType === 'LOCAL' || record.urlType === 'REMOTE'
-          ? record.urlType
-          : record.audioUrl?.startsWith('file://')
-            ? 'LOCAL'
-            : 'REMOTE';
-
-      const inferredStatus: AudioProcessingStatus =
-        record.processingStatus ||
-        (record.transcriptionText || inferredUrlType === 'REMOTE' ? 'COMPLETED' : 'PENDING');
-
-      return {
-        id: record.id,
-        userName: authorName,
-        dateStr: toDateKey(recordedDate),
-        time: formatDisplayTime(recordedDate),
-        audioUrl: record.audioUrl,
-        localAudioPath: record.localAudioPath ?? null,
-        urlType: inferredUrlType,
-        processingStatus: inferredStatus,
-        tags: parseExtractedTags(record.extractedTags),
-        excerpt: record.transcriptionText,
-        recordedAt: recordedDate,
-      };
-    },
-    [authorName],
-  );
+  // Observe local users to show the real author name on each entry
+  useEffect(() => {
+    if (viewIds.length === 0) {
+      return undefined;
+    }
+    const subscription = database
+      .get<User>('users')
+      .query()
+      .observeWithColumns(['first_name', 'last_name'])
+      .subscribe({
+        next: (records) => {
+          const map: Record<string, string> = {};
+          for (const record of records) {
+            const first = record.firstName?.trim();
+            if (first) {
+              map[record.id] = first;
+            }
+          }
+          setLoadedUsers(map);
+        },
+        error: (err) => {
+          console.warn('[logbook] Error observing users:', err);
+        },
+      });
+    return () => subscription.unsubscribe();
+  }, [viewIds.length]);
 
   // Subscribe reactively to WatermelonDB vital_signs collection
   useEffect(() => {
+    if (viewIds.length === 0) {
+      return undefined;
+    }
     const query = database
       .get<VitalSign>('vital_signs')
       .query(Q.where('elderly_id', Q.oneOf(viewIds)), Q.sortBy('measured_at', Q.desc));
     const subscription = query
-      .observeWithColumns(['type', 'value_primary', 'value_secondary', 'unit', 'measured_at'])
+      .observeWithColumns([
+        'caregiver_id',
+        'type',
+        'value_primary',
+        'value_secondary',
+        'unit',
+        'measured_at',
+      ])
       .subscribe({
         next: (records) => {
-          setLoadedVitals({ key: viewKey, records: records.map(mapVitalRecordToItem) });
+          setLoadedVitals({ key: viewKey, records });
           setIsVitalsLoading(false);
         },
         error: (err) => {
@@ -276,15 +260,19 @@ export default function BitacoraScreen() {
     return () => {
       subscription.unsubscribe();
     };
-  }, [mapVitalRecordToItem, viewKey, viewIds]);
+  }, [viewKey, viewIds]);
 
   // Subscribe reactively to WatermelonDB incidents collection
   useEffect(() => {
+    if (viewIds.length === 0) {
+      return undefined;
+    }
     const query = database
       .get<Incident>('incidents')
       .query(Q.where('elderly_id', Q.oneOf(viewIds)), Q.sortBy('occurred_at', Q.desc));
     const subscription = query
       .observeWithColumns([
+        'caregiver_id',
         'severity',
         'type',
         'description',
@@ -293,7 +281,7 @@ export default function BitacoraScreen() {
       ])
       .subscribe({
         next: (records) => {
-          setLoadedIncidents({ key: viewKey, records: records.map(mapIncidentRecordToItem) });
+          setLoadedIncidents({ key: viewKey, records });
           setIsIncidentsLoading(false);
         },
         error: (err) => {
@@ -305,15 +293,19 @@ export default function BitacoraScreen() {
     return () => {
       subscription.unsubscribe();
     };
-  }, [mapIncidentRecordToItem, viewKey, viewIds]);
+  }, [viewKey, viewIds]);
 
-  // Subscribe reactively to WatermelonDB handover_audios collection (including real-time status & transcription updates)
+  // Subscribe reactively to WatermelonDB handover_audios collection
   useEffect(() => {
+    if (viewIds.length === 0) {
+      return undefined;
+    }
     const query = database
       .get<HandoverAudio>('handover_audios')
       .query(Q.where('elderly_id', Q.oneOf(viewIds)), Q.sortBy('recorded_at', Q.desc));
     const subscription = query
       .observeWithColumns([
+        'caregiver_id',
         'audio_url',
         'local_audio_path',
         'url_type',
@@ -325,7 +317,7 @@ export default function BitacoraScreen() {
       ])
       .subscribe({
         next: (records) => {
-          setLoadedTurnovers({ key: viewKey, records: records.map(mapTurnoverRecordToItem) });
+          setLoadedTurnovers({ key: viewKey, records });
           setIsTurnoversLoading(false);
         },
         error: (err) => {
@@ -337,12 +329,31 @@ export default function BitacoraScreen() {
     return () => {
       subscription.unsubscribe();
     };
-  }, [mapTurnoverRecordToItem, viewKey, viewIds]);
+  }, [viewKey, viewIds]);
 
+  // Subscribe reactively to prescriptions for the "Medicación" highlight in WeekStripCard
   useEffect(() => {
     if (viewIds.length === 0) {
-      // Defer setState so it is not synchronous with the effect body
-      // (react-hooks/set-state-in-effect + React Compiler).
+      return undefined;
+    }
+    const subscription = database
+      .get<Prescription>('prescriptions')
+      .query(Q.where('elderly_id', Q.oneOf(viewIds)))
+      .observeWithColumns(['start_date', 'end_date'])
+      .subscribe({
+        next: (records) => {
+          setLoadedPrescriptions({ key: viewKey, records });
+        },
+        error: (err) => {
+          console.warn('[logbook] Error observing prescriptions:', err);
+        },
+      });
+    return () => subscription.unsubscribe();
+  }, [viewKey, viewIds]);
+
+  // Subscribe to pending handover extractions
+  useEffect(() => {
+    if (viewIds.length === 0) {
       const timeoutId = setTimeout(() => {
         setPendingReviewByHandover({});
       }, 0);
@@ -367,6 +378,123 @@ export default function BitacoraScreen() {
     return () => subscription.unsubscribe();
   }, [viewIds]);
 
+  // Map raw DB models into UI items with resolved author names
+  const vitalSigns = useMemo<VitalSignItem[]>(() => {
+    if (loadedVitals.key !== viewKey) return [];
+    return loadedVitals.records.map((record) => {
+      const typeDef = VITAL_SIGN_TYPES.find((t) => t.key === record.type);
+      const isDual = typeDef?.isDual ?? false;
+      const valueDisplay =
+        isDual && record.valueSecondary != null
+          ? `${record.valuePrimary}/${record.valueSecondary}`
+          : `${record.valuePrimary}`;
+      const measuredDate = record.measuredAt ? new Date(record.measuredAt) : new Date();
+
+      return {
+        id: record.id,
+        type: (record.type as VitalSignTypeKey) || 'BLOOD_PRESSURE',
+        label: typeDef?.label ?? record.type,
+        valueDisplay,
+        unit: record.unit,
+        userName: resolveAuthorName(record.caregiverId),
+        time: formatDisplayTime(measuredDate),
+        measuredAt: measuredDate,
+      };
+    });
+  }, [loadedVitals, viewKey, resolveAuthorName]);
+
+  const incidents = useMemo<IncidentItem[]>(() => {
+    if (loadedIncidents.key !== viewKey) return [];
+    return loadedIncidents.records.map((record) => {
+      const typeDef = INCIDENT_TYPES.find((t) => t.key === record.type);
+      const severityDef = INCIDENT_SEVERITIES.find((s) => s.key === record.severity);
+      const occurredDate = record.occurredAt ? new Date(record.occurredAt) : new Date();
+
+      return {
+        id: record.id,
+        type: (record.type as IncidentTypeKey) || 'FALL',
+        typeLabel: typeDef?.label ?? record.type,
+        severity: (record.severity as IncidentSeverityKey) || 'LOW',
+        severityLabel: severityDef?.label ?? record.severity,
+        description: record.description,
+        requiresMedicalAttention: record.requiresMedicalAttention,
+        userName: resolveAuthorName(record.caregiverId),
+        time: formatDisplayTime(occurredDate),
+        dateStr: formatDisplayTime(occurredDate),
+        occurredAt: occurredDate,
+      };
+    });
+  }, [loadedIncidents, viewKey, resolveAuthorName]);
+
+  const turnovers = useMemo<TurnoverItem[]>(() => {
+    if (loadedTurnovers.key !== viewKey) return [];
+    return loadedTurnovers.records.map((record) => {
+      const recordedDate = record.recordedAt ? new Date(record.recordedAt) : new Date();
+      const inferredUrlType: AudioUrlType =
+        record.urlType === 'LOCAL' || record.urlType === 'REMOTE'
+          ? record.urlType
+          : record.audioUrl?.startsWith('file://')
+            ? 'LOCAL'
+            : 'REMOTE';
+
+      const inferredStatus: AudioProcessingStatus =
+        record.processingStatus ||
+        (record.transcriptionText || inferredUrlType === 'REMOTE' ? 'COMPLETED' : 'PENDING');
+
+      return {
+        id: record.id,
+        userName: resolveAuthorName(record.caregiverId),
+        dateStr: toLocalDateKey(recordedDate),
+        time: formatDisplayTime(recordedDate),
+        audioUrl: record.audioUrl,
+        localAudioPath: record.localAudioPath ?? null,
+        urlType: inferredUrlType,
+        processingStatus: inferredStatus,
+        tags: parseExtractedTags(record.extractedTags),
+        summary: record.summaryText ?? null,
+        excerpt: record.transcriptionText,
+        recordedAt: recordedDate,
+      };
+    });
+  }, [loadedTurnovers, viewKey, resolveAuthorName]);
+
+  const prescriptions = useMemo(
+    () => (loadedPrescriptions.key === viewKey ? loadedPrescriptions.records : []),
+    [loadedPrescriptions, viewKey],
+  );
+
+  // Build "Esta semana" WeekStripCard days from real visits + active prescriptions
+  const weekStripDays = useMemo(() => {
+    const visitDateKeys = new Set<string>();
+    for (const visit of visits) {
+      if (visit.visitDate) {
+        visitDateKeys.add(visit.visitDate);
+      }
+    }
+
+    const baseWeek = buildLogbookWeekStripDays(
+      referenceToday,
+      selectedDate,
+      visitDateKeys,
+      new Set<string>(),
+    );
+    const medicationDateKeys = new Set<string>();
+    for (const day of baseWeek) {
+      if (
+        prescriptions.some((rx) => isPrescriptionActiveOnIsoDate(rx.startDate, rx.endDate, day.id))
+      ) {
+        medicationDateKeys.add(day.id);
+      }
+    }
+
+    return buildLogbookWeekStripDays(
+      referenceToday,
+      selectedDate,
+      visitDateKeys,
+      medicationDateKeys,
+    );
+  }, [visits, prescriptions, referenceToday, selectedDate]);
+
   // Filter chips handlers
   const handleToggleVitalType = useCallback((type: VitalSignTypeKey) => {
     setSelectedVitalTypes((prev) => {
@@ -384,88 +512,82 @@ export default function BitacoraScreen() {
   // Set of dates that have entries (for calendar dots)
   const datesWithEntries = useMemo(() => {
     const set = new Set<string>();
-    vitalSigns.forEach((v) => {
-      if (v.measuredAt) set.add(toDateKey(v.measuredAt));
-    });
-    incidents.forEach((i) => {
-      if (i.occurredAt) set.add(toDateKey(i.occurredAt));
-    });
-    turnovers.forEach((t) => {
-      if (t.recordedAt) set.add(toDateKey(t.recordedAt));
-    });
+    for (const v of vitalSigns) {
+      if (v.measuredAt) set.add(toLocalDateKey(v.measuredAt));
+    }
+    for (const i of incidents) {
+      if (i.occurredAt) set.add(toLocalDateKey(i.occurredAt));
+    }
+    for (const t of turnovers) {
+      if (t.recordedAt) set.add(toLocalDateKey(t.recordedAt));
+    }
     return set;
   }, [vitalSigns, incidents, turnovers]);
 
   // Entries for the currently selected day
-  const dayVitalSigns = useMemo(() => {
-    return vitalSigns.filter((v) => isSameCalendarDay(v.measuredAt, selectedDate));
-  }, [vitalSigns, selectedDate]);
+  const dayVitalSigns = useMemo(
+    () => vitalSigns.filter((v) => isSameLocalCalendarDay(v.measuredAt, selectedDate)),
+    [vitalSigns, selectedDate],
+  );
 
-  const dayIncidents = useMemo(() => {
-    return incidents.filter((i) => isSameCalendarDay(i.occurredAt, selectedDate));
-  }, [incidents, selectedDate]);
+  const dayIncidents = useMemo(
+    () => incidents.filter((i) => isSameLocalCalendarDay(i.occurredAt, selectedDate)),
+    [incidents, selectedDate],
+  );
 
-  const dayTurnovers = useMemo(() => {
-    return turnovers.filter((t) => isSameCalendarDay(t.recordedAt, selectedDate));
-  }, [turnovers, selectedDate]);
+  const dayTurnovers = useMemo(
+    () => turnovers.filter((t) => isSameLocalCalendarDay(t.recordedAt, selectedDate)),
+    [turnovers, selectedDate],
+  );
 
-  // Counts for Category Tabs (for the selected day)
-  const tabCounts = useMemo(() => {
-    return {
-      all: dayVitalSigns.length + dayIncidents.length + dayTurnovers.length,
-      vitals: dayVitalSigns.length,
-      incidents: dayIncidents.length,
-    };
-  }, [dayVitalSigns, dayIncidents, dayTurnovers]);
+  // Combined chronologically sorted feed according to active tab (4 Figma tabs)
+  const feedItems = useMemo(
+    () =>
+      buildLogbookFeed({
+        activeTab: activeCategoryTab,
+        dayVitalSigns,
+        dayIncidents,
+        dayTurnovers,
+        selectedVitalTypes,
+      }),
+    [activeCategoryTab, dayVitalSigns, dayIncidents, dayTurnovers, selectedVitalTypes],
+  );
 
-  // Filter day vital signs by selected types (or all if empty)
-  const filteredDayVitals = useMemo(() => {
-    if (selectedVitalTypes.length === 0) {
-      return dayVitalSigns;
-    }
-    return dayVitalSigns.filter((v) => selectedVitalTypes.includes(v.type));
-  }, [dayVitalSigns, selectedVitalTypes]);
+  const isSelectedToday = isSameLocalCalendarDay(selectedDate, referenceToday);
+  const datePillLabel = formatLogbookDatePillLabel(selectedDate, referenceToday);
 
-  // Combined chronologically sorted feed according to active tab
-  const feedItems = useMemo<FeedEntry[]>(() => {
-    const list: FeedEntry[] = [];
+  const handlePrevDay = useCallback(() => {
+    setSelectedDate((current) => {
+      const prev = new Date(current);
+      prev.setDate(prev.getDate() - 1);
+      return prev;
+    });
+  }, []);
 
-    if (activeCategoryTab === 'ALL' || activeCategoryTab === 'VITALS') {
-      filteredDayVitals.forEach((item) => {
-        list.push({
-          kind: 'vital_sign',
-          id: `vital-${item.id}`,
-          timestamp: item.measuredAt ? item.measuredAt.getTime() : 0,
-          data: item,
-        });
-      });
-    }
+  const handleNextDay = useCallback(() => {
+    if (isSelectedToday) return;
+    setSelectedDate((current) => {
+      const next = new Date(current);
+      next.setDate(next.getDate() + 1);
+      return next;
+    });
+  }, [isSelectedToday]);
 
-    if (activeCategoryTab === 'ALL' || activeCategoryTab === 'INCIDENTS') {
-      dayIncidents.forEach((item) => {
-        list.push({
-          kind: 'incident',
-          id: `incident-${item.id}`,
-          timestamp: item.occurredAt ? item.occurredAt.getTime() : 0,
-          data: item,
-        });
-      });
-    }
+  const handleSelectWeekDay = useCallback(
+    (day: WeekStripDay) => {
+      const match = weekStripDays.find((d) => d.id === day.id);
+      if (match && !match.disabled) {
+        setSelectedDate(match.date);
+      }
+    },
+    [weekStripDays],
+  );
 
-    if (activeCategoryTab === 'ALL') {
-      dayTurnovers.forEach((item) => {
-        list.push({
-          kind: 'turnover',
-          id: `turnover-${item.id}`,
-          timestamp: item.recordedAt ? item.recordedAt.getTime() : 0,
-          data: item,
-        });
-      });
-    }
-
-    // Sort newest first
-    return list.sort((a, b) => b.timestamp - a.timestamp);
-  }, [activeCategoryTab, filteredDayVitals, dayIncidents, dayTurnovers]);
+  const handleOpenNewEntry = useCallback(() => {
+    if (!selectedElderlyId) return;
+    setEntryElderlyId(selectedElderlyId);
+    setIsNewEntryModalOpen(true);
+  }, [selectedElderlyId]);
 
   // Save Vital Sign handler
   const handleSaveVitalSign = async (payload: {
@@ -500,7 +622,6 @@ export default function BitacoraScreen() {
         });
       });
 
-      // Jump to today if registered today so the user immediately sees it
       setSelectedDate(new Date());
       setToastMessage('Constante registrada con éxito');
     } catch (err) {
@@ -540,7 +661,6 @@ export default function BitacoraScreen() {
         });
       });
 
-      // Jump to today if registered today so the user immediately sees it
       setSelectedDate(new Date());
       setToastMessage('Incidencia registrada con éxito');
     } catch (err) {
@@ -589,27 +709,30 @@ export default function BitacoraScreen() {
   };
 
   const isLoading = isVitalsLoading || isIncidentsLoading || isTurnoversLoading;
+  const hasElderly = Boolean(selectedElderlyId);
 
-  const hasFilterActive = selectedVitalTypes.length > 0;
   const isVitalsEmptyDueToFilter =
-    hasFilterActive && dayVitalSigns.length > 0 && filteredDayVitals.length === 0;
+    activeCategoryTab === 'VITALS' &&
+    selectedVitalTypes.length > 0 &&
+    dayVitalSigns.length > 0 &&
+    feedItems.length === 0;
 
   const emptyStateDetails = useMemo(() => {
     if (isVitalsEmptyDueToFilter) {
       return {
-        icon: <Filter size={30} color="#0d9488" strokeWidth={2.2} />,
+        icon: <Filter size={22} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />,
         title: 'Sin constantes de este tipo',
-        subtitle: 'Prueba a seleccionar otro tipo de constante o pulsa en "Todas".',
+        subtitle: 'Prueba a seleccionar otro tipo de constante o pulsa en «Todas».',
         showReset: true,
       };
     }
 
     if (activeCategoryTab === 'VITALS') {
       return {
-        icon: <Activity size={30} color="#0d9488" strokeWidth={2.2} />,
+        icon: <Activity size={22} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />,
         title: 'No hay constantes para este día',
         subtitle: canCaregive
-          ? 'No se han registrado constantes en esta fecha. Pulsa "+" para añadir una.'
+          ? 'No se han registrado constantes en esta fecha. Pulsa «Añadir» para registrar una.'
           : 'No se han registrado constantes en esta fecha.',
         showReset: false,
       };
@@ -617,174 +740,234 @@ export default function BitacoraScreen() {
 
     if (activeCategoryTab === 'INCIDENTS') {
       return {
-        icon: <Activity size={30} color="#0d9488" strokeWidth={2.2} />,
+        icon: (
+          <TriangleAlert size={22} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+        ),
         title: 'No hay incidencias para este día',
         subtitle: canCaregive
-          ? 'No se han reportado incidencias en esta fecha. Pulsa "+" si necesitas registrar una.'
+          ? 'No se han reportado incidencias en esta fecha. Pulsa «Añadir» si necesitas registrar una.'
           : 'No se han reportado incidencias en esta fecha.',
         showReset: false,
       };
     }
 
+    if (activeCategoryTab === 'TURNOVERS') {
+      return {
+        icon: <Mic size={22} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />,
+        title: 'No hay traspasos para este día',
+        subtitle: canCaregive
+          ? 'No se han grabado audios de traspaso en esta fecha. Pulsa «Añadir» para hacer un audio.'
+          : 'No se han grabado audios de traspaso en esta fecha.',
+        showReset: false,
+      };
+    }
+
     return {
-      icon: <CalendarIcon size={30} color="#0d9488" strokeWidth={2.2} />,
+      icon: <CalendarIcon size={22} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />,
       title: 'No hay entradas para este día',
       subtitle: canCaregive
-        ? 'No hay registros en la fecha seleccionada. Pulsa "+" para añadir uno o cambia de día.'
+        ? 'No hay registros en la fecha seleccionada. Pulsa «Añadir» para crear uno o cambia de día.'
         : 'No hay registros en la fecha seleccionada. Puedes cambiar de día en el calendario.',
       showReset: false,
     };
-  }, [isVitalsEmptyDueToFilter, activeCategoryTab, canCaregive]);
+  }, [isVitalsEmptyDueToFilter, activeCategoryTab, canCaregive, theme.brand.dark]);
 
   if (!user) {
     return (
-      <View className="flex-1 items-center justify-center bg-slate-50">
-        <Text className="text-slate-500">Cargando bitácora...</Text>
+      <View className="flex-1 items-center justify-center gap-2.5 bg-surface">
+        <ActivityIndicator color={theme.brand.primary} />
+        <AppText variant="body2" tone="muted">
+          Cargando bitácora…
+        </AppText>
       </View>
     );
   }
 
   return (
-    <SafeAreaView edges={['left', 'right']} className="flex-1 bg-slate-50">
-      {/* Floating Success Feedback Toast */}
+    <View className="flex-1 bg-surface">
       <SuccessToast
         message={toastMessage ?? ''}
         visible={Boolean(toastMessage)}
-        onDismiss={() => setToastMessage(null)}
+        onDismiss={dismissToast}
       />
 
-      <View className="w-full max-w-3xl flex-1 self-center px-5 pt-6">
-        {/* Title and subtitle + secondary access to team shifts */}
-        <View className="mb-4 gap-3">
-          <ScreenHeading
-            title="Bitácora"
-            subtitle="Registro de constantes, incidencias y traspasos de turno"
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Turnos del equipo"
-            accessibilityState={{ disabled: !canOpenShifts }}
-            disabled={!canOpenShifts}
-            onPress={() =>
-              router.push({
-                pathname: '/shifts',
-                params: { from: 'logbook', tab: 'shifts' },
-              } as Href)
-            }
-            className={`min-h-11 flex-row items-center gap-2 self-start rounded-xl border px-3 py-2 ${
-              canOpenShifts
-                ? 'border-teal-200 bg-teal-50 active:bg-teal-100'
-                : 'border-slate-200 bg-slate-100 opacity-60'
-            }`}
-          >
-            <Users size={16} color={canOpenShifts ? '#0f766e' : '#94a3b8'} />
-            <Text
-              className={`text-sm font-semibold ${
-                canOpenShifts ? 'text-teal-900' : 'text-slate-500'
-              }`}
-            >
-              Turnos del equipo
-            </Text>
-          </Pressable>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerClassName="w-full max-w-3xl self-center gap-4 px-5 pt-5"
+        contentContainerStyle={{ paddingBottom: FLOATING_TAB_BAR_CLEARANCE + insets.bottom }}
+      >
+        {/* 1. Editorial header + Opción A "+ Añadir" pill button for caregiver / combined role */}
+        <View className="flex-row items-center justify-between gap-3">
+          <AppText variant="title" tone="brandDark" accessibilityRole="header">
+            Bitácora
+          </AppText>
+
+          {canCaregive && hasElderly ? (
+            isDualRole ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Añadir entrada a la bitácora"
+                onPress={handleOpenNewEntry}
+                style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.96 : 1 }] }]}
+              >
+                {/* TODO(dual-role-gradient): provisional, revisar estilo final */}
+                <DualRoleGradientSurface
+                  tone="border"
+                  borderRadius={radii.pill}
+                  className="min-h-[36px] flex-row items-center justify-center gap-1.5 px-3.5 py-1.5"
+                >
+                  <Plus
+                    size={iconSizes.sm}
+                    color={theme.brand.dark}
+                    strokeWidth={iconStrokes.active}
+                  />
+                  <Text
+                    style={{ position: 'relative', zIndex: 1 }}
+                    className="font-sans-medium text-[13px] leading-[18px] text-brand-dark"
+                  >
+                    Añadir
+                  </Text>
+                </DualRoleGradientSurface>
+              </Pressable>
+            ) : (
+              <Button
+                label="Añadir"
+                variant="brand"
+                size="sm"
+                accessibilityLabel="Añadir entrada a la bitácora"
+                leftIcon={
+                  <Plus
+                    size={iconSizes.sm}
+                    color={theme.brand.dark}
+                    strokeWidth={iconStrokes.active}
+                  />
+                }
+                onPress={handleOpenNewEntry}
+              />
+            )
+          ) : null}
         </View>
 
-        {canCoordinate && selectedElderlyId ? (
-          <WeeklyReportCard
-            today={today}
-            onGenerate={() => router.push('/weekly-report?generate=1' as Href)}
-          />
-        ) : null}
-
-        {/* Date Selector Bar */}
-        <LogbookDateSelector
-          selectedDate={selectedDate}
-          onSelectDate={setSelectedDate}
-          onOpenCalendar={() => setIsCalendarOpen(true)}
-        />
-
-        {/* Category Tabs: Todo | Constantes | Incidencias */}
-        <LogbookCategoryTabs
-          activeTab={activeCategoryTab}
-          onChangeTab={setActiveCategoryTab}
-          counts={tabCounts}
-        />
-
-        {/* Chips en 2 filas fijas para constantes (en pestaña Constantes o en Todo si hay constantes) */}
-        {(activeCategoryTab === 'VITALS' ||
-          (activeCategoryTab === 'ALL' && dayVitalSigns.length > 0)) && (
-          <VitalSignFilterChips
-            selectedTypes={selectedVitalTypes}
-            onToggleType={handleToggleVitalType}
-            onSelectAll={handleSelectAllVitalTypes}
-          />
-        )}
-
-        {/* Content list / Loading / Empty states */}
-        {isLoading ? (
-          <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color="#0d9488" />
-            <Text className="mt-3 text-sm text-slate-500">Cargando bitácora...</Text>
-          </View>
-        ) : (
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={{ paddingBottom: 110 }}
+        {scopeKey !== null && !hasElderly ? (
+          // TODO(dual-role-gradient): provisional, revisar estilo final
+          <DualRoleGradientSurface
+            tone="soft"
+            borderRadius={radii.card}
+            className="p-5"
+            style={{ borderWidth: 1.5, borderColor: palette.coordinator.border }}
           >
-            {feedItems.length === 0 ? (
-              <View className="items-center justify-center px-6 py-12">
-                <View className="mb-4 h-16 w-16 items-center justify-center rounded-2xl bg-teal-50">
-                  {emptyStateDetails.icon}
-                </View>
-                <Text className="text-center text-base font-bold text-slate-800">
+            <View className="gap-1.5" style={{ position: 'relative', zIndex: 1 }}>
+              <AppText variant="subtitle" tone="ink" accessibilityRole="header">
+                Sin persona mayor asignada
+              </AppText>
+              <AppText variant="body2" tone="muted">
+                No tienes ninguna persona mayor asignada en este dispositivo. Cuando te unas o crees
+                un círculo verás aquí la bitácora diaria.
+              </AppText>
+            </View>
+          </DualRoleGradientSurface>
+        ) : (
+          <>
+            {/* 2. "Esta semana" card (Figma WeekStripCard -> navigates to /shifts) */}
+            <WeekStripCard
+              title="Esta semana"
+              days={weekStripDays}
+              dualRole={isDualRole}
+              headerAccessibilityLabel="Esta semana. Abrir calendarios de visitas y turnos"
+              onHeaderPress={
+                canOpenShifts
+                  ? () =>
+                      router.push({
+                        pathname: '/shifts',
+                        params: { from: 'logbook', tab: 'visits' },
+                      } as Href)
+                  : undefined
+              }
+              onSelectDay={handleSelectWeekDay}
+            />
+
+            {/* 3. Full-width date pill selector (< Hoy >) — tapping center opens monthly calendar */}
+            <DatePillSelector
+              label={datePillLabel}
+              dualRole={isDualRole}
+              fullWidth
+              onPrev={handlePrevDay}
+              onNext={handleNextDay}
+              nextDisabled={isSelectedToday}
+              onLabelPress={() => setIsCalendarOpen(true)}
+              labelAccessibilityLabel={`${datePillLabel}. Pulsa para abrir el calendario`}
+              labelAccessibilityHint="Abre el calendario mensual para elegir cualquier fecha"
+              className="mt-1"
+            />
+
+            {/* 4. 4-tab Segmented Control: Todo | Constantes | Incidencias | Traspaso */}
+            <LogbookCategoryTabs
+              activeTab={activeCategoryTab}
+              onChangeTab={setActiveCategoryTab}
+              dualRole={isDualRole}
+            />
+
+            {/* 5. Vital sign filter chips (exclusively inside "Constantes" tab) */}
+            {activeCategoryTab === 'VITALS' ? (
+              <VitalSignFilterChips
+                selectedTypes={selectedVitalTypes}
+                onToggleType={handleToggleVitalType}
+                onSelectAll={handleSelectAllVitalTypes}
+              />
+            ) : null}
+
+            {/* 6. Chronological feed / Loading / Empty state */}
+            {isLoading ? (
+              <View className="items-center gap-2.5 py-12">
+                <ActivityIndicator color={theme.brand.primary} />
+                <AppText variant="body2" tone="muted">
+                  Cargando bitácora…
+                </AppText>
+              </View>
+            ) : feedItems.length === 0 ? (
+              <Card variant="muted" className="items-center gap-2.5 px-6 py-8">
+                <IconBadge icon={emptyStateDetails.icon} tone="brand" size={48} />
+                <Text className="text-center font-sans-semibold text-[15px] leading-[21px] text-ink">
                   {emptyStateDetails.title}
                 </Text>
-                <Text className="mt-1.5 text-center text-xs leading-5 text-slate-400">
+                <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
                   {emptyStateDetails.subtitle}
                 </Text>
-
-                {emptyStateDetails.showReset && (
-                  <Pressable onPress={handleSelectAllVitalTypes} style={styles.resetButton}>
-                    <Text style={styles.resetButtonText}>Ver todas las constantes</Text>
-                  </Pressable>
-                )}
-              </View>
+                {emptyStateDetails.showReset ? (
+                  <Button
+                    label="Ver todas las constantes"
+                    variant="brand"
+                    size="sm"
+                    onPress={handleSelectAllVitalTypes}
+                    className="mt-1 self-center"
+                  />
+                ) : null}
+              </Card>
             ) : (
-              feedItems.map((entry) => {
-                if (entry.kind === 'vital_sign') {
-                  return <VitalSignCard key={entry.id} item={entry.data} />;
-                }
-                if (entry.kind === 'turnover') {
-                  return (
-                    <TurnoverCard
-                      key={entry.id}
-                      item={entry.data}
-                      pendingReviewCount={pendingReviewByHandover[entry.data.id] ?? 0}
-                    />
-                  );
-                }
-                return <IncidentCard key={entry.id} item={entry.data} />;
-              })
+              <View className="gap-3.5">
+                {feedItems.map((entry) => {
+                  if (entry.kind === 'vital_sign') {
+                    return <VitalSignCard key={entry.id} item={entry.data} />;
+                  }
+                  if (entry.kind === 'turnover') {
+                    return (
+                      <TurnoverCard
+                        key={entry.id}
+                        item={entry.data}
+                        pendingReviewCount={pendingReviewByHandover[entry.data.id] ?? 0}
+                        dualRole={isDualRole}
+                      />
+                    );
+                  }
+                  return <IncidentCard key={entry.id} item={entry.data} />;
+                })}
+              </View>
             )}
-          </ScrollView>
+          </>
         )}
-      </View>
+      </ScrollView>
 
-      {/* Floating Action Button (+) opens NewEntryModal selection sheet — exclusive to users with caregiver role */}
-      {canCaregive && selectedElderlyId ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Nueva entrada en bitácora"
-          style={styles.fab}
-          onPress={() => {
-            setEntryElderlyId(selectedElderlyId);
-            setIsNewEntryModalOpen(true);
-          }}
-        >
-          <Plus size={28} color="white" />
-        </Pressable>
-      ) : null}
-
-      {/* Modal: Calendario para saltar a cualquier fecha */}
+      {/* Modal: Calendario mensual para saltar a cualquier fecha */}
       <LogbookCalendarModal
         visible={isCalendarOpen}
         selectedDate={selectedDate}
@@ -795,32 +978,26 @@ export default function BitacoraScreen() {
 
       {canCaregive ? (
         <>
-          {/* Modal: Selector de tipo de entrada */}
           <NewEntryModal
             visible={isNewEntryModalOpen}
             onClose={() => setIsNewEntryModalOpen(false)}
             onSelectVitalSign={() => setIsVitalSignModalOpen(true)}
             onSelectIncident={() => setIsIncidentModalOpen(true)}
-            onSelectTurnover={() => {
-              setIsTurnoverModalOpen(true);
-            }}
+            onSelectTurnover={() => setIsTurnoverModalOpen(true)}
           />
 
-          {/* Form modal: Constante vital */}
           <VitalSignModal
             visible={isVitalSignModalOpen}
             onClose={() => setIsVitalSignModalOpen(false)}
             onSave={handleSaveVitalSign}
           />
 
-          {/* Form modal: Reportar incidencia */}
           <IncidentModal
             visible={isIncidentModalOpen}
             onClose={() => setIsIncidentModalOpen(false)}
             onSave={handleSaveIncident}
           />
 
-          {/* Recording modal: Traspaso de turno (real audio recording + local file persistence) */}
           <TurnoverRecordModal
             visible={isTurnoverModalOpen}
             onClose={() => setIsTurnoverModalOpen(false)}
@@ -828,41 +1005,6 @@ export default function BitacoraScreen() {
           />
         </>
       ) : null}
-    </SafeAreaView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  resetButton: {
-    marginTop: 16,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  resetButtonText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#ffffff',
-  },
-  fab: {
-    position: 'absolute',
-    bottom: 24,
-    right: 24,
-    height: 56,
-    width: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 28,
-    backgroundColor: colors.primary,
-    elevation: 6,
-    shadowColor: '#042f2e',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    zIndex: 50,
-  },
-  buttonPressed: {
-    opacity: 0.8,
-  },
-});

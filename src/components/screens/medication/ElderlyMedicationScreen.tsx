@@ -1,12 +1,20 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, Clock, Info, Pill, RefreshCw, WifiOff, X } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
-import SuccessToast from '@/components/screens/logbook/SuccessToast';
+import {
+  AppText,
+  Badge,
+  Button,
+  Card,
+  FLOATING_TAB_BAR_CLEARANCE,
+  IconBadge,
+  SuccessToast,
+  type BadgeTone,
+} from '@/components/ds';
 import { ElderlyLinkingStatusPanel } from '@/components/ui/ElderlyLinkingStatusPanel';
 import { JoinCircleModal } from '@/components/ui/JoinCircleModal';
-import { ScreenHeading } from '@/components/ui/ScreenHeading';
-import { ui } from '@/constants/theme';
 import { useActiveElderly } from '@/context/ActiveElderlyContext';
 import { captureLocalWriteToken, type LocalWriteToken } from '@/database/localWrites';
 import { DoseAlreadyRecordedError, recordDose } from '@/database/repositories/medicationLogs';
@@ -15,13 +23,14 @@ import { elderlyDoseStatusLabel, isActionableElderlyDose } from '@/domain/elderl
 import { formatMadridTime } from '@/domain/madridTime';
 import { formatDoseText } from '@/domain/medication';
 import { useTodayDoses, type Dose } from '@/hooks/useTodayDoses';
-import { useSyncStatus } from '@/sync/SyncProvider';
+import { runSyncSafe } from '@/services/syncService';
 import {
   dismissDoseSyncNotice,
-  getDoseSyncNoticesForScope,
+  getDoseSyncNotices,
   subscribeDoseSyncNotices,
 } from '@/sync/doseSyncNotices';
-import { runSyncSafe } from '@/services/syncService';
+import { useSyncStatus } from '@/sync/SyncProvider';
+import { iconStrokes, palette, useRoleTheme } from '@/theme';
 import { ElderlyDoseConfirmSheet } from './ElderlyDoseConfirmSheet';
 
 type DoseSession = {
@@ -31,7 +40,19 @@ type DoseSession = {
   errorMessage: string | null;
 };
 
+function doseBadgeTone(status: Dose['status']): BadgeTone {
+  switch (status) {
+    case 'PENDING':
+      return 'warning';
+    case 'ADMINISTERED':
+      return 'brand';
+    default:
+      return 'neutral';
+  }
+}
+
 function DoseRow({ dose, onRegister }: { dose: Dose; onRegister: (dose: Dose) => void }) {
+  const theme = useRoleTheme();
   const name = dose.medication?.name ?? 'Medicamento';
   const doseText = formatDoseText(dose.prescription.doseAmount, dose.prescription.doseUnit);
   const scheduled = formatMadridTime(dose.scheduledTime);
@@ -42,79 +63,100 @@ function DoseRow({ dose, onRegister }: { dose: Dose; onRegister: (dose: Dose) =>
     : null;
 
   return (
-    <View
-      accessibilityLabel={`${name}, ${doseText}, a las ${scheduled}, ${label}`}
-      className="rounded-2xl border border-slate-200 bg-white p-4"
-    >
-      <View className="flex-row gap-3">
-        <View className="h-12 w-12 items-center justify-center rounded-xl bg-teal-50">
-          <Pill color="#0f766e" size={22} />
-        </View>
-        <View className="flex-1 gap-1">
-          <View className="flex-row flex-wrap items-center gap-2">
-            <Text className="text-lg font-bold text-slate-900">{name}</Text>
-            <View className="rounded-md bg-slate-100 px-2 py-0.5">
-              <Text className="text-xs font-bold uppercase text-slate-700">{label}</Text>
+    <View accessibilityLabel={`${name}, ${doseText}, a las ${scheduled}, ${label}`}>
+      <Card variant="outlined" className="rounded-card p-4">
+        <View className="flex-row gap-3.5">
+          <IconBadge
+            tone="brand"
+            size={48}
+            icon={<Pill color={theme.brand.dark} size={24} strokeWidth={iconStrokes.regular} />}
+          />
+          <View className="flex-1 gap-1.5">
+            <View className="flex-row flex-wrap items-center gap-2">
+              <Text className="font-sans-semibold text-[18px] leading-[24px] text-ink">{name}</Text>
+              <Badge
+                label={label}
+                tone={doseBadgeTone(dose.status)}
+                textClassName="font-sans-semibold text-[13px]"
+              />
             </View>
-          </View>
-          <Text className="text-base text-slate-700">{doseText}</Text>
-          <View className="mt-1 flex-row flex-wrap items-center gap-x-3 gap-y-1">
-            <View className="flex-row items-center gap-1">
-              <Clock color="#64748b" size={16} />
-              <Text className="text-base text-slate-600">{scheduled}</Text>
+            <Text className="font-sans-medium text-[16px] leading-[22px] text-ink">{doseText}</Text>
+            <View className="mt-0.5 flex-row flex-wrap items-center gap-x-3 gap-y-1.5">
+              <View className="flex-row items-center gap-1.5">
+                <Clock color={theme.neutral.muted} size={18} strokeWidth={iconStrokes.regular} />
+                <Text className="font-sans-medium text-[16px] leading-[22px] text-ink-muted">
+                  {scheduled}
+                </Text>
+              </View>
+              {dose.status === 'ADMINISTERED' && administeredAt ? (
+                <View className="flex-row items-center gap-1.5">
+                  <Check
+                    color={palette.status.success}
+                    size={18}
+                    strokeWidth={iconStrokes.active}
+                  />
+                  <Text
+                    style={{ color: palette.status.success }}
+                    className="font-sans-semibold text-[16px] leading-[22px]"
+                  >
+                    Registrada a las {administeredAt}
+                  </Text>
+                </View>
+              ) : null}
             </View>
-            {dose.status === 'ADMINISTERED' && administeredAt ? (
-              <View className="flex-row items-center gap-1">
-                <Check color="#15803d" size={16} strokeWidth={3} />
-                <Text className="text-base font-semibold text-green-700">
-                  Registrada a las {administeredAt}
+            {dose.prescription.instructions ? (
+              <View className="mt-2 flex-row items-start gap-2.5 rounded-compact border border-accent-yellow bg-accent-yellow-soft px-3.5 py-2.5">
+                <Info
+                  color={theme.neutral.ink}
+                  size={18}
+                  strokeWidth={iconStrokes.regular}
+                  style={{ marginTop: 2 }}
+                />
+                <Text className="flex-1 font-sans text-[15px] leading-[21px] text-ink">
+                  {dose.prescription.instructions}
                 </Text>
               </View>
             ) : null}
+            {actionable ? (
+              <Button
+                variant="primary"
+                size="lg"
+                fullWidth
+                className="mt-3 min-h-14"
+                label="Registrar toma"
+                accessibilityLabel={`Registrar toma de ${name}`}
+                onPress={() => onRegister(dose)}
+              />
+            ) : null}
           </View>
-          {dose.prescription.instructions ? (
-            <View className="mt-2 flex-row gap-1.5 rounded-lg bg-sky-50 px-3 py-2">
-              <Info color="#0369a1" size={14} style={{ marginTop: 2 }} />
-              <Text className="flex-1 text-sm text-sky-900">{dose.prescription.instructions}</Text>
-            </View>
-          ) : null}
-          {actionable ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Registrar toma de ${name}`}
-              className={`mt-3 self-start ${ui.primaryButton}`}
-              onPress={() => onRegister(dose)}
-            >
-              <Text className={ui.buttonText}>Registrar toma</Text>
-            </Pressable>
-          ) : null}
         </View>
-      </View>
+      </Card>
     </View>
   );
 }
 
 export default function ElderlyMedicationScreen() {
   const { user } = useAuth();
+  const theme = useRoleTheme();
+  const insets = useSafeAreaInsets();
   const { activeElderlyId, isLoading: membershipLoading } = useActiveElderly();
   const { dosesByElderly, isLoading, error, retry, madridToday } = useTodayDoses(activeElderlyId);
   const sync = useSyncStatus();
-  const [noticeTick, setNoticeTick] = useState(0);
   const [doseSession, setDoseSession] = useState<DoseSession | null>(null);
   const [isSaving, setSaving] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [joinOpen, setJoinOpen] = useState(false);
   const dismissToast = useCallback(() => setToast(null), []);
 
-  useEffect(() => {
-    return subscribeDoseSyncNotices(() => {
-      setNoticeTick((value) => value + 1);
-    });
-  }, []);
-
+  const allNotices = useSyncExternalStore(subscribeDoseSyncNotices, getDoseSyncNotices);
   const notices = useMemo(
-    () => getDoseSyncNoticesForScope(user?.userId, activeElderlyId),
-    [user?.userId, activeElderlyId, noticeTick],
+    () =>
+      user?.userId && activeElderlyId
+        ? allNotices.filter(
+            (notice) => notice.userId === user.userId && notice.elderlyId === activeElderlyId,
+          )
+        : [],
+    [allNotices, user?.userId, activeElderlyId],
   );
 
   const doseScopeKey = `${user?.userId ?? ''}|${activeElderlyId ?? ''}|${madridToday}`;
@@ -208,32 +250,52 @@ export default function ElderlyMedicationScreen() {
 
   if (membershipLoading || !user) {
     return (
-      <View className="flex-1 items-center justify-center gap-3 bg-slate-50">
-        <ActivityIndicator color="#0f766e" />
-        <Text className="text-base text-slate-500">Cargando medicación…</Text>
+      <View className="flex-1 items-center justify-center gap-3 bg-surface">
+        <ActivityIndicator color={theme.brand.primary} />
+        <AppText variant="body1" tone="muted">
+          Cargando medicación…
+        </AppText>
       </View>
     );
   }
 
   return (
-    <View className="flex-1 bg-slate-50">
-      <ScrollView contentContainerClassName={ui.content} keyboardShouldPersistTaps="handled">
-        <ScreenHeading
-          title="Medicación de hoy"
-          subtitle="Consulta tus tomas y confirma cuando las hayas tomado."
-        />
+    <View className="flex-1 bg-surface">
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerClassName="w-full max-w-3xl self-center gap-4 px-5 pt-4"
+        contentContainerStyle={{ paddingBottom: FLOATING_TAB_BAR_CLEARANCE + insets.bottom }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View className="gap-1">
+          <AppText variant="title" tone="brandDark" accessibilityRole="header">
+            Medicación de hoy
+          </AppText>
+          <Text className="font-sans text-[16px] leading-[22px] text-ink-muted">
+            Consulta tus tomas y confirma cuando las hayas tomado.
+          </Text>
+        </View>
 
         {linkingPhase === 'active' && offline ? (
-          <View
-            accessibilityRole="alert"
-            className="flex-row items-start gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3"
-          >
-            <WifiOff color="#475569" size={18} />
-            <Text className="flex-1 text-sm leading-5 text-slate-700">
-              Sin conexión. Puedes consultar lo ya descargado y registrar tomas; se enviarán al
-              recuperar la red.
-            </Text>
-          </View>
+          <Card variant="outlined" className="rounded-card p-4">
+            <View accessibilityRole="alert" className="flex-row items-start gap-3">
+              <IconBadge
+                tone="neutral"
+                size={38}
+                icon={
+                  <WifiOff
+                    color={theme.neutral.muted}
+                    size={18}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                }
+              />
+              <Text className="flex-1 font-sans text-[16px] leading-[23px] text-ink">
+                Sin conexión. Puedes consultar lo ya descargado y registrar tomas; se enviarán al
+                recuperar la red.
+              </Text>
+            </View>
+          </Card>
         ) : null}
 
         {linkingPhase === 'active'
@@ -241,16 +303,19 @@ export default function ElderlyMedicationScreen() {
               <View
                 key={notice.id}
                 accessibilityRole="alert"
-                className="flex-row items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3"
+                className="flex-row items-start gap-3 rounded-card border border-accent-yellow bg-accent-yellow-soft px-4 py-3.5"
               >
-                <Text className="flex-1 text-sm leading-5 text-amber-950">{notice.message}</Text>
+                <Text className="flex-1 font-sans-medium text-[16px] leading-[23px] text-ink">
+                  {notice.message}
+                </Text>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Cerrar aviso"
-                  className="h-10 w-10 items-center justify-center rounded-full bg-amber-100"
+                  hitSlop={8}
+                  className="h-11 w-11 items-center justify-center rounded-full bg-surface active:opacity-80"
                   onPress={() => dismissDoseSyncNotice(notice.id)}
                 >
-                  <X color="#92400e" size={18} />
+                  <X color={theme.neutral.ink} size={20} strokeWidth={iconStrokes.regular} />
                 </Pressable>
               </View>
             ))
@@ -265,30 +330,56 @@ export default function ElderlyMedicationScreen() {
             onIntroduceCode={() => setJoinOpen(true)}
           />
         ) : error ? (
-          <View className="gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3">
-            <Text accessibilityRole="alert" className="text-sm text-red-800">
+          <View className="gap-4 rounded-card border border-red-200 bg-red-50 p-4">
+            <Text
+              accessibilityRole="alert"
+              className="font-sans-medium text-[16px] leading-[23px] text-red-800"
+            >
               {error}
             </Text>
-            <Pressable
-              accessibilityRole="button"
-              className="min-h-12 flex-row items-center justify-center gap-2 rounded-xl bg-white px-4"
+            <Button
+              variant="outline"
+              size="lg"
+              fullWidth
+              className="min-h-14 border-red-200"
+              textClassName="font-sans-semibold text-red-700"
+              label="Reintentar"
+              leftIcon={
+                <RefreshCw
+                  color={palette.status.danger}
+                  size={18}
+                  strokeWidth={iconStrokes.regular}
+                />
+              }
               onPress={retryAll}
-            >
-              <RefreshCw color="#b91c1c" size={16} />
-              <Text className="text-base font-semibold text-red-800">Reintentar</Text>
-            </Pressable>
+            />
           </View>
         ) : waitingFirstSync ? (
-          <View className="items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-8">
-            <ActivityIndicator color="#0f766e" />
-            <Text className="text-center text-base text-slate-600">Descargando tu medicación…</Text>
-          </View>
+          <Card variant="outlined" className="items-center gap-3 rounded-card px-5 py-8">
+            <ActivityIndicator color={theme.brand.primary} />
+            <Text className="text-center font-sans text-[16px] leading-[22px] text-ink-muted">
+              Descargando tu medicación…
+            </Text>
+          </Card>
         ) : isLoading ? (
-          <Text className="py-10 text-center text-slate-500">Cargando medicación…</Text>
+          <Card variant="soft" className="items-center gap-3 px-5 py-8">
+            <ActivityIndicator color={theme.brand.primary} />
+            <Text className="text-center font-sans text-[16px] leading-[22px] text-ink-muted">
+              Cargando medicación…
+            </Text>
+          </Card>
         ) : doses.length === 0 ? (
-          <Text className="py-10 text-center text-lg text-slate-600">
-            No tienes tomas previstas para hoy
-          </Text>
+          <Card variant="soft" className="items-center gap-3 px-5 py-8">
+            <IconBadge
+              tone="brand"
+              size={52}
+              className="bg-surface"
+              icon={<Pill color={theme.brand.dark} size={26} strokeWidth={iconStrokes.regular} />}
+            />
+            <Text className="text-center font-sans-medium text-[18px] leading-[25px] text-ink">
+              No tienes tomas previstas para hoy
+            </Text>
+          </Card>
         ) : (
           doses.map((dose) => <DoseRow key={dose.key} dose={dose} onRegister={open} />)
         )}

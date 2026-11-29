@@ -1,9 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, Pressable, Text, View } from 'react-native';
-import { Plus } from 'lucide-react-native';
+import { ActivityIndicator, Alert, Platform, Text, View } from 'react-native';
+import { CalendarDays, Plus, WifiOff } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
-import type { SelectOption } from '@/components/screens/medication/SelectField';
-import { colors } from '@/constants/theme';
+import {
+  AppText,
+  Button,
+  Card,
+  DualRoleGradientSurface,
+  IconBadge,
+  NoticeBanner,
+  SectionHeader,
+  type SelectOption,
+} from '@/components/ds';
 import type { Visit } from '@/database/models';
 import { captureLocalWriteToken, type LocalWriteToken } from '@/database/localWrites';
 import {
@@ -18,12 +26,14 @@ import type { CareCircleMemberItem } from '@/hooks/useCareMemberships';
 import { useVisitAttendees } from '@/hooks/useVisitAttendees';
 import type { VisitsState } from '@/hooks/useVisits';
 import { runSyncSafe } from '@/services/syncService';
+import { iconSizes, iconStrokes, radii, useRoleTheme } from '@/theme';
 import { VisitCard } from './VisitCard';
 import { VisitDetailSheet } from './VisitDetailSheet';
 import { VisitFormSheet } from './VisitFormSheet';
 
 type Props = {
   canCoordinate: boolean;
+  canCaregive?: boolean;
   offline: boolean;
   state: VisitsState;
   members: CareCircleMemberItem[];
@@ -62,12 +72,16 @@ function useNow(): { today: string; nowTime: string } {
 
 export function VisitsPanel({
   canCoordinate,
+  canCaregive = false,
   offline,
   state,
   members,
   membersLoading,
   onSaved,
 }: Props) {
+  const theme = useRoleTheme();
+  const isDualRole = canCoordinate && canCaregive;
+  const showDualEmptyIcon = isDualRole || (!canCoordinate && !canCaregive);
   const { user } = useAuth();
   const { visits, elderlyId, userId, lastSyncedAt, isLoading } = state;
   const { today, nowTime } = useNow();
@@ -124,6 +138,10 @@ export function VisitsPanel({
           ? 'Conéctate a Internet para descargar los miembros del círculo'
           : 'Descargando miembros del círculo…'
         : 'No hay miembros activos en el círculo a quien asignar la visita.';
+  const isMembersWarning = Boolean(
+    membersMessage && !candidatesLoading && (offline || circleDownloaded),
+  );
+
   const membershipByUser = useMemo(
     () => new Map(members.map((member) => [member.userId, member] as const)),
     [members],
@@ -207,67 +225,181 @@ export function VisitsPanel({
   }
 
   const neverDownloaded = lastSyncedAt === null && visits.length === 0;
+  const canCreateVisit = Boolean(canCoordinate && elderlyId && !isLoading && membersReady);
 
   return (
     <View className="gap-4">
-      <View className="flex-row items-start justify-between gap-3">
-        <View className="min-w-0 flex-1 gap-0.5">
-          <Text className="text-lg font-bold text-[#08233f]">Próximas visitas</Text>
-          <Text className="text-sm text-[#355370]">
-            {canCoordinate ? 'Organiza citas y profesionales' : 'Consulta tus próximas citas'}
-          </Text>
-        </View>
+      <View className="flex-row flex-wrap items-center justify-between gap-3">
+        <SectionHeader
+          title="Próximas visitas"
+          subtitle={
+            canCoordinate ? 'Organiza citas y profesionales' : 'Consulta tus próximas citas'
+          }
+          className="min-w-[180px] flex-1"
+        />
         {canCoordinate ? (
-          <Pressable
-            accessibilityRole="button"
+          <Button
+            label="Nueva visita"
             accessibilityLabel="Nueva visita"
-            className="min-h-11 flex-row items-center gap-1 rounded-xl bg-[#0f7f7a] px-3 py-2"
-            accessibilityState={{ disabled: !elderlyId || isLoading || !membersReady }}
-            disabled={!elderlyId || isLoading || !membersReady}
+            variant="brand"
+            size="sm"
+            leftIcon={<Plus size={15} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />}
+            disabled={!canCreateVisit}
             onPress={() => openForm(null)}
-            style={!elderlyId || isLoading || !membersReady ? { opacity: 0.5 } : undefined}
-          >
-            <Plus color="#ffffff" size={16} strokeWidth={2.5} />
-            <Text className="text-sm font-semibold text-white">Nueva visita</Text>
-          </Pressable>
+          />
         ) : null}
       </View>
 
       {canCoordinate && elderlyId && !isLoading && membersMessage ? (
-        <Text accessibilityLiveRegion="polite" className="text-sm text-slate-500">
-          {membersMessage}
-        </Text>
+        isMembersWarning ? (
+          <View accessibilityLiveRegion="polite">
+            <NoticeBanner message={membersMessage} />
+          </View>
+        ) : (
+          <Text
+            accessibilityLiveRegion="polite"
+            className="font-sans text-[13px] leading-[18px] text-ink-muted"
+          >
+            {membersMessage}
+          </Text>
+        )
       ) : null}
 
       {actionError ? (
-        <Text className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{actionError}</Text>
+        <View
+          accessibilityRole="alert"
+          className="rounded-compact border border-red-200 bg-red-50 px-3.5 py-2.5"
+        >
+          <AppText variant="body2" tone="danger">
+            {actionError}
+          </AppText>
+        </View>
       ) : null}
 
       {isLoading ? (
-        <View className="items-center gap-3 py-12">
-          <ActivityIndicator color={colors.primary} />
-          <Text className="text-slate-500">Cargando visitas…</Text>
+        <View className="items-center gap-2.5 py-10">
+          <ActivityIndicator color={theme.brand.primary} />
+          <Text className="font-sans text-[13px] text-ink-muted">Cargando visitas…</Text>
         </View>
       ) : elderlyId === null ? (
-        <Text className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center text-sm text-amber-900">
-          Selecciona una persona mayor para ver su calendario de visitas.
-        </Text>
+        <Card variant="outlined" className="items-center gap-3 rounded-card p-6">
+          {showDualEmptyIcon ? (
+            // TODO(dual-role-gradient): provisional, revisar estilo final
+            <DualRoleGradientSurface
+              tone="soft"
+              borderRadius={radii.full}
+              className="items-center justify-center"
+              style={{ width: 52, height: 52 }}
+            >
+              <View style={{ position: 'relative', zIndex: 1 }}>
+                <CalendarDays
+                  size={iconSizes.md}
+                  color={theme.brand.dark}
+                  strokeWidth={iconStrokes.regular}
+                />
+              </View>
+            </DualRoleGradientSurface>
+          ) : (
+            <IconBadge
+              size={52}
+              tone="brand"
+              icon={
+                <CalendarDays
+                  size={iconSizes.md}
+                  color={theme.brand.dark}
+                  strokeWidth={iconStrokes.regular}
+                />
+              }
+            />
+          )}
+          <AppText
+            variant="subtitle"
+            tone="brandDark"
+            accessibilityRole="header"
+            className="text-center"
+          >
+            Sin persona mayor activa
+          </AppText>
+          <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
+            Selecciona una persona mayor para ver su calendario de visitas.
+          </Text>
+        </Card>
       ) : neverDownloaded ? (
         offline ? (
-          <Text
-            accessibilityLiveRegion="polite"
-            className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-6 text-center text-sm text-amber-900"
+          <Card
+            variant="outlined"
+            className="items-center gap-3 rounded-card p-6"
+            accessibilityRole="alert"
           >
-            {NOT_DOWNLOADED}
-          </Text>
+            <IconBadge
+              size={52}
+              tone="warning"
+              icon={
+                <WifiOff
+                  size={iconSizes.md}
+                  color={theme.neutral.ink}
+                  strokeWidth={iconStrokes.regular}
+                />
+              }
+            />
+            <AppText
+              variant="subtitle"
+              tone="brandDark"
+              accessibilityRole="header"
+              className="text-center"
+            >
+              Aún no hay datos descargados
+            </AppText>
+            <Text
+              accessibilityLiveRegion="polite"
+              className="text-center font-sans text-[14px] leading-[20px] text-ink-muted"
+            >
+              {NOT_DOWNLOADED}
+            </Text>
+          </Card>
         ) : (
-          <View className="items-center gap-3 py-12">
-            <ActivityIndicator color={colors.primary} />
-            <Text className="text-slate-500">Descargando visitas…</Text>
+          <View className="items-center gap-2.5 py-10">
+            <ActivityIndicator color={theme.brand.primary} />
+            <Text className="font-sans text-[13px] text-ink-muted">Descargando visitas…</Text>
           </View>
         )
       ) : upcoming.length === 0 ? (
-        <Text className="py-10 text-center text-slate-500">No hay visitas programadas</Text>
+        <Card variant="outlined" className="items-center gap-3 rounded-card p-6">
+          <IconBadge
+            size={52}
+            tone="brand"
+            icon={
+              <CalendarDays
+                size={iconSizes.md}
+                color={theme.brand.dark}
+                strokeWidth={iconStrokes.regular}
+              />
+            }
+          />
+          <AppText
+            variant="subtitle"
+            tone="brandDark"
+            accessibilityRole="header"
+            className="text-center"
+          >
+            No hay visitas programadas
+          </AppText>
+          <Text className="text-center font-sans text-[14px] leading-[20px] text-ink-muted">
+            Las próximas citas médicas y visitas en el domicilio aparecerán aquí.
+          </Text>
+          {canCreateVisit ? (
+            <Button
+              label="Nueva visita"
+              variant="brand"
+              size="sm"
+              leftIcon={
+                <Plus size={15} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              }
+              className="mt-1 self-center"
+              onPress={() => openForm(null)}
+            />
+          ) : null}
+        </Card>
       ) : (
         <View className="gap-3">
           {upcoming.map((visit) => (
@@ -276,6 +408,7 @@ export function VisitsPanel({
               visit={visit}
               pendingSync={isVisitPendingSync(visit)}
               needsReview={needsReview(visit)}
+              dualRole={isDualRole}
               onPress={() => setDetailId(visit.id)}
             />
           ))}

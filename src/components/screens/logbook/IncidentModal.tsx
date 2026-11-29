@@ -1,12 +1,14 @@
-import { colors, nativeUi } from '@/constants/theme';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Check, ChevronDown, X } from 'lucide-react-native';
+import { AppText, Button } from '@/components/ds';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
-import { useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { X, ChevronDown, Check } from 'lucide-react-native';
+import { iconStrokes, useRoleTheme } from '@/theme';
 import {
-  INCIDENT_TYPES,
   INCIDENT_SEVERITIES,
+  INCIDENT_TYPES,
+  SEVERITY_SELECTED_STYLES,
   type IncidentSeverityKey,
   type IncidentTypeKey,
 } from './types';
@@ -23,6 +25,7 @@ interface IncidentModalProps {
 }
 
 export default function IncidentModal({ visible, onClose, onSave }: IncidentModalProps) {
+  const theme = useRoleTheme();
   const [severity, setSeverity] = useState<IncidentSeverityKey>('LOW');
   const [type, setType] = useState<IncidentTypeKey>('FALL');
   const [description, setDescription] = useState('');
@@ -30,7 +33,6 @@ export default function IncidentModal({ visible, onClose, onSave }: IncidentModa
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const selectedTypeDef = INCIDENT_TYPES.find((item) => item.key === type) ?? INCIDENT_TYPES[0];
-
   const isFormValid = description.trim().length > 0;
 
   const handleClose = () => {
@@ -57,364 +59,199 @@ export default function IncidentModal({ visible, onClose, onSave }: IncidentModa
     handleClose();
   };
 
+  const backdropColor =
+    theme.variant === 'caregiver' ? 'rgba(139, 111, 160, 0.72)' : 'rgba(49, 49, 49, 0.45)';
+
   return (
     <BottomSheetModal
       visible={visible}
       onClose={handleClose}
-      backdropColor="rgba(0, 0, 0, 0.45)"
-      sheetStyle={{ paddingTop: 12 }}
+      backdropColor={backdropColor}
+      sheetStyle={{
+        backgroundColor: theme.neutral.surface,
+        borderTopLeftRadius: 30,
+        borderTopRightRadius: 30,
+        paddingTop: 12,
+      }}
     >
-      {/* Handle bar */}
-      <View style={styles.handle} />
+      <View className="mb-4 h-[6px] w-[44px] self-center rounded-full bg-check-border/35" />
 
-      {/* Title row */}
-      <View style={styles.headerRow}>
-        <Text style={[styles.title, { flex: 1, marginRight: 8 }]} numberOfLines={2}>
+      <View className="mb-4 flex-row items-center justify-between gap-2">
+        <AppText variant="subtitle" tone="brandDark" className="flex-1" numberOfLines={2}>
           Reportar incidencia
-        </Text>
-        <View className="shrink-0 flex-row items-center gap-1">
+        </AppText>
+        <View className="shrink-0 flex-row items-center gap-1.5">
           <SyncStatusBadge variant="compact" />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Cerrar modal"
-            style={styles.closeButton}
             onPress={handleClose}
+            className="h-8 w-8 items-center justify-center rounded-full bg-card-gray active:opacity-75"
           >
-            <X size={18} color="#64748b" />
+            <X size={16} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
           </Pressable>
         </View>
       </View>
 
       <ScrollView keyboardShouldPersistTaps="handled" bounces={false}>
-        {/* Nivel de gravedad */}
-        <Text style={styles.sectionLabel}>Nivel de gravedad</Text>
-        <View style={styles.severityGrid}>
-          {INCIDENT_SEVERITIES.map((item) => {
-            const isSelected = item.key === severity;
-
-            // Styles per severity level
-            let activeBorderColor = '#22c55e';
-            let activeBgColor = '#f0fdf4';
-            let activeTextColor = '#15803d';
-
-            if (item.key === 'MEDIUM') {
-              activeBorderColor = '#f59e0b';
-              activeBgColor = '#fffbeb';
-              activeTextColor = '#b45309';
-            } else if (item.key === 'HIGH') {
-              activeBorderColor = '#f97316';
-              activeBgColor = '#fff7ed';
-              activeTextColor = '#c2410c';
-            } else if (item.key === 'CRITICAL') {
-              activeBorderColor = '#ef4444';
-              activeBgColor = '#fef2f2';
-              activeTextColor = '#b91c1c';
-            }
-
-            return (
-              <Pressable
-                key={item.key}
-                accessibilityRole="button"
-                accessibilityLabel={`Gravedad ${item.label}`}
-                style={[
-                  styles.severityButton,
-                  isSelected
-                    ? {
-                        borderColor: activeBorderColor,
-                        backgroundColor: activeBgColor,
-                        borderWidth: 1.5,
-                      }
-                    : styles.severityButtonUnselected,
-                ]}
-                onPress={() => setSeverity(item.key)}
-              >
-                <Text
-                  style={[
-                    styles.severityButtonText,
-                    isSelected
-                      ? { color: activeTextColor, fontWeight: '700' }
-                      : styles.severityTextUnselected,
-                  ]}
-                >
-                  {item.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
-
-        {/* Tipo de incidencia */}
-        <Text style={styles.sectionLabel}>Tipo de incidencia</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Seleccionar tipo de incidencia"
-          style={styles.selectBox}
-          onPress={() => setIsDropdownOpen((prev) => !prev)}
-        >
-          <Text style={styles.selectBoxText}>{selectedTypeDef.label}</Text>
-          <ChevronDown size={18} color="#64748b" />
-        </Pressable>
-
-        {/* Dropdown menu */}
-        {isDropdownOpen && (
-          <View style={styles.dropdownMenu}>
-            {INCIDENT_TYPES.map((typeDef) => {
-              const isSelected = typeDef.key === type;
-              return (
-                <Pressable
-                  key={typeDef.key}
-                  style={[styles.dropdownItem, isSelected && styles.dropdownItemSelected]}
-                  onPress={() => {
-                    setType(typeDef.key);
-                    setIsDropdownOpen(false);
-                  }}
-                >
-                  <Text
-                    style={[styles.dropdownItemText, isSelected && styles.dropdownItemTextSelected]}
+        <View className="gap-4 pb-2">
+          {/* Nivel de gravedad */}
+          <View className="gap-2">
+            <Text className="font-sans-medium text-[13px] text-ink-muted">Nivel de gravedad</Text>
+            <View className="flex-row flex-wrap justify-between gap-y-2.5">
+              {INCIDENT_SEVERITIES.map((item) => {
+                const isSelected = item.key === severity;
+                const activeStyle = SEVERITY_SELECTED_STYLES[item.key];
+                return (
+                  <Pressable
+                    key={item.key}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Gravedad ${item.label}`}
+                    accessibilityState={{ selected: isSelected }}
+                    onPress={() => setSeverity(item.key)}
+                    style={
+                      isSelected
+                        ? {
+                            width: '48.5%',
+                            borderColor: activeStyle.borderColor,
+                            backgroundColor: activeStyle.backgroundColor,
+                            borderWidth: 1.5,
+                          }
+                        : {
+                            width: '48.5%',
+                            borderColor: theme.neutral.border,
+                            backgroundColor: theme.neutral.cardGray,
+                            borderWidth: 1,
+                          }
+                    }
+                    className="min-h-[44px] items-center justify-center rounded-compact py-2.5 active:opacity-80"
                   >
-                    {typeDef.label}
-                  </Text>
-                  {isSelected && <Check size={16} color="#0f766e" />}
-                </Pressable>
-              );
-            })}
+                    <Text
+                      style={isSelected ? { color: activeStyle.textColor } : undefined}
+                      className={[
+                        'text-[14px]',
+                        isSelected ? 'font-sans-semibold' : 'font-sans-medium text-ink-muted',
+                      ].join(' ')}
+                    >
+                      {item.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
           </View>
-        )}
 
-        {/* Descripción * */}
-        <Text style={styles.sectionLabel}>Descripción *</Text>
-        <View style={styles.textareaWrapper}>
-          <TextInput
-            style={styles.textarea}
-            placeholder="Describe lo ocurrido con detalle..."
-            placeholderTextColor="#94a3b8"
-            multiline
-            numberOfLines={4}
-            value={description}
-            onChangeText={setDescription}
-            textAlignVertical="top"
-          />
-          {/* Subtle resize grip decor */}
-          <View style={styles.textareaGrip}>
-            <View style={[styles.gripLine, { width: 8 }]} />
-            <View style={[styles.gripLine, { width: 4 }]} />
+          {/* Tipo de incidencia */}
+          <View className="gap-1.5">
+            <Text className="font-sans-medium text-[13px] text-ink-muted">Tipo de incidencia</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Seleccionar tipo de incidencia"
+              onPress={() => setIsDropdownOpen((prev) => !prev)}
+              className="min-h-[46px] flex-row items-center justify-between rounded-compact border-[1.5px] border-brand-border bg-surface px-4 py-2.5 active:bg-brand-soft/40"
+            >
+              <Text className="font-sans-medium text-[15px] text-ink">{selectedTypeDef.label}</Text>
+              <ChevronDown
+                size={18}
+                color={theme.neutral.muted}
+                strokeWidth={iconStrokes.regular}
+              />
+            </Pressable>
+
+            {isDropdownOpen ? (
+              <View className="overflow-hidden rounded-compact border-[1.5px] border-brand-border bg-surface">
+                {INCIDENT_TYPES.map((typeDef, index) => {
+                  const isSelected = typeDef.key === type;
+                  return (
+                    <Pressable
+                      key={typeDef.key}
+                      onPress={() => {
+                        setType(typeDef.key);
+                        setIsDropdownOpen(false);
+                      }}
+                      className={[
+                        'flex-row items-center justify-between px-4 py-3 active:opacity-75',
+                        index > 0 ? 'border-t border-brand-border/40' : '',
+                        isSelected ? 'bg-brand-soft' : 'bg-surface',
+                      ].join(' ')}
+                    >
+                      <Text
+                        className={[
+                          'text-[14px]',
+                          isSelected ? 'font-sans-semibold text-brand-dark' : 'font-sans text-ink',
+                        ].join(' ')}
+                      >
+                        {typeDef.label}
+                      </Text>
+                      {isSelected ? (
+                        <Check
+                          size={16}
+                          color={theme.brand.dark}
+                          strokeWidth={iconStrokes.active}
+                        />
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
           </View>
-        </View>
 
-        {/* Requiere atención médica */}
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: requiresMedicalAttention }}
-          accessibilityLabel="Requiere atención médica"
-          style={styles.checkboxRow}
-          onPress={() => setRequiresMedicalAttention((prev) => !prev)}
-        >
-          <View style={[styles.checkbox, requiresMedicalAttention && styles.checkboxChecked]}>
-            {requiresMedicalAttention && <Check size={14} color="#ffffff" strokeWidth={3} />}
+          {/* Descripción */}
+          <View className="gap-1.5">
+            <Text className="font-sans-medium text-[13px] text-ink-muted">Descripción *</Text>
+            <TextInput
+              className="min-h-[108px] rounded-compact border-[1.5px] border-brand-border bg-surface p-3.5 font-sans text-[15px] leading-[21px] text-ink"
+              placeholder="Describe lo ocurrido con detalle..."
+              placeholderTextColor={theme.neutral.muted}
+              multiline
+              numberOfLines={4}
+              value={description}
+              onChangeText={setDescription}
+              textAlignVertical="top"
+            />
           </View>
-          <Text style={styles.checkboxLabel}>Requiere atención médica</Text>
-        </Pressable>
 
-        {/* Botón registrar */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Registrar incidencia"
-          disabled={!isFormValid}
-          style={[
-            styles.submitButton,
-            isFormValid ? styles.submitButtonActive : styles.submitButtonDisabled,
-          ]}
-          onPress={handleSubmit}
-        >
-          <Text
-            style={[
-              styles.submitButtonText,
-              isFormValid ? styles.submitButtonTextActive : styles.submitButtonTextDisabled,
-            ]}
+          {/* Requiere atención médica */}
+          <Pressable
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: requiresMedicalAttention }}
+            accessibilityLabel="Requiere atención médica"
+            onPress={() => setRequiresMedicalAttention((prev) => !prev)}
+            className="flex-row items-center gap-3 py-1 active:opacity-80"
           >
-            Registrar incidencia
-          </Text>
-        </Pressable>
+            <View
+              style={
+                requiresMedicalAttention
+                  ? {
+                      borderColor: theme.brand.dark,
+                      backgroundColor: theme.brand.dark,
+                    }
+                  : {
+                      borderColor: theme.neutral.checkBorder,
+                      backgroundColor: theme.neutral.surface,
+                    }
+              }
+              className="h-[22px] w-[22px] items-center justify-center rounded-[6px] border-[1.5px]"
+            >
+              {requiresMedicalAttention ? (
+                <Check size={14} color={theme.brand.onPrimary} strokeWidth={3} />
+              ) : null}
+            </View>
+            <Text className="font-sans-medium text-[14px] text-ink">Requiere atención médica</Text>
+          </Pressable>
+
+          <Button
+            label="Registrar incidencia"
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={!isFormValid}
+            accessibilityLabel="Registrar incidencia"
+            onPress={handleSubmit}
+          />
+        </View>
       </ScrollView>
     </BottomSheetModal>
   );
 }
-
-const styles = StyleSheet.create({
-  handle: {
-    ...nativeUi.sheetHandle,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 18,
-  },
-  title: {
-    ...nativeUi.sheetTitle,
-  },
-  closeButton: {
-    ...nativeUi.closeButton,
-  },
-  sectionLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#475569',
-    marginBottom: 8,
-    marginTop: 4,
-  },
-  severityGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    marginBottom: 14,
-  },
-  severityButton: {
-    width: '48.5%',
-    paddingVertical: 12,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  severityButtonUnselected: {
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    backgroundColor: '#f8fafc',
-  },
-  severityButtonText: {
-    fontSize: 15,
-  },
-  severityTextUnselected: {
-    color: '#475569',
-    fontWeight: '600',
-  },
-  selectBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    marginBottom: 14,
-  },
-  selectBoxText: {
-    fontSize: 15,
-    color: '#1e293b',
-    fontWeight: '500',
-  },
-  dropdownMenu: {
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
-    marginTop: -6,
-    marginBottom: 14,
-    elevation: 4,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    overflow: 'hidden',
-  },
-  dropdownItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#f1f5f9',
-  },
-  dropdownItemSelected: {
-    backgroundColor: '#f0fdfa',
-  },
-  dropdownItemText: {
-    fontSize: 15,
-    color: '#334155',
-  },
-  dropdownItemTextSelected: {
-    color: '#0f766e',
-    fontWeight: '600',
-  },
-  textareaWrapper: {
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 12,
-    backgroundColor: '#ffffff',
-    position: 'relative',
-    marginBottom: 4,
-  },
-  textarea: {
-    minHeight: 110,
-    maxHeight: 150,
-    padding: 12,
-    fontSize: 15,
-    color: '#1e293b',
-  },
-  textareaGrip: {
-    position: 'absolute',
-    right: 6,
-    bottom: 6,
-    alignItems: 'flex-end',
-  },
-  gripLine: {
-    height: 1.5,
-    backgroundColor: '#cbd5e1',
-    marginVertical: 1.5,
-    borderRadius: 1,
-  },
-  checkboxRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 14,
-    marginBottom: 20,
-  },
-  checkbox: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: '#94a3b8',
-    backgroundColor: '#ffffff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 10,
-  },
-  checkboxChecked: {
-    borderColor: '#0f766e',
-    backgroundColor: colors.primary,
-  },
-  checkboxLabel: {
-    fontSize: 15,
-    fontWeight: '500',
-    color: '#334155',
-  },
-  submitButton: {
-    ...nativeUi.submitButton,
-    borderRadius: 12,
-    paddingVertical: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  submitButtonActive: {
-    backgroundColor: colors.primary,
-  },
-  submitButtonDisabled: {
-    backgroundColor: '#e2e8f0',
-  },
-  submitButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  submitButtonTextActive: {
-    color: '#ffffff',
-  },
-  submitButtonTextDisabled: {
-    color: '#64748b',
-  },
-});

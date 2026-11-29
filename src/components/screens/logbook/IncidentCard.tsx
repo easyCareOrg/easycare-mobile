@@ -1,5 +1,8 @@
-import { View, Text } from 'react-native';
-import { AlertTriangle, Stethoscope } from 'lucide-react-native';
+import { Text, View } from 'react-native';
+import { AlertCircle, Stethoscope } from 'lucide-react-native';
+import { Badge, Card, type BadgeTone } from '@/components/ds';
+import { formatLogbookEntryMeta } from '@/domain/logbook';
+import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 import type { IncidentItem, IncidentSeverityKey } from './types';
 
 interface IncidentCardProps {
@@ -8,71 +11,80 @@ interface IncidentCardProps {
 
 export const SEVERITY_CONFIG: Record<
   IncidentSeverityKey,
-  { label: string; badgeBg: string; badgeText: string; iconBg: string; iconColor: string }
+  {
+    label: string;
+    dsTone: BadgeTone;
+  }
 > = {
   LOW: {
     label: 'Leve',
-    badgeBg: 'bg-emerald-100',
-    badgeText: 'text-emerald-700',
-    iconBg: 'bg-emerald-50',
-    iconColor: '#10b981',
+    dsTone: 'brand',
   },
   MEDIUM: {
     label: 'Moderada',
-    badgeBg: 'bg-amber-100',
-    badgeText: 'text-amber-800',
-    iconBg: 'bg-amber-50',
-    iconColor: '#f59e0b',
+    dsTone: 'warning',
   },
   HIGH: {
     label: 'Grave',
-    badgeBg: 'bg-orange-100',
-    badgeText: 'text-orange-800',
-    iconBg: 'bg-orange-50',
-    iconColor: '#f97316',
+    dsTone: 'warning',
   },
   CRITICAL: {
     label: 'Urgente',
-    badgeBg: 'bg-rose-100',
-    badgeText: 'text-rose-800',
-    iconBg: 'bg-rose-50',
-    iconColor: '#ef4444',
+    dsTone: 'danger',
   },
 };
 
 export default function IncidentCard({ item }: IncidentCardProps) {
+  const theme = useRoleTheme();
   const config = SEVERITY_CONFIG[item.severity] ?? SEVERITY_CONFIG.LOW;
   const severityDisplay = item.severityLabel || config.label;
   const typeDisplay = item.typeLabel || item.type;
   const timeDisplay = item.dateStr || item.time || '';
+  const meta = formatLogbookEntryMeta(item.userName, timeDisplay);
 
   return (
-    <View className="mb-3 rounded-2xl border border-slate-200 bg-white p-4">
-      <View className="flex-row items-center">
-        <View className={`mr-3 h-11 w-11 items-center justify-center rounded-xl ${config.iconBg}`}>
-          <AlertTriangle size={20} color={config.iconColor} />
+    <Card variant="outlined" className="rounded-card">
+      <View className="flex-row items-start gap-3">
+        <View className="mt-0.5 shrink-0">
+          <AlertCircle
+            size={iconSizes.md}
+            color={theme.brand.dark}
+            strokeWidth={iconStrokes.regular}
+          />
         </View>
 
-        <View className="flex-1 flex-row flex-wrap items-center">
-          <Text className="text-base font-bold text-slate-800">{typeDisplay}</Text>
-          <View className={`ml-2 rounded-full px-2.5 py-0.5 ${config.badgeBg}`}>
-            <Text className={`text-[11px] font-bold ${config.badgeText}`}>{severityDisplay}</Text>
+        <View className="min-w-0 flex-1">
+          <View className="flex-row flex-wrap items-center gap-2">
+            <Text className="font-sans-medium text-[16px] leading-[22px] text-ink">
+              Incidencia · {typeDisplay}
+            </Text>
+            <Badge label={severityDisplay} tone={config.dsTone} className="px-2.5 py-0.5" />
           </View>
 
-          {item.requiresMedicalAttention && (
-            <View className="ml-2 flex-row items-center rounded-full bg-red-50 px-2 py-0.5 border border-red-100">
-              <Stethoscope size={10} color="#dc2626" />
-              <Text className="ml-1 text-[10px] font-semibold text-red-600">Atención médica</Text>
+          {item.requiresMedicalAttention ? (
+            <View className="mt-2 self-start flex-row items-center gap-1 rounded-pill bg-red-50 px-2.5 py-0.5">
+              <Stethoscope
+                size={11}
+                color={theme.status.danger}
+                strokeWidth={iconStrokes.regular}
+              />
+              <Text className="font-sans-medium text-[11px] leading-[15px] text-red-700">
+                Atención médica
+              </Text>
             </View>
-          )}
+          ) : null}
+
+          <Text className="mt-1.5 font-sans text-[13px] leading-[19px] text-ink">
+            {item.description}
+          </Text>
+
+          {meta ? (
+            <Text className="mt-2.5 font-sans-medium text-[11px] leading-[15px] text-ink-muted">
+              {meta}
+            </Text>
+          ) : null}
         </View>
       </View>
-
-      <Text className="mt-2 text-xs leading-5 text-slate-600">{item.description}</Text>
-
-      <Text className="mt-2 text-[11px] text-slate-400">
-        {item.userName} {timeDisplay ? `· ${timeDisplay}` : ''}
-      </Text>
-    </View>
+    </Card>
   );
 }

@@ -1,30 +1,57 @@
-import { useEffect, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
-import { CalendarClock, Info, Plus } from 'lucide-react-native';
+import { ArrowRight, CalendarClock, Pencil, Plus, Trash2 } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
+import {
+  AccordionCard,
+  AppText,
+  Badge,
+  Button,
+  Card,
+  DatePillSelector,
+  DualRoleGradientSurface,
+  FLOATING_TAB_BAR_CLEARANCE,
+  IconBadge,
+  ProgressBar,
+  SectionHeader,
+  SuccessToast,
+} from '@/components/ds';
+import { ActivityRow } from '@/components/tasks/ActivityRow';
 import { RoutineFormSheet } from '@/components/tasks/RoutineFormSheet';
-import { RoutineTaskCard } from '@/components/tasks/RoutineTaskCard';
+import {
+  StandaloneTaskFormSheet,
+  type StandaloneTaskDraft,
+} from '@/components/tasks/StandaloneTaskFormSheet';
 import { TaskActionSheet, type TaskSheetOutcome } from '@/components/tasks/TaskActionSheet';
-import { TasksProgress } from '@/components/tasks/TasksProgress';
-import { ScreenHeading } from '@/components/ui/ScreenHeading';
 import { describeRule } from '@/constants/routines';
-import { ui } from '@/constants/theme';
-import type { DailyTask, Routine } from '@/database/models';
-import { resolveTask } from '@/database/repositories/dailyTasks';
+import type { Routine } from '@/database/models';
+import { createStandaloneTask } from '@/database/repositories/dailyTasks';
 import {
   createRoutine,
   deleteRoutine,
   updateRoutine,
   type RoutineInput,
 } from '@/database/repositories/routines';
+import { formatActivityHeaderDate, formatActivityPillLabel } from '@/domain/activities';
+import { addDays, todayIso } from '@/domain/recurrence';
+import { useActivitiesForDate } from '@/hooks/useActivitiesForDate';
 import { useRoutines } from '@/hooks/useRoutines';
-import { useTodayTasks } from '@/hooks/useTodayTasks';
-import { cancelTaskReminders } from '@/services/reminderScheduler';
+import { useTaskResolution } from '@/hooks/useTaskResolution';
 import { runSyncSafe } from '@/services/syncService';
+import { iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
+import { formatTime } from '@/utils/time';
 
 type RoutineSheetState = { routine?: Routine } | null;
-type TaskSheetState = { task: DailyTask; outcome: TaskSheetOutcome } | null;
 
 type Props = {
   canCoordinate: boolean;
@@ -52,30 +79,67 @@ function errorMessage(error: unknown, fallback: string): string {
 export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Props) {
   const { user } = useAuth();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const theme = useRoleTheme();
+  const isDualRole = canCoordinate && canCaregive;
   const { taskId } = useLocalSearchParams<{ taskId?: string }>();
-  const todayTasks = useTodayTasks({ deleteExpiredRoutines: canCoordinate });
-  const { routines, elderlyId, isLoading: isLoadingRoutines } = useRoutines();
+
+  const [selectedDate, setSelectedDate] = useState<string>(todayIso);
+  const activities = useActivitiesForDate({
+    selectedDate,
+    deleteExpiredRoutines: canCoordinate,
+  });
+  const {
+    routines,
+    elderlyId: routinesElderlyId,
+    isLoading: isLoadingRoutines,
+  } = useRoutines(activities.elderlyId);
 
   const [routineSheet, setRoutineSheet] = useState<RoutineSheetState>(null);
   const [isSavingRoutine, setSavingRoutine] = useState(false);
   const [routineSheetError, setRoutineSheetError] = useState<string | null>(null);
 
-  const [taskSheet, setTaskSheet] = useState<TaskSheetState>(null);
-  const [isSavingTask, setSavingTask] = useState(false);
-  const [taskSheetError, setTaskSheetError] = useState<string | null>(null);
+  const [standaloneSheetOpen, setStandaloneSheetOpen] = useState(false);
+  const [isSavingStandalone, setSavingStandalone] = useState(false);
+  const [standaloneError, setStandaloneError] = useState<string | null>(null);
 
   const [actionError, setActionError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const dismissToast = useCallback(() => setToast(null), []);
 
-  const { today } = todayTasks;
-  const todayLabel = new Date().toLocaleDateString('es-ES', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
+  const handleTaskResolved = useCallback((outcome: TaskSheetOutcome) => {
+    setToast(
+      outcome === 'COMPLETED'
+        ? 'Actividad registrada como completada.'
+        : 'Actividad registrada como omitida.',
+    );
+  }, []);
+
+  const {
+    taskSheet,
+    isSavingTask,
+    taskSheetError,
+    openTaskSheet,
+    closeTaskSheet,
+    submitTaskOutcome,
+  } = useTaskResolution({
+    caregiverId: user?.userId ?? null,
+    onResolved: handleTaskResolved,
   });
+
+  const { today, relation } = activities;
+  const activeElderlyId = activities.elderlyId ?? routinesElderlyId;
+  const headerDateLabel = formatActivityHeaderDate(selectedDate);
+  const pillLabel = formatActivityPillLabel(selectedDate, today);
 
   function openRoutineSheet(routine?: Routine) {
     setRoutineSheetError(null);
     setRoutineSheet({ routine });
+  }
+
+  function openStandaloneSheet() {
+    setStandaloneError(null);
+    setStandaloneSheetOpen(true);
   }
 
   async function submitRoutine(draft: RoutineInput) {
@@ -87,11 +151,13 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
     try {
       if (routineSheet.routine) {
         await updateRoutine(routineSheet.routine, draft, today);
+        setToast('Rutina actualizada.');
       } else {
-        if (!elderlyId) {
+        if (!activeElderlyId) {
           throw new Error('No se ha podido identificar a la persona mayor.');
         }
-        await createRoutine(elderlyId, draft, today);
+        await createRoutine(activeElderlyId, draft, today);
+        setToast('Rutina añadida.');
       }
       setRoutineSheet(null);
       void runSyncSafe();
@@ -102,11 +168,38 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
     }
   }
 
+  async function submitStandaloneTask(draft: StandaloneTaskDraft) {
+    setSavingStandalone(true);
+    setStandaloneError(null);
+    try {
+      if (!activeElderlyId) {
+        throw new Error('No se ha podido identificar a la persona mayor.');
+      }
+      await createStandaloneTask(
+        activeElderlyId,
+        {
+          title: draft.title,
+          scheduledDate: selectedDate,
+          notes: draft.notes,
+        },
+        today,
+      );
+      setStandaloneSheetOpen(false);
+      setToast('Tarea añadida.');
+      void runSyncSafe();
+    } catch (submitError) {
+      setStandaloneError(errorMessage(submitError, 'No se pudo añadir la tarea'));
+    } finally {
+      setSavingStandalone(false);
+    }
+  }
+
   function removeRoutine(routine: Routine) {
     confirmDelete(routine.title, () => {
       setActionError(null);
       deleteRoutine(routine, today)
         .then(() => {
+          setToast('Rutina eliminada.');
           void runSyncSafe();
         })
         .catch((deleteError: unknown) =>
@@ -115,175 +208,402 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
     });
   }
 
-  function openTaskSheet(task: DailyTask, outcome: TaskSheetOutcome) {
-    setTaskSheetError(null);
-    setTaskSheet({ task, outcome });
-  }
-
   useEffect(() => {
     if (!canCaregive || !taskId || typeof taskId !== 'string') {
       return;
     }
-    const match = todayTasks.tasks.find(({ task }) => task.id === taskId);
-    if (!match || match.task.status !== 'PENDING') {
+    if (selectedDate !== today) {
+      const resetId = setTimeout(() => {
+        setSelectedDate(today);
+      }, 0);
+      return () => clearTimeout(resetId);
+    }
+    const match = activities.items.find((item) => item.task?.id === taskId);
+    if (!match?.task || match.task.status !== 'PENDING') {
       return;
     }
+    const targetTask = match.task;
     // Defer setState so it is not synchronous with the effect body
     // (react-hooks/set-state-in-effect + React Compiler).
     const timeoutId = setTimeout(() => {
-      openTaskSheet(match.task, 'COMPLETED');
+      openTaskSheet(targetTask, 'COMPLETED');
+      router.setParams({ taskId: undefined });
     }, 0);
     return () => clearTimeout(timeoutId);
-  }, [canCaregive, taskId, todayTasks.tasks]);
+  }, [activities.items, canCaregive, openTaskSheet, router, selectedDate, taskId, today]);
 
-  async function submitTaskOutcome(note: string) {
-    if (!taskSheet || !user) {
-      return;
-    }
-    setSavingTask(true);
-    setTaskSheetError(null);
-    try {
-      await resolveTask(taskSheet.task, {
-        outcome: taskSheet.outcome,
-        caregiverId: user.userId,
-        note,
-      });
-      void cancelTaskReminders(taskSheet.task.id);
-      setTaskSheet(null);
-      void runSyncSafe();
-    } catch (submitError) {
-      setTaskSheetError(errorMessage(submitError, 'No se pudo guardar'));
-    } finally {
-      setSavingTask(false);
-    }
-  }
+  const error = actionError ?? activities.error;
+  const canCreateRoutine = canCoordinate && !activities.isLoading && activeElderlyId !== null;
+  const canAddStandaloneTask =
+    (canCaregive || canCoordinate) &&
+    relation !== 'past' &&
+    !activities.isLoading &&
+    activeElderlyId !== null;
 
-  const error = actionError ?? todayTasks.error;
-  const canCreateRoutine = canCoordinate && !todayTasks.isLoading && elderlyId !== null;
+  const activeTaskItem = taskSheet
+    ? (activities.items.find((item) => item.task?.id === taskSheet.task.id) ?? null)
+    : null;
+
+  const visitsShortcutInner = (
+    <View className="flex-row items-center gap-3.5" style={{ position: 'relative', zIndex: 1 }}>
+      <IconBadge
+        tone={isDualRole ? 'neutral' : 'brand'}
+        size={36}
+        icon={
+          <CalendarClock size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+        }
+      />
+      <View className="min-w-0 flex-1">
+        <Text className="font-sans-medium text-[15px] leading-[20px] text-ink">
+          Visitas y turnos
+        </Text>
+        <Text className="mt-0.5 font-sans text-[12px] leading-[17px] text-ink-muted">
+          {canCoordinate
+            ? 'Organiza citas médicas y turnos del equipo'
+            : 'Consulta las próximas visitas y los turnos del círculo'}
+        </Text>
+      </View>
+      <View className="h-7 w-7 items-center justify-center rounded-full bg-surface/85">
+        <ArrowRight
+          size={iconSizes.sm - 1}
+          color={theme.brand.dark}
+          strokeWidth={iconStrokes.regular}
+        />
+      </View>
+    </View>
+  );
 
   return (
-    <View className="flex-1 bg-slate-50">
-      <ScrollView contentContainerClassName={ui.content}>
-        <ScreenHeading
-          title="Actividades del día"
-          subtitle={todayLabel}
-          action={
-            canCoordinate ? (
-              <Pressable
-                accessibilityRole="button"
-                className={ui.primaryButton}
-                disabled={!canCreateRoutine}
-                onPress={() => openRoutineSheet()}
-              >
-                <Plus color="#ffffff" size={18} strokeWidth={2.5} />
-                <Text className={ui.buttonText}>Nueva rutina</Text>
-              </Pressable>
-            ) : undefined
-          }
-        />
+    <View className="flex-1 bg-surface">
+      <SuccessToast message={toast ?? ''} visible={toast !== null} onDismiss={dismissToast} />
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Abrir calendarios de visitas y turnos"
-          onPress={() =>
-            router.push({
-              pathname: '/shifts',
-              params: { from: 'activities', tab: 'visits' },
-            } as Href)
-          }
-          className="flex-row items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 active:bg-slate-50"
-        >
-          <CalendarClock color="#0f766e" size={18} />
-          <View className="flex-1">
-            <Text className="text-base font-semibold text-slate-900">Visitas y turnos</Text>
-            <Text className="text-sm text-slate-500">
-              {canCoordinate
-                ? 'Organiza citas médicas y turnos del equipo'
-                : 'Consulta las próximas visitas y los turnos del círculo'}
-            </Text>
-          </View>
-        </Pressable>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerClassName="w-full max-w-3xl self-center gap-6 px-5 pt-5"
+        contentContainerStyle={{ paddingBottom: FLOATING_TAB_BAR_CLEARANCE + insets.bottom }}
+      >
+        {/* 1. Editorial header matching Figma (`actividades CUIDADOR`) */}
+        <View className="gap-1.5">
+          <AppText variant="title" tone="brandDark" accessibilityRole="header">
+            Objetivos diarios
+          </AppText>
+          <Text className="font-sans-medium text-[16px] leading-[22px] text-ink-muted">
+            {headerDateLabel}
+          </Text>
+        </View>
 
-        {canCoordinate ? (
-          <View className="flex-row items-center gap-3 rounded-xl border border-teal-200 bg-teal-50 px-4 py-3">
-            <Info color="#0f766e" size={16} />
-            <Text className="flex-1 text-sm text-teal-800">
-              {canCaregive
-                ? 'Tienes permisos de coordinación y cuidado: puedes completar tareas de hoy y también configurar las rutinas.'
-                : 'Como coordinador puedes supervisar el día y añadir, editar o eliminar rutinas.'}
+        {/* 2. Functional full-width date pill (`< Hoy >`) */}
+        <View className="gap-1.5">
+          <DatePillSelector
+            label={pillLabel}
+            dualRole={isDualRole}
+            fullWidth
+            onPrev={() => setSelectedDate((current) => addDays(current, -1))}
+            onNext={() => setSelectedDate((current) => addDays(current, 1))}
+            onLabelPress={relation !== 'today' ? () => setSelectedDate(today) : undefined}
+            labelAccessibilityLabel={
+              relation !== 'today' ? `${pillLabel}. Pulsa para volver a hoy` : 'Hoy'
+            }
+            labelAccessibilityHint={
+              relation !== 'today' ? 'Vuelve a los objetivos de hoy' : undefined
+            }
+          />
+
+          {relation !== 'today' ? (
+            <Text className="text-center font-sans text-[12px] leading-[16px] text-ink-muted">
+              {relation === 'past'
+                ? 'Historial del día · solo consulta'
+                : 'Previsión programada · solo consulta'}
             </Text>
-          </View>
-        ) : null}
+          ) : null}
+        </View>
 
         {error ? (
-          <Text className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</Text>
+          <View
+            accessibilityRole="alert"
+            className="rounded-compact border border-red-200 bg-red-50 px-3.5 py-2.5"
+          >
+            <AppText variant="body2" tone="danger">
+              {error}
+            </AppText>
+          </View>
         ) : null}
 
-        {!todayTasks.isLoading && !todayTasks.hasElderly ? (
-          <Text className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-700">
-            No tienes ninguna persona mayor asignada en este dispositivo.
-          </Text>
-        ) : null}
-
-        {canCoordinate ? <Text className={`mt-2 ${ui.sectionTitle}`}>Tareas de hoy</Text> : null}
-
-        <TasksProgress completed={todayTasks.completedCount} total={todayTasks.tasks.length} />
-
-        {todayTasks.isLoading ? (
-          <Text className="py-10 text-center text-slate-500">Cargando actividades…</Text>
-        ) : todayTasks.tasks.length === 0 ? (
-          <Text className="py-10 text-center text-slate-500">Hoy no hay actividades.</Text>
+        {!activities.isLoading && !activities.hasElderly ? (
+          // TODO(dual-role-gradient): provisional, revisar estilo final
+          <DualRoleGradientSurface
+            tone="soft"
+            borderRadius={radii.card}
+            className="p-5"
+            style={{ borderWidth: 1.5, borderColor: palette.coordinator.border }}
+          >
+            <View className="gap-1.5" style={{ position: 'relative', zIndex: 1 }}>
+              <AppText variant="subtitle" tone="ink" accessibilityRole="header">
+                Sin persona mayor asignada
+              </AppText>
+              <AppText variant="body2" tone="muted">
+                No tienes ninguna persona mayor asignada en este dispositivo. Cuando te unas o crees
+                un círculo verás aquí los objetivos diarios.
+              </AppText>
+            </View>
+          </DualRoleGradientSurface>
         ) : (
-          todayTasks.tasks.map(({ task, routine, title, description, scheduledTime }) => (
-            <RoutineTaskCard
-              key={task.id}
-              completedAt={task.completedAt}
-              description={description}
-              isCritical={Boolean(routine?.isCritical)}
-              notes={task.notes}
-              onComplete={
-                canCaregive && task.status === 'PENDING'
-                  ? () => openTaskSheet(task, 'COMPLETED')
-                  : undefined
-              }
-              onSkip={
-                canCaregive && task.status === 'PENDING'
-                  ? () => openTaskSheet(task, 'SKIPPED')
-                  : undefined
-              }
-              recurrenceLabel={canCoordinate && routine ? describeRule(routine.rule, today) : null}
-              scheduledTime={scheduledTime}
-              status={task.status}
-              title={title}
-            />
-          ))
-        )}
-
-        {canCoordinate ? (
           <>
-            <Text className={`mt-4 ${ui.sectionTitle}`}>Rutinas</Text>
+            {/* 3. Progress bar + clean daily objectives list + inline "+ Añadir tarea" */}
+            <View className="gap-6">
+              <ProgressBar
+                completed={activities.completedCount}
+                total={activities.totalCount}
+                percent={activities.percent}
+                dualRole={isDualRole}
+                accessibilityLabel={`Objetivos completados para ${pillLabel.toLowerCase()}`}
+              />
 
-            {isLoadingRoutines ? (
-              <Text className="py-6 text-center text-slate-500">Cargando rutinas…</Text>
-            ) : routines.length === 0 ? (
-              <Text className="py-6 text-center text-slate-500">Todavía no hay rutinas.</Text>
+              {activities.isLoading ? (
+                <View className="items-center gap-2.5 py-10">
+                  <ActivityIndicator color={theme.brand.primary} />
+                  <AppText variant="body2" tone="muted">
+                    Cargando objetivos…
+                  </AppText>
+                </View>
+              ) : activities.items.length === 0 ? (
+                <Card variant="muted" className="px-4 py-4">
+                  <Text className="font-sans text-[14px] leading-[20px] text-ink-muted">
+                    {relation === 'today'
+                      ? 'Hoy no hay objetivos programados.'
+                      : relation === 'past'
+                        ? 'No hay actividades registradas en esta fecha.'
+                        : 'No hay actividades programadas para esta fecha.'}
+                  </Text>
+                </Card>
+              ) : (
+                <View className="gap-5">
+                  {activities.items.map((item) => {
+                    const interactive =
+                      canCaregive && relation === 'today' && !item.isVirtual && item.task !== null;
+
+                    return (
+                      <ActivityRow
+                        key={item.key}
+                        title={item.title}
+                        description={item.description}
+                        scheduledTime={item.scheduledTime}
+                        isCritical={item.isCritical}
+                        isStandalone={item.isStandalone}
+                        showCoordinatorContext={canCoordinate}
+                        recurrenceLabel={
+                          canCoordinate && item.routine
+                            ? describeRule(item.routine.rule, today)
+                            : null
+                        }
+                        status={item.status}
+                        completedAt={item.completedAt}
+                        notes={item.notes}
+                        interactive={interactive}
+                        onPressRow={
+                          interactive && item.task
+                            ? () => openTaskSheet(item.task!, 'COMPLETED')
+                            : undefined
+                        }
+                        onComplete={
+                          interactive && item.task
+                            ? () => openTaskSheet(item.task!, 'COMPLETED')
+                            : undefined
+                        }
+                        onSkip={
+                          interactive && item.task
+                            ? () => openTaskSheet(item.task!, 'SKIPPED')
+                            : undefined
+                        }
+                      />
+                    );
+                  })}
+                </View>
+              )}
+
+              {canAddStandaloneTask ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Añadir tarea"
+                  onPress={openStandaloneSheet}
+                  className="min-h-[36px] self-start flex-row items-center gap-2 py-1 active:opacity-70"
+                >
+                  <Plus size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+                  <Text className="font-sans text-[14px] leading-[20px] text-brand-dark">
+                    Añadir tarea
+                  </Text>
+                </Pressable>
+              ) : null}
+            </View>
+
+            {/* 4. Compact DS shortcut to Visits & Shifts */}
+            {isDualRole ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Abrir calendarios de visitas y turnos"
+                onPress={() =>
+                  router.push({
+                    pathname: '/shifts',
+                    params: { from: 'activities', tab: 'visits' },
+                  } as Href)
+                }
+                style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
+              >
+                {/* TODO(dual-role-gradient): provisional, revisar estilo final */}
+                <DualRoleGradientSurface
+                  tone="soft"
+                  borderRadius={radii.card}
+                  className="px-4 py-3.5"
+                >
+                  {visitsShortcutInner}
+                </DualRoleGradientSurface>
+              </Pressable>
             ) : (
-              routines.map((routine) => (
-                <RoutineTaskCard
-                  key={routine.id}
-                  description={routine.description}
-                  isCritical={Boolean(routine.isCritical)}
-                  onDelete={() => removeRoutine(routine)}
-                  onEdit={() => openRoutineSheet(routine)}
-                  recurrenceLabel={describeRule(routine.rule, today)}
-                  scheduledTime={routine.scheduledTime}
-                  title={routine.title}
-                />
-              ))
+              <Card
+                variant="muted"
+                accessibilityLabel="Abrir calendarios de visitas y turnos"
+                onPress={() =>
+                  router.push({
+                    pathname: '/shifts',
+                    params: { from: 'activities', tab: 'visits' },
+                  } as Href)
+                }
+                className="px-4 py-3.5"
+              >
+                {visitsShortcutInner}
+              </Card>
             )}
+
+            {/* 5. Coordinator routine management (inferred from Salud COORDINADOR 7) */}
+            {canCoordinate ? (
+              <View className="gap-3.5 pt-1">
+                <SectionHeader
+                  title="Rutinas"
+                  subtitle="Programación recurrente"
+                  dualRole={isDualRole}
+                />
+
+                <Button
+                  label="Nueva rutina"
+                  variant="brand"
+                  size="md"
+                  rightIcon={
+                    <Plus size={16} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+                  }
+                  disabled={!canCreateRoutine}
+                  onPress={() => openRoutineSheet()}
+                />
+
+                {isLoadingRoutines ? (
+                  <View className="items-center gap-2 py-6">
+                    <ActivityIndicator color={theme.brand.primary} />
+                    <AppText variant="body2" tone="muted">
+                      Cargando rutinas…
+                    </AppText>
+                  </View>
+                ) : routines.length === 0 ? (
+                  <Card variant="muted" className="px-4 py-4">
+                    <Text className="font-sans text-[14px] leading-[20px] text-ink-muted">
+                      Todavía no hay rutinas configuradas.
+                    </Text>
+                  </Card>
+                ) : (
+                  <View className="gap-3">
+                    {routines.map((routine) => (
+                      <AccordionCard
+                        key={routine.id}
+                        title={routine.title}
+                        trailingText={
+                          routine.scheduledTime ? formatTime(routine.scheduledTime) : undefined
+                        }
+                        trailingAction={
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Editar rutina ${routine.title}`}
+                            hitSlop={8}
+                            onPress={(event) => {
+                              event.stopPropagation?.();
+                              openRoutineSheet(routine);
+                            }}
+                            className="h-7 w-7 items-center justify-center rounded-full active:opacity-65"
+                          >
+                            <Pencil
+                              size={16}
+                              color={theme.neutral.ink}
+                              strokeWidth={iconStrokes.regular}
+                            />
+                          </Pressable>
+                        }
+                      >
+                        {routine.description ? (
+                          <Text className="font-sans text-[14px] leading-[20px] text-ink">
+                            {routine.description}
+                          </Text>
+                        ) : null}
+
+                        <View className="flex-row flex-wrap items-center gap-2">
+                          <Badge label={describeRule(routine.rule, today)} tone="brand" />
+                          {routine.isCritical ? <Badge label="Crítica" tone="warning" /> : null}
+                        </View>
+
+                        <View className="mt-1 flex-row gap-2">
+                          <Button
+                            label="Editar"
+                            variant="outline"
+                            size="sm"
+                            leftIcon={
+                              <Pencil
+                                size={14}
+                                color={theme.neutral.ink}
+                                strokeWidth={iconStrokes.regular}
+                              />
+                            }
+                            onPress={() => openRoutineSheet(routine)}
+                          />
+                          <Button
+                            label="Eliminar"
+                            variant="danger"
+                            size="sm"
+                            leftIcon={
+                              <Trash2
+                                size={14}
+                                color={theme.status.danger}
+                                strokeWidth={iconStrokes.regular}
+                              />
+                            }
+                            onPress={() => removeRoutine(routine)}
+                          />
+                        </View>
+                      </AccordionCard>
+                    ))}
+                  </View>
+                )}
+              </View>
+            ) : null}
           </>
-        ) : null}
+        )}
       </ScrollView>
+
+      {standaloneSheetOpen ? (
+        <StandaloneTaskFormSheet
+          scheduledDate={selectedDate}
+          isSaving={isSavingStandalone}
+          errorMessage={standaloneError}
+          canSwitchToRoutine={canCreateRoutine}
+          onSwitchToRoutine={() => {
+            setStandaloneSheetOpen(false);
+            openRoutineSheet();
+          }}
+          onClose={() => {
+            if (!isSavingStandalone) {
+              setStandaloneSheetOpen(false);
+            }
+          }}
+          onSubmit={(draft) => {
+            void submitStandaloneTask(draft);
+          }}
+        />
+      ) : null}
 
       {canCoordinate && routineSheet ? (
         <RoutineFormSheet
@@ -299,13 +619,16 @@ export default function AdditiveTasksScreen({ canCoordinate, canCaregive }: Prop
 
       {canCaregive && taskSheet ? (
         <TaskActionSheet
+          outcome={taskSheet.outcome}
+          taskTitle={activeTaskItem?.title ?? taskSheet.task.title ?? undefined}
+          initialNote={taskSheet.task.routineId === null ? (taskSheet.task.notes ?? '') : ''}
+          allowOutcomeSwitch
           errorMessage={taskSheetError}
           isSaving={isSavingTask}
-          onClose={() => setTaskSheet(null)}
-          onSubmit={(note) => {
-            void submitTaskOutcome(note);
+          onClose={closeTaskSheet}
+          onSubmit={(note, outcome) => {
+            void submitTaskOutcome(note, outcome);
           }}
-          outcome={taskSheet.outcome}
         />
       ) : null}
     </View>

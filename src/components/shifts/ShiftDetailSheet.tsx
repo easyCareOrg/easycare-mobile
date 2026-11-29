@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { X } from 'lucide-react-native';
+import { Pencil, X } from 'lucide-react-native';
+import { AppText, Button, Card } from '@/components/ds';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
 import type { CareShift } from '@/database/models';
 import {
@@ -10,6 +11,7 @@ import {
   resolveCaregiverFullName,
   type CaregiverNameLookup,
 } from '@/domain/careShiftsPresentation';
+import { iconStrokes, useRoleTheme } from '@/theme';
 
 export type ShiftDetailOccurrence = {
   occurrenceStartDate: string;
@@ -28,21 +30,24 @@ type Props = {
   onClose: () => void;
 };
 
-function DetailRow({
-  label,
-  value,
-  last = false,
-}: {
-  label: string;
-  value: string;
-  last?: boolean;
-}) {
+const NOT_INDICATED = 'No indicado';
+
+function DetailRow({ label, value }: { label: string; value: string }) {
+  const isMissing = value === NOT_INDICATED;
   return (
-    <View
-      className={`flex-row items-start gap-3 px-3 py-3 ${last ? '' : 'border-b border-slate-100'}`}
-    >
-      <Text className="w-[42%] text-sm text-slate-500">{label}</Text>
-      <Text className="flex-1 text-sm font-semibold text-[#08233f]">{value}</Text>
+    <View className="gap-0.5">
+      <Text className="font-sans-medium text-[11px] uppercase tracking-wider text-ink-muted">
+        {label}
+      </Text>
+      <Text
+        className={
+          isMissing
+            ? 'font-sans text-[14px] leading-[20px] text-ink-muted'
+            : 'font-sans-medium text-[15px] leading-[21px] text-ink'
+        }
+      >
+        {value}
+      </Text>
     </View>
   );
 }
@@ -55,8 +60,9 @@ export function ShiftDetailSheet({
   onEdit,
   onClose,
 }: Props) {
+  const theme = useRoleTheme();
   const caregiverName = resolveCaregiverFullName(shift.caregiverId, lookup);
-  const notes = shift.notes?.trim() ? shift.notes.trim() : 'No indicado';
+  const notes = shift.notes?.trim() ? shift.notes.trim() : NOT_INDICATED;
   const isWeekly = shift.rule.assignmentType === 'WEEKLY';
   const schedule = formatDetailSchedule({
     startDate: occurrence.absoluteStartDate,
@@ -69,64 +75,74 @@ export function ShiftDetailSheet({
     <BottomSheetModal
       visible
       onClose={onClose}
-      backdropColor="rgba(0, 0, 0, 0.5)"
+      backdropColor="rgba(0, 0, 0, 0.48)"
       keyboardAvoiding={false}
-      sheetStyle={{ paddingTop: 12, backgroundColor: '#ffffff' }}
+      sheetStyle={{ paddingTop: 12 }}
     >
-      <View className="mb-3 h-1.5 w-10 self-center rounded-full bg-slate-300" />
+      <View className="mb-3 h-1.5 w-10 self-center rounded-full bg-brand-border/60" />
 
       <View className="mb-4 flex-row items-center justify-between gap-3">
-        <Text className="flex-1 text-lg font-bold text-[#08233f]" accessibilityRole="header">
+        <AppText variant="subtitle" tone="brandDark" accessibilityRole="header" className="flex-1">
           Detalle del turno
-        </Text>
+        </AppText>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Cerrar detalle"
-          className="h-10 w-10 items-center justify-center rounded-lg bg-slate-100"
+          className="h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card-gray active:opacity-75"
           onPress={onClose}
         >
-          <X color="#475569" size={18} />
+          <X color={theme.neutral.ink} size={18} strokeWidth={iconStrokes.regular} />
         </Pressable>
       </View>
 
       <ScrollView
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
         style={{ maxHeight: 420 }}
         contentContainerClassName="pb-2"
       >
-        <View className="overflow-hidden rounded-xl border border-[#dce5ef] bg-white">
+        <Card variant="muted" className="gap-3">
           <DetailRow label="Cuidador asignado" value={caregiverName} />
+          <View className="h-px bg-surface" />
           <DetailRow
             label="Tipo de asignación"
             value={formatAssignmentTypeLabel(shift.rule.assignmentType)}
           />
+          <View className="h-px bg-surface" />
           <DetailRow label="Fecha" value={formatShiftDetailDate(occurrence.occurrenceStartDate)} />
+          <View className="h-px bg-surface" />
           <DetailRow label="Horario" value={schedule} />
           {isWeekly ? (
-            <DetailRow
-              label="Vigencia"
-              value={formatPatternValidity({
-                startDate: shift.rule.startDate,
-                endDate: shift.rule.endDate,
-                weekDays: shift.rule.weekDays,
-              })}
-            />
+            <>
+              <View className="h-px bg-surface" />
+              <DetailRow
+                label="Vigencia"
+                value={formatPatternValidity({
+                  startDate: shift.rule.startDate,
+                  endDate: shift.rule.endDate,
+                  weekDays: shift.rule.weekDays,
+                })}
+              />
+            </>
           ) : null}
-          <DetailRow label="Notas de cobertura" value={notes} last />
-        </View>
+          <View className="h-px bg-surface" />
+          <DetailRow label="Notas de cobertura" value={notes} />
+        </Card>
       </ScrollView>
 
       {canCoordinate ? (
-        <Pressable
-          accessibilityRole="button"
+        <Button
+          label={isWeekly ? 'Editar patrón' : 'Editar turno'}
           accessibilityLabel={isWeekly ? 'Editar patrón' : 'Editar turno'}
-          className="mt-4 min-h-12 items-center justify-center rounded-xl bg-[#0f7f7a] px-4 py-3"
+          variant="primary"
+          size="md"
+          fullWidth
+          leftIcon={
+            <Pencil size={15} color={theme.brand.onPrimary} strokeWidth={iconStrokes.regular} />
+          }
           onPress={onEdit}
-        >
-          <Text className="text-base font-semibold text-white">
-            {isWeekly ? 'Editar patrón' : 'Editar turno'}
-          </Text>
-        </Pressable>
+          className="mt-4"
+        />
       ) : null}
     </BottomSheetModal>
   );

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -12,50 +12,65 @@ import {
   AlertCircle,
   Check,
   Clock3,
-  HeartHandshake,
   Mail,
   QrCode,
   Send,
   Share2,
-  ShieldCheck,
   UserCheck,
   UserPlus,
+  Users,
   X,
 } from 'lucide-react-native';
 import { createInvitation, isApiError } from '@/api';
 import type { InvitationResponse, Role } from '@/api/types';
+import {
+  AppText,
+  Badge,
+  Button,
+  Card,
+  CareCircleIcon,
+  CaregiverHandIcon,
+  DualRoleGradientSurface,
+  IconBadge,
+  SegmentedControl,
+  type SegmentedControlOption,
+} from '@/components/ds';
+import { useOptionalActiveElderly } from '@/context/ActiveElderlyContext';
 import { CareMembership } from '@/database/models';
 import { buildInvitationQrPayload } from '@/domain/invitationQr';
+import { iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 import { BottomSheetModal } from './BottomSheetModal';
 import { QrCodeSvg } from './QrCodeSvg';
 
 type InviteTab = 'qr' | 'email';
 
 type InvitePreset = {
-  id: string;
+  id: 'caregiver' | 'coordinator' | 'both' | 'elderly';
   label: string;
   description: string;
   roles: Role[];
   badge: string;
-  icon: typeof HeartHandshake;
 };
 
-const PRESETS: InvitePreset[] = [
+const INVITE_TABS: readonly SegmentedControlOption<InviteTab>[] = [
+  { key: 'qr', label: 'QR / Código' },
+  { key: 'email', label: 'Por correo (Próx.)' },
+];
+
+const PRESETS: readonly InvitePreset[] = [
   {
     id: 'caregiver',
     label: 'Cuidador/a',
     description: 'Acceso operativo a tareas diarias, tomas de medicación y bitácora.',
     roles: ['CAREGIVER'],
     badge: 'Turnos y salud',
-    icon: HeartHandshake,
   },
   {
     id: 'coordinator',
-    label: 'Familiar coordinador',
+    label: 'Coordinador Familiar',
     description: 'Acceso completo para gestionar el equipo, pautas médicas y rutinas.',
     roles: ['FAMILY_COORDINATOR'],
     badge: 'Gestión completa',
-    icon: ShieldCheck,
   },
   {
     id: 'both',
@@ -63,16 +78,14 @@ const PRESETS: InvitePreset[] = [
     description: 'Combina la coordinación familiar con herramientas operativas de cuidado.',
     roles: ['CAREGIVER', 'FAMILY_COORDINATOR'],
     badge: 'Doble rol',
-    icon: UserCheck,
   },
   {
     id: 'elderly',
-    label: 'Adulto mayor',
+    label: 'Adulto sénior',
     description:
       'Invitación exclusiva para que la persona mayor consulte su medicación, tareas y visitas con su propia cuenta.',
     roles: ['ELDERLY'],
     badge: 'Solo consulta',
-    icon: UserPlus,
   },
 ];
 
@@ -109,6 +122,10 @@ function InviteMemberModalContent({
   onInvitationCreated,
   onClose,
 }: ContentProps) {
+  const theme = useRoleTheme();
+  const activeContext = useOptionalActiveElderly();
+  const isDualRole = Boolean(activeContext?.canCoordinate && activeContext?.canCaregive);
+
   const [inviteTab, setInviteTab] = useState<InviteTab>('qr');
   const [activeInvitation, setActiveInvitation] = useState<InvitationResponse | null>(
     initialInvitation,
@@ -150,35 +167,108 @@ function InviteMemberModalContent({
       ? `Invitación directa por correo para ${elderlyName}`
       : `Elige los permisos con los que se unirá a ${elderlyName}`;
 
+  function renderPresetBadgeIcon(presetId: InvitePreset['id']): ReactNode {
+    if (presetId === 'both') {
+      return (
+        // TODO(dual-role-gradient): provisional, revisar estilo final
+        <DualRoleGradientSurface
+          tone="soft"
+          borderRadius={radii.full}
+          className="items-center justify-center"
+          style={{
+            width: 42,
+            height: 42,
+            borderWidth: 1,
+            borderColor: palette.coordinator.border,
+          }}
+        >
+          <View style={{ position: 'relative', zIndex: 1 }}>
+            <UserCheck
+              size={20}
+              color={palette.coordinator.dark}
+              strokeWidth={iconStrokes.regular}
+            />
+          </View>
+        </DualRoleGradientSurface>
+      );
+    }
+
+    if (presetId === 'caregiver') {
+      return (
+        <View
+          style={{
+            width: 42,
+            height: 42,
+            borderRadius: 21,
+            backgroundColor: palette.caregiver.soft,
+          }}
+          className="items-center justify-center"
+        >
+          <CaregiverHandIcon size={20} color={palette.caregiver.dark} />
+        </View>
+      );
+    }
+
+    if (presetId === 'coordinator') {
+      return (
+        <View
+          style={{
+            width: 42,
+            height: 42,
+            borderRadius: 21,
+            backgroundColor: palette.coordinator.soft,
+          }}
+          className="items-center justify-center"
+        >
+          <Users size={20} color={palette.coordinator.dark} strokeWidth={iconStrokes.regular} />
+        </View>
+      );
+    }
+
+    return (
+      <IconBadge
+        size={42}
+        tone="brand"
+        icon={<CareCircleIcon size={20} color={theme.brand.dark} />}
+      />
+    );
+  }
+
   return (
     <BottomSheetModal
       visible
       onClose={onClose}
       dismissDisabled={busyPresetId !== null}
       dismissLabel="Cerrar ventana de invitación"
-      backdropColor="rgba(0, 0, 0, 0.5)"
       maxHeight="88%"
       keyboardAvoiding={false}
-      sheetStyle={{ paddingTop: 20 }}
+      sheetStyle={{ paddingTop: 14 }}
     >
-      <View className="mb-1 self-center h-1.5 w-12 rounded-full bg-slate-200" />
+      <View className="mb-3 h-1.5 w-12 self-center rounded-full bg-card-gray" />
 
-      <View className="mt-2 flex-row items-center justify-between gap-3">
-        <View className="flex-1 flex-row items-center gap-3">
-          <View className="h-11 w-11 items-center justify-center rounded-2xl bg-teal-50">
-            {activeInvitation ? (
-              <QrCode size={22} color="#0f766e" />
-            ) : inviteTab === 'email' ? (
-              <Mail size={22} color="#0f766e" />
-            ) : (
-              <UserPlus size={22} color="#0f766e" />
-            )}
-          </View>
-          <View className="flex-1">
-            <Text accessibilityRole="header" className="text-xl font-bold text-slate-900">
+      <View className="flex-row items-center justify-between gap-3">
+        <View className="min-w-0 flex-1 flex-row items-center gap-3">
+          <IconBadge
+            size={44}
+            tone="brand"
+            icon={
+              activeInvitation ? (
+                <QrCode size={21} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              ) : inviteTab === 'email' ? (
+                <Mail size={21} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              ) : (
+                <UserPlus size={21} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              )
+            }
+          />
+          <View className="min-w-0 flex-1">
+            <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
               {activeInvitation ? 'Invitación lista' : 'Invitar al círculo'}
-            </Text>
-            <Text className="mt-0.5 text-xs text-slate-500" numberOfLines={2}>
+            </AppText>
+            <Text
+              className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted"
+              numberOfLines={2}
+            >
               {headerSubtitle}
             </Text>
           </View>
@@ -189,233 +279,214 @@ function InviteMemberModalContent({
           accessibilityLabel="Cerrar"
           disabled={busyPresetId !== null}
           onPress={onClose}
-          className="h-10 w-10 items-center justify-center rounded-full bg-slate-100 active:bg-slate-200"
+          className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75 disabled:opacity-40"
         >
-          <X size={20} color="#475569" />
+          <X size={18} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
         </Pressable>
       </View>
 
       {!activeInvitation ? (
-        <View className="mt-4 flex-row rounded-2xl bg-slate-100 p-1">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: inviteTab === 'qr' }}
-            disabled={busyPresetId !== null}
-            onPress={() => {
-              setInviteTab('qr');
+        <View className="mt-4">
+          <SegmentedControl
+            options={INVITE_TABS}
+            value={inviteTab}
+            dualRole={isDualRole}
+            onChange={(nextTab) => {
+              if (busyPresetId !== null) return;
+              setInviteTab(nextTab);
               setError(null);
             }}
-            className={`min-h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-3 ${
-              inviteTab === 'qr' ? 'bg-white shadow-xs' : ''
-            }`}
-          >
-            <QrCode size={15} color={inviteTab === 'qr' ? '#0f766e' : '#64748b'} />
-            <Text
-              className={`text-xs font-bold ${
-                inviteTab === 'qr' ? 'text-teal-800' : 'text-slate-600'
-              }`}
-            >
-              QR / Código
-            </Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: inviteTab === 'email' }}
-            disabled={busyPresetId !== null}
-            onPress={() => {
-              setInviteTab('email');
-              setError(null);
-            }}
-            className={`min-h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-3 ${
-              inviteTab === 'email' ? 'bg-white shadow-xs' : ''
-            }`}
-          >
-            <Mail size={15} color={inviteTab === 'email' ? '#0f766e' : '#64748b'} />
-            <Text
-              className={`text-xs font-bold ${
-                inviteTab === 'email' ? 'text-teal-800' : 'text-slate-600'
-              }`}
-            >
-              Por correo
-            </Text>
-            <View className="rounded-full bg-amber-100 px-1.5 py-0.5">
-              <Text className="text-[9px] font-bold uppercase text-amber-800">Próx.</Text>
-            </View>
-          </Pressable>
+          />
         </View>
       ) : null}
 
       <ScrollView
         className="mt-4"
-        contentContainerClassName="gap-3.5 pb-2"
+        contentContainerClassName="gap-3 pb-2"
         showsVerticalScrollIndicator={false}
       >
         {activeInvitation ? (
           <>
-            <View className="items-center rounded-3xl border border-teal-200 bg-teal-50/50 p-5">
-              <View className="flex-row items-center gap-1.5 rounded-full bg-teal-700 px-3 py-1">
-                <Check size={13} color="#ffffff" strokeWidth={2.5} />
-                <Text className="text-xs font-bold text-white">
+            <Card variant="soft" className="items-center p-5">
+              <View className="flex-row items-center gap-1.5 rounded-pill bg-brand-dark px-3.5 py-1">
+                <Check size={13} color={theme.brand.onPrimary} strokeWidth={2.5} />
+                <Text className="font-sans-semibold text-[12px] text-white">
                   {CareMembership.formatRolesLabel(activeInvitation.roles)}
                 </Text>
               </View>
 
-              <View className="mt-4 items-center justify-center rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
+              <View className="mt-4 items-center justify-center rounded-card border-[1.5px] border-brand-border bg-surface p-3.5">
                 <QrCodeSvg value={buildInvitationQrPayload(activeInvitation.code)} size={184} />
               </View>
 
-              <Text className="mt-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <Text className="mt-3.5 font-sans-semibold text-[11px] uppercase tracking-wider text-ink-muted">
                 Código manual temporal
               </Text>
 
-              <View className="mt-1.5 w-full items-center justify-center rounded-2xl border border-teal-200 bg-white px-4 py-3">
+              <View className="mt-1.5 w-full items-center justify-center rounded-compact border-[1.5px] border-brand-border bg-surface px-4 py-3">
                 <Text
                   selectable
-                  className="text-center font-mono text-3xl font-extrabold tracking-[0.25em] text-teal-950"
+                  className="text-center font-mono text-[28px] font-bold tracking-[0.25em] text-brand-dark"
                 >
                   {activeInvitation.code}
                 </Text>
               </View>
 
               <View className="mt-3 flex-row items-center gap-1.5">
-                <Clock3 size={14} color="#0f766e" />
-                <Text className="text-xs font-medium text-teal-900">
+                <Clock3 size={14} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+                <Text className="font-sans-medium text-[12px] text-brand-dark">
                   {formatExpirationLabel(activeInvitation.expiresAt)}
                 </Text>
               </View>
-            </View>
+            </Card>
 
-            <Pressable
-              accessibilityRole="button"
+            <Button
+              label="Compartir código"
               accessibilityLabel="Compartir código de invitación"
+              variant="primary"
+              size="lg"
+              fullWidth
+              leftIcon={
+                <Share2 size={18} color={theme.brand.onPrimary} strokeWidth={iconStrokes.regular} />
+              }
               onPress={() => {
                 void handleShare(activeInvitation);
               }}
-              className="min-h-12 flex-row items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 py-3.5 active:bg-teal-800"
-            >
-              <Share2 size={18} color="#ffffff" />
-              <Text className="text-base font-bold text-white">Compartir código</Text>
-            </Pressable>
+            />
 
             {!isViewingExisting ? (
-              <Pressable
-                accessibilityRole="button"
+              <Button
+                label="Generar otra invitación"
                 accessibilityLabel="Generar otra invitación distinta"
+                variant="outline"
+                size="md"
+                fullWidth
                 onPress={() => {
                   setActiveInvitation(null);
                   setError(null);
                 }}
-                className="min-h-11 flex-row items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-2.5 active:bg-slate-100"
-              >
-                <Text className="text-sm font-semibold text-slate-700">
-                  Generar otra invitación
-                </Text>
-              </Pressable>
+              />
             ) : null}
           </>
         ) : inviteTab === 'qr' ? (
           <>
             {PRESETS.map((preset) => {
-              const Icon = preset.icon;
               const isBusy = busyPresetId === preset.id;
               const isDisabled = busyPresetId !== null;
 
               return (
-                <Pressable
+                <Card
                   key={preset.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Generar invitación para ${preset.label}`}
+                  variant="outlined"
                   disabled={isDisabled}
+                  accessibilityLabel={`Generar invitación para ${preset.label}`}
                   onPress={() => {
                     void handleGenerate(preset);
                   }}
-                  className="rounded-2xl border border-slate-200 bg-white p-4 active:bg-slate-50 disabled:opacity-60"
+                  className="rounded-card p-3.5 disabled:opacity-60"
                 >
-                  <View className="flex-row items-start justify-between gap-3">
-                    <View className="flex-1 flex-row items-start gap-3">
-                      <View className="h-11 w-11 items-center justify-center rounded-2xl border border-teal-100 bg-teal-50">
-                        <Icon size={20} color="#0f766e" />
-                      </View>
-                      <View className="flex-1">
-                        <View className="flex-row flex-wrap items-center gap-2">
-                          <Text className="text-base font-bold text-slate-900">{preset.label}</Text>
-                          <View className="rounded-full bg-teal-50 px-2 py-0.5">
-                            <Text className="text-[10px] font-bold uppercase tracking-wide text-teal-800">
-                              {preset.badge}
-                            </Text>
-                          </View>
+                  <View className="flex-row items-center justify-between gap-3">
+                    <View className="min-w-0 flex-1 flex-row items-start gap-3">
+                      {renderPresetBadgeIcon(preset.id)}
+                      <View className="min-w-0 flex-1">
+                        <View className="flex-row flex-wrap items-center gap-1.5">
+                          <Text className="font-sans-medium text-[15px] leading-[20px] text-ink">
+                            {preset.label}
+                          </Text>
+                          <Badge
+                            label={preset.badge}
+                            tone={preset.id === 'both' ? 'warning' : 'brand'}
+                            className="px-2 py-0.5"
+                            textClassName="text-[10px]"
+                          />
                         </View>
-                        <Text className="mt-1 text-xs leading-5 text-slate-500">
+                        <Text className="mt-1 font-sans text-[12px] leading-[17px] text-ink-muted">
                           {preset.description}
                         </Text>
                       </View>
                     </View>
 
-                    <View className="min-w-[78px] items-center justify-center rounded-xl border border-teal-200 bg-teal-50 px-3 py-2">
+                    <View className="min-w-[74px] items-center justify-center rounded-pill bg-brand-border px-3 py-1.5">
                       {isBusy ? (
-                        <ActivityIndicator size="small" color="#0f766e" />
+                        <ActivityIndicator size="small" color={theme.brand.dark} />
                       ) : (
-                        <Text className="text-xs font-bold text-teal-800">Generar</Text>
+                        <Text className="font-sans-semibold text-[12px] text-brand-dark">
+                          Generar
+                        </Text>
                       )}
                     </View>
                   </View>
-                </Pressable>
+                </Card>
               );
             })}
 
             {error ? (
-              <View className="flex-row items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3.5">
-                <AlertCircle size={18} color="#e11d48" />
-                <Text className="flex-1 text-sm font-medium text-rose-700">{error}</Text>
+              <View
+                accessibilityRole="alert"
+                className="flex-row items-center gap-2.5 rounded-compact border border-red-200 bg-red-50 p-3.5"
+              >
+                <AlertCircle
+                  size={18}
+                  color={theme.status.danger}
+                  strokeWidth={iconStrokes.regular}
+                />
+                <Text className="flex-1 font-sans-medium text-[13px] leading-[18px] text-red-700">
+                  {error}
+                </Text>
               </View>
             ) : null}
           </>
         ) : (
-          <View className="gap-4 rounded-3xl border border-dashed border-slate-300 bg-slate-50/80 p-5">
+          <Card variant="muted" className="gap-4 p-5">
             <View className="items-center gap-2">
-              <View className="h-12 w-12 items-center justify-center rounded-2xl bg-amber-100">
-                <Mail size={22} color="#b45309" />
-              </View>
-              <View className="rounded-full bg-amber-100 px-2.5 py-0.5">
-                <Text className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
-                  Próximamente
-                </Text>
-              </View>
-              <Text className="text-center text-base font-bold text-slate-900">
+              <IconBadge
+                size={48}
+                tone="warning"
+                icon={
+                  <Mail size={22} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
+                }
+              />
+              <Badge label="Próximamente" tone="warning" className="self-center" />
+              <AppText
+                variant="subtitle"
+                tone="brandDark"
+                accessibilityRole="header"
+                className="text-center"
+              >
                 Invitación directa de usuarios
-              </Text>
-              <Text className="text-center text-xs leading-5 text-slate-500">
+              </AppText>
+              <Text className="text-center font-sans text-[13px] leading-[19px] text-ink-muted">
                 Desde aquí podrás enviar invitaciones directamente a familiares y cuidadores sin
                 necesidad de compartir un código manual.
               </Text>
             </View>
 
-            <View className="gap-2 opacity-60">
-              <Text className="text-xs font-bold uppercase tracking-wider text-slate-500">
+            <View className="gap-1.5 opacity-60">
+              <Text className="font-sans-semibold text-[11px] uppercase tracking-wider text-ink-muted">
                 Correo electrónico
               </Text>
-              <View className="flex-row items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
-                <Mail size={16} color="#94a3b8" />
+              <View className="flex-row items-center gap-2.5 rounded-compact border border-brand-border bg-surface px-3.5 py-2.5">
+                <Mail size={16} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
                 <TextInput
                   editable={false}
                   placeholder="nombre@ejemplo.com"
-                  placeholderTextColor="#94a3b8"
-                  className="flex-1 py-0.5 text-sm text-slate-400"
+                  placeholderTextColor={theme.neutral.muted}
+                  className="flex-1 py-0.5 font-sans text-[14px] text-ink-muted"
                 />
               </View>
             </View>
 
-            <Pressable
+            <Button
+              label="Enviar invitación"
+              variant="brand"
+              size="md"
+              fullWidth
               disabled
-              accessibilityRole="button"
-              accessibilityState={{ disabled: true }}
-              className="min-h-11 flex-row items-center justify-center gap-2 rounded-2xl bg-slate-200 px-4 py-3"
-            >
-              <Send size={16} color="#94a3b8" />
-              <Text className="text-sm font-bold text-slate-500">Enviar invitación</Text>
-            </Pressable>
-          </View>
+              leftIcon={
+                <Send size={15} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              }
+            />
+          </Card>
         )}
       </ScrollView>
     </BottomSheetModal>

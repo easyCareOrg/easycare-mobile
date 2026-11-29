@@ -1,26 +1,40 @@
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
-import {
-  AlertCircle,
-  ArrowRight,
-  Check,
-  HeartHandshake,
-  Info,
-  ShieldCheck,
-  UserCheck,
-} from 'lucide-react-native';
-import {
-  goBackInOnboarding,
-  OnboardingHeader,
-  OnboardingScreenShell,
-} from '@/components/onboarding';
+import { AlertCircle, ArrowRight, Check } from 'lucide-react-native';
 import { createCircle, isApiError } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
+import {
+  AppSwitch,
+  Badge,
+  Button,
+  Card,
+  CaregiverHandIcon,
+  CoCoordinatorShieldIcon,
+  DualRoleGradientSurface,
+  IconBadge,
+  NoticeBanner,
+} from '@/components/ds';
+import { OnboardingHeader, OnboardingScreenShell } from '@/components/onboarding';
+import { ColdStartNotice } from '@/components/ui/ColdStartNotice';
 import { authUserFromAuthResponse, useOnboardingWizard } from '@/context/OnboardingWizardContext';
+import { iconStrokes, palette, radii, useRoleTheme } from '@/theme';
+
+const COORDINATOR_CAPABILITIES = [
+  'Pautas y rutinas',
+  'Invitar cuidadores',
+  'Avisos de emergencia',
+] as const;
+
+const CAREGIVER_CAPABILITIES = [
+  'Registro de turnos',
+  'Bitácora operativa diaria',
+  'Check de medicación',
+] as const;
 
 export default function MyRoleScreen() {
   const router = useRouter();
+  const theme = useRoleTheme();
   const { updateAuthenticatedUser } = useAuth();
   const { draft, setPendingCircle } = useOnboardingWizard();
   const [alsoCaregiver, setAlsoCaregiver] = useState(false);
@@ -72,6 +86,94 @@ export default function MyRoleScreen() {
     }
   }
 
+  const toggleCardContent = (
+    <View style={{ position: 'relative', zIndex: 1 }} className="gap-3.5 p-5">
+      <View className="flex-row items-start justify-between gap-3">
+        <View className="min-w-0 flex-1 flex-row items-start gap-3">
+          <View
+            className={[
+              'h-10 w-10 shrink-0 items-center justify-center rounded-full',
+              alsoCaregiver ? 'bg-surface' : 'bg-card-gray',
+            ].join(' ')}
+          >
+            <CaregiverHandIcon
+              size={20}
+              color={alsoCaregiver ? palette.caregiver.dark : theme.neutral.muted}
+            />
+          </View>
+          <View className="min-w-0 flex-1">
+            <Text className="font-sans-medium text-[16px] leading-[22px] text-ink">
+              ¿También cuidas en persona?
+            </Text>
+            <Text className="mt-1 font-sans text-[13px] leading-[19px] text-ink-muted">
+              {personName
+                ? `Actívalo si vas a acudir presencialmente a asistir a ${personName} y registrar tareas diarias.`
+                : 'Actívalo si vas a acudir presencialmente a asistir y registrar tareas diarias.'}
+            </Text>
+          </View>
+        </View>
+
+        <View className="shrink-0 items-end gap-1.5">
+          {alsoCaregiver ? (
+            <View className="rounded-pill bg-caregiver-border/70 px-2.5 py-0.5">
+              <Text className="font-sans-semibold text-[11px] text-caregiver-dark">Doble rol</Text>
+            </View>
+          ) : (
+            <Badge
+              label="Opcional"
+              tone="neutral"
+              className="px-2.5 py-0.5"
+              textClassName="text-[11px]"
+            />
+          )}
+          <View pointerEvents="none">
+            <AppSwitch
+              value={alsoCaregiver}
+              onValueChange={setAlsoCaregiver}
+              activeTrackColor={palette.caregiver.dark}
+            />
+          </View>
+        </View>
+      </View>
+
+      {/* Persistent capability chips (no height shift on toggle) */}
+      <View
+        className={[
+          'flex-row flex-wrap gap-2 border-t pt-3',
+          alsoCaregiver ? 'border-caregiver-border/60' : 'border-brand-border/40',
+        ].join(' ')}
+      >
+        {CAREGIVER_CAPABILITIES.map((label) => (
+          <View
+            key={label}
+            className={[
+              'flex-row items-center gap-1.5 rounded-pill border px-3 py-1',
+              alsoCaregiver
+                ? 'border-caregiver-border bg-surface/90'
+                : 'border-brand-border/60 bg-card-gray/60',
+            ].join(' ')}
+          >
+            <Check
+              size={12}
+              color={alsoCaregiver ? palette.caregiver.dark : theme.neutral.muted}
+              strokeWidth={2.5}
+            />
+            <Text
+              className={[
+                'text-[12px]',
+                alsoCaregiver
+                  ? 'font-sans-semibold text-caregiver-dark'
+                  : 'font-sans-medium text-ink-muted',
+              ].join(' ')}
+            >
+              {label}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+
   return (
     <OnboardingScreenShell
       header={
@@ -79,7 +181,6 @@ export default function MyRoleScreen() {
           step={3}
           totalSteps={4}
           backDisabled={submitting}
-          icon={UserCheck}
           title="Tu rol en el círculo"
           subtitle={
             personName
@@ -89,220 +190,143 @@ export default function MyRoleScreen() {
         />
       }
       footer={
-        <View className="gap-3">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Crear Círculo de Cuidado"
+        <View className="gap-2.5">
+          {alsoCaregiver ? (
+            // TODO(dual-role-gradient): provisional, revisar estilo final
+            <DualRoleGradientSurface
+              tone="soft"
+              borderRadius={radii.pill}
+              style={{
+                alignSelf: 'center',
+                borderWidth: 1,
+                borderColor: palette.caregiver.border,
+              }}
+            >
+              <View
+                style={{ position: 'relative', zIndex: 1 }}
+                className="flex-row items-center gap-1.5 px-3.5 py-1"
+              >
+                <Text className="font-sans-medium text-[12px] text-coordinator-dark">
+                  Coordinador
+                </Text>
+                <Text className="font-sans-medium text-[12px] text-ink-muted">+</Text>
+                <Text className="font-sans-medium text-[12px] text-caregiver-dark">Cuidador</Text>
+                <Text className="font-sans text-[12px] text-ink-muted">· Siguiente: Invitar</Text>
+              </View>
+            </DualRoleGradientSurface>
+          ) : null}
+
+          <Button
+            variant="primary"
+            size="lg"
+            fullWidth
+            loading={submitting}
             disabled={submitting}
+            label={submitting ? 'Creando círculo…' : 'Crear Círculo de Cuidado'}
+            accessibilityLabel="Crear Círculo de Cuidado"
+            rightIcon={
+              <ArrowRight
+                size={18}
+                color={theme.brand.onPrimary}
+                strokeWidth={iconStrokes.regular}
+              />
+            }
             onPress={() => {
               void handleCreateCircle();
             }}
-            style={({ pressed }) => [
-              { transform: [{ scale: pressed && !submitting ? 0.985 : 1 }] },
-            ]}
-            className="flex-row items-center justify-between rounded-2xl bg-teal-700 px-5 py-3.5 shadow-sm shadow-teal-700/25 disabled:opacity-60"
-          >
-            <View>
-              <Text className="text-base font-bold text-white">
-                {submitting ? 'Creando círculo…' : 'Crear Círculo de Cuidado'}
-              </Text>
-              <Text className="text-xs text-teal-100/90">
-                {submitting
-                  ? 'Guardando configuración'
-                  : alsoCaregiver
-                    ? 'Coordinador + Cuidador · Siguiente: Invitar'
-                    : 'Coordinador Familiar · Siguiente: Invitar'}
-              </Text>
-            </View>
-            <View className="h-8 w-8 items-center justify-center rounded-full bg-white/20">
-              {submitting ? (
-                <ActivityIndicator size="small" color="#ffffff" />
-              ) : (
-                <ArrowRight size={16} color="#ffffff" strokeWidth={2.5} />
-              )}
-            </View>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Volver al paso anterior"
-            disabled={submitting}
-            onPress={() => goBackInOnboarding(router)}
-            style={({ pressed }) => [
-              { transform: [{ scale: pressed && !submitting ? 0.985 : 1 }] },
-            ]}
-            className="flex-row items-center justify-center rounded-2xl border border-slate-200 bg-white py-3 disabled:opacity-50"
-          >
-            <Text className="text-sm font-semibold text-slate-600">Volver</Text>
-          </Pressable>
+          />
         </View>
       }
     >
-      <View className="w-full gap-3.5">
-        {/* Primary Role Card: Coordinador Familiar */}
-        <View className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-          <View className="flex-row items-center justify-between">
-            <View className="flex-1 flex-row items-center gap-3 pr-2">
-              <View className="h-11 w-11 items-center justify-center rounded-2xl border border-teal-100 bg-teal-50">
-                <ShieldCheck size={22} color="#0f766e" />
-              </View>
-              <View className="flex-1">
-                <Text className="text-base font-bold text-slate-900">Coordinador Familiar</Text>
-                <Text className="text-xs font-semibold text-teal-700">
+      <View className="w-full gap-4">
+        {/* Primary Role Card: Coordinador Familiar (Coordinator blue soft card) */}
+        <Card variant="soft" className="gap-3.5 p-5">
+          <View className="flex-row items-center justify-between gap-2">
+            <View className="min-w-0 flex-1 flex-row items-center gap-3">
+              <IconBadge
+                size={40}
+                tone="brand"
+                className="bg-surface"
+                icon={<CoCoordinatorShieldIcon size={20} color={theme.brand.dark} />}
+              />
+              <View className="min-w-0 flex-1">
+                <Text className="font-sans-medium text-[16px] leading-[22px] text-ink">
+                  Coordinador Familiar
+                </Text>
+                <Text className="font-sans-medium text-[12px] leading-[16px] text-brand-dark">
                   Rol principal del creador
                 </Text>
               </View>
             </View>
-            <View className="rounded-full border border-teal-200/80 bg-teal-50 px-2.5 py-1">
-              <Text className="text-[11px] font-bold text-teal-800">Asignado</Text>
-            </View>
+            <Badge
+              label="Asignado"
+              tone="brand"
+              className="bg-surface px-2.5 py-0.5"
+              textClassName="text-[11px]"
+            />
           </View>
 
-          <Text className="mt-2.5 text-sm leading-relaxed text-slate-600">
+          <Text className="font-sans text-[13px] leading-[19px] text-ink">
             {personName
               ? `Supervisarás la asistencia de ${personName}, gestionarás las pautas médicas y coordinarás al equipo.`
               : 'Supervisarás toda la asistencia, gestionarás las pautas médicas y coordinarás al equipo de cuidado.'}
           </Text>
 
-          {/* Capabilities chips */}
-          <View className="mt-3.5 flex-row flex-wrap gap-1.5 border-t border-slate-100 pt-3">
-            <View className="flex-row items-center gap-1.5 rounded-xl border border-teal-100 bg-teal-50/70 px-2.5 py-1.5">
-              <Check size={12} color="#0f766e" strokeWidth={2.5} />
-              <Text className="text-xs font-medium text-teal-900">Pautas y rutinas</Text>
-            </View>
-            <View className="flex-row items-center gap-1.5 rounded-xl border border-teal-100 bg-teal-50/70 px-2.5 py-1.5">
-              <Check size={12} color="#0f766e" strokeWidth={2.5} />
-              <Text className="text-xs font-medium text-teal-900">Invitar cuidadores</Text>
-            </View>
-            <View className="flex-row items-center gap-1.5 rounded-xl border border-teal-100 bg-teal-50/70 px-2.5 py-1.5">
-              <Check size={12} color="#0f766e" strokeWidth={2.5} />
-              <Text className="text-xs font-medium text-teal-900">Avisos de emergencia</Text>
-            </View>
+          <View className="flex-row flex-wrap gap-2 border-t border-brand-border/50 pt-3">
+            {COORDINATOR_CAPABILITIES.map((label) => (
+              <View
+                key={label}
+                className="flex-row items-center gap-1.5 rounded-pill border border-brand-border bg-surface px-3 py-1"
+              >
+                <Check size={12} color={theme.brand.dark} strokeWidth={2.5} />
+                <Text className="font-sans-medium text-[12px] text-brand-dark">{label}</Text>
+              </View>
+            ))}
           </View>
-        </View>
+        </Card>
 
-        {/* Interactive Toggle Card: Cuidador presencial */}
+        {/* Interactive Toggle Card: Additive Caregiver role */}
         <Pressable
           accessibilityRole="switch"
           accessibilityState={{ checked: alsoCaregiver }}
           accessibilityLabel="¿También realizas turnos de cuidado presencial?"
+          disabled={submitting}
           onPress={() => setAlsoCaregiver((prev) => !prev)}
-          style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
-          className={`rounded-3xl border-2 bg-white p-5 shadow-sm ${
-            alsoCaregiver ? 'border-teal-700' : 'border-slate-200'
-          }`}
+          style={({ pressed }) => [{ transform: [{ scale: pressed && !submitting ? 0.985 : 1 }] }]}
+          className="disabled:opacity-60"
         >
-          <View className="flex-row items-start justify-between gap-3">
-            <View className="flex-1 flex-row items-start gap-3">
-              <View
-                className={`h-11 w-11 items-center justify-center rounded-2xl border ${
-                  alsoCaregiver ? 'border-teal-200 bg-teal-50' : 'border-slate-200 bg-slate-50'
-                }`}
-              >
-                <HeartHandshake size={22} color={alsoCaregiver ? '#0f766e' : '#64748b'} />
-              </View>
-              <View className="flex-1 pr-1">
-                <Text className="text-base font-bold text-slate-900">
-                  ¿También cuidas en persona?
-                </Text>
-                <Text className="mt-1 text-sm leading-relaxed text-slate-500">
-                  {personName
-                    ? `Actívalo si vas a acudir presencialmente a asistir a ${personName} y registrar tareas diarias.`
-                    : 'Actívalo si vas a acudir presencialmente a asistir y registrar tareas diarias.'}
-                </Text>
-              </View>
-            </View>
-
-            <View className="items-end gap-1.5">
-              <View
-                className={`rounded-full border px-2 py-0.5 ${
-                  alsoCaregiver ? 'border-teal-200 bg-teal-50' : 'border-slate-200 bg-slate-100'
-                }`}
-              >
-                <Text
-                  className={`text-[10px] font-bold uppercase tracking-wider ${
-                    alsoCaregiver ? 'text-teal-800' : 'text-slate-500'
-                  }`}
-                >
-                  {alsoCaregiver ? 'Activo' : 'Opcional'}
-                </Text>
-              </View>
-              <View pointerEvents="none">
-                <Switch
-                  value={alsoCaregiver}
-                  onValueChange={setAlsoCaregiver}
-                  trackColor={{ false: '#cbd5e1', true: '#0f766e' }}
-                  thumbColor={alsoCaregiver ? '#ffffff' : '#f8fafc'}
-                  ios_backgroundColor="#cbd5e1"
-                />
-              </View>
-            </View>
-          </View>
-
-          {/* Persistent feature chips - zero height shift */}
-          <View className="mt-3.5 flex-row flex-wrap gap-1.5 border-t border-slate-100 pt-3">
-            <View
-              className={`flex-row items-center gap-1.5 rounded-xl border px-2.5 py-1.5 ${
-                alsoCaregiver ? 'border-teal-200 bg-teal-50' : 'border-slate-200 bg-slate-50'
-              }`}
+          {alsoCaregiver ? (
+            // TODO(dual-role-gradient): provisional, revisar estilo final
+            <DualRoleGradientSurface
+              tone="soft"
+              borderRadius={radii.outlined}
+              style={{ borderWidth: 1.5, borderColor: palette.caregiver.border }}
             >
-              <Check size={12} color={alsoCaregiver ? '#0f766e' : '#94a3b8'} strokeWidth={2.5} />
-              <Text
-                className={`text-xs font-medium ${
-                  alsoCaregiver ? 'font-semibold text-teal-900' : 'text-slate-600'
-                }`}
-              >
-                Registro de turnos
-              </Text>
+              {toggleCardContent}
+            </DualRoleGradientSurface>
+          ) : (
+            <View className="rounded-outlined border-[1.5px] border-brand-border bg-surface">
+              {toggleCardContent}
             </View>
-
-            <View
-              className={`flex-row items-center gap-1.5 rounded-xl border px-2.5 py-1.5 ${
-                alsoCaregiver ? 'border-teal-200 bg-teal-50' : 'border-slate-200 bg-slate-50'
-              }`}
-            >
-              <Check size={12} color={alsoCaregiver ? '#0f766e' : '#94a3b8'} strokeWidth={2.5} />
-              <Text
-                className={`text-xs font-medium ${
-                  alsoCaregiver ? 'font-semibold text-teal-900' : 'text-slate-600'
-                }`}
-              >
-                Bitácora operativa diaria
-              </Text>
-            </View>
-
-            <View
-              className={`flex-row items-center gap-1.5 rounded-xl border px-2.5 py-1.5 ${
-                alsoCaregiver ? 'border-teal-200 bg-teal-50' : 'border-slate-200 bg-slate-50'
-              }`}
-            >
-              <Check size={12} color={alsoCaregiver ? '#0f766e' : '#94a3b8'} strokeWidth={2.5} />
-              <Text
-                className={`text-xs font-medium ${
-                  alsoCaregiver ? 'font-semibold text-teal-900' : 'text-slate-600'
-                }`}
-              >
-                Check de medicación
-              </Text>
-            </View>
-          </View>
+          )}
         </Pressable>
 
-        {/* Helpful Context Micro-copy */}
-        <View className="flex-row items-start gap-2.5 rounded-2xl border border-teal-100/80 bg-teal-50/60 p-3.5">
-          <Info size={16} color="#0f766e" style={{ marginTop: 1 }} />
-          <Text className="flex-1 text-xs leading-relaxed text-teal-900">
-            En el siguiente paso podrás invitar a otros familiares o cuidadores profesionales.
-            Siempre podrás reajustar los roles desde los ajustes del círculo.
-          </Text>
-        </View>
+        <NoticeBanner message="En el siguiente paso podrás invitar a otros familiares o cuidadores. Siempre podrás reajustar los roles desde los ajustes del círculo." />
 
-        {error && (
-          <View className="flex-row items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3.5">
-            <AlertCircle size={18} color="#e11d48" />
-            <Text className="flex-1 text-sm font-medium text-rose-700">{error}</Text>
+        <ColdStartNotice activeAction={submitting} />
+
+        {error ? (
+          <View
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+            className="flex-row items-center gap-2.5 rounded-compact border border-red-200 bg-red-50 p-3.5"
+          >
+            <AlertCircle size={18} color={theme.status.danger} strokeWidth={iconStrokes.regular} />
+            <Text className="flex-1 font-sans-medium text-[13px] leading-[18px] text-red-700">
+              {error}
+            </Text>
           </View>
-        )}
+        ) : null}
       </View>
     </OnboardingScreenShell>
   );

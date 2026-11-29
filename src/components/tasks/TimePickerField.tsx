@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Platform, Pressable, Text, TextInput, View } from 'react-native';
 import type { DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { Clock } from 'lucide-react-native';
+import { iconStrokes, useRoleTheme } from '@/theme';
 import { dateToTime, timeToDate } from '@/utils/time';
 
 type PickerModule = typeof import('@react-native-community/datetimepicker');
@@ -29,20 +30,21 @@ interface TimePickerFieldProps {
 
 /** Native time picker on Android/iOS; plain "HH:mm" input on web or when the native module is missing. */
 export function TimePickerField({ value, onChange }: TimePickerFieldProps) {
+  const theme = useRoleTheme();
   const [isIosPickerOpen, setIosPickerOpen] = useState(false);
 
   if (!picker) {
     return (
-      <View className="flex-row items-center justify-between rounded-xl border border-slate-200 px-3">
+      <View className="min-h-[48px] flex-row items-center justify-between rounded-compact border-[1.5px] border-brand-border bg-surface px-3.5">
         <TextInput
-          className="flex-1 py-3 text-base text-slate-900"
+          className="flex-1 py-2.5 font-sans text-[15px] text-ink"
           maxLength={5}
           onChangeText={onChange}
           placeholder="HH:mm"
-          placeholderTextColor="#94a3b8"
+          placeholderTextColor={theme.neutral.muted}
           value={value}
         />
-        <Clock color="#0f172a" size={16} />
+        <Clock color={theme.brand.dark} size={16} strokeWidth={iconStrokes.regular} />
       </View>
     );
   }
@@ -71,11 +73,11 @@ export function TimePickerField({ value, onChange }: TimePickerFieldProps) {
   return (
     <View>
       <Pressable
-        className="flex-row items-center justify-between rounded-xl border border-slate-200 px-3 py-3"
+        className="min-h-[48px] flex-row items-center justify-between rounded-compact border-[1.5px] border-brand-border bg-surface px-3.5 py-2.5 active:bg-brand-soft/40"
         onPress={open}
       >
-        <Text className="text-base text-slate-900">{value}</Text>
-        <Clock color="#0f172a" size={16} />
+        <Text className="font-sans text-[15px] text-ink">{value}</Text>
+        <Clock color={theme.brand.dark} size={16} strokeWidth={iconStrokes.regular} />
       </Pressable>
 
       {Platform.OS === 'ios' && isIosPickerOpen ? (

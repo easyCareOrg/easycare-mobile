@@ -1,8 +1,7 @@
-import { nativeUi } from '@/constants/theme';
-import { SyncStatusBadge } from '@/components/SyncStatusBadge';
+import { Pressable, Text, View } from 'react-native';
+import { Activity, Mic, TriangleAlert } from 'lucide-react-native';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { X, ChevronRight, Activity, AlertTriangle, Mic } from 'lucide-react-native';
+import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 
 interface NewEntryModalProps {
   visible: boolean;
@@ -12,6 +11,10 @@ interface NewEntryModalProps {
   onSelectTurnover?: () => void;
 }
 
+/**
+ * Caregiver entry-type picker sheet matching Figma `Bitácora CUIDADOR DEF`
+ * (`AÑADIR OPCION BITACORA`, node 496:5484).
+ */
 export default function NewEntryModal({
   visible,
   onClose,
@@ -19,164 +22,91 @@ export default function NewEntryModal({
   onSelectIncident,
   onSelectTurnover,
 }: NewEntryModalProps) {
+  const theme = useRoleTheme();
+  const backdropColor =
+    theme.variant === 'caregiver' ? 'rgba(139, 111, 160, 0.72)' : 'rgba(49, 49, 49, 0.45)';
+
   return (
     <BottomSheetModal
       visible={visible}
       onClose={onClose}
-      backdropColor="rgba(0, 0, 0, 0.45)"
+      backdropColor={backdropColor}
       keyboardAvoiding={false}
-      sheetStyle={{ paddingTop: 12 }}
+      sheetStyle={{
+        backgroundColor: theme.neutral.surface,
+        borderTopLeftRadius: 30,
+        borderTopRightRadius: 30,
+        paddingTop: 12,
+        paddingHorizontal: 24,
+      }}
     >
-      {/* Sheet handle bar */}
-      <View style={styles.handle} />
+      {/* Top drag handle */}
+      <View className="mb-6 h-[7px] w-[46px] self-center rounded-full bg-check-border/35" />
 
-      {/* Title row */}
-      <View style={styles.headerRow}>
-        <Text style={[styles.title, { flex: 1, marginRight: 8 }]} numberOfLines={2}>
-          Nueva entrada
-        </Text>
-        <View className="shrink-0 flex-row items-center gap-1">
-          <SyncStatusBadge variant="compact" />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Cerrar modal"
-            style={styles.closeButton}
-            onPress={onClose}
-          >
-            <X size={18} color="#64748b" />
-          </Pressable>
-        </View>
+      <View className="pb-2">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Registrar constante"
+          onPress={() => {
+            onClose();
+            onSelectVitalSign();
+          }}
+          className="min-h-[60px] flex-row items-center gap-4 px-3 py-3 active:opacity-70"
+        >
+          <View className="w-7 items-center justify-center">
+            <Activity
+              size={iconSizes.md}
+              color={theme.brand.dark}
+              strokeWidth={iconStrokes.regular}
+            />
+          </View>
+          <Text className="flex-1 font-sans-medium text-[18px] leading-[24px] text-ink">
+            Registrar constante
+          </Text>
+        </Pressable>
+
+        <View className="my-1 h-px w-[84%] self-center bg-brand-border/60" />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Reportar incidencia"
+          onPress={() => {
+            onClose();
+            onSelectIncident();
+          }}
+          className="min-h-[60px] flex-row items-center gap-4 px-3 py-3 active:opacity-70"
+        >
+          <View className="w-7 items-center justify-center">
+            <TriangleAlert
+              size={iconSizes.md}
+              color={theme.brand.dark}
+              strokeWidth={iconStrokes.regular}
+            />
+          </View>
+          <Text className="flex-1 font-sans-medium text-[18px] leading-[24px] text-ink">
+            Reportar incidencia
+          </Text>
+        </Pressable>
+
+        <View className="my-1 h-px w-[84%] self-center bg-brand-border/60" />
+
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Hacer un audio"
+          onPress={() => {
+            onClose();
+            onSelectTurnover?.();
+          }}
+          className="min-h-[60px] flex-row items-center gap-4 px-3 py-3 active:opacity-70"
+        >
+          <View className="w-7 items-center justify-center">
+            <Mic size={iconSizes.md} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+          </View>
+          <Text className="flex-1 font-sans-medium text-[18px] leading-[24px] text-ink">
+            Hacer un audio
+          </Text>
+        </Pressable>
       </View>
-
-      {/* Option 1: Registrar constante vital */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Registrar constante vital"
-        style={styles.optionVital}
-        onPress={() => {
-          onClose();
-          onSelectVitalSign();
-        }}
-      >
-        <View style={styles.iconContainerVital}>
-          <Activity size={20} color="#0284c7" strokeWidth={2.4} />
-        </View>
-        <Text style={styles.optionText}>Registrar constante vital</Text>
-        <ChevronRight size={20} color="#0284c7" />
-      </Pressable>
-
-      {/* Option 2: Reportar incidencia */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Reportar incidencia"
-        style={styles.optionIncident}
-        onPress={() => {
-          onClose();
-          onSelectIncident();
-        }}
-      >
-        <View style={styles.iconContainerIncident}>
-          <AlertTriangle size={20} color="#f43f5e" />
-        </View>
-        <Text style={styles.optionText}>Reportar incidencia</Text>
-        <ChevronRight size={20} color="#f43f5e" />
-      </Pressable>
-
-      {/* Option 3: Traspaso de turno */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Traspaso de turno (audio)"
-        style={styles.optionTurnover}
-        onPress={() => {
-          onClose();
-          onSelectTurnover?.();
-        }}
-      >
-        <View style={styles.iconContainerTurnover}>
-          <Mic size={20} color="#8b5cf6" />
-        </View>
-        <Text style={styles.optionText}>Traspaso de turno (audio)</Text>
-        <ChevronRight size={20} color="#8b5cf6" />
-      </Pressable>
     </BottomSheetModal>
   );
 }
-
-const styles = StyleSheet.create({
-  handle: {
-    ...nativeUi.sheetHandle,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 20,
-  },
-  title: {
-    ...nativeUi.sheetTitle,
-  },
-  closeButton: {
-    ...nativeUi.closeButton,
-  },
-  optionVital: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#e0f2fe',
-    backgroundColor: '#f0f9ff',
-    padding: 16,
-    marginBottom: 12,
-  },
-  iconContainerVital: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: '#e0f2fe',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  optionIncident: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#ffe4e6',
-    backgroundColor: '#fff1f2',
-    padding: 16,
-    marginBottom: 12,
-  },
-  iconContainerIncident: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: '#ffe4e6',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  optionTurnover: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#f3e8ff',
-    backgroundColor: '#faf5ff',
-    padding: 16,
-    marginBottom: 8,
-  },
-  iconContainerTurnover: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: '#f3e8ff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  optionText: {
-    flex: 1,
-    marginLeft: 14,
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1e293b',
-  },
-});

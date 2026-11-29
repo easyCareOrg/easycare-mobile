@@ -9,10 +9,19 @@ import {
   View,
 } from 'react-native';
 import type { BarcodeScanningResult } from 'expo-camera';
-import { AlertCircle, Camera, Check, KeyRound, QrCode, X } from 'lucide-react-native';
+import { AlertCircle, Camera, Check, KeyRound, X } from 'lucide-react-native';
 import { acceptInvitation, isApiError } from '@/api';
 import type { OnboardingCircleResponse } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
+import {
+  AppText,
+  Badge,
+  Button,
+  Card,
+  IconBadge,
+  SegmentedControl,
+  type SegmentedControlOption,
+} from '@/components/ds';
 import { useOptionalActiveElderly } from '@/context/ActiveElderlyContext';
 import { authUserFromAuthResponse } from '@/context/OnboardingWizardContext';
 import { syncDatabase } from '@/database/sync';
@@ -21,6 +30,7 @@ import {
   parseInvitationCodeFromInput,
   sanitizeManualInviteCode,
 } from '@/domain/invitationQr';
+import { iconStrokes, useRoleTheme } from '@/theme';
 import { BottomSheetModal } from './BottomSheetModal';
 
 type CameraModule = typeof import('expo-camera');
@@ -41,6 +51,11 @@ const cameraModule = loadCameraModule();
 
 type TabMode = 'manual' | 'qr';
 
+const JOIN_TABS: readonly SegmentedControlOption<TabMode>[] = [
+  { key: 'manual', label: 'Introducir código' },
+  { key: 'qr', label: 'Escanear QR' },
+];
+
 type Props = {
   visible: boolean;
   onJoined?: (response: OnboardingCircleResponse) => void;
@@ -48,8 +63,12 @@ type Props = {
 };
 
 function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
+  const theme = useRoleTheme();
   const { updateAuthenticatedUser } = useAuth();
   const activeElderlyContext = useOptionalActiveElderly();
+  const isDualRole = Boolean(
+    activeElderlyContext?.canCoordinate && activeElderlyContext?.canCaregive,
+  );
 
   const [tab, setTab] = useState<TabMode>('manual');
   const [code, setCode] = useState('');
@@ -155,22 +174,23 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
       onClose={onClose}
       dismissDisabled={submitting}
       dismissLabel="Cerrar ventana para unirse a un círculo"
-      backdropColor="rgba(0, 0, 0, 0.5)"
       maxHeight="88%"
-      sheetStyle={{ paddingTop: 20 }}
+      sheetStyle={{ paddingTop: 14 }}
     >
-      <View className="mb-1 self-center h-1.5 w-12 rounded-full bg-slate-200" />
+      <View className="mb-3 h-1.5 w-12 self-center rounded-full bg-card-gray" />
 
-      <View className="mt-2 flex-row items-center justify-between gap-3">
-        <View className="flex-1 flex-row items-center gap-3">
-          <View className="h-11 w-11 items-center justify-center rounded-2xl bg-teal-50">
-            <KeyRound size={22} color="#0f766e" />
-          </View>
-          <View className="flex-1">
-            <Text accessibilityRole="header" className="text-xl font-bold text-slate-900">
+      <View className="flex-row items-center justify-between gap-3">
+        <View className="min-w-0 flex-1 flex-row items-center gap-3">
+          <IconBadge
+            size={44}
+            tone="brand"
+            icon={<KeyRound size={21} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />}
+          />
+          <View className="min-w-0 flex-1">
+            <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
               Unirme a un círculo
-            </Text>
-            <Text className="mt-0.5 text-xs text-slate-500">
+            </AppText>
+            <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
               Introduce el código de 6 caracteres o escanea el código QR
             </Text>
           </View>
@@ -181,53 +201,26 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
           accessibilityLabel="Cerrar"
           disabled={submitting}
           onPress={onClose}
-          className="h-10 w-10 items-center justify-center rounded-full bg-slate-100 active:bg-slate-200"
+          className="h-9 w-9 items-center justify-center rounded-full bg-card-gray active:opacity-75 disabled:opacity-40"
         >
-          <X size={20} color="#475569" />
+          <X size={18} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
         </Pressable>
       </View>
 
-      <View className="mt-4 flex-row rounded-2xl bg-slate-100 p-1">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ selected: tab === 'manual' }}
-          disabled={submitting}
-          onPress={() => {
-            setTab('manual');
+      <View className="mt-4">
+        <SegmentedControl
+          options={JOIN_TABS}
+          value={tab}
+          dualRole={isDualRole}
+          onChange={(nextTab) => {
+            if (submitting) return;
+            setTab(nextTab);
             setError(null);
+            if (nextTab === 'qr') {
+              scanLockRef.current = false;
+            }
           }}
-          className={`min-h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-3 ${
-            tab === 'manual' ? 'bg-white shadow-xs' : ''
-          }`}
-        >
-          <KeyRound size={15} color={tab === 'manual' ? '#0f766e' : '#64748b'} />
-          <Text
-            className={`text-xs font-bold ${tab === 'manual' ? 'text-teal-800' : 'text-slate-600'}`}
-          >
-            Introducir código
-          </Text>
-        </Pressable>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ selected: tab === 'qr' }}
-          disabled={submitting}
-          onPress={() => {
-            setTab('qr');
-            setError(null);
-            scanLockRef.current = false;
-          }}
-          className={`min-h-10 flex-1 flex-row items-center justify-center gap-1.5 rounded-xl px-3 ${
-            tab === 'qr' ? 'bg-white shadow-xs' : ''
-          }`}
-        >
-          <QrCode size={15} color={tab === 'qr' ? '#0f766e' : '#64748b'} />
-          <Text
-            className={`text-xs font-bold ${tab === 'qr' ? 'text-teal-800' : 'text-slate-600'}`}
-          >
-            Escanear QR
-          </Text>
-        </Pressable>
+        />
       </View>
 
       <ScrollView
@@ -237,20 +230,23 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
         showsVerticalScrollIndicator={false}
       >
         {tab === 'manual' ? (
-          <View className="rounded-3xl border border-slate-200 bg-slate-50/50 p-4">
+          <Card variant="muted" className="p-4">
             <View className="mb-3 flex-row items-center justify-between">
-              <Text className="text-xs font-bold uppercase tracking-wider text-slate-600">
-                Código temporal <Text className="text-teal-700">*</Text>
+              <Text className="font-sans-semibold text-[11px] uppercase tracking-wider text-ink-muted">
+                Código temporal <Text className="text-brand-dark">*</Text>
               </Text>
               {isComplete ? (
-                <View className="flex-row items-center gap-1 rounded-full bg-teal-100 px-2.5 py-0.5">
-                  <Check size={12} color="#0f766e" strokeWidth={2.5} />
-                  <Text className="text-[11px] font-bold text-teal-800">Completo</Text>
+                <View className="flex-row items-center gap-1 rounded-pill bg-brand-soft px-2.5 py-0.5">
+                  <Check size={12} color={theme.brand.dark} strokeWidth={2.5} />
+                  <Text className="font-sans-semibold text-[11px] text-brand-dark">Completo</Text>
                 </View>
               ) : (
-                <Text className="text-[11px] font-medium text-slate-500">
-                  {code.length}/{INVITATION_CODE_LENGTH} caracteres
-                </Text>
+                <Badge
+                  label={`${code.length}/${INVITATION_CODE_LENGTH} caracteres`}
+                  tone="neutral"
+                  className="bg-surface px-2.5 py-0.5"
+                  textClassName="text-[11px]"
+                />
               )}
             </View>
 
@@ -265,22 +261,22 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
                   const isSlotActive = isFocused && index === code.length;
                   const hasChar = Boolean(char);
                   const cellClass = isSlotActive
-                    ? 'border-2 border-teal-700 bg-teal-50'
+                    ? 'border-2 border-brand-dark bg-brand-soft'
                     : hasChar
-                      ? 'border-teal-700 bg-white'
-                      : 'border-slate-200 bg-white';
+                      ? 'border-[1.5px] border-brand-dark bg-surface'
+                      : 'border border-brand-border bg-surface';
 
                   return (
                     <View
                       key={index}
-                      className={`h-14 flex-1 items-center justify-center rounded-2xl border ${cellClass}`}
+                      className={`h-14 flex-1 items-center justify-center rounded-compact ${cellClass}`}
                     >
                       {hasChar ? (
-                        <Text className="font-mono text-2xl font-black text-slate-900">{char}</Text>
+                        <Text className="font-mono text-2xl font-bold text-ink">{char}</Text>
                       ) : isSlotActive ? (
-                        <Text className="text-xl font-bold text-teal-700">|</Text>
+                        <Text className="font-sans-bold text-xl text-brand-dark">|</Text>
                       ) : (
-                        <Text className="text-base font-bold text-slate-300">·</Text>
+                        <Text className="font-sans-bold text-base text-brand-border">·</Text>
                       )}
                     </View>
                   );
@@ -320,7 +316,7 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
             </Pressable>
 
             <View className="mt-3 flex-row items-center justify-between">
-              <Text className="text-[11px] text-slate-500">
+              <Text className="font-sans text-[11px] text-ink-muted">
                 No distingue mayúsculas ni minúsculas.
               </Text>
               {code.length > 0 && !submitting ? (
@@ -332,60 +328,68 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
                     setError(null);
                     inputRef.current?.focus();
                   }}
-                  className="flex-row items-center gap-1 rounded-xl bg-slate-200/70 px-2.5 py-1 active:bg-slate-200"
+                  className="flex-row items-center gap-1 rounded-pill bg-surface px-2.5 py-1 active:opacity-75"
                 >
-                  <X size={12} color="#475569" />
-                  <Text className="text-xs font-semibold text-slate-600">Borrar</Text>
+                  <X size={12} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
+                  <Text className="font-sans-medium text-[11px] text-ink-muted">Borrar</Text>
                 </Pressable>
               ) : null}
             </View>
-          </View>
+          </Card>
         ) : !CameraViewComponent ? (
-          <View className="items-center gap-3 rounded-3xl border border-slate-200 bg-slate-50 p-6">
-            <Camera size={28} color="#64748b" />
-            <Text className="text-center text-sm font-bold text-slate-800">
+          <Card variant="muted" className="items-center gap-3 p-6">
+            <IconBadge
+              size={48}
+              tone="brand"
+              icon={<Camera size={24} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />}
+            />
+            <Text className="text-center font-sans-semibold text-[14px] text-ink">
               Escáner de cámara no disponible en este entorno
             </Text>
-            <Text className="text-center text-xs leading-5 text-slate-500">
+            <Text className="text-center font-sans text-[12px] leading-[18px] text-ink-muted">
               Puedes introducir directamente el código manual de 6 caracteres que aparece debajo del
               QR de invitación.
             </Text>
-            <Pressable
-              accessibilityRole="button"
+            <Button
+              label="Usar código manual"
+              variant="brand"
+              size="sm"
               onPress={() => setTab('manual')}
-              className="mt-1 rounded-xl bg-teal-700 px-4 py-2.5 active:bg-teal-800"
-            >
-              <Text className="text-xs font-bold text-white">Usar código manual</Text>
-            </Pressable>
-          </View>
+              className="mt-1 self-center"
+            />
+          </Card>
         ) : cameraGranted === false ? (
-          <View className="items-center gap-3 rounded-3xl border border-slate-200 bg-slate-50 p-6">
-            <Camera size={28} color="#0f766e" />
-            <Text className="text-center text-sm font-bold text-slate-900">
+          <Card variant="muted" className="items-center gap-3 p-6">
+            <IconBadge
+              size={48}
+              tone="brand"
+              icon={<Camera size={24} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />}
+            />
+            <Text className="text-center font-sans-semibold text-[14px] text-ink">
               Permiso de cámara necesario
             </Text>
-            <Text className="text-center text-xs leading-5 text-slate-500">
+            <Text className="text-center font-sans text-[12px] leading-[18px] text-ink-muted">
               Autoriza el acceso a la cámara para escanear el código QR mostrado por el coordinador
               familiar.
             </Text>
-            <Pressable
-              accessibilityRole="button"
+            <Button
+              label="Permitir cámara"
               accessibilityLabel="Permitir acceso a la cámara"
+              variant="primary"
+              size="sm"
               onPress={() => {
                 void requestCameraAccess();
               }}
-              className="mt-1 rounded-xl bg-teal-700 px-4 py-2.5 active:bg-teal-800"
-            >
-              <Text className="text-xs font-bold text-white">Permitir cámara</Text>
-            </Pressable>
-          </View>
+              className="mt-1 self-center"
+            />
+          </Card>
         ) : cameraGranted === null ? (
           <View className="items-center gap-2 py-8">
-            <ActivityIndicator color="#0f766e" />
-            <Text className="text-xs text-slate-500">Preparando cámara…</Text>
+            <ActivityIndicator color={theme.brand.primary} />
+            <Text className="font-sans text-[12px] text-ink-muted">Preparando cámara…</Text>
           </View>
         ) : (
-          <View className="overflow-hidden rounded-3xl border border-slate-200 bg-slate-900">
+          <View className="overflow-hidden rounded-card border-[1.5px] border-brand-border bg-ink">
             <View style={{ height: 240, width: '100%' }}>
               <CameraViewComponent
                 style={{ flex: 1 }}
@@ -394,8 +398,8 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
                 onBarcodeScanned={submitting ? undefined : handleBarcodeScanned}
               />
             </View>
-            <View className="bg-slate-900 px-4 py-3">
-              <Text className="text-center text-xs font-medium text-slate-200">
+            <View className="bg-ink px-4 py-3">
+              <Text className="text-center font-sans-medium text-[12px] text-white">
                 {submitting
                   ? 'Código detectado · Vinculando círculo…'
                   : 'Apunta al código QR generado desde «Invitar al círculo»'}
@@ -405,29 +409,28 @@ function JoinCircleModalContent({ onJoined, onClose }: Omit<Props, 'visible'>) {
         )}
 
         {error ? (
-          <View className="flex-row items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-3.5">
-            <AlertCircle size={18} color="#e11d48" />
-            <Text className="flex-1 text-sm font-medium text-rose-700">{error}</Text>
+          <View
+            accessibilityRole="alert"
+            className="flex-row items-center gap-2.5 rounded-compact border border-red-200 bg-red-50 p-3.5"
+          >
+            <AlertCircle size={18} color={theme.status.danger} strokeWidth={iconStrokes.regular} />
+            <Text className="flex-1 font-sans-medium text-[13px] leading-[18px] text-red-700">
+              {error}
+            </Text>
           </View>
         ) : null}
 
         {tab === 'manual' ? (
-          <Pressable
-            accessibilityRole="button"
+          <Button
+            label={submitting ? 'Vinculando círculo…' : 'Unirme al círculo'}
             accessibilityLabel="Unirme al círculo"
+            variant="primary"
+            size="lg"
+            fullWidth
+            loading={submitting}
             disabled={!isComplete || submitting}
             onPress={handleManualSubmit}
-            className="min-h-12 flex-row items-center justify-center gap-2 rounded-2xl bg-teal-700 px-5 py-3.5 active:bg-teal-800 disabled:opacity-50"
-          >
-            {submitting ? (
-              <>
-                <ActivityIndicator size="small" color="#ffffff" />
-                <Text className="text-base font-bold text-white">Vinculando círculo…</Text>
-              </>
-            ) : (
-              <Text className="text-base font-bold text-white">Unirme al círculo</Text>
-            )}
-          </Pressable>
+          />
         ) : null}
       </ScrollView>
     </BottomSheetModal>
