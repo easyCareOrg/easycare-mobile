@@ -46,6 +46,7 @@ const SQL_CHUNK_SIZE = 500;
 const LOCAL_ONLY_HANDOVER_FIELD = 'local_audio_path';
 const LOCAL_ONLY_FAMILY_CHAT_FIELD = 'local_media_path';
 const LOCAL_ONLY_PRESCRIPTION_SCAN_FIELD = 'local_image_path';
+const LOCAL_ONLY_LOGBOOK_ATTACHMENT_FIELD = 'local_file_path';
 /** Never pushed: device-only or server-authored tables. */
 const PUSH_EXCLUDED_TABLES = new Set(['alert_read_states', 'care_alerts']);
 
@@ -113,12 +114,16 @@ function stripLocalOnlyField(changes: SyncChanges, table: string, field: string)
 function stripLocalOnlyDeviceFields(changes: SyncChanges): SyncChanges {
   return stripLocalOnlyField(
     stripLocalOnlyField(
-      stripLocalOnlyField(changes, 'handover_audios', LOCAL_ONLY_HANDOVER_FIELD),
-      'family_messages',
-      LOCAL_ONLY_FAMILY_CHAT_FIELD,
+      stripLocalOnlyField(
+        stripLocalOnlyField(changes, 'handover_audios', LOCAL_ONLY_HANDOVER_FIELD),
+        'family_messages',
+        LOCAL_ONLY_FAMILY_CHAT_FIELD,
+      ),
+      'prescription_scans',
+      LOCAL_ONLY_PRESCRIPTION_SCAN_FIELD,
     ),
-    'prescription_scans',
-    LOCAL_ONLY_PRESCRIPTION_SCAN_FIELD,
+    'logbook_attachments',
+    LOCAL_ONLY_LOGBOOK_ATTACHMENT_FIELD,
   );
 }
 
@@ -154,18 +159,13 @@ async function preserveLocalDevicePaths(
   const localPathById = new Map<string, string>();
   for (let start = 0; start < ids.length; start += SQL_CHUNK_SIZE) {
     const chunk = ids.slice(start, start + SQL_CHUNK_SIZE);
-    const rows: { id: string; [key: string]: string | null }[] = await database
+    const rows = await database
       .get(table)
-      .query(
-        Q.unsafeSqlQuery(
-          `SELECT id, ${field} FROM ${table} WHERE id IN (${chunk.map(() => '?').join(', ')})`,
-          chunk,
-        ),
-      )
-      .unsafeFetchRaw();
+      .query(Q.where('id', Q.oneOf(chunk)))
+      .fetch();
     rows.forEach((row) => {
-      const localPath = row[field];
-      if (localPath) {
+      const localPath = (row._raw as Record<string, unknown>)[field];
+      if (typeof localPath === 'string' && localPath.length > 0) {
         localPathById.set(row.id, localPath);
       }
     });
@@ -202,10 +202,15 @@ async function preserveLocalOfflinePaths(changes: SyncChanges): Promise<SyncChan
     'family_messages',
     LOCAL_ONLY_FAMILY_CHAT_FIELD,
   );
-  return preserveLocalDevicePaths(
+  const withScans = await preserveLocalDevicePaths(
     withChat,
     'prescription_scans',
     LOCAL_ONLY_PRESCRIPTION_SCAN_FIELD,
+  );
+  return preserveLocalDevicePaths(
+    withScans,
+    'logbook_attachments',
+    LOCAL_ONLY_LOGBOOK_ATTACHMENT_FIELD,
   );
 }
 

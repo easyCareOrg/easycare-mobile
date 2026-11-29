@@ -299,5 +299,71 @@
     "drafts_other": "{{count}} drafts",
     "actionFailedTitle": "Couldn't complete the action",
     "actionFailedBody": "Please try again."
+  },
+  "attachments": {
+    "sectionTitle": "Attachments",
+    "count_one": "{{count}} file",
+    "count_other": "{{count}} files",
+    "countBadge": "{{count}}/{{max}}",
+    "summaryCount_one": "{{count}} attachment",
+    "summaryCount_other": "{{count}} attachments",
+    "hint": "Formats: JPG, PNG, PDF · Max 5 MB · Up to {{max}} files",
+    "readyToSave": "Ready to save",
+    "pdfBadge": "PDF",
+    "documentLabel": "Document",
+    "sources": {
+      "camera": "Camera",
+      "gallery": "Gallery",
+      "document": "Document"
+    },
+    "status": {
+      "pending": "Waiting to upload",
+      "uploading": "Uploading…",
+      "error": "Upload error"
+    },
+    "permission": {
+      "title": "Permission needed",
+      "camera": "Enable camera permission in your settings to take follow-up photos for the logbook.",
+      "gallery": "Enable photo library permission in your settings to attach images in the logbook."
+    },
+    "actions": {
+      "retry": "Retry"
+    },
+    "errors": {
+      "maxCount": "You can attach up to {{max}} files per entry.",
+      "invalidFormat": "Unsupported format. Only JPG, PNG images and PDF documents are allowed.",
+      "tooLarge": "The file exceeds the 5 MB maximum size.",
+      "emptyFile": "The file size could not be read or the file is empty.",
+      "readFailed": "Couldn't prepare the selected file. Please try again.",
+      "localFileMissing": "The original file is no longer available on this device to upload again."
+    },
+    "a11y": {
+      "pickCamera": "Take a photo with the camera",
+      "pickGallery": "Choose a photo from the gallery",
+      "pickDocument": "Select a PDF document",
+      "removeDraft": "Remove file {{name}}",
+      "openAttachment": "Open attachment {{name}}",
+      "closeViewer": "Close file viewer",
+      "download": "Download file to device",
+      "share": "Share file",
+      "retryUpload": "Retry uploading attachments",
+      "selectThumbnail": "View file {{name}}"
+    },
+    "viewer": {
+      "overline": "ATTACHMENT",
+      "download": "Download",
+      "saving": "Saving…",
+      "share": "Share",
+      "downloading": "Preparing…",
+      "downloadPdf": "Download PDF",
+      "openPdf": "Open or share",
+      "pdfHint": "Download the document to your device or share it to open it in another app.",
+      "savedToDevice": "File saved: {{name}}",
+      "counter": "{{current}} of {{total}} files",
+      "sharedOnlyWithCircle": "Shared only with your circle",
+      "offlineUnavailable": "Offline: this file hasn't been downloaded to this device yet.",
+      "downloadFailed": "Couldn't download the file right now. Please try again.",
+      "shareUnavailable": "This device doesn't support opening or sharing external files."
+    }
   }
 }

@@ -5,10 +5,16 @@ import { Badge, Card, type BadgeTone } from '@/components/ds';
 import { formatLogbookEntryMeta } from '@/domain/logbook';
 import { t as i18nT } from '@/i18n/core';
 import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
-import type { IncidentItem, IncidentSeverityKey } from './types';
+import AttachmentStrip from './AttachmentStrip';
+import type { IncidentItem, IncidentSeverityKey, LogbookAttachmentItem } from './types';
 
 interface IncidentCardProps {
   item: IncidentItem;
+  onOpenAttachment?: (
+    attachments: LogbookAttachmentItem[],
+    index: number,
+    meta: { authorName: string; entryTime: string },
+  ) => void;
 }
 
 export const SEVERITY_CONFIG: Record<
@@ -44,7 +50,7 @@ export const SEVERITY_CONFIG: Record<
   },
 };
 
-export default function IncidentCard({ item }: IncidentCardProps) {
+export default function IncidentCard({ item, onOpenAttachment }: IncidentCardProps) {
   const { t } = useTranslation('logbook');
   const theme = useRoleTheme();
   const config = SEVERITY_CONFIG[item.severity] ?? SEVERITY_CONFIG.LOW;
@@ -52,6 +58,7 @@ export default function IncidentCard({ item }: IncidentCardProps) {
   const typeDisplay = item.typeLabel || item.type;
   const timeDisplay = item.dateStr || item.time || '';
   const meta = formatLogbookEntryMeta(item.userName, timeDisplay);
+  const attachments = item.attachments ?? [];
 
   return (
     <Card variant="outlined" className="rounded-card">
@@ -88,6 +95,18 @@ export default function IncidentCard({ item }: IncidentCardProps) {
           <Text className="mt-1.5 font-sans text-[13px] leading-[19px] text-ink">
             {item.description}
           </Text>
+
+          {attachments.length > 0 ? (
+            <AttachmentStrip
+              attachments={attachments}
+              onOpenAttachment={(index) =>
+                onOpenAttachment?.(attachments, index, {
+                  authorName: item.userName,
+                  entryTime: timeDisplay,
+                })
+              }
+            />
+          ) : null}
 
           {meta ? (
             <Text className="mt-2.5 font-sans-medium text-[11px] leading-[15px] text-ink-muted">

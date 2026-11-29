@@ -299,5 +299,71 @@
     "drafts_other": "{{count}} borradores",
     "actionFailedTitle": "No se pudo completar",
     "actionFailedBody": "Inténtalo de nuevo."
+  },
+  "attachments": {
+    "sectionTitle": "Archivos adjuntos",
+    "count_one": "{{count}} archivo",
+    "count_other": "{{count}} archivos",
+    "countBadge": "{{count}}/{{max}}",
+    "summaryCount_one": "{{count}} archivo adjunto",
+    "summaryCount_other": "{{count}} archivos adjuntos",
+    "hint": "Formatos: JPG, PNG, PDF · Máx. 5 MB · Hasta {{max}} archivos",
+    "readyToSave": "Listo para guardar",
+    "pdfBadge": "PDF",
+    "documentLabel": "Documento",
+    "sources": {
+      "camera": "Cámara",
+      "gallery": "Galería",
+      "document": "Documento"
+    },
+    "status": {
+      "pending": "Pendiente de subir",
+      "uploading": "Subiendo…",
+      "error": "Error al subir"
+    },
+    "permission": {
+      "title": "Permiso necesario",
+      "camera": "Activa el permiso de cámara en los ajustes para hacer fotos de seguimiento en la bitácora.",
+      "gallery": "Activa el permiso de fotos en los ajustes para adjuntar imágenes en la bitácora."
+    },
+    "actions": {
+      "retry": "Reintentar"
+    },
+    "errors": {
+      "maxCount": "Puedes adjuntar como máximo {{max}} archivos por registro.",
+      "invalidFormat": "Formato no admitido. Solo se permiten imágenes JPG, PNG y documentos PDF.",
+      "tooLarge": "El archivo supera el límite máximo de 5 MB.",
+      "emptyFile": "No se pudo leer el tamaño del archivo o está vacío.",
+      "readFailed": "No se pudo preparar el archivo seleccionado. Inténtalo de nuevo.",
+      "localFileMissing": "El archivo original ya no está disponible en este dispositivo para volver a subirlo."
+    },
+    "a11y": {
+      "pickCamera": "Hacer una foto con la cámara",
+      "pickGallery": "Elegir una foto de la galería",
+      "pickDocument": "Seleccionar un documento PDF",
+      "removeDraft": "Retirar archivo {{name}}",
+      "openAttachment": "Abrir archivo adjunto {{name}}",
+      "closeViewer": "Cerrar visor de archivo",
+      "download": "Descargar archivo en el dispositivo",
+      "share": "Compartir archivo",
+      "retryUpload": "Reintentar subida de archivos adjuntos",
+      "selectThumbnail": "Ver archivo {{name}}"
+    },
+    "viewer": {
+      "overline": "ARCHIVO ADJUNTO",
+      "download": "Descargar",
+      "saving": "Guardando…",
+      "share": "Compartir",
+      "downloading": "Preparando…",
+      "downloadPdf": "Descargar PDF",
+      "openPdf": "Abrir o compartir",
+      "pdfHint": "Descarga el documento en tu dispositivo o compártelo para abrirlo con otra aplicación.",
+      "savedToDevice": "Archivo guardado: {{name}}",
+      "counter": "{{current}} de {{total}} archivos",
+      "sharedOnlyWithCircle": "Compartido solo con tu círculo",
+      "offlineUnavailable": "Sin conexión: este archivo aún no está descargado en el dispositivo.",
+      "downloadFailed": "No se pudo descargar el archivo en este momento. Inténtalo de nuevo.",
+      "shareUnavailable": "Este dispositivo no admite abrir ni compartir archivos externos."
+    }
   }
 }

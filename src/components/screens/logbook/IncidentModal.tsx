@@ -5,7 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { AppText, Button } from '@/components/ds';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
+import type { DraftAttachment } from '@/domain/attachments';
+import { cleanupTempAttachmentUri } from '@/services/logbookAttachmentPrepare';
 import { iconStrokes, useRoleTheme } from '@/theme';
+import AttachmentPickerSection from './AttachmentPickerSection';
 import {
   INCIDENT_SEVERITIES,
   INCIDENT_TYPES,
@@ -22,6 +25,7 @@ interface IncidentModalProps {
     severity: IncidentSeverityKey;
     description: string;
     requiresMedicalAttention: boolean;
+    attachments?: DraftAttachment[];
   }) => void;
 }
 
@@ -32,17 +36,26 @@ export default function IncidentModal({ visible, onClose, onSave }: IncidentModa
   const [type, setType] = useState<IncidentTypeKey>('FALL');
   const [description, setDescription] = useState('');
   const [requiresMedicalAttention, setRequiresMedicalAttention] = useState(false);
+  const [attachments, setAttachments] = useState<DraftAttachment[]>([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const selectedTypeDef = INCIDENT_TYPES.find((item) => item.key === type) ?? INCIDENT_TYPES[0];
   const isFormValid = description.trim().length > 0;
 
-  const handleClose = () => {
+  const resetFields = () => {
     setIsDropdownOpen(false);
     setDescription('');
     setSeverity('LOW');
     setType('FALL');
     setRequiresMedicalAttention(false);
+    setAttachments([]);
+  };
+
+  const handleClose = () => {
+    for (const draft of attachments) {
+      cleanupTempAttachmentUri(draft.localUri);
+    }
+    resetFields();
     onClose();
   };
 
@@ -51,14 +64,16 @@ export default function IncidentModal({ visible, onClose, onSave }: IncidentModa
       return;
     }
 
+    const submittedAttachments = attachments;
+    resetFields();
     onSave({
       type,
       severity,
       description: description.trim(),
       requiresMedicalAttention,
+      attachments: submittedAttachments,
     });
-
-    handleClose();
+    onClose();
   };
 
   const backdropColor =
@@ -250,6 +265,8 @@ export default function IncidentModal({ visible, onClose, onSave }: IncidentModa
               {t('incidentForm.requiresMedicalAttention')}
             </Text>
           </Pressable>
+
+          <AttachmentPickerSection attachments={attachments} onChange={setAttachments} />
 
           <Button
             label={t('incidentForm.submit')}

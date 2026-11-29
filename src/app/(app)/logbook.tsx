@@ -25,6 +25,7 @@ import {
   WeekStripCard,
   type WeekStripDay,
 } from '@/components/ds';
+import AttachmentViewerModal from '@/components/screens/logbook/AttachmentViewerModal';
 import IncidentCard from '@/components/screens/logbook/IncidentCard';
 import IncidentModal from '@/components/screens/logbook/IncidentModal';
 import LogbookCalendarModal from '@/components/screens/logbook/LogbookCalendarModal';
@@ -44,6 +45,7 @@ import {
   type IncidentItem,
   type IncidentSeverityKey,
   type IncidentTypeKey,
+  type LogbookAttachmentItem,
   type LogbookCategoryTab,
   type TurnoverItem,
   type VitalSignItem,
@@ -59,10 +61,16 @@ import type {
 } from '@/database/models/HandoverAudio';
 import type { HandoverExtraction } from '@/database/models/HandoverExtraction';
 import type { Incident } from '@/database/models/Incident';
+import type { LogbookAttachment } from '@/database/models/LogbookAttachment';
 import type { Prescription } from '@/database/models/Prescription';
 import type { User } from '@/database/models/User';
 import type { VitalSign } from '@/database/models/VitalSign';
+import {
+  createIncidentWithAttachments,
+  createVitalSignWithAttachments,
+} from '@/database/repositories/logbookAttachments';
 import { fetchElderlyIds } from '@/database/scope';
+import { buildAttachmentEntryKey, type DraftAttachment } from '@/domain/attachments';
 import {
   buildLogbookFeed,
   buildLogbookWeekStripDays,
@@ -167,6 +175,16 @@ export default function BitacoraScreen() {
     key: string | null;
     records: Prescription[];
   }>({ key: null, records: [] });
+  const [loadedAttachments, setLoadedAttachments] = useState<{
+    key: string | null;
+    records: LogbookAttachment[];
+  }>({ key: null, records: [] });
+  const [viewerState, setViewerState] = useState<{
+    attachments: LogbookAttachmentItem[];
+    initialIndex: number;
+    authorName: string;
+    entryTime: string;
+  } | null>(null);
   const [pendingReviewByHandover, setPendingReviewByHandover] = useState<Record<string, number>>(
     {},
   );
@@ -384,6 +402,77 @@ export default function BitacoraScreen() {
     return () => subscription.unsubscribe();
   }, [viewIds]);
 
+  // Subscribe reactively to logbook_attachments for incidents and vital signs
+  useEffect(() => {
+    if (viewIds.length === 0) {
+      return undefined;
+    }
+    const subscription = database
+      .get<LogbookAttachment>('logbook_attachments')
+      .query(Q.where('elderly_id', Q.oneOf(viewIds)), Q.sortBy('created_at', Q.asc))
+      .observeWithColumns([
+        'entry_type',
+        'entry_id',
+        'file_name',
+        'mime_type',
+        'file_size',
+        'file_url',
+        'local_file_path',
+        'url_type',
+        'upload_status',
+      ])
+      .subscribe({
+        next: (records) => {
+          setLoadedAttachments({ key: viewKey, records });
+        },
+        error: (err) => {
+          console.warn('[logbook] Error observing logbook attachments:', err);
+        },
+      });
+    return () => subscription.unsubscribe();
+  }, [viewKey, viewIds]);
+
+  const attachmentsByEntry = useMemo(() => {
+    const map = new Map<string, LogbookAttachmentItem[]>();
+    if (loadedAttachments.key !== viewKey) {
+      return map;
+    }
+    for (const record of loadedAttachments.records) {
+      const key = buildAttachmentEntryKey(record.entryType, record.entryId);
+      const list = map.get(key) ?? [];
+      list.push({
+        id: record.id,
+        entryType: record.entryType,
+        entryId: record.entryId,
+        fileName: record.fileName,
+        mimeType: record.mimeType,
+        fileSize: record.fileSize,
+        fileUrl: record.fileUrl,
+        localFilePath: record.localFilePath ?? null,
+        urlType: record.urlType,
+        uploadStatus: record.uploadStatus,
+      });
+      map.set(key, list);
+    }
+    return map;
+  }, [loadedAttachments, viewKey]);
+
+  const handleOpenAttachment = useCallback(
+    (
+      attachments: LogbookAttachmentItem[],
+      index: number,
+      meta: { authorName: string; entryTime: string },
+    ) => {
+      setViewerState({
+        attachments,
+        initialIndex: index,
+        authorName: meta.authorName,
+        entryTime: meta.entryTime,
+      });
+    },
+    [],
+  );
+
   // Map raw DB models into UI items with resolved author names
   const vitalSigns = useMemo<VitalSignItem[]>(() => {
     if (loadedVitals.key !== viewKey) return [];
@@ -405,9 +494,10 @@ export default function BitacoraScreen() {
         userName: resolveAuthorName(record.caregiverId),
         time: formatDisplayTime(measuredDate, language),
         measuredAt: measuredDate,
+        attachments: attachmentsByEntry.get(buildAttachmentEntryKey('VITAL_SIGN', record.id)) ?? [],
       };
     });
-  }, [loadedVitals, viewKey, resolveAuthorName, language]);
+  }, [loadedVitals, viewKey, resolveAuthorName, language, attachmentsByEntry]);
 
   const incidents = useMemo<IncidentItem[]>(() => {
     if (loadedIncidents.key !== viewKey) return [];
@@ -428,9 +518,10 @@ export default function BitacoraScreen() {
         time: formatDisplayTime(occurredDate, language),
         dateStr: formatDisplayTime(occurredDate, language),
         occurredAt: occurredDate,
+        attachments: attachmentsByEntry.get(buildAttachmentEntryKey('INCIDENT', record.id)) ?? [],
       };
     });
-  }, [loadedIncidents, viewKey, resolveAuthorName, language]);
+  }, [loadedIncidents, viewKey, resolveAuthorName, language, attachmentsByEntry]);
 
   const turnovers = useMemo<TurnoverItem[]>(() => {
     if (loadedTurnovers.key !== viewKey) return [];
@@ -604,29 +695,19 @@ export default function BitacoraScreen() {
     valueDisplay: string;
     primaryValue: number;
     secondaryValue: number | null;
+    attachments?: DraftAttachment[];
   }) => {
     const targetElderlyId = entryElderlyId;
     if (!user || !targetElderlyId) {
       setToastMessage(t('toasts.selectElderly'));
       return;
     }
-    const caregiverId = user.userId;
 
     try {
-      const collection = database.get<VitalSign>('vital_signs');
-
-      await writeLocal(async () => {
-        if (!(await fetchElderlyIds(user)).includes(targetElderlyId))
-          throw new Error(t('errors:generic.elderlyUnavailable'));
-        await collection.create((record) => {
-          record.elderlyId = targetElderlyId;
-          record.caregiverId = caregiverId;
-          record.type = payload.type;
-          record.valuePrimary = payload.primaryValue;
-          record.valueSecondary = payload.secondaryValue;
-          record.unit = payload.unit;
-          record.measuredAt = new Date();
-        });
+      await createVitalSignWithAttachments({
+        user,
+        elderlyId: targetElderlyId,
+        payload,
       });
 
       setSelectedDate(new Date());
@@ -643,29 +724,19 @@ export default function BitacoraScreen() {
     severity: IncidentSeverityKey;
     description: string;
     requiresMedicalAttention: boolean;
+    attachments?: DraftAttachment[];
   }) => {
     const targetElderlyId = entryElderlyId;
     if (!user || !targetElderlyId) {
       setToastMessage(t('toasts.selectElderly'));
       return;
     }
-    const caregiverId = user.userId;
 
     try {
-      const collection = database.get<Incident>('incidents');
-
-      await writeLocal(async () => {
-        if (!(await fetchElderlyIds(user)).includes(targetElderlyId))
-          throw new Error(t('errors:generic.elderlyUnavailable'));
-        await collection.create((record) => {
-          record.elderlyId = targetElderlyId;
-          record.caregiverId = caregiverId;
-          record.type = payload.type;
-          record.severity = payload.severity;
-          record.description = payload.description;
-          record.occurredAt = new Date();
-          record.requiresMedicalAttention = payload.requiresMedicalAttention;
-        });
+      await createIncidentWithAttachments({
+        user,
+        elderlyId: targetElderlyId,
+        payload,
       });
 
       setSelectedDate(new Date());
@@ -949,7 +1020,13 @@ export default function BitacoraScreen() {
               <View className="gap-3.5">
                 {feedItems.map((entry) => {
                   if (entry.kind === 'vital_sign') {
-                    return <VitalSignCard key={entry.id} item={entry.data} />;
+                    return (
+                      <VitalSignCard
+                        key={entry.id}
+                        item={entry.data}
+                        onOpenAttachment={handleOpenAttachment}
+                      />
+                    );
                   }
                   if (entry.kind === 'turnover') {
                     return (
@@ -961,13 +1038,29 @@ export default function BitacoraScreen() {
                       />
                     );
                   }
-                  return <IncidentCard key={entry.id} item={entry.data} />;
+                  return (
+                    <IncidentCard
+                      key={entry.id}
+                      item={entry.data}
+                      onOpenAttachment={handleOpenAttachment}
+                    />
+                  );
                 })}
               </View>
             )}
           </>
         )}
       </ScrollView>
+
+      {/* Modal: Visor de archivos adjuntos */}
+      <AttachmentViewerModal
+        visible={viewerState !== null}
+        attachments={viewerState?.attachments ?? []}
+        initialIndex={viewerState?.initialIndex ?? 0}
+        authorName={viewerState?.authorName}
+        entryTime={viewerState?.entryTime}
+        onClose={() => setViewerState(null)}
+      />
 
       {/* Modal: Calendario mensual para saltar a cualquier fecha */}
       <LogbookCalendarModal
