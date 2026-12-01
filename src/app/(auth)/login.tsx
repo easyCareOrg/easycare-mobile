@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
+  StyleSheet,
   Text,
   type TextInput,
   View,
@@ -11,39 +12,37 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Link } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Lock, LogOut, Mail, User, Wrench } from 'lucide-react-native';
+import { ArrowRight, LogOut } from 'lucide-react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { isApiError } from '@/api';
 import { useAuth } from '@/auth/AuthContext';
 import {
   AuthBackButton,
-  AuthBrandHeader,
   AuthDivider,
   AuthErrorBanner,
-  AuthGoogleButton,
+  GoogleLogoIcon,
   PasswordVisibilityButton,
 } from '@/components/auth/AuthChrome';
 import {
-  AccordionCard,
+  AppText,
+  BrandLogo,
+  BrandWordmark,
   Button,
   Card,
-  CareCircleIcon,
-  CaregiverHandIcon,
   Input,
   NoticeBanner,
 } from '@/components/ds';
-import { ColdStartNotice } from '@/components/ui/ColdStartNotice';
-import { env } from '@/config/env';
 import { iconSizes, iconStrokes, palette, useRoleTheme } from '@/theme';
 
-/** Built-in local demo account (seeded by spring-boot:run against loopback Postgres). */
-const DEV_ELDERLY_DEMO_EMAIL = 'adulto.mayor.demo@easycare.test';
-const DEV_ELDERLY_DEMO_PASSWORD = 'EasyCareLocalDemo-AdultoMayor';
+const FIELD_LABEL_CLASS = 'text-[16px] leading-[22px]';
+const FIELD_BOX_CLASS = 'min-h-[56px]';
 
 export default function LoginScreen() {
   const { t } = useTranslation('auth');
   const { login, loginWithGoogle, message, phase, logout } = useAuth();
   const theme = useRoleTheme();
   const passwordRef = useRef<TextInput>(null);
+  const bgWashId = `login-bg-wash-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,14 +51,14 @@ export default function LoginScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [googleSubmitting, setGoogleSubmitting] = useState(false);
 
-  async function handleSubmit(overrideEmail?: string, overridePassword?: string) {
+  async function handleSubmit() {
     setError(null);
     setSubmitting(true);
 
     try {
       await login({
-        email: (overrideEmail || email).trim(),
-        password: overridePassword || password,
+        email: email.trim(),
+        password,
       });
     } catch (err) {
       setError(isApiError(err) ? err.message : t('login.failed'));
@@ -87,232 +86,189 @@ export default function LoginScreen() {
 
   const busy = submitting || googleSubmitting;
   const canSubmit = Boolean(email || password);
-  const showDevQuickAccess = env.isDev;
-  const showElderlyQuickAccess =
-    showDevQuickAccess && phase !== 'reauthRequired' && env.isLocalBackend;
 
   return (
-    <SafeAreaView edges={['top', 'bottom', 'left', 'right']} className="flex-1 bg-surface">
-      <KeyboardAvoidingView
-        className="flex-1 bg-surface"
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      >
-        {phase !== 'reauthRequired' ? (
-          <View className="w-full max-w-lg self-center px-5 pt-2">
-            <AuthBackButton />
-          </View>
-        ) : null}
+    <View className="relative flex-1 bg-surface">
+      {/* Soft white → light blue vertical wash */}
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        <Svg width="100%" height="100%" preserveAspectRatio="none">
+          <Defs>
+            <LinearGradient id={bgWashId} x1="0%" y1="0%" x2="0%" y2="100%">
+              <Stop offset="0%" stopColor={palette.neutral.surface} stopOpacity="1" />
+              <Stop offset="45%" stopColor={palette.brandAssets.welcomeWashMid} stopOpacity="1" />
+              <Stop
+                offset="100%"
+                stopColor={palette.brandAssets.welcomeWashAccent}
+                stopOpacity="0.3"
+              />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${bgWashId})`} />
+        </Svg>
+      </View>
 
-        <ScrollView
-          contentContainerClassName="w-full max-w-lg flex-grow self-center justify-center gap-5 px-5 py-6"
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+      <SafeAreaView edges={['top', 'bottom', 'left', 'right']} className="flex-1">
+        <KeyboardAvoidingView
+          className="flex-1"
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <AuthBrandHeader title="easyCare" subtitle={t('login.subtitle')} />
+          <ScrollView
+            contentContainerClassName="w-full max-w-lg flex-grow self-center px-7 pb-8 pt-6"
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
+            {phase !== 'reauthRequired' ? (
+              <View className="-ml-2.5 mb-4">
+                <AuthBackButton variant="icon" />
+              </View>
+            ) : null}
 
-          {message || phase === 'reauthRequired' ? (
-            <Card variant="muted" className="gap-3">
-              {message ? (
-                <View accessibilityLiveRegion="polite">
-                  <NoticeBanner message={message} />
-                </View>
-              ) : null}
+            {/* Brand row */}
+            <View className="flex-row items-center gap-3">
+              <BrandLogo size={56} variant="light" />
+              <BrandWordmark size={28} />
+            </View>
 
-              {phase === 'reauthRequired' ? (
-                <Button
-                  variant="danger"
-                  size="sm"
-                  fullWidth
-                  disabled={busy}
-                  label={t('login.logoutAndWipe')}
-                  leftIcon={
-                    <LogOut
-                      size={iconSizes.sm}
-                      color={theme.status.danger}
+            <AppText variant="title" tone="ink" accessibilityRole="header" className="mt-9">
+              {t('login.title')}
+            </AppText>
+
+            {message || phase === 'reauthRequired' ? (
+              <Card variant="muted" className="mt-5 gap-3">
+                {message ? (
+                  <View accessibilityLiveRegion="polite">
+                    <NoticeBanner message={message} />
+                  </View>
+                ) : null}
+
+                {phase === 'reauthRequired' ? (
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    fullWidth
+                    disabled={busy}
+                    label={t('login.logoutAndWipe')}
+                    leftIcon={
+                      <LogOut
+                        size={iconSizes.sm}
+                        color={theme.status.danger}
+                        strokeWidth={iconStrokes.regular}
+                      />
+                    }
+                    textClassName="shrink text-center"
+                    onPress={() => void logout()}
+                  />
+                ) : null}
+              </Card>
+            ) : null}
+
+            <View className="mt-7 gap-5">
+              <Input
+                label={t('fields.email')}
+                labelClassName={FIELD_LABEL_CLASS}
+                fieldClassName={FIELD_BOX_CLASS}
+                inputClassName="text-[16px]"
+                autoCapitalize="none"
+                autoCorrect={false}
+                autoComplete="email"
+                textContentType="emailAddress"
+                keyboardType="email-address"
+                returnKeyType="next"
+                editable={!busy}
+                placeholder={t('fields.emailPlaceholder')}
+                value={email}
+                onChangeText={setEmail}
+                onSubmitEditing={() => passwordRef.current?.focus()}
+              />
+
+              <Input
+                inputRef={passwordRef}
+                label={t('fields.password')}
+                labelClassName={FIELD_LABEL_CLASS}
+                fieldClassName={FIELD_BOX_CLASS}
+                inputClassName="text-[16px]"
+                rightAccessory={
+                  <PasswordVisibilityButton
+                    visible={showPassword}
+                    disabled={busy}
+                    onToggle={() => setShowPassword((prev) => !prev)}
+                  />
+                }
+                secureTextEntry={!showPassword}
+                autoComplete="password"
+                textContentType="password"
+                returnKeyType="done"
+                editable={!busy}
+                placeholder="••••••••"
+                value={password}
+                onChangeText={setPassword}
+                onSubmitEditing={() => {
+                  if (!busy && canSubmit) {
+                    void handleSubmit();
+                  }
+                }}
+              />
+
+              {error ? <AuthErrorBanner message={error} /> : null}
+
+              <Button
+                variant="accent"
+                size="lg"
+                fullWidth
+                label={t('login.submit')}
+                loading={submitting}
+                disabled={busy || !canSubmit}
+                className="relative mt-2 min-h-[58px]"
+                textClassName="text-[16px]"
+                rightIcon={
+                  <View pointerEvents="none" className="absolute right-6">
+                    <ArrowRight
+                      size={iconSizes.md}
+                      color={theme.neutral.ink}
                       strokeWidth={iconStrokes.regular}
                     />
-                  }
-                  textClassName="shrink text-center"
-                  onPress={() => void logout()}
-                />
-              ) : null}
-            </Card>
-          ) : null}
-
-          <View className="gap-4 rounded-card bg-surface p-5">
-            <Input
-              label={t('fields.email')}
-              leftIcon={
-                <Mail size={18} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
-              }
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="email"
-              textContentType="emailAddress"
-              keyboardType="email-address"
-              returnKeyType="next"
-              editable={!busy}
-              placeholder={t('fields.emailPlaceholder')}
-              value={email}
-              onChangeText={setEmail}
-              onSubmitEditing={() => passwordRef.current?.focus()}
-            />
-
-            <Input
-              inputRef={passwordRef}
-              label={t('fields.password')}
-              leftIcon={
-                <Lock size={18} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
-              }
-              rightAccessory={
-                <PasswordVisibilityButton
-                  visible={showPassword}
-                  disabled={busy}
-                  onToggle={() => setShowPassword((prev) => !prev)}
-                />
-              }
-              secureTextEntry={!showPassword}
-              autoComplete="password"
-              textContentType="password"
-              returnKeyType="done"
-              editable={!busy}
-              placeholder="••••••••"
-              value={password}
-              onChangeText={setPassword}
-              onSubmitEditing={() => {
-                if (!busy && canSubmit) {
-                  void handleSubmit();
-                }
-              }}
-            />
-
-            {error ? <AuthErrorBanner message={error} /> : null}
-
-            <ColdStartNotice activeAction={busy} />
-
-            <Button
-              variant="primary"
-              size="lg"
-              fullWidth
-              label={t('login.submit')}
-              loading={submitting}
-              disabled={busy || !canSubmit}
-              className="mt-1"
-              onPress={() => {
-                void handleSubmit();
-              }}
-            />
-
-            <AuthDivider />
-
-            <AuthGoogleButton
-              loading={googleSubmitting}
-              disabled={busy}
-              onPress={() => {
-                void handleGoogle();
-              }}
-            />
-          </View>
-
-          {showDevQuickAccess ? (
-            <AccordionCard
-              title={t('login.devQuickAccess')}
-              defaultExpanded={false}
-              leading={
-                <Wrench size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
-              }
-            >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('login.devAsCaregiver')}
-                disabled={busy}
-                onPress={() => {
-                  void handleSubmit('carlos.care@easycare.com', 'password123');
-                }}
-                style={({ pressed }) => [{ transform: [{ scale: pressed && !busy ? 0.985 : 1 }] }]}
-                className="min-h-[46px] flex-row items-center justify-between gap-3 rounded-compact border border-caregiver-border bg-caregiver-soft px-3.5 py-2.5 disabled:opacity-50"
-              >
-                <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
-                  <CaregiverHandIcon size={18} color={palette.caregiver.dark} />
-                  <Text className="flex-1 font-sans-medium text-[14px] text-caregiver-dark">
-                    {t('login.devAsCaregiver')}
-                  </Text>
-                </View>
-                <ArrowRight
-                  size={iconSizes.sm}
-                  color={palette.caregiver.dark}
-                  strokeWidth={iconStrokes.regular}
-                />
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('login.devAsCoordinator')}
-                disabled={busy}
-                onPress={() => {
-                  void handleSubmit('ana.coord@easycare.com', 'password123');
-                }}
-                style={({ pressed }) => [{ transform: [{ scale: pressed && !busy ? 0.985 : 1 }] }]}
-                className="min-h-[46px] flex-row items-center justify-between gap-3 rounded-compact border border-coordinator-border bg-coordinator-soft px-3.5 py-2.5 disabled:opacity-50"
-              >
-                <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
-                  <CareCircleIcon size={18} color={palette.coordinator.dark} />
-                  <Text className="flex-1 font-sans-medium text-[14px] text-coordinator-dark">
-                    {t('login.devAsCoordinator')}
-                  </Text>
-                </View>
-                <ArrowRight
-                  size={iconSizes.sm}
-                  color={palette.coordinator.dark}
-                  strokeWidth={iconStrokes.regular}
-                />
-              </Pressable>
-
-              {showElderlyQuickAccess ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={t('login.devAsElderly')}
-                  disabled={busy}
-                  onPress={() => {
-                    void handleSubmit(DEV_ELDERLY_DEMO_EMAIL, DEV_ELDERLY_DEMO_PASSWORD);
-                  }}
-                  style={({ pressed }) => [
-                    { transform: [{ scale: pressed && !busy ? 0.985 : 1 }] },
-                  ]}
-                  className="min-h-[46px] flex-row items-center justify-between gap-3 rounded-compact border border-brand-border/60 bg-card-gray px-3.5 py-2.5 disabled:opacity-50"
-                >
-                  <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
-                    <User size={18} color={theme.neutral.ink} strokeWidth={iconStrokes.regular} />
-                    <Text className="flex-1 font-sans-medium text-[14px] text-ink">
-                      {t('login.devAsElderly')}
-                    </Text>
                   </View>
-                  <ArrowRight
-                    size={iconSizes.sm}
-                    color={theme.neutral.ink}
-                    strokeWidth={iconStrokes.regular}
-                  />
-                </Pressable>
-              ) : null}
-            </AccordionCard>
-          ) : null}
+                }
+                onPress={() => {
+                  void handleSubmit();
+                }}
+              />
 
-          <View className="flex-row flex-wrap items-center justify-center gap-1 pt-1">
-            <Text className="font-sans text-[14px] text-ink-muted">{t('login.noAccount')}</Text>
-            <Link href="/register" replace asChild>
-              <Pressable
-                accessibilityRole="link"
-                hitSlop={8}
-                className="px-1 py-1.5 active:opacity-70"
-              >
-                <Text className="font-sans-semibold text-[14px] text-brand-dark">
-                  {t('login.registerLink')}
-                </Text>
-              </Pressable>
-            </Link>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
+              <AuthDivider />
+
+              <Button
+                variant="outline"
+                size="lg"
+                fullWidth
+                loading={googleSubmitting}
+                disabled={busy}
+                label={t('google.continue')}
+                leftIcon={<GoogleLogoIcon size={iconSizes.md} />}
+                className="min-h-[56px] gap-3"
+                textClassName="shrink text-center text-[16px]"
+                onPress={() => {
+                  void handleGoogle();
+                }}
+              />
+
+              <View className="flex-row flex-wrap items-center justify-center gap-1 pt-2">
+                <Text className="font-sans text-[16px] text-ink">{t('login.noAccount')}</Text>
+                <Link href="/register" replace asChild>
+                  <Pressable
+                    accessibilityRole="link"
+                    hitSlop={8}
+                    className="px-1 py-1.5 active:opacity-70"
+                  >
+                    <Text className="font-sans-semibold text-[16px] text-brand-dark">
+                      {t('login.registerLink')}
+                    </Text>
+                  </Pressable>
+                </Link>
+              </View>
+            </View>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </View>
   );
 }
