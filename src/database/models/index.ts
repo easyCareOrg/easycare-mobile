@@ -34,3 +34,9 @@ export {
   type PrescriptionScanUrlType,
 } from './PrescriptionScan';
 export { PrescriptionScanItem, type PrescriptionScanItemStatus } from './PrescriptionScanItem';
+export {
+  LogbookAttachment,
+  type LogbookAttachmentEntryType,
+  type LogbookAttachmentUploadStatus,
+  type LogbookAttachmentUrlType,
+} from './LogbookAttachment';

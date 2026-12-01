@@ -1,8 +1,8 @@
 {
   "ios": {
     "NSMicrophoneUsageDescription": "easyCare necesita acceso al micrófono para grabar los traspasos de turno por voz.",
-    "NSCameraUsageDescription": "easyCare necesita acceso a la cámara para escanear códigos QR y enviar fotos en el chat familiar.",
-    "NSPhotoLibraryUsageDescription": "easyCare necesita acceso a tus fotos para enviarlas en el chat familiar."
+    "NSCameraUsageDescription": "easyCare necesita acceso a la cámara para escanear códigos QR, enviar fotos en el chat familiar y adjuntar fotos de seguimiento en la bitácora.",
+    "NSPhotoLibraryUsageDescription": "easyCare necesita acceso a tus fotos para enviarlas en el chat familiar y adjuntarlas en la bitácora."
   },
   "android": {
     "app_name": "easyCare"

@@ -17,6 +17,7 @@ import {
   HandoverAudio,
   HandoverExtraction,
   Incident,
+  LogbookAttachment,
   LogEntry,
   Medication,
   MedicationLog,
@@ -71,6 +72,7 @@ export const database = new Database({
     FamilyMessageRead,
     PrescriptionScan,
     PrescriptionScanItem,
+    LogbookAttachment,
   ],
 });
 

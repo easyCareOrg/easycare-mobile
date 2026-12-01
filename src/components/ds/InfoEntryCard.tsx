@@ -13,6 +13,8 @@ export type InfoEntryCardProps = {
   trailingValue?: string | null;
   /** Custom right slot (e.g. alert icon + Badge "Pendiente"). */
   trailing?: ReactNode;
+  /** Optional footer block below the entry row (e.g. attachment thumbnails/chips). */
+  footer?: ReactNode;
   onPress?: (event: GestureResponderEvent) => void;
   className?: string;
 };
@@ -29,6 +31,7 @@ export function InfoEntryCard({
   leadingIcon,
   trailingValue,
   trailing,
+  footer,
   onPress,
   className,
 }: InfoEntryCardProps) {
@@ -69,6 +72,7 @@ export function InfoEntryCard({
           ) : null}
         </View>
       </View>
+      {footer ? <View className="mt-3">{footer}</View> : null}
     </Card>
   );
 }

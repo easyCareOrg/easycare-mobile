@@ -299,5 +299,71 @@
     "drafts_other": "{{count}} esborranys",
     "actionFailedTitle": "No s'ha pogut completar",
     "actionFailedBody": "Torna-ho a intentar."
+  },
+  "attachments": {
+    "sectionTitle": "Fitxers adjunts",
+    "count_one": "{{count}} fitxer",
+    "count_other": "{{count}} fitxers",
+    "countBadge": "{{count}}/{{max}}",
+    "summaryCount_one": "{{count}} fitxer adjunt",
+    "summaryCount_other": "{{count}} fitxers adjunts",
+    "hint": "Formats: JPG, PNG, PDF · Màx. 5 MB · Fins a {{max}} fitxers",
+    "readyToSave": "Llest per a guardar",
+    "pdfBadge": "PDF",
+    "documentLabel": "Document",
+    "sources": {
+      "camera": "Càmera",
+      "gallery": "Galeria",
+      "document": "Document"
+    },
+    "status": {
+      "pending": "Pendent de pujar",
+      "uploading": "Pujant…",
+      "error": "Error en pujar"
+    },
+    "permission": {
+      "title": "Permís necessari",
+      "camera": "Activa el permís de càmera en els ajustos per a fer fotos de seguiment en la bitàcola.",
+      "gallery": "Activa el permís de fotos en els ajustos per a adjuntar imatges en la bitàcola."
+    },
+    "actions": {
+      "retry": "Tornar a intentar"
+    },
+    "errors": {
+      "maxCount": "Pots adjuntar com a màxim {{max}} fitxers per registre.",
+      "invalidFormat": "Format no admés. Només es permeten imatges JPG, PNG i documents PDF.",
+      "tooLarge": "El fitxer supera el límit màxim de 5 MB.",
+      "emptyFile": "No s'ha pogut llegir la grandària del fitxer o està buit.",
+      "readFailed": "No s'ha pogut preparar el fitxer seleccionat. Torna-ho a intentar.",
+      "localFileMissing": "El fitxer original ja no està disponible en este dispositiu per a tornar a pujar-lo."
+    },
+    "a11y": {
+      "pickCamera": "Fer una foto amb la càmera",
+      "pickGallery": "Triar una foto de la galeria",
+      "pickDocument": "Seleccionar un document PDF",
+      "removeDraft": "Retirar el fitxer {{name}}",
+      "openAttachment": "Obrir el fitxer adjunt {{name}}",
+      "closeViewer": "Tancar el visor de fitxers",
+      "download": "Descarregar el fitxer en el dispositiu",
+      "share": "Compartir el fitxer",
+      "retryUpload": "Tornar a intentar la pujada dels fitxers adjunts",
+      "selectThumbnail": "Vore el fitxer {{name}}"
+    },
+    "viewer": {
+      "overline": "FITXER ADJUNT",
+      "download": "Descarregar",
+      "saving": "Guardant…",
+      "share": "Compartir",
+      "downloading": "Preparant…",
+      "downloadPdf": "Descarregar PDF",
+      "openPdf": "Obrir o compartir",
+      "pdfHint": "Descarrega el document en el dispositiu o compartix-lo per a obrir-lo amb una altra aplicació.",
+      "savedToDevice": "Fitxer guardat: {{name}}",
+      "counter": "{{current}} de {{total}} fitxers",
+      "sharedOnlyWithCircle": "Compartit només amb el teu cercle",
+      "offlineUnavailable": "Sense connexió: este fitxer encara no està descarregat en el dispositiu.",
+      "downloadFailed": "No s'ha pogut descarregar el fitxer en este moment. Torna-ho a intentar.",
+      "shareUnavailable": "Este dispositiu no admet obrir ni compartir fitxers externs."
+    }
   }
 }

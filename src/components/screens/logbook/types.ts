@@ -1,4 +1,9 @@
 import type { AudioProcessingStatus, AudioUrlType } from '@/database/models/HandoverAudio';
+import type {
+  LogbookAttachmentEntryType,
+  LogbookAttachmentUploadStatus,
+  LogbookAttachmentUrlType,
+} from '@/database/models/LogbookAttachment';
 import { t } from '@/i18n/core';
 import { palette } from '@/theme/tokens';
 
@@ -99,6 +104,19 @@ export const VITAL_SIGN_TYPES: VitalSignTypeDef[] = [
   },
 ];
 
+export interface LogbookAttachmentItem {
+  id: string;
+  entryType: LogbookAttachmentEntryType;
+  entryId: string;
+  fileName: string;
+  mimeType: string;
+  fileSize: number;
+  fileUrl: string;
+  localFilePath: string | null;
+  urlType: LogbookAttachmentUrlType;
+  uploadStatus: LogbookAttachmentUploadStatus;
+}
+
 export interface VitalSignItem {
   id: string;
   type: VitalSignTypeKey;
@@ -109,6 +127,7 @@ export interface VitalSignItem {
   time: string;
   dateStr?: string;
   measuredAt?: Date;
+  attachments?: LogbookAttachmentItem[];
 }
 
 export type LogbookCategoryTab = 'ALL' | 'VITALS' | 'INCIDENTS' | 'TURNOVERS';
@@ -234,4 +253,5 @@ export interface IncidentItem {
   description: string;
   requiresMedicalAttention: boolean;
   occurredAt?: Date;
+  attachments?: LogbookAttachmentItem[];
 }
