@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const schema = appSchema({
-  version: 15,
+  version: 16,
   tables: [
     tableSchema({
       name: 'users',
@@ -321,6 +321,23 @@ export const schema = appSchema({
         { name: 'matched_prescription_id', type: 'string', isOptional: true },
         { name: 'duplicate_of_id', type: 'string', isOptional: true },
         { name: 'confidence', type: 'number', isOptional: true },
+        { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+    tableSchema({
+      name: 'pantry_items',
+      columns: [
+        { name: 'elderly_id', type: 'string', isIndexed: true },
+        { name: 'name', type: 'string' },
+        { name: 'quantity', type: 'number', isOptional: true },
+        { name: 'unit', type: 'string', isOptional: true },
+        { name: 'brand', type: 'string', isOptional: true },
+        { name: 'note', type: 'string', isOptional: true },
+        { name: 'status', type: 'string', isIndexed: true },
+        { name: 'added_by', type: 'string' },
+        { name: 'bought_by', type: 'string', isOptional: true },
+        { name: 'bought_at', type: 'number', isOptional: true },
         { name: 'created_at', type: 'number' },
         { name: 'updated_at', type: 'number' },
       ],

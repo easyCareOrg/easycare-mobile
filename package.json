@@ -1,7 +1,7 @@
 {
   "name": "easycare",
   "main": "expo-router/entry",
-  "version": "1.0.0",
+  "version": "1.0.3",
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
     "@expo-google-fonts/source-serif-4": "^0.4.2",
@@ -77,7 +77,7 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "test": "node --test --test-concurrency=1 tests/sync.test.cjs tests/session.test.cjs tests/sync-protocol.test.cjs tests/local-writes.test.cjs tests/active-elderly-write-context.test.cjs tests/sync-status.test.cjs tests/caregiver-home.test.cjs tests/care-memberships.test.cjs tests/text-list.test.cjs tests/sync-last-synced.test.cjs tests/emergency-card.test.cjs tests/weekly-report-pdf.test.cjs tests/care-shifts.test.cjs tests/elderly-agenda.test.cjs tests/medication-log-conflicts.test.cjs tests/madrid-dose-times.test.cjs tests/visits.test.cjs tests/family-chat.test.cjs tests/prescription-scan.test.cjs tests/role-theme.test.cjs tests/ds-primitives.test.cjs tests/activities.test.cjs tests/logbook.test.cjs tests/profile.test.cjs tests/care-circle.test.cjs tests/notifications.test.cjs tests/handover-extraction.test.cjs tests/i18n.test.cjs tests/attachments.test.cjs",
+    "test": "node --test --test-concurrency=1 tests/sync.test.cjs tests/session.test.cjs tests/sync-protocol.test.cjs tests/local-writes.test.cjs tests/active-elderly-write-context.test.cjs tests/sync-status.test.cjs tests/caregiver-home.test.cjs tests/care-memberships.test.cjs tests/text-list.test.cjs tests/sync-last-synced.test.cjs tests/emergency-card.test.cjs tests/weekly-report-pdf.test.cjs tests/care-shifts.test.cjs tests/elderly-agenda.test.cjs tests/medication-log-conflicts.test.cjs tests/madrid-dose-times.test.cjs tests/visits.test.cjs tests/family-chat.test.cjs tests/prescription-scan.test.cjs tests/role-theme.test.cjs tests/ds-primitives.test.cjs tests/activities.test.cjs tests/logbook.test.cjs tests/profile.test.cjs tests/care-circle.test.cjs tests/notifications.test.cjs tests/handover-extraction.test.cjs tests/i18n.test.cjs tests/pantry.test.cjs tests/attachments.test.cjs",
     "start": "expo start",
     "start:clear": "expo start -c",
     "android": "expo run:android",
