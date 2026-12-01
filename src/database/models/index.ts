@@ -3,6 +3,7 @@ export { Elderly } from './Elderly';
 export { CaregiverAssignment } from './CaregiverAssignment';
 export { CareShift } from './CareShift';
 export { Visit } from './Visit';
+export { PantryItem } from './PantryItem';
 export { CareMembership, type MembershipStatus } from './CareMembership';
 export { Routine } from './Routine';
 export { DailyTask } from './DailyTask';

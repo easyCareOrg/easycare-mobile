@@ -51,6 +51,13 @@ export const PRESCRIPTION_SCAN_V14_IF_NOT_EXISTS_SQL =
   'create index if not exists "prescription_scan_items_status" on "prescription_scan_items" ("status");' +
   'create index if not exists "prescription_scan_items__status" on "prescription_scan_items" ("_status");';
 
+/** Shared pantry list. Idempotent so re-runs on already-migrated installs are safe. */
+export const PANTRY_V15_IF_NOT_EXISTS_SQL =
+  'create table if not exists "pantry_items" ("id" primary key, "_changed", "_status", "elderly_id", "name", "quantity", "unit", "brand", "note", "status", "added_by", "bought_by", "bought_at", "created_at", "updated_at");' +
+  'create index if not exists "pantry_items_elderly_id" on "pantry_items" ("elderly_id");' +
+  'create index if not exists "pantry_items_status" on "pantry_items" ("status");' +
+  'create index if not exists "pantry_items__status" on "pantry_items" ("_status");';
+
 /**
  * Logbook photo/PDF attachments linked to incidents and vital signs.
  * Idempotent DDL so re-runs on already-migrated installs are safe.
@@ -75,8 +82,17 @@ export default schemaMigrations({
   migrations: [
     {
       // Logbook attachments (images + PDFs) for incidents and vital signs.
+      // Includes idempotent pantry DDL so pre-merge v15 dev builds also gain pantry_items.
+      toVersion: 16,
+      steps: [
+        unsafeExecuteSql(PANTRY_V15_IF_NOT_EXISTS_SQL),
+        unsafeExecuteSql(LOGBOOK_ATTACHMENTS_V15_IF_NOT_EXISTS_SQL),
+      ],
+    },
+    {
+      // Shared pantry list (any active circle member writes).
       toVersion: 15,
-      steps: [unsafeExecuteSql(LOGBOOK_ATTACHMENTS_V15_IF_NOT_EXISTS_SQL)],
+      steps: [unsafeExecuteSql(PANTRY_V15_IF_NOT_EXISTS_SQL)],
     },
     {
       // Prescription scan capture queue + review drafts.
