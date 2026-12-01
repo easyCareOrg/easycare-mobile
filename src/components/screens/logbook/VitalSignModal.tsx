@@ -5,8 +5,11 @@ import { useTranslation } from 'react-i18next';
 import { AppText, Button } from '@/components/ds';
 import { SyncStatusBadge } from '@/components/SyncStatusBadge';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
+import type { DraftAttachment } from '@/domain/attachments';
 import { formatVitalUnit, getVitalSignDisplayLabel } from '@/domain/logbook';
+import { cleanupTempAttachmentUri } from '@/services/logbookAttachmentPrepare';
 import { iconStrokes, useRoleTheme } from '@/theme';
+import AttachmentPickerSection from './AttachmentPickerSection';
 import { VITAL_SIGN_TYPES, type VitalSignTypeDef, type VitalSignTypeKey } from './types';
 
 interface VitalSignModalProps {
@@ -19,6 +22,7 @@ interface VitalSignModalProps {
     valueDisplay: string;
     primaryValue: number;
     secondaryValue: number | null;
+    attachments?: DraftAttachment[];
   }) => void;
 }
 
@@ -28,6 +32,7 @@ export default function VitalSignModal({ visible, onClose, onSave }: VitalSignMo
   const [selectedKey, setSelectedKey] = useState<VitalSignTypeKey>('BLOOD_PRESSURE');
   const [primaryVal, setPrimaryVal] = useState('');
   const [secondaryVal, setSecondaryVal] = useState('');
+  const [attachments, setAttachments] = useState<DraftAttachment[]>([]);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const selectedType =
@@ -44,10 +49,18 @@ export default function VitalSignModal({ visible, onClose, onSave }: VitalSignMo
     ? primaryVal.trim().length > 0 && secondaryVal.trim().length > 0
     : primaryVal.trim().length > 0;
 
-  const handleClose = () => {
+  const resetFields = () => {
     setIsDropdownOpen(false);
     setPrimaryVal('');
     setSecondaryVal('');
+    setAttachments([]);
+  };
+
+  const handleClose = () => {
+    for (const draft of attachments) {
+      cleanupTempAttachmentUri(draft.localUri);
+    }
+    resetFields();
     onClose();
   };
 
@@ -65,6 +78,8 @@ export default function VitalSignModal({ visible, onClose, onSave }: VitalSignMo
       ? `${primaryVal.trim()}/${secondaryVal.trim()}`
       : primaryVal.trim();
 
+    const submittedAttachments = attachments;
+    resetFields();
     onSave({
       type: selectedType.key,
       label: selectedType.label,
@@ -72,9 +87,9 @@ export default function VitalSignModal({ visible, onClose, onSave }: VitalSignMo
       valueDisplay,
       primaryValue: Number.isNaN(primaryNum) ? 0 : primaryNum,
       secondaryValue: secondaryNum !== null && !Number.isNaN(secondaryNum) ? secondaryNum : null,
+      attachments: submittedAttachments,
     });
-
-    handleClose();
+    onClose();
   };
 
   const backdropColor =
@@ -215,6 +230,8 @@ export default function VitalSignModal({ visible, onClose, onSave }: VitalSignMo
               />
             </View>
           )}
+
+          <AttachmentPickerSection attachments={attachments} onChange={setAttachments} />
 
           <Button
             label={t('vitalForm.submit')}

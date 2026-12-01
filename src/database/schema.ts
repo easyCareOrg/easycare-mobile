@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const schema = appSchema({
-  version: 15,
+  version: 16,
   tables: [
     tableSchema({
       name: 'users',
@@ -338,6 +338,25 @@ export const schema = appSchema({
         { name: 'added_by', type: 'string' },
         { name: 'bought_by', type: 'string', isOptional: true },
         { name: 'bought_at', type: 'number', isOptional: true },
+        { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+    tableSchema({
+      name: 'logbook_attachments',
+      columns: [
+        { name: 'elderly_id', type: 'string', isIndexed: true },
+        { name: 'caregiver_id', type: 'string', isIndexed: true },
+        { name: 'entry_type', type: 'string', isIndexed: true },
+        { name: 'entry_id', type: 'string', isIndexed: true },
+        { name: 'file_name', type: 'string' },
+        { name: 'mime_type', type: 'string' },
+        { name: 'file_size', type: 'number' },
+        { name: 'file_url', type: 'string' },
+        // Device-only cache path for offline viewing/sharing; never authoritative on the server.
+        { name: 'local_file_path', type: 'string', isOptional: true },
+        { name: 'url_type', type: 'string' },
+        { name: 'upload_status', type: 'string' },
         { name: 'created_at', type: 'number' },
         { name: 'updated_at', type: 'number' },
       ],

@@ -7,10 +7,16 @@ import {
   getVitalSignDisplayLabel,
 } from '@/domain/logbook';
 import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
-import type { VitalSignItem, VitalSignTypeKey } from './types';
+import AttachmentStrip from './AttachmentStrip';
+import type { LogbookAttachmentItem, VitalSignItem, VitalSignTypeKey } from './types';
 
 interface VitalSignCardProps {
   item: VitalSignItem;
+  onOpenAttachment?: (
+    attachments: LogbookAttachmentItem[],
+    index: number,
+    meta: { authorName: string; entryTime: string },
+  ) => void;
 }
 
 function VitalSignIcon({ type, color }: { type: VitalSignTypeKey; color: string }) {
@@ -31,12 +37,13 @@ function VitalSignIcon({ type, color }: { type: VitalSignTypeKey; color: string 
   }
 }
 
-export default function VitalSignCard({ item }: VitalSignCardProps) {
+export default function VitalSignCard({ item, onOpenAttachment }: VitalSignCardProps) {
   useTranslation('logbook');
   const theme = useRoleTheme();
   const title = getVitalSignDisplayLabel(item.type, item.label);
   const trailingValue = formatVitalValueWithUnit(item.valueDisplay, item.unit);
   const meta = formatLogbookEntryMeta(item.userName, item.time);
+  const attachments = item.attachments ?? [];
 
   return (
     <InfoEntryCard
@@ -44,6 +51,19 @@ export default function VitalSignCard({ item }: VitalSignCardProps) {
       meta={meta}
       trailingValue={trailingValue}
       leadingIcon={<VitalSignIcon type={item.type} color={theme.brand.dark} />}
+      footer={
+        attachments.length > 0 ? (
+          <AttachmentStrip
+            attachments={attachments}
+            onOpenAttachment={(index) =>
+              onOpenAttachment?.(attachments, index, {
+                authorName: item.userName,
+                entryTime: item.time,
+              })
+            }
+          />
+        ) : undefined
+      }
       className="rounded-card"
     />
   );

@@ -214,3 +214,79 @@ test('an aborted run never sends an old-account push', async () => {
   await assert.rejects(f.sync(controller.signal), /Cancelado/);
   assert.equal(pushes, 0);
 });
+
+test('logbook_attachments strips local_file_path on push and preserves it across pull updates', async () => {
+  const id = randomUUID();
+  const elderlyId = randomUUID();
+  const caregiverId = randomUUID();
+  const entryId = randomUUID();
+  const localPath = 'file:///documents/logbook-attachments/attachment-1.pdf';
+  const pushedRecords = [];
+  let serverUploaded = false;
+
+  const f = fixture({
+    pullSync: async () => ({
+      changes: serverUploaded
+        ? {
+            logbook_attachments: {
+              created: [],
+              updated: [
+                {
+                  id,
+                  elderly_id: elderlyId,
+                  caregiver_id: caregiverId,
+                  entry_type: 'INCIDENT',
+                  entry_id: entryId,
+                  file_name: 'Informe_urgencias.pdf',
+                  mime_type: 'application/pdf',
+                  file_size: 1200,
+                  file_url: 'https://res.cloudinary.com/demo/raw/authenticated/s--sig--/a.pdf',
+                  url_type: 'REMOTE',
+                  upload_status: 'UPLOADED',
+                  created_at: 1000,
+                  updated_at: 2000,
+                },
+              ],
+              deleted: [],
+            },
+          }
+        : {},
+      timestamp: Date.now(),
+    }),
+    pushSync: async (payload) => {
+      const table = payload.logbook_attachments;
+      if (table) {
+        pushedRecords.push(...(table.created ?? []), ...(table.updated ?? []));
+      }
+    },
+  });
+
+  await f.database.write(() =>
+    f.database.get('logbook_attachments').create((record) => {
+      record._raw.id = id;
+      record.elderlyId = elderlyId;
+      record.caregiverId = caregiverId;
+      record.entryType = 'INCIDENT';
+      record.entryId = entryId;
+      record.fileName = 'Informe_urgencias.pdf';
+      record.mimeType = 'application/pdf';
+      record.fileSize = 1200;
+      record.fileUrl = 'pending://local';
+      record.localFilePath = localPath;
+      record.urlType = 'LOCAL';
+      record.uploadStatus = 'PENDING';
+    }),
+  );
+
+  await f.sync();
+  assert.equal(pushedRecords.length, 1);
+  assert.equal(pushedRecords[0].local_file_path, undefined);
+  assert.equal(pushedRecords[0].file_url, 'pending://local');
+
+  serverUploaded = true;
+  await f.sync();
+  const stored = await f.database.get('logbook_attachments').find(id);
+  assert.equal(stored.urlType, 'REMOTE');
+  assert.equal(stored.uploadStatus, 'UPLOADED');
+  assert.equal(stored.localFilePath, localPath);
+});
