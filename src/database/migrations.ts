@@ -51,6 +51,13 @@ export const PRESCRIPTION_SCAN_V14_IF_NOT_EXISTS_SQL =
   'create index if not exists "prescription_scan_items_status" on "prescription_scan_items" ("status");' +
   'create index if not exists "prescription_scan_items__status" on "prescription_scan_items" ("_status");';
 
+/** Shared pantry list. Idempotent so re-runs on already-migrated installs are safe. */
+export const PANTRY_V15_IF_NOT_EXISTS_SQL =
+  'create table if not exists "pantry_items" ("id" primary key, "_changed", "_status", "elderly_id", "name", "quantity", "unit", "brand", "note", "status", "added_by", "bought_by", "bought_at", "created_at", "updated_at");' +
+  'create index if not exists "pantry_items_elderly_id" on "pantry_items" ("elderly_id");' +
+  'create index if not exists "pantry_items_status" on "pantry_items" ("status");' +
+  'create index if not exists "pantry_items__status" on "pantry_items" ("_status");';
+
 /**
  * Schema migrations. Every `schema.ts` version bump needs a step here.
  * Never change a version that has already been released: add a new one.
@@ -61,6 +68,11 @@ export const PRESCRIPTION_SCAN_V14_IF_NOT_EXISTS_SQL =
  */
 export default schemaMigrations({
   migrations: [
+    {
+      // Shared pantry list (any active circle member writes).
+      toVersion: 15,
+      steps: [unsafeExecuteSql(PANTRY_V15_IF_NOT_EXISTS_SQL)],
+    },
     {
       // Prescription scan capture queue + review drafts.
       toVersion: 14,

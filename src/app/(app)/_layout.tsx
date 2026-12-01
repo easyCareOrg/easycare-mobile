@@ -147,6 +147,13 @@ export default function AppLayout() {
             title: t('shell.titles.shifts'),
           }}
         />
+        <Tabs.Screen
+          name="pantry"
+          options={{
+            href: null,
+            title: t('shell.titles.pantry'),
+          }}
+        />
       </Tabs>
     </>
   );

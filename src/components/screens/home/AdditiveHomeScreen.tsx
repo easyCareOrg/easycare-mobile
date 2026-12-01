@@ -10,6 +10,7 @@ import {
   Pencil,
   Plus,
   ShieldAlert,
+  ShoppingBasket,
   TriangleAlert,
 } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
@@ -44,6 +45,7 @@ import { parseList } from '@/domain/textList';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { useCaregiverReminderSync } from '@/hooks/useCaregiverReminderSync';
 import { useDoseRecording } from '@/hooks/useDoseRecording';
+import { usePantryItems } from '@/hooks/usePantryItems';
 import { useLatestVitalSigns } from '@/hooks/useLatestVitalSigns';
 import { useTaskResolution } from '@/hooks/useTaskResolution';
 import { useTodayDoses } from '@/hooks/useTodayDoses';
@@ -88,10 +90,12 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const theme = useRoleTheme();
-  const { t } = useTranslation(['home', 'common', 'errors']);
+  const { t } = useTranslation(['home', 'common', 'errors', 'pantry']);
   const isDualRole = canCoordinate && canCaregive;
 
   const { activeElderly, activeElderlyId, isLoading: elderlyLoading } = useAvailableElderlies();
+  const pantry = usePantryItems(activeElderly?.id ?? null);
+  const pantryPendingCount = pantry.items.filter((item) => item.status === 'PENDING').length;
   const todayTasks = useTodayTasks({ deleteExpiredRoutines: canCoordinate });
   const { dosesByElderly, isLoading: dosesLoading, madridToday } = useTodayDoses();
   const { items: latestVitals } = useLatestVitalSigns(canCoordinate ? activeElderlyId : null);
@@ -554,6 +558,43 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                   <ArrowRight
                     size={iconSizes.sm - 1}
                     color={palette.status.danger}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                </View>
+              </Pressable>
+            ) : null}
+
+            {canCaregive || canCoordinate ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('pantry:homeCardA11y', { name: fullName(activeElderly) })}
+                onPress={() => router.push('/pantry' as Href)}
+                style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
+                className="flex-row items-center gap-3 rounded-card border-[1.5px] border-brand-border bg-brand-soft/60 px-4 py-3.5"
+              >
+                <View className="h-9 w-9 items-center justify-center rounded-full bg-brand-soft">
+                  <ShoppingBasket
+                    size={18}
+                    color={theme.brand.dark}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                </View>
+                <View className="min-w-0 flex-1">
+                  <Text className="font-sans-semibold text-[15px] leading-[20px] text-brand-dark">
+                    {t('pantry:homeCard')}
+                  </Text>
+                  <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
+                    {pantryPendingCount > 0
+                      ? t('pantry:homeCardPending', { count: pantryPendingCount })
+                      : t('pantry:homeCardEmpty')}
+                    {' · '}
+                    {t('pantry:homeCardShared')}
+                  </Text>
+                </View>
+                <View className="h-7 w-7 items-center justify-center rounded-full bg-brand-soft">
+                  <ArrowRight
+                    size={iconSizes.sm - 1}
+                    color={theme.brand.dark}
                     strokeWidth={iconStrokes.regular}
                   />
                 </View>
