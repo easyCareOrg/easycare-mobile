@@ -57,6 +57,8 @@ fcm-service-account*.json
 claude/
 AGENTS.md
 CLAUDE.md
+CLAUDE.local.md
+docs/design/*.pdf
 
 # IDE
 .vscode/
