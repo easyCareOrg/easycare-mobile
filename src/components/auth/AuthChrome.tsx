@@ -8,15 +8,46 @@ import { iconSizes, iconStrokes, palette, radii, useRoleTheme } from '@/theme';
 
 type AuthBackButtonProps = {
   fallbackHref?: Href;
+  /** `pill`: grey pill with label. `icon`: bare 24px arrow (design system reference screens). */
+  variant?: 'pill' | 'icon';
 };
 
 /**
- * Subtle DS pill back control for `(auth)` screens returning to the welcome screen.
+ * Back control for `(auth)` screens returning to the welcome screen.
  */
-export function AuthBackButton({ fallbackHref = '/welcome' as Href }: AuthBackButtonProps) {
+export function AuthBackButton({
+  fallbackHref = '/welcome' as Href,
+  variant = 'pill',
+}: AuthBackButtonProps) {
   const router = useRouter();
   const theme = useRoleTheme();
   const { t } = useTranslation('common');
+
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace(fallbackHref);
+    }
+  };
+
+  if (variant === 'icon') {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('actions.back')}
+        hitSlop={12}
+        onPress={goBack}
+        className="h-11 w-11 items-center justify-center self-start rounded-full active:bg-card-gray"
+      >
+        <ArrowLeft
+          size={iconSizes.md}
+          color={theme.neutral.ink}
+          strokeWidth={iconStrokes.regular}
+        />
+      </Pressable>
+    );
+  }
 
   return (
     <View className="flex-row items-center">
@@ -24,13 +55,7 @@ export function AuthBackButton({ fallbackHref = '/welcome' as Href }: AuthBackBu
         accessibilityRole="button"
         accessibilityLabel={t('actions.back')}
         hitSlop={8}
-        onPress={() => {
-          if (router.canGoBack()) {
-            router.back();
-          } else {
-            router.replace(fallbackHref);
-          }
-        }}
+        onPress={goBack}
         className="flex-row items-center gap-1.5 self-start rounded-pill bg-card-gray px-3.5 py-2 active:opacity-75"
       >
         <ArrowLeft
@@ -139,12 +164,10 @@ export function AuthGoogleButton({ loading, disabled, onPress }: AuthGoogleButto
 export function AuthDivider({ label }: { label?: string }) {
   const { t } = useTranslation('auth');
   return (
-    <View className="my-0.5 flex-row items-center gap-3">
-      <View className="h-px flex-1 bg-brand-border/60" />
-      <Text className="font-sans-medium text-[12px] text-ink-muted">
-        {label ?? t('chrome.divider')}
-      </Text>
-      <View className="h-px flex-1 bg-brand-border/60" />
+    <View className="my-0.5 flex-row items-center gap-4">
+      <View className="h-px flex-1 bg-brand-border" />
+      <Text className="font-sans-medium text-[16px] text-ink">{label ?? t('chrome.divider')}</Text>
+      <View className="h-px flex-1 bg-brand-border" />
     </View>
   );
 }
@@ -191,9 +214,9 @@ export function PasswordVisibilityButton({
       className="h-9 w-9 items-center justify-center rounded-full active:bg-brand-soft/60 disabled:opacity-40"
     >
       {visible ? (
-        <EyeOff size={18} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
+        <EyeOff size={iconSizes.md} color={theme.neutral.muted} strokeWidth={iconStrokes.thin} />
       ) : (
-        <Eye size={18} color={theme.neutral.muted} strokeWidth={iconStrokes.regular} />
+        <Eye size={iconSizes.md} color={theme.neutral.muted} strokeWidth={iconStrokes.thin} />
       )}
     </Pressable>
   );

@@ -9,6 +9,8 @@ export type InputProps = TextInputProps & {
   leftIcon?: ReactNode;
   rightAccessory?: ReactNode;
   containerClassName?: string;
+  labelClassName?: string;
+  fieldClassName?: string;
   inputClassName?: string;
   inputRef?: Ref<TextInput>;
 };
@@ -20,6 +22,8 @@ export function Input({
   leftIcon,
   rightAccessory,
   containerClassName,
+  labelClassName,
+  fieldClassName,
   inputClassName,
   inputRef,
   onFocus,
@@ -38,14 +42,25 @@ export function Input({
 
   return (
     <View className={['w-full gap-1.5', containerClassName].filter(Boolean).join(' ')}>
-      {label ? <Text className="font-sans-medium text-[13px] text-ink">{label}</Text> : null}
+      {label ? (
+        <Text
+          className={['font-sans-medium text-[13px] text-ink', labelClassName]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          {label}
+        </Text>
+      ) : null}
 
       <View
         className={[
           'flex-row items-center gap-2.5 rounded-compact border-[1.5px] bg-surface px-3.5',
           multiline ? 'min-h-[96px] items-start py-3' : 'min-h-[48px] py-2',
           borderClass,
-        ].join(' ')}
+          fieldClassName,
+        ]
+          .filter(Boolean)
+          .join(' ')}
       >
         {leftIcon ? <View className={multiline ? 'mt-0.5' : undefined}>{leftIcon}</View> : null}
         <TextInput
