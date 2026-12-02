@@ -75,6 +75,7 @@ import {
 import { createCustomVitalType } from '@/database/repositories/customVitalTypes';
 import { fetchElderlyIds } from '@/database/scope';
 import { buildAttachmentEntryKey, type DraftAttachment } from '@/domain/attachments';
+import { sanitizeSelectedVitalFilters } from '@/domain/customVitals';
 import {
   buildLogbookFeed,
   buildLogbookWeekStripDays,
@@ -201,11 +202,31 @@ export default function BitacoraScreen() {
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [activeCategoryTab, setActiveCategoryTab] = useState<LogbookCategoryTab>('ALL');
-  const [selectedVitalTypes, setSelectedVitalTypes] = useState<string[]>([]);
+  const [vitalFilterState, setVitalFilterState] = useState<{
+    elderlyId: string | null;
+    types: string[];
+  }>({ elderlyId: null, types: [] });
   const { customVitalTypes } = useCustomVitalTypes(selectedElderlyId);
   const { customVitalTypes: entryCustomVitalTypes } = useCustomVitalTypes(
     entryElderlyId ?? selectedElderlyId,
   );
+  const customVitalIds = useMemo(() => customVitalTypes.map((item) => item.id), [customVitalTypes]);
+  const selectedVitalTypes = useMemo(
+    () =>
+      vitalFilterState.elderlyId === selectedElderlyId
+        ? sanitizeSelectedVitalFilters(vitalFilterState.types, customVitalIds)
+        : [],
+    [vitalFilterState, selectedElderlyId, customVitalIds],
+  );
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      setVitalFilterState((prev) =>
+        prev.elderlyId === selectedElderlyId ? prev : { elderlyId: selectedElderlyId, types: [] },
+      );
+    }, 0);
+    return () => clearTimeout(timeoutId);
+  }, [selectedElderlyId]);
 
   // Modals state
   const [isNewEntryModalOpen, setIsNewEntryModalOpen] = useState(false);
@@ -650,18 +671,23 @@ export default function BitacoraScreen() {
   }, [visits, prescriptions, referenceToday, selectedDate, language]);
 
   // Filter chips handlers
-  const handleToggleVitalType = useCallback((type: string) => {
-    setSelectedVitalTypes((prev) => {
-      if (prev.includes(type)) {
-        return prev.filter((t) => t !== type);
-      }
-      return [...prev, type];
-    });
-  }, []);
+  const handleToggleVitalType = useCallback(
+    (type: string) => {
+      setVitalFilterState((prev) => {
+        const base =
+          prev.elderlyId === selectedElderlyId
+            ? sanitizeSelectedVitalFilters(prev.types, customVitalIds)
+            : [];
+        const nextTypes = base.includes(type) ? base.filter((t) => t !== type) : [...base, type];
+        return { elderlyId: selectedElderlyId, types: nextTypes };
+      });
+    },
+    [selectedElderlyId, customVitalIds],
+  );
 
   const handleSelectAllVitalTypes = useCallback(() => {
-    setSelectedVitalTypes([]);
-  }, []);
+    setVitalFilterState({ elderlyId: selectedElderlyId, types: [] });
+  }, [selectedElderlyId]);
 
   // Set of dates that have entries (for calendar dots)
   const datesWithEntries = useMemo(() => {
