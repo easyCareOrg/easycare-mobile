@@ -18,6 +18,7 @@
     "selectElderly": "Selecciona una persona major abans de guardar.",
     "vitalSaved": "Constant registrada correctament",
     "vitalSaveFailed": "Error en guardar la constant",
+    "customVitalCreated": "Constant personalitzada creada",
     "incidentSaved": "Incidència registrada correctament",
     "incidentSaveFailed": "Error en guardar la incidència",
     "turnoverSaved": "Traspàs de torn guardat en el dispositiu",
@@ -94,7 +95,8 @@
   "filterChips": {
     "all": "Totes",
     "allA11y": "Vore totes les constants",
-    "filterByA11y": "Filtrar per {{label}}"
+    "filterByA11y": "Filtrar per {{label}}",
+    "customFilterByA11y": "Filtrar per la constant personalitzada {{label}}"
   },
   "incidentCard": {
     "title": "Incidència · {{type}}",
@@ -181,6 +183,35 @@
     "typeLabel": "Tipus de constant",
     "selectTypeA11y": "Seleccionar el tipus de constant",
     "submit": "Guardar la constant"
+  },
+  "customVitals": {
+    "badge": "Personalitzada",
+    "addAction": "Afegir constant personalitzada",
+    "addActionA11y": "Crear una constant vital personalitzada",
+    "form": {
+      "title": "Nova constant personalitzada",
+      "backA11y": "Tornar al registre de constant",
+      "nameLabel": "Nom *",
+      "namePlaceholder": "Ex.: Diüresi, Dolor EVA, Perímetre abdominal",
+      "unitLabel": "Unitat de mesura",
+      "unitPlaceholder": "Ex.: ml, rpm, cm, punts",
+      "unitHelper": "Opcional. Deixa-ho buit si es mesura sense unitat.",
+      "submit": "Crear constant",
+      "cancel": "Cancel·lar"
+    },
+    "record": {
+      "valueLabel": "Valor mesurat *",
+      "valueLabelWithUnit": "Valor mesurat ({{unit}}) *",
+      "valuePlaceholder": "Ex.: 120 o 36.5",
+      "noClinicalAlertsHint": "Es guardarà com a registre informatiu sense generar alertes clíniques."
+    },
+    "errors": {
+      "nameRequired": "El nom de la constant és obligatori.",
+      "nameTooLong": "El nom no pot superar els {{max}} caràcters.",
+      "nameDuplicate": "Ja existix una altra constant amb este nom per a esta persona major.",
+      "unitTooLong": "La unitat no pot superar els {{max}} caràcters.",
+      "saveFailed": "No s'ha pogut guardar la constant personalitzada."
+    }
   },
   "calendar": {
     "title": "Seleccionar una data",

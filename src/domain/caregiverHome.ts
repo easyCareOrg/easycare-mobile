@@ -25,6 +25,8 @@ export type VitalSignSummaryInput = {
   id: string;
   elderlyId: string;
   type: string;
+  customVitalTypeId?: string | null;
+  customName?: string | null;
   measuredAt?: Date | number | string | null;
 };
 
@@ -65,10 +67,14 @@ export function selectLatestVitalSignsByType<TVital extends VitalSignSummaryInpu
   const seenTypes = new Set<string>();
   const latest: TVital[] = [];
   for (const item of sorted) {
-    if (seenTypes.has(item.type)) {
+    const key =
+      item.type === 'CUSTOM'
+        ? `CUSTOM:${item.customVitalTypeId || item.customName || item.id}`
+        : item.type;
+    if (seenTypes.has(key)) {
       continue;
     }
-    seenTypes.add(item.type);
+    seenTypes.add(key);
     latest.push(item);
   }
   return latest;

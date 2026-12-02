@@ -11,6 +11,7 @@ export { Medication } from './Medication';
 export { Prescription } from './Prescription';
 export { MedicationLog } from './MedicationLog';
 export { Incident } from './Incident';
+export { CustomVitalType } from './CustomVitalType';
 export { VitalSign } from './VitalSign';
 export { HandoverAudio, type AudioProcessingStatus, type AudioUrlType } from './HandoverAudio';
 export {

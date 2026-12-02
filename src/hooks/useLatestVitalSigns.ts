@@ -18,6 +18,8 @@ export type LatestVitalSignCardItem = {
   formattedValue: string;
   time: string;
   measuredAt: Date;
+  customVitalTypeId: string | null;
+  isCustom: boolean;
 };
 
 function formatVitalTime(date: Date, language: string): string {
@@ -33,26 +35,36 @@ function formatVitalTime(date: Date, language: string): string {
   }
 }
 
-function mapVitalRecord(record: VitalSign, language: string): LatestVitalSignCardItem {
-  const typeDef = VITAL_SIGN_TYPES.find((item) => item.key === record.type);
+function mapVitalRecord(
+  record: VitalSign,
+  language: string,
+  customFallbackLabel: string,
+): LatestVitalSignCardItem {
+  const isCustom = record.type === 'CUSTOM';
+  const typeDef = isCustom ? undefined : VITAL_SIGN_TYPES.find((item) => item.key === record.type);
   const isDual = typeDef?.isDual ?? false;
   const valueDisplay =
     isDual && record.valueSecondary != null
       ? `${record.valuePrimary}/${record.valueSecondary}`
       : `${record.valuePrimary}`;
-  const unit = formatVitalUnit(record.unit || typeDef?.unit || '');
+  const unit = isCustom ? record.unit.trim() : formatVitalUnit(record.unit || typeDef?.unit || '');
   const measuredAt = record.measuredAt ? new Date(record.measuredAt) : new Date();
+  const label = isCustom
+    ? record.customName?.trim() || customFallbackLabel
+    : (typeDef?.label ?? record.type);
 
   return {
     id: record.id,
     elderlyId: record.elderlyId,
     type: (record.type as VitalSignTypeKey) || 'BLOOD_PRESSURE',
-    label: typeDef?.label ?? record.type,
+    label,
     valueDisplay,
     unit,
     formattedValue: formatVitalValueWithUnit(valueDisplay, unit),
     time: formatVitalTime(measuredAt, language),
     measuredAt,
+    customVitalTypeId: record.customVitalTypeId ?? null,
+    isCustom,
   };
 }
 
@@ -61,8 +73,9 @@ function mapVitalRecord(record: VitalSign, language: string): LatestVitalSignCar
  * the latest measurement per vital sign type, sorted newest first.
  */
 export function useLatestVitalSigns(elderlyId: string | null) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation('logbook');
   const language = i18n.language;
+  const customFallbackLabel = t('customVitals.badge');
   const [loaded, setLoaded] = useState<{
     elderlyId: string;
     records: VitalSign[];
@@ -75,7 +88,15 @@ export function useLatestVitalSigns(elderlyId: string | null) {
     const subscription = database
       .get<VitalSign>('vital_signs')
       .query(Q.where('elderly_id', elderlyId), Q.sortBy('measured_at', Q.desc))
-      .observeWithColumns(['type', 'value_primary', 'value_secondary', 'unit', 'measured_at'])
+      .observeWithColumns([
+        'type',
+        'value_primary',
+        'value_secondary',
+        'unit',
+        'measured_at',
+        'custom_vital_type_id',
+        'custom_name',
+      ])
       .subscribe({
         next: (records) => {
           setLoaded({ elderlyId, records });
@@ -93,8 +114,8 @@ export function useLatestVitalSigns(elderlyId: string | null) {
       return [];
     }
     const latestRecords = selectLatestVitalSignsByType(elderlyId, loaded.records);
-    return latestRecords.map((record) => mapVitalRecord(record, language));
-  }, [elderlyId, loaded, language]);
+    return latestRecords.map((record) => mapVitalRecord(record, language, customFallbackLabel));
+  }, [elderlyId, loaded, language, customFallbackLabel]);
 
   return {
     items,

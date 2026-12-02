@@ -24,7 +24,7 @@ import {
   VITAL_SIGN_TYPES,
   type IncidentSeverityKey,
   type IncidentTypeKey,
-  type VitalSignTypeKey,
+  type PredefinedVitalSignTypeKey,
 } from './types';
 
 type Props = {
@@ -76,7 +76,7 @@ export default function ExtractionEditModal({
   const [reason, setReason] = useState('');
 
   // VITAL
-  const [vitalType, setVitalType] = useState<VitalSignTypeKey>('BLOOD_PRESSURE');
+  const [vitalType, setVitalType] = useState<PredefinedVitalSignTypeKey>('BLOOD_PRESSURE');
   const [valuePrimary, setValuePrimary] = useState('');
   const [valueSecondary, setValueSecondary] = useState('');
   const [unit, setUnit] = useState('');

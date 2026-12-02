@@ -103,10 +103,10 @@ test('formatFileSize formats bytes, KB and locale-aware MB', () => {
   assert.equal(buildAttachmentEntryKey('INCIDENT', 'inc-1'), 'INCIDENT:inc-1');
 });
 
-test('schema v15 defines logbook_attachments with idempotent SQL migration', () => {
+test('schema defines logbook_attachments with idempotent SQL migration', () => {
   const migrations = migrationsModule.default;
-  assert.equal(schema.version, 16);
-  assert.equal(migrations.maxVersion, 16);
+  assert.ok(schema.version >= 16);
+  assert.equal(migrations.maxVersion, schema.version);
   assert.ok(schema.tables.logbook_attachments);
   assert.match(
     migrationsModule.LOGBOOK_ATTACHMENTS_V15_IF_NOT_EXISTS_SQL,

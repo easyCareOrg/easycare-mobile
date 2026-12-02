@@ -18,6 +18,7 @@
     "selectElderly": "Selecciona un adulto mayor antes de guardar.",
     "vitalSaved": "Constante registrada con éxito",
     "vitalSaveFailed": "Error al guardar la constante",
+    "customVitalCreated": "Constante personalizada creada",
     "incidentSaved": "Incidencia registrada con éxito",
     "incidentSaveFailed": "Error al guardar la incidencia",
     "turnoverSaved": "Traspaso de turno guardado en el dispositivo",
@@ -94,7 +95,8 @@
   "filterChips": {
     "all": "Todas",
     "allA11y": "Ver todas las constantes",
-    "filterByA11y": "Filtrar por {{label}}"
+    "filterByA11y": "Filtrar por {{label}}",
+    "customFilterByA11y": "Filtrar por constante personalizada {{label}}"
   },
   "incidentCard": {
     "title": "Incidencia · {{type}}",
@@ -181,6 +183,35 @@
     "typeLabel": "Tipo de constante",
     "selectTypeA11y": "Seleccionar tipo de constante",
     "submit": "Guardar constante"
+  },
+  "customVitals": {
+    "badge": "Personalizada",
+    "addAction": "Añadir constante personalizada",
+    "addActionA11y": "Crear una constante vital personalizada",
+    "form": {
+      "title": "Nueva constante personalizada",
+      "backA11y": "Volver al registro de constante",
+      "nameLabel": "Nombre *",
+      "namePlaceholder": "Ej: Diuresis, Dolor EVA, Perímetro abdominal",
+      "unitLabel": "Unidad de medida",
+      "unitPlaceholder": "Ej: ml, rpm, cm, puntos",
+      "unitHelper": "Opcional. Déjalo vacío si se mide sin unidad.",
+      "submit": "Crear constante",
+      "cancel": "Cancelar"
+    },
+    "record": {
+      "valueLabel": "Valor medido *",
+      "valueLabelWithUnit": "Valor medido ({{unit}}) *",
+      "valuePlaceholder": "Ej: 120 o 36.5",
+      "noClinicalAlertsHint": "Se guardará como registro informativo sin generar alertas clínicas."
+    },
+    "errors": {
+      "nameRequired": "El nombre de la constante es obligatorio.",
+      "nameTooLong": "El nombre no puede superar {{max}} caracteres.",
+      "nameDuplicate": "Ya existe otra constante con este nombre para esta persona mayor.",
+      "unitTooLong": "La unidad no puede superar {{max}} caracteres.",
+      "saveFailed": "No se pudo guardar la constante personalizada."
+    }
   },
   "calendar": {
     "title": "Seleccionar fecha",

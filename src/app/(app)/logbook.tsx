@@ -37,11 +37,14 @@ import TurnoverRecordModal, {
 } from '@/components/screens/logbook/TurnoverRecordModal';
 import VitalSignCard from '@/components/screens/logbook/VitalSignCard';
 import VitalSignFilterChips from '@/components/screens/logbook/VitalSignFilterChips';
-import VitalSignModal from '@/components/screens/logbook/VitalSignModal';
+import VitalSignModal, {
+  type CreateCustomVitalActionResult,
+} from '@/components/screens/logbook/VitalSignModal';
 import {
   INCIDENT_SEVERITIES,
   INCIDENT_TYPES,
   VITAL_SIGN_TYPES,
+  type CustomVitalTypeOption,
   type IncidentItem,
   type IncidentSeverityKey,
   type IncidentTypeKey,
@@ -69,6 +72,7 @@ import {
   createIncidentWithAttachments,
   createVitalSignWithAttachments,
 } from '@/database/repositories/logbookAttachments';
+import { createCustomVitalType } from '@/database/repositories/customVitalTypes';
 import { fetchElderlyIds } from '@/database/scope';
 import { buildAttachmentEntryKey, type DraftAttachment } from '@/domain/attachments';
 import {
@@ -79,6 +83,7 @@ import {
   isSameLocalCalendarDay,
   toLocalDateKey,
 } from '@/domain/logbook';
+import { useCustomVitalTypes } from '@/hooks/useCustomVitalTypes';
 import { idsFromScopeKey, useElderlyScopeKey } from '@/hooks/useElderlyIds';
 import { useToday } from '@/hooks/useToday';
 import { useVisits } from '@/hooks/useVisits';
@@ -196,7 +201,11 @@ export default function BitacoraScreen() {
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date());
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [activeCategoryTab, setActiveCategoryTab] = useState<LogbookCategoryTab>('ALL');
-  const [selectedVitalTypes, setSelectedVitalTypes] = useState<VitalSignTypeKey[]>([]);
+  const [selectedVitalTypes, setSelectedVitalTypes] = useState<string[]>([]);
+  const { customVitalTypes } = useCustomVitalTypes(selectedElderlyId);
+  const { customVitalTypes: entryCustomVitalTypes } = useCustomVitalTypes(
+    entryElderlyId ?? selectedElderlyId,
+  );
 
   // Modals state
   const [isNewEntryModalOpen, setIsNewEntryModalOpen] = useState(false);
@@ -269,6 +278,8 @@ export default function BitacoraScreen() {
         'value_secondary',
         'unit',
         'measured_at',
+        'custom_vital_type_id',
+        'custom_name',
       ])
       .subscribe({
         next: (records) => {
@@ -473,31 +484,76 @@ export default function BitacoraScreen() {
     [],
   );
 
+  const customVitalOptions = useMemo<CustomVitalTypeOption[]>(
+    () =>
+      customVitalTypes.map((item) => ({
+        id: item.id,
+        name: item.name,
+        unit: item.unit,
+      })),
+    [customVitalTypes],
+  );
+
+  const modalCustomVitalOptions = useMemo<CustomVitalTypeOption[]>(
+    () =>
+      entryCustomVitalTypes.map((item) => ({
+        id: item.id,
+        name: item.name,
+        unit: item.unit,
+      })),
+    [entryCustomVitalTypes],
+  );
+
+  const customVitalNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const item of customVitalTypes) {
+      map.set(item.id, item.name);
+    }
+    return map;
+  }, [customVitalTypes]);
+
   // Map raw DB models into UI items with resolved author names
   const vitalSigns = useMemo<VitalSignItem[]>(() => {
     if (loadedVitals.key !== viewKey) return [];
     return loadedVitals.records.map((record) => {
-      const typeDef = VITAL_SIGN_TYPES.find((t) => t.key === record.type);
+      const isCustom = record.type === 'CUSTOM';
+      const typeDef = isCustom ? undefined : VITAL_SIGN_TYPES.find((t) => t.key === record.type);
       const isDual = typeDef?.isDual ?? false;
       const valueDisplay =
         isDual && record.valueSecondary != null
           ? `${record.valuePrimary}/${record.valueSecondary}`
           : `${record.valuePrimary}`;
       const measuredDate = record.measuredAt ? new Date(record.measuredAt) : new Date();
+      const customLabel =
+        record.customName?.trim() ||
+        (record.customVitalTypeId
+          ? customVitalNameById.get(record.customVitalTypeId)
+          : undefined) ||
+        t('customVitals.badge');
 
       return {
         id: record.id,
         type: (record.type as VitalSignTypeKey) || 'BLOOD_PRESSURE',
-        label: typeDef?.label ?? record.type,
+        label: isCustom ? customLabel : (typeDef?.label ?? record.type),
         valueDisplay,
         unit: record.unit,
         userName: resolveAuthorName(record.caregiverId),
         time: formatDisplayTime(measuredDate, language),
         measuredAt: measuredDate,
+        customVitalTypeId: record.customVitalTypeId ?? null,
+        isCustom,
         attachments: attachmentsByEntry.get(buildAttachmentEntryKey('VITAL_SIGN', record.id)) ?? [],
       };
     });
-  }, [loadedVitals, viewKey, resolveAuthorName, language, attachmentsByEntry]);
+  }, [
+    loadedVitals,
+    viewKey,
+    customVitalNameById,
+    t,
+    resolveAuthorName,
+    language,
+    attachmentsByEntry,
+  ]);
 
   const incidents = useMemo<IncidentItem[]>(() => {
     if (loadedIncidents.key !== viewKey) return [];
@@ -594,7 +650,7 @@ export default function BitacoraScreen() {
   }, [visits, prescriptions, referenceToday, selectedDate, language]);
 
   // Filter chips handlers
-  const handleToggleVitalType = useCallback((type: VitalSignTypeKey) => {
+  const handleToggleVitalType = useCallback((type: string) => {
     setSelectedVitalTypes((prev) => {
       if (prev.includes(type)) {
         return prev.filter((t) => t !== type);
@@ -687,6 +743,41 @@ export default function BitacoraScreen() {
     setIsNewEntryModalOpen(true);
   }, [selectedElderlyId]);
 
+  // Create Custom Vital Type handler
+  const handleCreateCustomVitalType = async (input: {
+    name: string;
+    unit: string;
+  }): Promise<CreateCustomVitalActionResult> => {
+    const targetElderlyId = entryElderlyId ?? selectedElderlyId;
+    if (!user || !targetElderlyId) {
+      return { ok: false, message: t('toasts.selectElderly') };
+    }
+
+    try {
+      const result = await createCustomVitalType({
+        user,
+        elderlyId: targetElderlyId,
+        name: input.name,
+        unit: input.unit,
+      });
+      if (!result.ok) {
+        return result;
+      }
+      setToastMessage(t('toasts.customVitalCreated'));
+      return {
+        ok: true,
+        item: {
+          id: result.record.id,
+          name: result.record.name,
+          unit: result.record.unit,
+        },
+      };
+    } catch (err) {
+      console.error('[BitacoraScreen] WatermelonDB create custom vital failed:', err);
+      return { ok: false, message: t('customVitals.errors.saveFailed') };
+    }
+  };
+
   // Save Vital Sign handler
   const handleSaveVitalSign = async (payload: {
     type: VitalSignTypeKey;
@@ -695,6 +786,8 @@ export default function BitacoraScreen() {
     valueDisplay: string;
     primaryValue: number;
     secondaryValue: number | null;
+    customVitalTypeId?: string | null;
+    customName?: string | null;
     attachments?: DraftAttachment[];
   }) => {
     const targetElderlyId = entryElderlyId;
@@ -986,6 +1079,7 @@ export default function BitacoraScreen() {
                 selectedTypes={selectedVitalTypes}
                 onToggleType={handleToggleVitalType}
                 onSelectAll={handleSelectAllVitalTypes}
+                customVitalTypes={customVitalOptions}
               />
             ) : null}
 
@@ -1083,6 +1177,8 @@ export default function BitacoraScreen() {
 
           <VitalSignModal
             visible={isVitalSignModalOpen}
+            customVitalTypes={modalCustomVitalOptions}
+            onCreateCustomVitalType={handleCreateCustomVitalType}
             onClose={() => setIsVitalSignModalOpen(false)}
             onSave={handleSaveVitalSign}
           />

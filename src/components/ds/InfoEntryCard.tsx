@@ -8,6 +8,8 @@ export type InfoEntryCardProps = {
   /** Render description in italic (used for incident/handover quotes in Figma). */
   italicDescription?: boolean;
   meta?: string | null;
+  /** Optional inline badge displayed next to the meta line (e.g. "Personalizada"). */
+  metaBadge?: ReactNode;
   leadingIcon?: ReactNode;
   /** Highlighted value on the right (e.g. "60-80 lpm"). */
   trailingValue?: string | null;
@@ -28,6 +30,7 @@ export function InfoEntryCard({
   description,
   italicDescription = false,
   meta,
+  metaBadge,
   leadingIcon,
   trailingValue,
   trailing,
@@ -67,7 +70,14 @@ export function InfoEntryCard({
             </Text>
           ) : null}
 
-          {meta ? (
+          {metaBadge ? (
+            <View className="mt-2 flex-row flex-wrap items-center gap-2">
+              {meta ? (
+                <Text className="font-sans text-[12px] leading-[16px] text-ink-muted">{meta}</Text>
+              ) : null}
+              {metaBadge}
+            </View>
+          ) : meta ? (
             <Text className="mt-2 font-sans text-[12px] leading-[16px] text-ink-muted">{meta}</Text>
           ) : null}
         </View>
