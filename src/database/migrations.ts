@@ -71,6 +71,16 @@ export const LOGBOOK_ATTACHMENTS_V15_IF_NOT_EXISTS_SQL =
   'create index if not exists "logbook_attachments__status" on "logbook_attachments" ("_status");';
 
 /**
+ * Custom vital sign definitions per elderly person.
+ * Idempotent DDL so re-runs on already-migrated installs stay safe and keep getSyncChanges empty.
+ */
+export const CUSTOM_VITAL_TYPES_V17_IF_NOT_EXISTS_SQL =
+  'create table if not exists "custom_vital_types" ("id" primary key, "_changed", "_status", "elderly_id", "caregiver_id", "name", "unit", "created_at", "updated_at");' +
+  'create index if not exists "custom_vital_types_elderly_id" on "custom_vital_types" ("elderly_id");' +
+  'create index if not exists "custom_vital_types_caregiver_id" on "custom_vital_types" ("caregiver_id");' +
+  'create index if not exists "custom_vital_types__status" on "custom_vital_types" ("_status");';
+
+/**
  * Schema migrations. Every `schema.ts` version bump needs a step here.
  * Never change a version that has already been released: add a new one.
  *
@@ -80,6 +90,20 @@ export const LOGBOOK_ATTACHMENTS_V15_IF_NOT_EXISTS_SQL =
  */
 export default schemaMigrations({
   migrations: [
+    {
+      // Custom vital sign definitions per elderly + nullable link/name snapshot on vital_signs.
+      toVersion: 17,
+      steps: [
+        addColumns({
+          table: 'vital_signs',
+          columns: [
+            { name: 'custom_vital_type_id', type: 'string', isOptional: true, isIndexed: true },
+            { name: 'custom_name', type: 'string', isOptional: true },
+          ],
+        }),
+        unsafeExecuteSql(CUSTOM_VITAL_TYPES_V17_IF_NOT_EXISTS_SQL),
+      ],
+    },
     {
       // Logbook attachments (images + PDFs) for incidents and vital signs.
       // Includes idempotent pantry DDL so pre-merge v15 dev builds also gain pantry_items.

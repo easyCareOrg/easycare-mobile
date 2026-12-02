@@ -1,4 +1,4 @@
-import { Q } from '@nozbe/watermelondb';
+import { Q, type Model } from '@nozbe/watermelondb';
 import { synchronize } from '@nozbe/watermelondb/sync';
 import { pullSync, pushSync, type SyncChanges, type SyncTableChanges } from '@/api/endpoints/sync';
 import { isApiError } from '@/api/errors';
@@ -20,6 +20,14 @@ import {
   type PendingMedicationCanonical,
   type SyncConflict,
 } from './medicationLogSync';
+import {
+  applyCustomVitalRemapsToLocalVitals,
+  collectCustomVitalConflicts,
+  injectCanonicalCustomVitalTypes,
+  reconcileCustomVitalTypesByLogicalKey,
+  remapVitalSignCustomTypeIds,
+  type PendingCustomVitalCanonical,
+} from './customVitalSync';
 import type { CareMembership } from './models';
 
 /** Schema version that introduced care_shifts migration sync (UT850 contract). */
@@ -49,6 +57,52 @@ const LOCAL_ONLY_PRESCRIPTION_SCAN_FIELD = 'local_image_path';
 const LOCAL_ONLY_LOGBOOK_ATTACHMENT_FIELD = 'local_file_path';
 /** Never pushed: device-only or server-authored tables. */
 const PUSH_EXCLUDED_TABLES = new Set(['alert_read_states', 'care_alerts']);
+const CACHE_ONLY_REPAIR_TABLES: readonly { table: string; field: string }[] = [
+  { table: 'family_messages', field: LOCAL_ONLY_FAMILY_CHAT_FIELD },
+  { table: 'logbook_attachments', field: LOCAL_ONLY_LOGBOOK_ATTACHMENT_FIELD },
+  { table: 'handover_audios', field: LOCAL_ONLY_HANDOVER_FIELD },
+  { table: 'prescription_scans', field: LOCAL_ONLY_PRESCRIPTION_SCAN_FIELD },
+];
+
+/**
+ * Self-heals synced rows dirtied exclusively by device-only local cache path writes
+ * so an older cache write on another member's message/attachment cannot block pushes.
+ */
+async function repairCacheOnlyDirtyRecords(): Promise<void> {
+  const toRepair: Model[] = [];
+  for (const { table, field } of CACHE_ONLY_REPAIR_TABLES) {
+    if (!Object.hasOwn(database.schema.tables, table)) {
+      continue;
+    }
+    const dirtyRows = await database.get(table).query(Q.where('_status', 'updated')).fetch();
+    const allowed = new Set([field, 'updated_at']);
+    for (const row of dirtyRows) {
+      const changed = (row._raw._changed ?? '')
+        .split(',')
+        .map((column) => column.trim())
+        .filter(Boolean);
+      if (changed.length > 0 && changed.every((column) => allowed.has(column))) {
+        toRepair.push(row);
+      }
+    }
+  }
+  if (toRepair.length === 0) {
+    return;
+  }
+  await database.write(async () => {
+    const batch = toRepair.map((row) => {
+      const prevUpdatedAt = (row._raw as Record<string, unknown>).updated_at;
+      return row.prepareUpdate((r) => {
+        r._raw._status = 'synced';
+        r._raw._changed = '';
+        if (prevUpdatedAt !== undefined) {
+          (r._raw as Record<string, unknown>).updated_at = prevUpdatedAt;
+        }
+      });
+    });
+    await database.batch(...batch);
+  });
+}
 
 function isConflictObject(entry: unknown): entry is SyncConflict {
   return typeof entry === 'object' && entry !== null;
@@ -128,9 +182,19 @@ function stripLocalOnlyDeviceFields(changes: SyncChanges): SyncChanges {
 }
 
 function stripPushExcludedTables(changes: SyncChanges): SyncChanges {
-  const next: SyncChanges = { ...changes };
-  for (const table of PUSH_EXCLUDED_TABLES) {
-    delete next[table];
+  const next: SyncChanges = {};
+  for (const [table, tableChanges] of Object.entries(changes)) {
+    if (PUSH_EXCLUDED_TABLES.has(table) || !tableChanges) {
+      continue;
+    }
+    const hasChanges =
+      (tableChanges.created?.length ?? 0) > 0 ||
+      (tableChanges.updated?.length ?? 0) > 0 ||
+      (tableChanges.deleted?.length ?? 0) > 0;
+    if (!hasChanges) {
+      continue;
+    }
+    next[table] = tableChanges;
   }
   return next;
 }
@@ -374,8 +438,13 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
   syncInFlight = (async () => {
     const remoteDeletes = new Map<string, Set<string>>();
     const pendingCanonicalMedicationLogs = new Map<string, PendingMedicationCanonical>();
+    const pendingCanonicalCustomVitals = new Map<string, PendingCustomVitalCanonical>();
+    const remappedCustomVitalTypeIds = new Map<string, string>();
     const scopeAtStart = tableScopeProvider?.() ?? null;
     const receivedTables = new Set<BootstrapTable>();
+    if (!signal?.aborted) {
+      await repairCacheOnlyDirtyRecords();
+    }
     for (let attempt = 0; attempt < 2; attempt += 1) {
       try {
         await synchronize({
@@ -459,6 +528,16 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
               scopeStillValid,
             });
             changes = await reconcileMedicationLogsByLogicalKey(changes);
+            changes = injectCanonicalCustomVitalTypes(
+              changes,
+              pendingCanonicalCustomVitals,
+              remappedCustomVitalTypeIds,
+              { scopeStillValid },
+            );
+            changes = await reconcileCustomVitalTypesByLogicalKey(
+              changes,
+              remappedCustomVitalTypeIds,
+            );
 
             const guarded = await dropCreatedPendingDelete(changes);
             const upserts = Object.fromEntries(
@@ -479,10 +558,14 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
           pushChanges: async ({ changes: pushChangesPayload, lastPulledAt }) => {
             const localChanges = pushChangesPayload as SyncChanges;
             const heldVisitIds = await findHeldVisitIds(localChanges);
+            const outboundChanges = remapVitalSignCustomTypeIds(
+              withoutHeldVisits(localChanges, heldVisitIds),
+              remappedCustomVitalTypeIds,
+            );
             await pushSync(
-              stripPushExcludedTables(
-                stripLocalOnlyDeviceFields(withoutHeldVisits(localChanges, heldVisitIds)),
-              ) as Parameters<typeof pushSync>[0],
+              stripPushExcludedTables(stripLocalOnlyDeviceFields(outboundChanges)) as Parameters<
+                typeof pushSync
+              >[0],
               lastPulledAt ?? null,
               signal,
             );
@@ -492,6 +575,7 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
               : undefined;
           },
         });
+        await applyCustomVitalRemapsToLocalVitals(remappedCustomVitalTypeIds);
         const syncedAt = Date.now();
         // Persist per-table download meta BEFORE notifying hooks (avoids "sin datos" flash).
         for (const table of receivedTables) {
@@ -546,9 +630,10 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
           pendingCanonicalMedicationLogs,
           noticeScope,
         );
+        collectCustomVitalConflicts(conflicts, pendingCanonicalCustomVitals);
 
         for (const conflict of conflicts) {
-          if (conflict.table === 'medication_logs') {
+          if (conflict.table === 'medication_logs' || conflict.table === 'custom_vital_types') {
             continue;
           }
           const { table, id, deleted } = conflict;

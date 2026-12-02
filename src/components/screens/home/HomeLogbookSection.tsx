@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   Activity,
   Droplet,
+  Gauge,
   HeartPulse,
   Mic,
   Pill,
@@ -46,6 +47,8 @@ function VitalSignIcon({ type, color }: { type: VitalSignTypeKey; color: string 
       return <Wind size={size} color={color} strokeWidth={strokeWidth} />;
     case 'GLUCOSE':
       return <Droplet size={size} color={color} strokeWidth={strokeWidth} />;
+    default:
+      return <Gauge size={size} color={color} strokeWidth={strokeWidth} />;
   }
 }
 
@@ -136,6 +139,7 @@ export function HomeLogbookSection({
               <MetricCard
                 key={item.id}
                 icon={<VitalSignIcon type={item.type} color={theme.brand.dark} />}
+                label={item.isCustom ? item.label : undefined}
                 value={item.formattedValue}
                 meta={item.time}
                 onPress={onOpenLogbook}

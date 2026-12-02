@@ -26,8 +26,11 @@ import IncidentModal from '@/components/screens/logbook/IncidentModal';
 import TurnoverRecordModal, {
   type TurnoverSavePayload,
 } from '@/components/screens/logbook/TurnoverRecordModal';
-import VitalSignModal from '@/components/screens/logbook/VitalSignModal';
+import VitalSignModal, {
+  type CreateCustomVitalActionResult,
+} from '@/components/screens/logbook/VitalSignModal';
 import type {
+  CustomVitalTypeOption,
   IncidentSeverityKey,
   IncidentTypeKey,
   VitalSignTypeKey,
@@ -43,12 +46,14 @@ import {
   createIncidentWithAttachments,
   createVitalSignWithAttachments,
 } from '@/database/repositories/logbookAttachments';
+import { createCustomVitalType } from '@/database/repositories/customVitalTypes';
 import { fetchElderlyIds } from '@/database/scope';
 import type { DraftAttachment } from '@/domain/attachments';
 import { caregiverHomeSummary } from '@/domain/caregiverHome';
 import { parseList } from '@/domain/textList';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { useCaregiverReminderSync } from '@/hooks/useCaregiverReminderSync';
+import { useCustomVitalTypes } from '@/hooks/useCustomVitalTypes';
 import { useDoseRecording } from '@/hooks/useDoseRecording';
 import { usePantryItems } from '@/hooks/usePantryItems';
 import { useLatestVitalSigns } from '@/hooks/useLatestVitalSigns';
@@ -95,10 +100,11 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const theme = useRoleTheme();
-  const { t } = useTranslation(['home', 'common', 'errors', 'pantry']);
+  const { t } = useTranslation(['home', 'common', 'errors', 'pantry', 'logbook']);
   const isDualRole = canCoordinate && canCaregive;
 
   const { activeElderly, activeElderlyId, isLoading: elderlyLoading } = useAvailableElderlies();
+  const { customVitalTypes } = useCustomVitalTypes(activeElderly?.id ?? null);
   const pantry = usePantryItems(activeElderly?.id ?? null);
   const pantryPendingCount = pantry.items.filter((item) => item.status === 'PENDING').length;
   const todayTasks = useTodayTasks({ deleteExpiredRoutines: canCoordinate });
@@ -193,6 +199,50 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
     onResolved: handleTaskResolved,
   });
 
+  const customVitalOptions = useMemo<CustomVitalTypeOption[]>(
+    () =>
+      customVitalTypes.map((item) => ({
+        id: item.id,
+        name: item.name,
+        unit: item.unit,
+      })),
+    [customVitalTypes],
+  );
+
+  const handleCreateCustomVitalType = async (input: {
+    name: string;
+    unit: string;
+  }): Promise<CreateCustomVitalActionResult> => {
+    const targetElderlyId = activeElderly?.id ?? null;
+    if (!user || !targetElderlyId) {
+      return { ok: false, message: t('toasts.selectElderlyBeforeSaving') };
+    }
+
+    try {
+      const result = await createCustomVitalType({
+        user,
+        elderlyId: targetElderlyId,
+        name: input.name,
+        unit: input.unit,
+      });
+      if (!result.ok) {
+        return result;
+      }
+      setToast(t('logbook:toasts.customVitalCreated'));
+      return {
+        ok: true,
+        item: {
+          id: result.record.id,
+          name: result.record.name,
+          unit: result.record.unit,
+        },
+      };
+    } catch (err) {
+      console.error('[AdditiveHomeScreen] Failed to create custom vital type:', err);
+      return { ok: false, message: t('logbook:customVitals.errors.saveFailed') };
+    }
+  };
+
   const handleSaveVitalSign = async (payload: {
     type: VitalSignTypeKey;
     label: string;
@@ -200,6 +250,8 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
     valueDisplay: string;
     primaryValue: number;
     secondaryValue: number | null;
+    customVitalTypeId?: string | null;
+    customName?: string | null;
     attachments?: DraftAttachment[];
   }) => {
     const targetElderlyId = activeElderly?.id ?? null;
@@ -397,6 +449,8 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
         <>
           <VitalSignModal
             visible={isVitalSignModalOpen}
+            customVitalTypes={customVitalOptions}
+            onCreateCustomVitalType={handleCreateCustomVitalType}
             onClose={() => setIsVitalSignModalOpen(false)}
             onSave={handleSaveVitalSign}
           />

@@ -1,20 +1,23 @@
 import { Pressable, Text, View } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
+import { buildVitalFilterKey } from '@/domain/customVitals';
 import { getVitalSignDisplayLabel } from '@/domain/logbook';
 import { iconStrokes, useRoleTheme } from '@/theme';
-import { VITAL_SIGN_TYPES, type VitalSignTypeKey } from './types';
+import { VITAL_SIGN_TYPES, type CustomVitalTypeOption } from './types';
 
 interface VitalSignFilterChipsProps {
-  selectedTypes: VitalSignTypeKey[];
-  onToggleType: (type: VitalSignTypeKey) => void;
+  selectedTypes: string[];
+  onToggleType: (type: string) => void;
   onSelectAll: () => void;
+  customVitalTypes?: readonly CustomVitalTypeOption[];
 }
 
 export default function VitalSignFilterChips({
   selectedTypes,
   onToggleType,
   onSelectAll,
+  customVitalTypes = [],
 }: VitalSignFilterChipsProps) {
   const { t } = useTranslation('logbook');
   const theme = useRoleTheme();
@@ -73,6 +76,38 @@ export default function VitalSignFilterChips({
               ].join(' ')}
             >
               {label}
+            </Text>
+          </Pressable>
+        );
+      })}
+
+      {customVitalTypes.map((custom) => {
+        const filterKey = buildVitalFilterKey('CUSTOM', custom.id);
+        const isSelected = selectedTypes.includes(filterKey);
+
+        return (
+          <Pressable
+            key={filterKey}
+            accessibilityRole="button"
+            accessibilityLabel={t('filterChips.customFilterByA11y', { label: custom.name })}
+            accessibilityState={{ selected: isSelected }}
+            onPress={() => onToggleType(filterKey)}
+            className={[
+              'min-h-[34px] grow flex-row items-center justify-center gap-1.5 rounded-pill border px-3 py-1.5 active:opacity-80',
+              isSelected ? 'border-brand-dark bg-brand-dark' : 'border-brand-border bg-surface',
+            ].join(' ')}
+          >
+            {isSelected ? (
+              <Check size={12} color={theme.brand.onPrimary} strokeWidth={iconStrokes.active} />
+            ) : null}
+            <Text
+              numberOfLines={1}
+              className={[
+                'text-[12px] leading-[16px]',
+                isSelected ? 'font-sans-semibold text-white' : 'font-sans-medium text-ink',
+              ].join(' ')}
+            >
+              {custom.name}
             </Text>
           </Pressable>
         );
