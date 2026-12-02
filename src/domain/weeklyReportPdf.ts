@@ -98,7 +98,8 @@ function formatGenerated(epochMs: number): string {
 function vitalValue(average: VitalAverage): string {
   const value =
     average.secondary === null ? `${average.primary}` : `${average.primary}/${average.secondary}`;
-  return `${value} ${formatVitalUnit(average.unit)}`;
+  const unit = formatVitalUnit(average.unit);
+  return unit ? `${value} ${unit}` : value;
 }
 
 function doseStatusText(dose: DoseRecord, labels: WeeklyReportPdfLabels): string {
@@ -206,14 +207,18 @@ function vitalsHtml(report: WeeklyReport, labels: WeeklyReportPdfLabels): string
     return '';
   }
   const tiles = report.vitals
-    .map(
-      (average) => `
+    .map((average) => {
+      const label =
+        average.type === 'CUSTOM' && average.customName
+          ? average.customName
+          : (labels.vitalType[average.type] ?? average.type);
+      return `
         <div class="vital-tile">
-          <span class="vital-label">${escapeHtml(labels.vitalType[average.type] ?? average.type)}</span>
+          <span class="vital-label">${escapeHtml(label)}</span>
           <strong class="vital-value">${escapeHtml(vitalValue(average))}</strong>
           <span class="vital-meta">${escapeHtml(formatVitalCount(average.count))}</span>
-        </div>`,
-    )
+        </div>`;
+    })
     .join('');
   return sectionHtml(t('weeklyReport:pdf.vitals'), `<div class="vitals-grid">${tiles}</div>`);
 }

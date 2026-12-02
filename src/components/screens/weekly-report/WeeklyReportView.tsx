@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   Droplet,
+  Gauge,
   HeartPulse,
   Pill,
   Scale,
@@ -70,8 +71,15 @@ function extraVitalLabel(type: string): string | undefined {
   return type === 'WEIGHT' ? translate('weeklyReport:shared.weight') : undefined;
 }
 
-function vitalLabel(type: string): string {
-  return VITAL_SIGN_TYPES.find((item) => item.key === type)?.label ?? extraVitalLabel(type) ?? type;
+function vitalLabel(average: VitalAverage): string {
+  if (average.type === 'CUSTOM' && average.customName) {
+    return average.customName;
+  }
+  return (
+    VITAL_SIGN_TYPES.find((item) => item.key === average.type)?.label ??
+    extraVitalLabel(average.type) ??
+    average.type
+  );
 }
 
 function vitalValue(average: VitalAverage): string {
@@ -101,6 +109,8 @@ function VitalSignIcon({ type, color }: { type: string; color: string }) {
       return <Droplet size={size} color={color} strokeWidth={strokeWidth} />;
     case 'WEIGHT':
       return <Scale size={size} color={color} strokeWidth={strokeWidth} />;
+    case 'CUSTOM':
+      return <Gauge size={size} color={color} strokeWidth={strokeWidth} />;
     default:
       return <Activity size={size} color={color} strokeWidth={strokeWidth} />;
   }
@@ -340,7 +350,7 @@ export default function WeeklyReportView({
             {vitalRows.map((row, rowIndex) => (
               <View key={`vitals-row-${rowIndex}`} className="flex-row gap-3">
                 {row.map((average) => {
-                  const label = vitalLabel(average.type);
+                  const label = vitalLabel(average);
                   const displayUnit = formatVitalUnit(average.unit);
                   const formattedValue = displayUnit
                     ? `${vitalValue(average)} ${displayUnit}`
@@ -349,7 +359,7 @@ export default function WeeklyReportView({
 
                   return (
                     <MetricCard
-                      key={`${average.type}|${average.unit}`}
+                      key={`${average.type}|${average.customVitalTypeId ?? average.customName ?? ''}|${average.unit}`}
                       icon={<VitalSignIcon type={average.type} color={theme.brand.dark} />}
                       label={label}
                       value={formattedValue}

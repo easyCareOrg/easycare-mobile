@@ -51,6 +51,8 @@ export type VitalReading = {
   unit: string;
   primary: number;
   secondary: number | null;
+  customVitalTypeId?: string | null;
+  customName?: string | null;
 };
 
 export type VitalAverage = {
@@ -59,6 +61,8 @@ export type VitalAverage = {
   primary: number;
   secondary: number | null;
   count: number;
+  customVitalTypeId?: string | null;
+  customName?: string | null;
 };
 
 export type Severity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
@@ -207,7 +211,7 @@ export function summarizeMedication(doses: DoseRecord[]): MedicationSummary {
 
 // La media de una constante solo tiene sentido dentro de la misma unidad.
 function decimalsFor(type: string): number {
-  return type === 'TEMPERATURE' ? 1 : 0;
+  return type === 'TEMPERATURE' || type === 'CUSTOM' ? 1 : 0;
 }
 
 function roundFor(type: string, value: number): number {
@@ -227,7 +231,10 @@ function typeRank(type: string): number {
 export function averageVitals(readings: VitalReading[]): VitalAverage[] {
   const groups = new Map<string, VitalReading[]>();
   for (const reading of readings) {
-    const key = `${reading.type}|${reading.unit}`;
+    const key =
+      reading.type === 'CUSTOM'
+        ? `CUSTOM|${reading.customVitalTypeId ?? reading.customName ?? ''}|${reading.unit}`
+        : `${reading.type}|${reading.unit}`;
     groups.set(key, [...(groups.get(key) ?? []), reading]);
   }
 
@@ -237,15 +244,29 @@ export function averageVitals(readings: VitalReading[]): VitalAverage[] {
       const secondaries = group
         .map((reading) => reading.secondary)
         .filter((value): value is number => value !== null);
-      return {
+      const average: VitalAverage = {
         type,
         unit,
         primary: roundFor(type, mean(group.map((reading) => reading.primary))),
         secondary: secondaries.length > 0 ? roundFor(type, mean(secondaries)) : null,
         count: group.length,
       };
+      if (type === 'CUSTOM') {
+        if (group[0].customVitalTypeId != null) {
+          average.customVitalTypeId = group[0].customVitalTypeId;
+        }
+        if (group[0].customName != null) {
+          average.customName = group[0].customName;
+        }
+      }
+      return average;
     })
-    .sort((a, b) => typeRank(a.type) - typeRank(b.type) || a.unit.localeCompare(b.unit));
+    .sort(
+      (a, b) =>
+        typeRank(a.type) - typeRank(b.type) ||
+        (a.customName ?? '').localeCompare(b.customName ?? '') ||
+        a.unit.localeCompare(b.unit),
+    );
 }
 
 export function sortIncidents(incidents: IncidentRecord[]): IncidentRecord[] {
