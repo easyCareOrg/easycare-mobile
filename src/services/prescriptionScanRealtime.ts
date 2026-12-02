@@ -3,7 +3,7 @@ import { getCurrentAccessToken, notifyUnauthorized, refreshAccessToken } from '@
 import type { PrescriptionScanResponse } from '@/api/endpoints/prescriptionScans';
 import { env } from '@/config/env';
 import { database } from '@/database';
-import { writeLocal } from '@/database/localWrites';
+import { updatePreservingSyncStatus, writeLocal } from '@/database/localWrites';
 import type {
   PrescriptionScan,
   PrescriptionScanProcessingStatus,
@@ -34,10 +34,7 @@ export async function applyServerPrescriptionScanUpdate(
   }
 
   await writeLocal(async () => {
-    await record.update((r) => {
-      const wasSynced = r._raw._status === 'synced';
-      const prevChanged = r._raw._changed;
-
+    await updatePreservingSyncStatus(record, (r) => {
       if (options?.localImagePath) {
         r.localImagePath = options.localImagePath;
       }
@@ -64,11 +61,6 @@ export async function applyServerPrescriptionScanUpdate(
       }
       if ('failureMessage' in payload) {
         r.failureMessage = payload.failureMessage;
-      }
-
-      if (wasSynced) {
-        r._raw._status = 'synced';
-        r._raw._changed = prevChanged;
       }
     });
   });

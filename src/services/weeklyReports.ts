@@ -191,6 +191,12 @@ export async function generateWeeklyReport(
         unit: vital.unit,
         primary: vital.valuePrimary,
         secondary: vital.valueSecondary ?? null,
+        ...(vital.type === 'CUSTOM'
+          ? {
+              customVitalTypeId: vital.customVitalTypeId ?? null,
+              customName: vital.customName ?? null,
+            }
+          : {}),
       })),
       incidents: incidents.map((incident): IncidentRecord => ({
         id: incident.id,

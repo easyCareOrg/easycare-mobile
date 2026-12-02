@@ -18,6 +18,7 @@
     "selectElderly": "Select an older person before saving.",
     "vitalSaved": "Vital sign recorded successfully",
     "vitalSaveFailed": "Couldn't save the vital sign",
+    "customVitalCreated": "Custom vital sign created",
     "incidentSaved": "Incident recorded successfully",
     "incidentSaveFailed": "Couldn't save the incident",
     "turnoverSaved": "Shift handover saved on this device",
@@ -94,7 +95,8 @@
   "filterChips": {
     "all": "All",
     "allA11y": "Show all vital signs",
-    "filterByA11y": "Filter by {{label}}"
+    "filterByA11y": "Filter by {{label}}",
+    "customFilterByA11y": "Filter by custom vital sign {{label}}"
   },
   "incidentCard": {
     "title": "Incident · {{type}}",
@@ -181,6 +183,35 @@
     "typeLabel": "Vital sign type",
     "selectTypeA11y": "Select vital sign type",
     "submit": "Save vital sign"
+  },
+  "customVitals": {
+    "badge": "Custom",
+    "addAction": "Add custom vital sign",
+    "addActionA11y": "Create a custom vital sign",
+    "form": {
+      "title": "New custom vital sign",
+      "backA11y": "Back to recording a vital sign",
+      "nameLabel": "Name *",
+      "namePlaceholder": "e.g. Urine output, Pain score, Waist circumference",
+      "unitLabel": "Unit of measurement",
+      "unitPlaceholder": "e.g. ml, rpm, cm, pts",
+      "unitHelper": "Optional. Leave blank if measured without a unit.",
+      "submit": "Create vital sign",
+      "cancel": "Cancel"
+    },
+    "record": {
+      "valueLabel": "Measured value *",
+      "valueLabelWithUnit": "Measured value ({{unit}}) *",
+      "valuePlaceholder": "e.g. 120 or 36.5",
+      "noClinicalAlertsHint": "Saved as an informational logbook record without generating clinical alerts."
+    },
+    "errors": {
+      "nameRequired": "Vital sign name is required.",
+      "nameTooLong": "Name cannot exceed {{max}} characters.",
+      "nameDuplicate": "Another vital sign with this name already exists for this older person.",
+      "unitTooLong": "Unit cannot exceed {{max}} characters.",
+      "saveFailed": "Couldn't save the custom vital sign."
+    }
   },
   "calendar": {
     "title": "Select a date",

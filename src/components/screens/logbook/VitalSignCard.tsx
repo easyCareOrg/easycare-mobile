@@ -1,6 +1,6 @@
-import { Activity, Droplet, HeartPulse, Thermometer, Wind } from 'lucide-react-native';
+import { Activity, Droplet, Gauge, HeartPulse, Thermometer, Wind } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
-import { InfoEntryCard } from '@/components/ds';
+import { Badge, InfoEntryCard } from '@/components/ds';
 import {
   formatLogbookEntryMeta,
   formatVitalValueWithUnit,
@@ -8,7 +8,7 @@ import {
 } from '@/domain/logbook';
 import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 import AttachmentStrip from './AttachmentStrip';
-import type { LogbookAttachmentItem, VitalSignItem, VitalSignTypeKey } from './types';
+import type { LogbookAttachmentItem, VitalSignItem } from './types';
 
 interface VitalSignCardProps {
   item: VitalSignItem;
@@ -19,7 +19,7 @@ interface VitalSignCardProps {
   ) => void;
 }
 
-function VitalSignIcon({ type, color }: { type: VitalSignTypeKey; color: string }) {
+function VitalSignIcon({ type, color }: { type: string; color: string }) {
   const size = iconSizes.md;
   const strokeWidth = iconStrokes.regular;
 
@@ -34,13 +34,16 @@ function VitalSignIcon({ type, color }: { type: VitalSignTypeKey; color: string 
       return <Wind size={size} color={color} strokeWidth={strokeWidth} />;
     case 'GLUCOSE':
       return <Droplet size={size} color={color} strokeWidth={strokeWidth} />;
+    default:
+      return <Gauge size={size} color={color} strokeWidth={strokeWidth} />;
   }
 }
 
 export default function VitalSignCard({ item, onOpenAttachment }: VitalSignCardProps) {
-  useTranslation('logbook');
+  const { t } = useTranslation('logbook');
   const theme = useRoleTheme();
-  const title = getVitalSignDisplayLabel(item.type, item.label);
+  const isCustom = Boolean(item.isCustom || item.type === 'CUSTOM');
+  const title = isCustom ? item.label : getVitalSignDisplayLabel(item.type, item.label);
   const trailingValue = formatVitalValueWithUnit(item.valueDisplay, item.unit);
   const meta = formatLogbookEntryMeta(item.userName, item.time);
   const attachments = item.attachments ?? [];
@@ -49,6 +52,16 @@ export default function VitalSignCard({ item, onOpenAttachment }: VitalSignCardP
     <InfoEntryCard
       title={title}
       meta={meta}
+      metaBadge={
+        isCustom ? (
+          <Badge
+            label={t('customVitals.badge')}
+            tone="brand"
+            className="px-2.5 py-0.5"
+            textClassName="text-[11px] leading-[15px]"
+          />
+        ) : undefined
+      }
       trailingValue={trailingValue}
       leadingIcon={<VitalSignIcon type={item.type} color={theme.brand.dark} />}
       footer={

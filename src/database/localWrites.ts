@@ -1,3 +1,4 @@
+import type { Model } from '@nozbe/watermelondb';
 import { t } from '@/i18n/core';
 import { database } from './index';
 
@@ -113,5 +114,30 @@ export function writeLocalWithToken<T>(token: LocalWriteToken, work: () => Promi
       throw new Error(t('errors:localWrite.careContextChanged'));
     }
     return work();
+  });
+}
+
+/**
+ * Updates a WatermelonDB record without marking an already-synced row as dirty for push.
+ * Must capture sync metadata BEFORE `record.update()`, because `Model.prepareUpdate()`
+ * mutates `updated_at`, `_status`, and `_changed` before invoking the updater callback.
+ */
+export async function updatePreservingSyncStatus<T extends Model>(
+  record: T,
+  updater: (record: T) => void,
+): Promise<T> {
+  const rawBefore = record._raw as Record<string, unknown>;
+  const wasSynced = record._raw._status === 'synced';
+  const prevChanged = record._raw._changed;
+  const prevUpdatedAt = rawBefore.updated_at;
+  return record.update((r) => {
+    updater(r);
+    if (wasSynced) {
+      r._raw._status = 'synced';
+      r._raw._changed = prevChanged;
+      if (prevUpdatedAt !== undefined) {
+        (r._raw as Record<string, unknown>).updated_at = prevUpdatedAt;
+      }
+    }
   });
 }

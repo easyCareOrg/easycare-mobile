@@ -1,10 +1,11 @@
 import type {
   IncidentItem,
   LogbookCategoryTab,
+  PredefinedVitalSignTypeKey,
   TurnoverItem,
   VitalSignItem,
-  VitalSignTypeKey,
 } from '@/components/screens/logbook/types';
+import { buildVitalFilterKey } from '@/domain/customVitals';
 import { t } from '@/i18n/core';
 import { getDateBcp47Tag } from '@/i18n/dateLocale';
 
@@ -47,10 +48,10 @@ const VITAL_SIGN_FIGMA_LABEL_KEYS = {
   HEART_RATE: 'logbook:vitalTypes.heartRate.displayLabel',
   GLUCOSE: 'logbook:vitalTypes.glucose.displayLabel',
   TEMPERATURE: 'logbook:vitalTypes.temperature.displayLabel',
-} as const satisfies Record<VitalSignTypeKey, string>;
+} as const satisfies Record<PredefinedVitalSignTypeKey, string>;
 
-export function getVitalSignDisplayLabel(type: VitalSignTypeKey, fallback?: string): string {
-  const key = VITAL_SIGN_FIGMA_LABEL_KEYS[type];
+export function getVitalSignDisplayLabel(type: string, fallback?: string): string {
+  const key = VITAL_SIGN_FIGMA_LABEL_KEYS[type as PredefinedVitalSignTypeKey];
   return key ? t(key) : (fallback ?? type);
 }
 
@@ -208,7 +209,7 @@ export function buildLogbookFeed(params: {
   dayVitalSigns: readonly VitalSignItem[];
   dayIncidents: readonly IncidentItem[];
   dayTurnovers: readonly TurnoverItem[];
-  selectedVitalTypes: readonly VitalSignTypeKey[];
+  selectedVitalTypes: readonly string[];
 }): LogbookFeedEntry[] {
   const { activeTab, dayVitalSigns, dayIncidents, dayTurnovers, selectedVitalTypes } = params;
   const list: LogbookFeedEntry[] = [];
@@ -216,7 +217,9 @@ export function buildLogbookFeed(params: {
   if (activeTab === 'ALL' || activeTab === 'VITALS') {
     const vitals =
       activeTab === 'VITALS' && selectedVitalTypes.length > 0
-        ? dayVitalSigns.filter((item) => selectedVitalTypes.includes(item.type))
+        ? dayVitalSigns.filter((item) =>
+            selectedVitalTypes.includes(buildVitalFilterKey(item.type, item.customVitalTypeId)),
+          )
         : dayVitalSigns;
 
     for (const item of vitals) {

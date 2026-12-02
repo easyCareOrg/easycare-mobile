@@ -7,11 +7,19 @@ import type {
 import { t } from '@/i18n/core';
 import { palette } from '@/theme/tokens';
 
-export type VitalSignTypeKey =
+export type PredefinedVitalSignTypeKey =
   'BLOOD_PRESSURE' | 'OXYGEN_SATURATION' | 'HEART_RATE' | 'GLUCOSE' | 'TEMPERATURE';
 
+export type VitalSignTypeKey = PredefinedVitalSignTypeKey | 'CUSTOM';
+
+export interface CustomVitalTypeOption {
+  id: string;
+  name: string;
+  unit: string;
+}
+
 export interface VitalSignTypeDef {
-  key: VitalSignTypeKey;
+  key: PredefinedVitalSignTypeKey;
   label: string;
   unit: string;
   isDual: boolean;
@@ -127,6 +135,8 @@ export interface VitalSignItem {
   time: string;
   dateStr?: string;
   measuredAt?: Date;
+  customVitalTypeId?: string | null;
+  isCustom?: boolean;
   attachments?: LogbookAttachmentItem[];
 }
 

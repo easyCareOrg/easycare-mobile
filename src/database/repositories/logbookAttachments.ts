@@ -135,6 +135,8 @@ export async function createVitalSignWithAttachments(params: {
     unit: string;
     primaryValue: number;
     secondaryValue: number | null;
+    customVitalTypeId?: string | null;
+    customName?: string | null;
     attachments?: DraftAttachment[];
   };
 }): Promise<VitalSign> {
@@ -155,6 +157,8 @@ export async function createVitalSignWithAttachments(params: {
         record.valueSecondary = payload.secondaryValue;
         record.unit = payload.unit;
         record.measuredAt = new Date();
+        record.customVitalTypeId = payload.customVitalTypeId ?? null;
+        record.customName = payload.customName ?? null;
       });
       await createAttachmentRows({
         elderlyId,
