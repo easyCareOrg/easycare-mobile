@@ -3,7 +3,7 @@ import { Q } from '@nozbe/watermelondb';
 import { Directory, File, Paths } from 'expo-file-system';
 import { fetchHandoverAudioPlaybackUrl, uploadHandoverAudio } from '@/api/endpoints/handoverAudios';
 import { database } from '@/database';
-import { writeLocal } from '@/database/localWrites';
+import { updatePreservingSyncStatus, writeLocal } from '@/database/localWrites';
 import type { HandoverAudio } from '@/database/models/HandoverAudio';
 import { isOnline } from '@/services/connectivity';
 import { applyServerHandoverAudioUpdate } from '@/services/handoverAudioRealtime';
@@ -250,14 +250,8 @@ export function resolveAndCacheHandoverAudio(audioId: string): Promise<string | 
         });
         if (record && downloaded.uri) {
           await writeLocal(async () => {
-            await record.update((r) => {
-              const wasSynced = r._raw._status === 'synced';
-              const prevChanged = r._raw._changed;
+            await updatePreservingSyncStatus(record, (r) => {
               r.localAudioPath = downloaded.uri;
-              if (wasSynced) {
-                r._raw._status = 'synced';
-                r._raw._changed = prevChanged;
-              }
             });
           });
         }

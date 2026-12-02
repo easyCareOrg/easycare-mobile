@@ -7,7 +7,7 @@ import {
   type FamilyMessageMediaResponse,
 } from '@/api/endpoints/familyMessages';
 import { database } from '@/database';
-import { writeLocal } from '@/database/localWrites';
+import { updatePreservingSyncStatus, writeLocal } from '@/database/localWrites';
 import type { FamilyMessage } from '@/database/models/FamilyMessage';
 import { isOnline } from '@/services/connectivity';
 import { runSync } from '@/services/syncService';
@@ -145,17 +145,11 @@ export async function applyServerFamilyMessageMediaUpdate(
   }
 
   await writeLocal(async () => {
-    await record.update((r) => {
-      const wasSynced = r._raw._status === 'synced';
-      const prevChanged = r._raw._changed;
+    await updatePreservingSyncStatus(record, (r) => {
       r.mediaUrl = payload.mediaUrl;
       r.mediaUrlType = payload.mediaUrlType ?? 'REMOTE';
       if (options?.localMediaPath) {
         r.localMediaPath = options.localMediaPath;
-      }
-      if (wasSynced) {
-        r._raw._status = 'synced';
-        r._raw._changed = prevChanged;
       }
     });
   });
@@ -234,14 +228,8 @@ export function resolveAndCacheFamilyChatImage(messageId: string): Promise<strin
         });
         if (record && downloaded.uri) {
           await writeLocal(async () => {
-            await record.update((r) => {
-              const wasSynced = r._raw._status === 'synced';
-              const prevChanged = r._raw._changed;
+            await updatePreservingSyncStatus(record, (r) => {
               r.localMediaPath = downloaded.uri;
-              if (wasSynced) {
-                r._raw._status = 'synced';
-                r._raw._changed = prevChanged;
-              }
             });
           });
         }
