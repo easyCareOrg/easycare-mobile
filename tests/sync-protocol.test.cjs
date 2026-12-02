@@ -290,3 +290,151 @@ test('logbook_attachments strips local_file_path on push and preserves it across
   assert.equal(stored.uploadStatus, 'UPLOADED');
   assert.equal(stored.localFilePath, localPath);
 });
+
+test('push omits excluded and empty tables while keeping tables with pending changes', async () => {
+  const id = randomUUID();
+  let pushedPayload = null;
+
+  const f = fixture({
+    pullSync: async () => ({ changes: {}, timestamp: Date.now() }),
+    pushSync: async (payload) => {
+      pushedPayload = payload;
+    },
+  });
+
+  await f.database.write(() =>
+    f.database.get('log_entries').create((record) => {
+      record._raw.id = id;
+      record.elderlyId = randomUUID();
+      record.caregiverId = randomUUID();
+      record.category = 'GENERAL';
+      record.notes = 'Solo log';
+      record.recordedAt = new Date();
+    }),
+  );
+
+  await f.sync();
+
+  assert.ok(pushedPayload);
+  assert.equal(Object.hasOwn(pushedPayload, 'log_entries'), true);
+  assert.equal(Object.hasOwn(pushedPayload, 'pantry_items'), false);
+  assert.equal(Object.hasOwn(pushedPayload, 'alert_read_states'), false);
+  assert.equal(Object.hasOwn(pushedPayload, 'care_alerts'), false);
+  assert.equal(Object.hasOwn(pushedPayload, 'vital_signs'), false);
+});
+
+test('updatePreservingSyncStatus caches localMediaPath on a synced message without dirtying it', async () => {
+  const database = new Database({
+    adapter: new Loki({
+      schema,
+      migrations,
+      useWebWorker: false,
+      useIncrementalIndexedDB: false,
+      _testLokiAdapter: new LokiMemoryAdapter(),
+      extraLokiOptions: { autosave: false },
+    }),
+    modelClasses: Object.values(models),
+  });
+  const load = createTypescriptLoader({ './index': { database } });
+  const { setLocalWritesEnabled, updatePreservingSyncStatus, writeLocal } = load(
+    'src/database/localWrites.ts',
+  );
+  setLocalWritesEnabled(true);
+
+  const id = randomUUID();
+  const originalUpdatedAt = 1_700_000_000_000;
+  await writeLocal(() =>
+    database.get('family_messages').create((record) => {
+      record._raw.id = id;
+      record._raw._status = 'synced';
+      record._raw._changed = '';
+      record._raw.updated_at = originalUpdatedAt;
+      record.elderlyId = randomUUID();
+      record.senderId = randomUUID();
+      record.body = '';
+      record.contentType = 'image';
+      record.mediaUrl = 'https://cdn.example.com/photo.jpg';
+      record.mediaUrlType = 'REMOTE';
+      record.localMediaPath = null;
+    }),
+  );
+
+  const stored = await database.get('family_messages').find(id);
+  const cachedPath = 'file:///documents/family-chat-images/chat-image.jpg';
+  await writeLocal(() =>
+    updatePreservingSyncStatus(stored, (r) => {
+      r.localMediaPath = cachedPath;
+    }),
+  );
+
+  const reloaded = await database.get('family_messages').find(id);
+  assert.equal(reloaded.localMediaPath, cachedPath);
+  assert.equal(reloaded._raw._status, 'synced');
+  assert.equal(reloaded._raw._changed, '');
+  assert.equal(reloaded._raw.updated_at, originalUpdatedAt);
+  assert.equal(await countPendingChanges(database), 0);
+});
+
+test('syncDatabase repairs synced messages dirtied only by local_media_path before pushing', async () => {
+  const otherMsgId = randomUUID();
+  const myMsgId = randomUUID();
+  const elderlyId = randomUUID();
+  const otherSenderId = randomUUID();
+  const mySenderId = randomUUID();
+  const cachedPath = 'file:///documents/family-chat-images/other.jpg';
+  const pushedPayloads = [];
+
+  const f = fixture({
+    pullSync: async () => ({ changes: {}, timestamp: Date.now() }),
+    pushSync: async (payload) => {
+      pushedPayloads.push(payload);
+    },
+  });
+
+  await f.database.write(async () => {
+    const dirtyRemote = await f.database.get('family_messages').create((record) => {
+      record._raw.id = otherMsgId;
+      record._raw._status = 'synced';
+      record._raw._changed = '';
+      record.elderlyId = elderlyId;
+      record.senderId = otherSenderId;
+      record.body = '';
+      record.contentType = 'image';
+      record.mediaUrl = 'https://cdn.example.com/other.jpg';
+      record.mediaUrlType = 'REMOTE';
+      record.localMediaPath = null;
+    });
+    await dirtyRemote.update((r) => {
+      r.localMediaPath = cachedPath;
+    });
+
+    await f.database.get('family_messages').create((record) => {
+      record._raw.id = myMsgId;
+      record.elderlyId = elderlyId;
+      record.senderId = mySenderId;
+      record.body = 'Mi mensaje nuevo';
+      record.contentType = 'image';
+      record.mediaUrl = 'pending://local';
+      record.mediaUrlType = 'LOCAL';
+      record.localMediaPath = 'file:///documents/family-chat-images/mine.jpg';
+    });
+  });
+
+  await f.sync();
+
+  assert.equal(pushedPayloads.length, 1);
+  const sentMessages = [
+    ...(pushedPayloads[0].family_messages?.created ?? []),
+    ...(pushedPayloads[0].family_messages?.updated ?? []),
+  ];
+  assert.deepEqual(
+    sentMessages.map((row) => row.id),
+    [myMsgId],
+  );
+
+  const repairedOther = await f.database.get('family_messages').find(otherMsgId);
+  assert.equal(repairedOther._raw._status, 'synced');
+  assert.equal(repairedOther._raw._changed, '');
+  assert.equal(repairedOther.localMediaPath, cachedPath);
+  assert.equal(await countPendingChanges(f.database), 0);
+});

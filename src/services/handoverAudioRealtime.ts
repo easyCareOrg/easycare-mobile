@@ -3,7 +3,7 @@ import { getCurrentAccessToken, notifyUnauthorized, refreshAccessToken } from '@
 import type { HandoverAudioResponse } from '@/api/endpoints/handoverAudios';
 import { env } from '@/config/env';
 import { database } from '@/database';
-import { writeLocal } from '@/database/localWrites';
+import { updatePreservingSyncStatus, writeLocal } from '@/database/localWrites';
 import type {
   AudioProcessingStatus,
   AudioUrlType,
@@ -76,10 +76,7 @@ export async function applyServerHandoverAudioUpdate(
   }
 
   await writeLocal(async () => {
-    await record.update((r) => {
-      const wasSynced = r._raw._status === 'synced';
-      const prevChanged = r._raw._changed;
-
+    await updatePreservingSyncStatus(record, (r) => {
       if (options?.localAudioPath) {
         r.localAudioPath = options.localAudioPath;
       }
@@ -103,11 +100,6 @@ export async function applyServerHandoverAudioUpdate(
       }
       if (payload.extractedTags != null) {
         r.extractedTags = payload.extractedTags;
-      }
-
-      if (wasSynced) {
-        r._raw._status = 'synced';
-        r._raw._changed = prevChanged;
       }
     });
   });

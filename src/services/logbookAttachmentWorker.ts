@@ -9,7 +9,7 @@ import {
 } from '@/api/endpoints/logbookAttachments';
 import { isApiError } from '@/api/errors';
 import { database } from '@/database';
-import { writeLocal } from '@/database/localWrites';
+import { updatePreservingSyncStatus, writeLocal } from '@/database/localWrites';
 import type {
   LogbookAttachment,
   LogbookAttachmentUploadStatus,
@@ -231,16 +231,10 @@ async function setLocalUploadStatus(
   localFilePath?: string,
 ): Promise<void> {
   await writeLocal(async () => {
-    await record.update((r) => {
-      const wasSynced = r._raw._status === 'synced';
-      const prevChanged = r._raw._changed;
+    await updatePreservingSyncStatus(record, (r) => {
       r.uploadStatus = status;
       if (localFilePath && r.localFilePath !== localFilePath) {
         r.localFilePath = localFilePath;
-      }
-      if (wasSynced) {
-        r._raw._status = 'synced';
-        r._raw._changed = prevChanged;
       }
     });
   });
@@ -321,9 +315,7 @@ export async function applyServerLogbookAttachmentUpdate(
   }
 
   await writeLocal(async () => {
-    await record.update((r) => {
-      const wasSynced = r._raw._status === 'synced';
-      const prevChanged = r._raw._changed;
+    await updatePreservingSyncStatus(record, (r) => {
       r.fileUrl = payload.fileUrl;
       r.urlType = payload.urlType ?? 'REMOTE';
       r.uploadStatus = payload.uploadStatus ?? 'UPLOADED';
@@ -331,10 +323,6 @@ export async function applyServerLogbookAttachmentUpdate(
       r.mimeType = payload.mimeType;
       if (options?.localFilePath) {
         r.localFilePath = options.localFilePath;
-      }
-      if (wasSynced) {
-        r._raw._status = 'synced';
-        r._raw._changed = prevChanged;
       }
     });
   });
@@ -421,14 +409,8 @@ export function resolveAndCacheLogbookAttachment(
         });
         if (downloaded.uri) {
           await writeLocal(async () => {
-            await record.update((r) => {
-              const wasSynced = r._raw._status === 'synced';
-              const prevChanged = r._raw._changed;
+            await updatePreservingSyncStatus(record, (r) => {
               r.localFilePath = downloaded.uri;
-              if (wasSynced) {
-                r._raw._status = 'synced';
-                r._raw._changed = prevChanged;
-              }
             });
           });
           return downloaded.uri;
