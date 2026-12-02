@@ -41,6 +41,9 @@ export const PREDEFINED_VITAL_NORMALIZED_NAMES: ReadonlySet<string> = new Set([
   'glucose',
   'temperatura',
   'temperature',
+  'peso',
+  'pes',
+  'weight',
 ]);
 
 /** Trims outer whitespace and collapses consecutive spaces into one. */
@@ -121,6 +124,25 @@ export function buildVitalFilterKey(type: string, customVitalTypeId?: string | n
     return `${CUSTOM_VITAL_TYPE_KEY}:${customVitalTypeId}`;
   }
   return type;
+}
+
+/**
+ * Removes stale custom vital filter keys (`CUSTOM:<id>`) that do not belong to the
+ * active elderly's custom vital types, while keeping predefined vital filter keys.
+ */
+export function sanitizeSelectedVitalFilters(
+  selectedTypes: readonly string[],
+  validCustomVitalIds: readonly string[],
+): string[] {
+  if (selectedTypes.length === 0) {
+    return [];
+  }
+  const validCustomKeys = new Set(
+    validCustomVitalIds.map((id) => buildVitalFilterKey(CUSTOM_VITAL_TYPE_KEY, id)),
+  );
+  return selectedTypes.filter(
+    (key) => !key.startsWith(`${CUSTOM_VITAL_TYPE_KEY}:`) || validCustomKeys.has(key),
+  );
 }
 
 export function formatCustomVitalSelectorLabel(name: string, unit: string): string {

@@ -17,6 +17,7 @@ const {
   isPredefinedVitalName,
   normalizeCustomVitalName,
   parseVitalNumberInput,
+  sanitizeSelectedVitalFilters,
   validateCustomVitalInput,
 } = loadTypescript('src/domain/customVitals.ts');
 
@@ -46,6 +47,9 @@ test('customVitals normalization and predefined collision detection across es/ca
     'Glucose',
     'Temperatura',
     'Temperature',
+    'Peso',
+    'Pes',
+    'Weight',
   ]) {
     assert.equal(isPredefinedVitalName(reserved), true, `${reserved} must be reserved`);
   }
@@ -93,6 +97,14 @@ test('validateCustomVitalInput enforces mandatory name, uniqueness per elderly a
     code: 'NAME_DUPLICATE',
   });
 
+  for (const weightName of ['Peso', 'Pes', 'Weight', '  peso ']) {
+    assert.deepEqual(validateCustomVitalInput({ name: weightName, unit: 'kg' }, existing), {
+      ok: false,
+      field: 'name',
+      code: 'NAME_DUPLICATE',
+    });
+  }
+
   assert.deepEqual(
     validateCustomVitalInput(
       { name: 'Dolor EVA', unit: 'u'.repeat(CUSTOM_VITAL_UNIT_MAX + 1) },
@@ -132,6 +144,49 @@ test('number parsing and formatting helpers handle unitless and decimal values s
   assert.equal(formatCustomVitalSelectorLabel('Diuresis', 'ml'), 'Diuresis (ml)');
   assert.equal(buildVitalFilterKey('CUSTOM', 'c-1'), 'CUSTOM:c-1');
   assert.equal(buildVitalFilterKey('GLUCOSE', null), 'GLUCOSE');
+});
+
+test('sanitizeSelectedVitalFilters drops custom vital IDs from another elderly so new elderly vitals stay visible', () => {
+  const elderlyACustomKey = buildVitalFilterKey('CUSTOM', 'custom-elderly-a');
+  const elderlyBCustomId = 'custom-elderly-b';
+  const elderlyBCustomKey = buildVitalFilterKey('CUSTOM', elderlyBCustomId);
+
+  // Switching from elderly A (with a custom filter active) to elderly B drops the foreign ID
+  const afterSwitchToB = sanitizeSelectedVitalFilters([elderlyACustomKey], [elderlyBCustomId]);
+  assert.deepEqual(afterSwitchToB, []);
+
+  // Predefined keys and valid custom keys for the active elderly are preserved
+  assert.deepEqual(
+    sanitizeSelectedVitalFilters(['GLUCOSE', elderlyACustomKey, elderlyBCustomKey], [elderlyBCustomId]),
+    ['GLUCOSE', elderlyBCustomKey],
+  );
+
+  // Feed for elderly B shows B's readings once stale A filter is stripped
+  const elderlyBVitals = [
+    {
+      id: 'vb1',
+      type: 'CUSTOM',
+      label: 'Diuresis',
+      valueDisplay: '200',
+      unit: 'ml',
+      userName: 'Carlos',
+      time: '10:00',
+      measuredAt: new Date(2026, 10, 26, 10, 0),
+      customVitalTypeId: elderlyBCustomId,
+      isCustom: true,
+    },
+  ];
+  const visibleFeed = buildLogbookFeed({
+    activeTab: 'VITALS',
+    dayVitalSigns: elderlyBVitals,
+    dayIncidents: [],
+    dayTurnovers: [],
+    selectedVitalTypes: afterSwitchToB,
+  });
+  assert.deepEqual(
+    visibleFeed.map((item) => item.id),
+    ['vital-vb1'],
+  );
 });
 
 test('schema v17 defines custom_vital_types and vital_signs custom columns without sync table reset', () => {
