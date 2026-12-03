@@ -1,0 +1,136 @@
+{
+  "selectCircle": {
+    "title": "Tria un cercle familiar",
+    "subtitle": "Selecciona amb quina persona major treballaràs ara. Podràs canviar en qualsevol moment des de la capçalera.",
+    "chooseA11y": "Entrar en el cercle de {{name}}, {{roles}}"
+  },
+  "tabs": {
+    "clockIn": "Fitxatge",
+    "myHours": "Les meues hores"
+  },
+  "actions": {
+    "back": "Tornar",
+    "backA11y": "Tornar a la pantalla anterior",
+    "clockIn": "Fitxar entrada",
+    "clockOut": "Fitxar eixida",
+    "confirmClockOut": "Confirmar eixida",
+    "cancel": "Cancel·lar",
+    "close": "Tancar",
+    "changeElderly": "Canviar",
+    "saveCorrection": "Guardar correcció",
+    "clearFilters": "Netejar",
+    "viewReason": "Vore motiu"
+  },
+  "badges": {
+    "inProgress": "En curs",
+    "corrected": "Corregit",
+    "pendingSync": "Pendent de sincronitzar",
+    "closed": "Completat"
+  },
+  "clockIn": {
+    "title": "Fitxatge",
+    "subtitle": "Control d'entrada i eixida del teu torn",
+    "homeCardTitle": "Fitxatge",
+    "homeCardIdle": "Fitxar entrada o consultar Les meues hores",
+    "homeCardInProgress": "Fitxatge en curs · {{elderly}} · {{elapsed}}",
+    "readyToStart": "Llest per a començar",
+    "readySubtitleSingle": "Prem el botó quan comences el teu torn de cura.",
+    "readySubtitleMulti": "Tria quina persona major atendràs abans de fitxar l'entrada.",
+    "selectElderlyLabel": "Persona major que atendràs",
+    "selectElderlyPlaceholder": "Selecciona una persona major",
+    "attendingTo": "Atenent",
+    "inProgressTitle": "Fitxatge en curs",
+    "startedAt": "Hora d'entrada",
+    "elapsedLabel": "Temps transcorregut",
+    "cannotDoubleOpenHint": "Mentre este fitxatge seguisca en curs no es pot iniciar-ne un altre, encara que canvies de cercle.",
+    "offlineHint": "Sense connexió: el fitxatge es guarda amb l'hora real i s'enviarà sol en recuperar la xarxa.",
+    "confirmOutTitle": "Acabar el torn?",
+    "confirmOutBody": "Fitxaràs l'eixida del teu torn amb {{name}}.",
+    "confirmOutElapsed": "Entrada a les {{time}} · Duració actual: {{duration}}",
+    "receiptTitle": "Justificant de fitxatge",
+    "receiptSubtitle": "Torn registrat correctament amb {{name}}.",
+    "receiptDate": "Data",
+    "receiptIn": "Entrada",
+    "receiptOut": "Eixida",
+    "receiptNextDay": "{{time}} (+1 dia)",
+    "receiptDuration": "Duració total",
+    "receiptSavedOffline": "Guardat sense connexió com a pendent de sincronitzar.",
+    "receiptSavedSynced": "Sincronitzat amb el servidor.",
+    "noCaregiverAccessTitle": "Accés només per a cuidadors",
+    "noCaregiverAccessBody": "Només les persones amb rol Cuidador actiu en algun cercle familiar poden fitxar entrada i eixida."
+  },
+  "myHours": {
+    "weekTotal": "Total esta setmana",
+    "monthTotal": "Total este mes",
+    "includesOpenNote": "Tens un fitxatge en curs que se sumarà en finalitzar-lo.",
+    "emptyTitle": "Encara no tens fitxatges",
+    "emptyBody": "Quan fitxes l'entrada i l'eixida apareixeran ací les teues jornades agrupades per dia.",
+    "reasonLabel": "Motiu: {{reason}}",
+    "entryCount_one": "{{count}} fitxatge",
+    "entryCount_other": "{{count}} fitxatges"
+  },
+  "careHours": {
+    "title": "Hores de cura",
+    "subtitle": "Registre d'entrades, eixides i duració de {{name}}",
+    "homeCardTitle": "Hores de cura",
+    "homeCardSubtitle": "Consultar fitxatges i totals de l'equip",
+    "noCoordinatorAccessTitle": "Només per al Responsable",
+    "noCoordinatorAccessBody": "Esta vista està reservada al Responsable familiar del cercle actiu.",
+    "caregiverFilter": "Cuidador",
+    "allCaregivers": "Tots els cuidadors",
+    "fromDate": "Des de",
+    "toDate": "Fins a",
+    "datePlaceholder": "AAAA-MM-DD",
+    "presets": {
+      "thisWeek": "Esta setmana",
+      "thisMonth": "Este mes",
+      "all": "Tot"
+    },
+    "periodTotal": "Total del període",
+    "openIncludedNote": "Hi ha {{count}} fitxatge en curs que no se suma al total fins al tancament.",
+    "lastSynced": "Última actualització: {{time}}",
+    "neverSynced": "Pendent de primera descàrrega del servidor",
+    "offlineNotice": "Sense connexió: mostrant els fitxatges guardats en el dispositiu.",
+    "columns": {
+      "caregiver": "Cuidador",
+      "day": "Dia",
+      "in": "Entrada",
+      "out": "Eixida",
+      "duration": "Duració"
+    },
+    "emptyTitle": "Sense fitxatges en este període",
+    "emptyBody": "Prova a canviar el cuidador seleccionat o ampliar el rang de dates.",
+    "reasonModalTitle": "Motiu de correcció",
+    "correctedAtLabel": "Corregit el {{date}}",
+    "inProgressValue": "En curs"
+  },
+  "overdue": {
+    "title": "Fitxatge obert des de fa més de 12 h",
+    "subtitle": "Sembla que vas oblidar fitxar l'eixida. Indica l'hora real en què va acabar el teu torn i el motiu per a regularitzar-lo.",
+    "elderlyLabel": "Persona major",
+    "startedAtLabel": "Entrada registrada",
+    "exitDateLabel": "Data real d'eixida",
+    "exitTimeLabel": "Hora real d'eixida",
+    "reasonLabel": "Motiu de la correcció",
+    "reasonPlaceholder": "Ex. Vaig oblidar prémer eixida en acabar la guàrdia",
+    "hint": "El fitxatge quedarà marcat com a «Corregit» i es conservarà sempre en l'historial.",
+    "savedToast": "Fitxatge corregit i guardat."
+  },
+  "errors": {
+    "caregiverRoleRequired": "Necessites tindre el rol Cuidador actiu en eixe cercle per a fitxar.",
+    "elderlyRequired": "Selecciona abans quina persona major atendràs.",
+    "alreadyOpen": "Ja tens un fitxatge en curs. Fitxa l'eixida abans d'obrir-ne un altre.",
+    "alreadyClosed": "Este fitxatge ja estava tancat.",
+    "notOverdue": "Este fitxatge encara no supera les 12 hores en curs.",
+    "generic": "No s'ha pogut guardar el fitxatge.",
+    "validation": {
+      "NOT_OPEN": "El fitxatge ja no està en curs.",
+      "NOT_OVERDUE": "El fitxatge no supera les 12 hores en curs.",
+      "INVALID_CLOCK_OUT": "Introdueix una data i hora d'eixida vàlides.",
+      "CLOCK_OUT_BEFORE_IN": "L'hora real d'eixida ha de ser posterior a l'entrada.",
+      "CLOCK_OUT_FUTURE": "L'hora real d'eixida no pot estar en el futur.",
+      "REASON_REQUIRED": "Has d'indicar un motiu per a corregir el fitxatge.",
+      "REASON_TOO_LONG": "El motiu no pot superar els 500 caràcters."
+    }
+  }
+}

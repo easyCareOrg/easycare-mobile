@@ -81,6 +81,18 @@ export const CUSTOM_VITAL_TYPES_V17_IF_NOT_EXISTS_SQL =
   'create index if not exists "custom_vital_types__status" on "custom_vital_types" ("_status");';
 
 /**
+ * Caregiver clock-in / clock-out entries per elderly care circle.
+ * Idempotent DDL so re-runs on already-migrated installs stay safe.
+ */
+export const TIME_ENTRIES_V18_IF_NOT_EXISTS_SQL =
+  'create table if not exists "time_entries" ("id" primary key, "_changed", "_status", "elderly_id", "caregiver_id", "clock_in_at", "clock_out_at", "status", "correction_reason", "corrected_at", "created_at", "updated_at");' +
+  'create index if not exists "time_entries_elderly_id" on "time_entries" ("elderly_id");' +
+  'create index if not exists "time_entries_caregiver_id" on "time_entries" ("caregiver_id");' +
+  'create index if not exists "time_entries_clock_in_at" on "time_entries" ("clock_in_at");' +
+  'create index if not exists "time_entries_status" on "time_entries" ("status");' +
+  'create index if not exists "time_entries__status" on "time_entries" ("_status");';
+
+/**
  * Schema migrations. Every `schema.ts` version bump needs a step here.
  * Never change a version that has already been released: add a new one.
  *
@@ -90,6 +102,11 @@ export const CUSTOM_VITAL_TYPES_V17_IF_NOT_EXISTS_SQL =
  */
 export default schemaMigrations({
   migrations: [
+    {
+      // Caregiver clock-in / clock-out records (UT 849).
+      toVersion: 18,
+      steps: [unsafeExecuteSql(TIME_ENTRIES_V18_IF_NOT_EXISTS_SQL)],
+    },
     {
       // Custom vital sign definitions per elderly + nullable link/name snapshot on vital_signs.
       toVersion: 17,
