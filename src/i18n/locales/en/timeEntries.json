@@ -1,0 +1,136 @@
+{
+  "selectCircle": {
+    "title": "Choose a care circle",
+    "subtitle": "Select which older adult you will be working with now. You can switch anytime from the header.",
+    "chooseA11y": "Enter {{name}}'s circle, {{roles}}"
+  },
+  "tabs": {
+    "clockIn": "Clock in",
+    "myHours": "My hours"
+  },
+  "actions": {
+    "back": "Back",
+    "backA11y": "Go back to the previous screen",
+    "clockIn": "Clock in",
+    "clockOut": "Clock out",
+    "confirmClockOut": "Confirm clock out",
+    "cancel": "Cancel",
+    "close": "Close",
+    "changeElderly": "Change",
+    "saveCorrection": "Save correction",
+    "clearFilters": "Clear",
+    "viewReason": "View reason"
+  },
+  "badges": {
+    "inProgress": "In progress",
+    "corrected": "Corrected",
+    "pendingSync": "Pending sync",
+    "closed": "Completed"
+  },
+  "clockIn": {
+    "title": "Clock in",
+    "subtitle": "Track the start and end of your care shift",
+    "homeCardTitle": "Clock in",
+    "homeCardIdle": "Clock in or view My hours",
+    "homeCardInProgress": "Shift in progress · {{elderly}} · {{elapsed}}",
+    "readyToStart": "Ready to start",
+    "readySubtitleSingle": "Tap the button when your care shift begins.",
+    "readySubtitleMulti": "Choose which older adult you are caring for before clocking in.",
+    "selectElderlyLabel": "Older adult you are caring for",
+    "selectElderlyPlaceholder": "Select an older adult",
+    "attendingTo": "Caring for",
+    "inProgressTitle": "Clock-in in progress",
+    "startedAt": "Clock-in time",
+    "elapsedLabel": "Elapsed time",
+    "cannotDoubleOpenHint": "While this entry is in progress you cannot start another, even if you switch circles.",
+    "offlineHint": "Offline: the entry is saved with the actual time and will sync automatically when reconnected.",
+    "confirmOutTitle": "End your shift?",
+    "confirmOutBody": "You are about to clock out of your shift with {{name}}.",
+    "confirmOutElapsed": "Clocked in at {{time}} · Current duration: {{duration}}",
+    "receiptTitle": "Shift receipt",
+    "receiptSubtitle": "Shift recorded successfully with {{name}}.",
+    "receiptDate": "Date",
+    "receiptIn": "Clock in",
+    "receiptOut": "Clock out",
+    "receiptNextDay": "{{time}} (+1 day)",
+    "receiptDuration": "Total duration",
+    "receiptSavedOffline": "Saved offline as pending sync.",
+    "receiptSavedSynced": "Synced with server.",
+    "noCaregiverAccessTitle": "Carer access only",
+    "noCaregiverAccessBody": "Only members with an active Carer role in a care circle can clock in and out."
+  },
+  "myHours": {
+    "weekTotal": "This week total",
+    "monthTotal": "This month total",
+    "includesOpenNote": "You have an in-progress entry that will be added once finished.",
+    "emptyTitle": "No clock-ins yet",
+    "emptyBody": "Once you clock in and out, your shifts grouped by day will appear here.",
+    "reasonLabel": "Reason: {{reason}}",
+    "entryCount_one": "{{count}} entry",
+    "entryCount_other": "{{count}} entries"
+  },
+  "careHours": {
+    "title": "Care hours",
+    "subtitle": "Clock-ins, clock-outs and duration for {{name}}",
+    "homeCardTitle": "Care hours",
+    "homeCardSubtitle": "Review team clock-ins and period totals",
+    "noCoordinatorAccessTitle": "Coordinator access only",
+    "noCoordinatorAccessBody": "This view is reserved for the active circle's family coordinator.",
+    "caregiverFilter": "Carer",
+    "allCaregivers": "All carers",
+    "fromDate": "From",
+    "toDate": "To",
+    "datePlaceholder": "YYYY-MM-DD",
+    "presets": {
+      "thisWeek": "This week",
+      "thisMonth": "This month",
+      "all": "All"
+    },
+    "periodTotal": "Period total",
+    "openIncludedNote": "{{count}} in-progress entry is excluded from the total until closed.",
+    "lastSynced": "Last updated: {{time}}",
+    "neverSynced": "Waiting for first server download",
+    "offlineNotice": "Offline: showing clock-ins stored on this device.",
+    "columns": {
+      "caregiver": "Carer",
+      "day": "Day",
+      "in": "In",
+      "out": "Out",
+      "duration": "Duration"
+    },
+    "emptyTitle": "No entries in this period",
+    "emptyBody": "Try changing the selected carer or widening the date range.",
+    "reasonModalTitle": "Correction reason",
+    "correctedAtLabel": "Corrected on {{date}}",
+    "inProgressValue": "In progress"
+  },
+  "overdue": {
+    "title": "Entry open for over 12 hours",
+    "subtitle": "It looks like you forgot to clock out. Enter the actual end time of your shift and a reason to regularize it.",
+    "elderlyLabel": "Older adult",
+    "startedAtLabel": "Recorded clock-in",
+    "exitDateLabel": "Actual clock-out date",
+    "exitTimeLabel": "Actual clock-out time",
+    "reasonLabel": "Correction reason",
+    "reasonPlaceholder": "E.g. Forgot to clock out when finishing the shift",
+    "hint": "The entry will be marked as \"Corrected\" and will always remain in history.",
+    "savedToast": "Entry corrected and saved."
+  },
+  "errors": {
+    "caregiverRoleRequired": "You need an active Carer role in that circle to clock in.",
+    "elderlyRequired": "Select which older adult you are caring for first.",
+    "alreadyOpen": "You already have an entry in progress. Clock out before starting another.",
+    "alreadyClosed": "This entry was already closed.",
+    "notOverdue": "This entry has not exceeded 12 hours in progress yet.",
+    "generic": "Could not save the entry.",
+    "validation": {
+      "NOT_OPEN": "The entry is no longer in progress.",
+      "NOT_OVERDUE": "The entry has not exceeded 12 hours in progress.",
+      "INVALID_CLOCK_OUT": "Enter a valid clock-out date and time.",
+      "CLOCK_OUT_BEFORE_IN": "Actual clock-out must be after clock-in.",
+      "CLOCK_OUT_FUTURE": "Actual clock-out cannot be in the future.",
+      "REASON_REQUIRED": "You must provide a reason to correct the entry.",
+      "REASON_TOO_LONG": "Reason cannot exceed 500 characters."
+    }
+  }
+}

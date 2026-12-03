@@ -439,6 +439,7 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
     const remoteDeletes = new Map<string, Set<string>>();
     const pendingCanonicalMedicationLogs = new Map<string, PendingMedicationCanonical>();
     const pendingCanonicalCustomVitals = new Map<string, PendingCustomVitalCanonical>();
+    const pendingCanonicalTimeEntries = new Map<string, Record<string, unknown>>();
     const remappedCustomVitalTypeIds = new Map<string, string>();
     const scopeAtStart = tableScopeProvider?.() ?? null;
     const receivedTables = new Set<BootstrapTable>();
@@ -538,6 +539,31 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
               changes,
               remappedCustomVitalTypeIds,
             );
+            if (scopeStillValid && pendingCanonicalTimeEntries.size > 0) {
+              const existingTime = changes.time_entries ?? {
+                created: [],
+                updated: [],
+                deleted: [],
+              };
+              const presentIds = new Set(
+                [...(existingTime.created ?? []), ...(existingTime.updated ?? [])].map((r) =>
+                  String(r.id),
+                ),
+              );
+              const extras = [...pendingCanonicalTimeEntries.values()].filter(
+                (r) => !presentIds.has(String(r.id)),
+              );
+              if (extras.length > 0) {
+                changes = {
+                  ...changes,
+                  time_entries: {
+                    created: existingTime.created ?? [],
+                    updated: [...(existingTime.updated ?? []), ...extras],
+                    deleted: existingTime.deleted ?? [],
+                  },
+                };
+              }
+            }
 
             const guarded = await dropCreatedPendingDelete(changes);
             const upserts = Object.fromEntries(
@@ -635,6 +661,17 @@ export async function syncDatabase(signal?: AbortSignal): Promise<void> {
         for (const conflict of conflicts) {
           if (conflict.table === 'medication_logs' || conflict.table === 'custom_vital_types') {
             continue;
+          }
+          if (
+            conflict.table === 'time_entries' &&
+            conflict.canonical &&
+            typeof conflict.canonical === 'object' &&
+            !Array.isArray(conflict.canonical)
+          ) {
+            const canonical = conflict.canonical as Record<string, unknown>;
+            if (typeof canonical.id === 'string') {
+              pendingCanonicalTimeEntries.set(canonical.id, canonical);
+            }
           }
           const { table, id, deleted } = conflict;
           if (

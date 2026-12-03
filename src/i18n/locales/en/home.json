@@ -129,7 +129,9 @@
       "prescriptionScan": "Prescription scan",
       "weeklyReport": "Weekly reports",
       "shifts": "Visits and shifts",
-      "pantry": "Pantry list"
+      "pantry": "Pantry list",
+      "clockIn": "Clock in",
+      "careHours": "Care hours"
     },
     "switcher": {
       "dismiss": "Close older adult selector",

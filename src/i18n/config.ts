@@ -15,6 +15,7 @@ export const NAMESPACES = [
   'activities',
   'logbook',
   'shifts',
+  'timeEntries',
   'careCircle',
   'familyChat',
   'emergencyCard',
