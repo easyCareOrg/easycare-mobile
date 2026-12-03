@@ -21,7 +21,7 @@ function withRegisteredScopedTables(endpoints) {
     pullSync: async (lastPulledAt, signal) => {
       const response = await endpoints.pullSync(lastPulledAt, signal);
       const changes = { ...response.changes };
-      for (const table of ['care_shifts', 'visits', 'pantry_items']) {
+      for (const table of ['care_shifts', 'time_entries', 'visits', 'pantry_items']) {
         if (!Object.prototype.hasOwnProperty.call(changes, table)) {
           changes[table] = EMPTY_TABLE;
         }

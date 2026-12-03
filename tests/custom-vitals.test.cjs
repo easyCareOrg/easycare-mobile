@@ -191,8 +191,8 @@ test('sanitizeSelectedVitalFilters drops custom vital IDs from another elderly s
 
 test('schema v17 defines custom_vital_types and vital_signs custom columns without sync table reset', () => {
   const migrations = migrationsModule.default;
-  assert.equal(schema.version, 17);
-  assert.equal(migrations.maxVersion, 17);
+  assert.ok(schema.version >= 17);
+  assert.equal(migrations.maxVersion, schema.version);
   assert.ok(schema.tables.custom_vital_types);
   assert.ok(schema.tables.vital_signs.columns.custom_vital_type_id);
   assert.ok(schema.tables.vital_signs.columns.custom_name);
@@ -363,7 +363,7 @@ function withRegisteredScopedTables(endpoints) {
     pullSync: async (lastPulledAt, signal) => {
       const response = await endpoints.pullSync(lastPulledAt, signal);
       const changes = { ...response.changes };
-      for (const table of ['care_shifts', 'visits', 'pantry_items']) {
+      for (const table of ['care_shifts', 'time_entries', 'visits', 'pantry_items']) {
         if (!Object.prototype.hasOwnProperty.call(changes, table)) {
           changes[table] = EMPTY_TABLE;
         }

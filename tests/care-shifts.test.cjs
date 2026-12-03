@@ -1362,7 +1362,7 @@ function careShiftsSyncFixture(pullSyncImpl) {
         const response = await pullSyncImpl(lastPulledAt, signal);
         const empty = { created: [], updated: [], deleted: [] };
         const changes = { ...response.changes };
-        for (const table of ['visits', 'pantry_items']) {
+        for (const table of ['time_entries', 'visits', 'pantry_items']) {
           if (!Object.prototype.hasOwnProperty.call(changes, table)) changes[table] = empty;
         }
         return { ...response, changes };
