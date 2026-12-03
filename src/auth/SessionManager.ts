@@ -10,6 +10,8 @@ export type SessionSnapshot = {
   isLoading: boolean;
   isLoggingOut: boolean;
   message: string | null;
+  /** Incremented only on explicit signIn(), never on session restore/refresh. */
+  signInCount: number;
 };
 
 export type LogoutOutcome =
@@ -93,6 +95,7 @@ export class SessionManager {
     isLoading: true,
     isLoggingOut: false,
     message: null,
+    signInCount: 0,
   };
   private listeners = new Set<() => void>();
   private hidden: (() => void) | null = null;
@@ -225,6 +228,7 @@ export class SessionManager {
         accessToken: response.accessToken,
         refreshToken,
         message: null,
+        signInCount: this.snapshot.signInCount + 1,
       });
     });
   }
@@ -348,6 +352,7 @@ export class SessionManager {
       user: null,
       isLoggingOut: false,
       message: t('auth:session.expired'),
+      signInCount: 0,
     });
     await this.dependencies.setLocked(true);
     await this.dependencies.clearSession();
@@ -398,6 +403,7 @@ export class SessionManager {
       refreshToken: null,
       isLoggingOut: false,
       message: null,
+      signInCount: 0,
     });
     return { status: 'completed' };
   }
