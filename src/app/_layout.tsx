@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import {
   Inter_400Regular,
@@ -28,8 +28,8 @@ import {
 } from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
 import { useI18n, I18nProvider } from '@/i18n';
-import { ELDERLY_HOME_HREF, OPERATIONAL_HOME_HREF } from '@/navigation/routes';
-import { SyncProvider } from '@/sync/SyncProvider';
+import { ELDERLY_HOME_HREF, OPERATIONAL_HOME_HREF, SELECT_CIRCLE_HREF } from '@/navigation/routes';
+import { SyncProvider, useSyncStatus } from '@/sync/SyncProvider';
 import { RoleThemeProvider } from '@/theme';
 import '../global.css';
 
@@ -38,19 +38,60 @@ SplashScreen.preventAutoHideAsync().catch(() => {
 });
 
 function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
-  const { isAuthenticated, isLoading, message, phase, screensHidden, user } = useAuth();
-  const { isElderlyProfile, isLoading: membershipLoading } = useCurrentElderlyPermissions();
+  const { isAuthenticated, isLoading, message, phase, screensHidden, user, signInCount } =
+    useAuth();
+  const {
+    isElderlyProfile,
+    isLoading: membershipLoading,
+    availableElderlyIds,
+    needsCircleSelection,
+  } = useCurrentElderlyPermissions();
+  const syncStatus = useSyncStatus();
   const { isReady: i18nReady } = useI18n();
   const segments = useSegments();
   const router = useRouter();
   const isElderlyAccount = isElderlyProfile || user?.role === 'ELDERLY';
+  const [syncSettledForSignIn, setSyncSettledForSignIn] = useState(0);
+
+  const needsOnboarding = Boolean(user && !user.onboardingComplete);
+  const syncSettledByStatus =
+    syncStatus.lastSyncedAt !== null ||
+    syncStatus.status === 'error' ||
+    syncStatus.connection === 'offline' ||
+    syncStatus.connection === 'unavailable';
+  const waitingForInitialCircleSync = Boolean(
+    isAuthenticated &&
+    !needsOnboarding &&
+    !isElderlyAccount &&
+    signInCount > 0 &&
+    availableElderlyIds.length === 0 &&
+    !syncSettledByStatus &&
+    syncSettledForSignIn !== signInCount,
+  );
+
+  useEffect(() => {
+    if (!waitingForInitialCircleSync) {
+      return undefined;
+    }
+    const timeout = setTimeout(() => {
+      setSyncSettledForSignIn(signInCount);
+    }, 6_000);
+    return () => clearTimeout(timeout);
+  }, [waitingForInitialCircleSync, signInCount]);
 
   useEffect(() => {
     void warmUpServer();
   }, []);
 
   useEffect(() => {
-    if (!fontsReady || !i18nReady || isLoading || phase === 'closing' || membershipLoading) {
+    if (
+      !fontsReady ||
+      !i18nReady ||
+      isLoading ||
+      phase === 'closing' ||
+      membershipLoading ||
+      waitingForInitialCircleSync
+    ) {
       return;
     }
 
@@ -60,7 +101,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
     const inAuthGroup = rootSegment === '(auth)';
     const inOnboardingGroup = rootSegment === '(onboarding)';
     const inElderlyGroup = rootSegment === '(elderly)';
-    const needsOnboarding = Boolean(user && !user.onboardingComplete);
+    const inSelectCircle = rootSegment === 'select-circle';
 
     if (!isAuthenticated && !inAuthGroup) {
       const target =
@@ -75,7 +116,12 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
     }
 
     if (isAuthenticated && !needsOnboarding && (inAuthGroup || inOnboardingGroup)) {
-      router.replace(isElderlyAccount ? ELDERLY_HOME_HREF : OPERATIONAL_HOME_HREF);
+      const target = isElderlyAccount
+        ? ELDERLY_HOME_HREF
+        : needsCircleSelection
+          ? SELECT_CIRCLE_HREF
+          : OPERATIONAL_HOME_HREF;
+      router.replace(target);
       return;
     }
 
@@ -86,7 +132,18 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
     }
 
     if (isAuthenticated && !needsOnboarding && !isElderlyAccount && inElderlyGroup) {
-      router.replace(OPERATIONAL_HOME_HREF);
+      router.replace(needsCircleSelection ? SELECT_CIRCLE_HREF : OPERATIONAL_HOME_HREF);
+      return;
+    }
+
+    if (isAuthenticated && !needsOnboarding && !isElderlyAccount) {
+      if (needsCircleSelection && !inSelectCircle) {
+        router.replace(SELECT_CIRCLE_HREF);
+        return;
+      }
+      if (!needsCircleSelection && inSelectCircle) {
+        router.replace(OPERATIONAL_HOME_HREF);
+      }
     }
   }, [
     fontsReady,
@@ -94,6 +151,9 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
     isAuthenticated,
     isLoading,
     membershipLoading,
+    waitingForInitialCircleSync,
+    needsOnboarding,
+    needsCircleSelection,
     message,
     phase,
     segments,
@@ -110,7 +170,7 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
   const inAuthGroup = rootSegment === '(auth)';
   const inOnboardingGroup = rootSegment === '(onboarding)';
   const inElderlyGroup = rootSegment === '(elderly)';
-  const needsOnboarding = Boolean(user && !user.onboardingComplete);
+  const inSelectCircle = rootSegment === 'select-circle';
   // Never unmount <Slot /> while redirecting: a brief empty `segments` array (common during
   // transitions) would tear down NavigationContainer mid-setState and crash onboarding presses
   // with "Couldn't find a navigation context".
@@ -121,19 +181,24 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
     (isAuthenticated &&
       !needsOnboarding &&
       !membershipLoading &&
+      !waitingForInitialCircleSync &&
       isElderlyAccount &&
       !inElderlyGroup) ||
     (isAuthenticated &&
       !needsOnboarding &&
       !membershipLoading &&
+      !waitingForInitialCircleSync &&
       !isElderlyAccount &&
-      inElderlyGroup);
+      (inElderlyGroup ||
+        (needsCircleSelection && !inSelectCircle) ||
+        (!needsCircleSelection && inSelectCircle)));
   const showGate =
     !fontsReady ||
     !i18nReady ||
     isLoading ||
     phase === 'closing' ||
     membershipLoading ||
+    waitingForInitialCircleSync ||
     redirecting;
 
   return (
