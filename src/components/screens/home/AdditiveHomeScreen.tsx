@@ -617,47 +617,19 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
               </Pressable>
             ) : null}
 
-            {canCaregive || canCoordinate ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('pantry:homeCardA11y', { name: fullName(activeElderly) })}
-                onPress={() => router.push('/pantry' as Href)}
-                style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
-                className="flex-row items-center gap-3 rounded-card border-[1.5px] border-brand-border bg-brand-soft/60 px-4 py-3.5"
-              >
-                <View className="h-9 w-9 items-center justify-center rounded-full bg-brand-soft">
-                  <ShoppingBasket
-                    size={18}
-                    color={theme.brand.dark}
-                    strokeWidth={iconStrokes.regular}
-                  />
-                </View>
-                <View className="min-w-0 flex-1">
-                  <Text className="font-sans-semibold text-[15px] leading-[20px] text-brand-dark">
-                    {t('pantry:homeCard')}
-                  </Text>
-                  <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
-                    {pantryPendingCount > 0
-                      ? t('pantry:homeCardPending', { count: pantryPendingCount })
-                      : t('pantry:homeCardEmpty')}
-                    {' · '}
-                    {t('pantry:homeCardShared')}
-                  </Text>
-                </View>
-                <View className="h-7 w-7 items-center justify-center rounded-full bg-brand-soft">
-                  <ArrowRight
-                    size={iconSizes.sm - 1}
-                    color={theme.brand.dark}
-                    strokeWidth={iconStrokes.regular}
-                  />
-                </View>
-              </Pressable>
-            ) : null}
-
             {caregiverElderlyIds.length > 0 || Boolean(openTimeEntry) ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={t('timeEntries:clockIn.homeCardTitle')}
+                accessibilityLabel={
+                  openTimeEntry
+                    ? t('timeEntries:clockIn.homeCardShiftTitle', {
+                        elderly: (() => {
+                          const target = elderlies.find((e) => e.id === openTimeEntry.elderlyId);
+                          return target ? fullName(target) : '';
+                        })(),
+                      })
+                    : t('timeEntries:clockIn.homeCardTitle')
+                }
                 onPress={() => router.push('/clock-in' as Href)}
                 style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
                 className={`flex-row items-center gap-3 rounded-card border-[1.5px] px-4 py-3.5 ${
@@ -674,16 +646,26 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                   <Clock size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
                 </View>
                 <View className="min-w-0 flex-1">
-                  <Text className="font-sans-semibold text-[15px] leading-[20px] text-brand-dark">
-                    {t('timeEntries:clockIn.homeCardTitle')}
-                  </Text>
-                  <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
+                  <Text
+                    numberOfLines={1}
+                    className="font-sans-semibold text-[15px] leading-[20px] text-brand-dark"
+                  >
                     {openTimeEntry
-                      ? t('timeEntries:clockIn.homeCardInProgress', {
+                      ? t('timeEntries:clockIn.homeCardShiftTitle', {
                           elderly: (() => {
                             const target = elderlies.find((e) => e.id === openTimeEntry.elderlyId);
                             return target ? fullName(target) : '';
                           })(),
+                        })
+                      : t('timeEntries:clockIn.homeCardTitle')}
+                  </Text>
+                  <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
+                    {openTimeEntry
+                      ? t('timeEntries:clockIn.homeCardShiftMeta', {
+                          time: new Date(openTimeEntry.clockInAt).toLocaleTimeString(
+                            getDateBcp47Tag(),
+                            { hour: '2-digit', minute: '2-digit' },
+                          ),
                           elapsed: formatElapsedTimer(
                             computeDurationMs(openTimeEntry.clockInAt, null, timeClockNow),
                           ),
@@ -718,6 +700,43 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                   </Text>
                   <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
                     {t('timeEntries:careHours.homeCardSubtitle')}
+                  </Text>
+                </View>
+                <View className="h-7 w-7 items-center justify-center rounded-full bg-brand-soft">
+                  <ArrowRight
+                    size={iconSizes.sm - 1}
+                    color={theme.brand.dark}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                </View>
+              </Pressable>
+            ) : null}
+
+            {canCaregive || canCoordinate ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('pantry:homeCardA11y', { name: fullName(activeElderly) })}
+                onPress={() => router.push('/pantry' as Href)}
+                style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
+                className="flex-row items-center gap-3 rounded-card border-[1.5px] border-brand-border bg-brand-soft/60 px-4 py-3.5"
+              >
+                <View className="h-9 w-9 items-center justify-center rounded-full bg-brand-soft">
+                  <ShoppingBasket
+                    size={18}
+                    color={theme.brand.dark}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                </View>
+                <View className="min-w-0 flex-1">
+                  <Text className="font-sans-semibold text-[15px] leading-[20px] text-brand-dark">
+                    {t('pantry:homeCard')}
+                  </Text>
+                  <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
+                    {pantryPendingCount > 0
+                      ? t('pantry:homeCardPending', { count: pantryPendingCount })
+                      : t('pantry:homeCardEmpty')}
+                    {' · '}
+                    {t('pantry:homeCardShared')}
                   </Text>
                 </View>
                 <View className="h-7 w-7 items-center justify-center rounded-full bg-brand-soft">

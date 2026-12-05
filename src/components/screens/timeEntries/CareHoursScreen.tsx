@@ -1,9 +1,16 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Clock, Info, WifiOff } from 'lucide-react-native';
+import { ArrowLeft, Check, ChevronDown, Clock, Info, WifiOff } from 'lucide-react-native';
 import { useAuth } from '@/auth/AuthContext';
 import {
   AppText,
@@ -12,8 +19,6 @@ import {
   Card,
   FLOATING_TAB_BAR_CLEARANCE,
   NoticeBanner,
-  SelectField,
-  type SelectOption,
 } from '@/components/ds';
 import { DatePickerField } from '@/components/tasks/DatePickerField';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
@@ -29,11 +34,13 @@ import {
   type TimeEntryView,
 } from '@/domain/timeEntries';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
-import { useCircleTimeEntries, useLiveClock } from '@/hooks/useTimeEntries';
+import { useCircleTimeEntries } from '@/hooks/useTimeEntries';
 import { getDateBcp47Tag } from '@/i18n/dateLocale';
 import { useSyncStatus } from '@/sync/SyncProvider';
 import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
-import { formatIsoDate } from '@/utils/time';
+import { isoDateToDate } from '@/utils/time';
+
+type PeriodPreset = 'thisMonth' | 'thisWeek' | 'all' | 'custom';
 
 function formatClockTime(epochMs: number, localeTag: string): string {
   return new Date(epochMs).toLocaleTimeString(localeTag, {
@@ -42,9 +49,21 @@ function formatClockTime(epochMs: number, localeTag: string): string {
   });
 }
 
+function formatShortDay(epochMs: number, localeTag: string): string {
+  const raw = isoDateToDate(toLocalIsoDate(epochMs)).toLocaleDateString(localeTag, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+  const cleaned = raw.replace(/[.,]/g, '').replace(/\s+/g, ' ').trim();
+  return cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+}
+
 export function CareHoursScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isWide = width >= 680;
   const theme = useRoleTheme();
   const { t, i18n } = useTranslation('timeEntries');
   const localeTag = getDateBcp47Tag(i18n.language);
@@ -65,14 +84,15 @@ export function CareHoursScreen() {
     lastSyncedAt,
     isLoading: entriesLoading,
   } = useCircleTimeEntries(activeElderlyId, user?.userId ?? null, canCoordinate);
-  const nowMs = useLiveClock(entries.some((entry) => entry.status === 'OPEN'));
 
   const [selectedCaregiverId, setSelectedCaregiverId] = useState<string>('ALL');
-  const [fromDate, setFromDate] = useState<string | null>(null);
-  const [toDate, setToDate] = useState<string | null>(null);
+  const [periodPreset, setPeriodPreset] = useState<PeriodPreset>('thisMonth');
+  const [customFromDate, setCustomFromDate] = useState<string | null>(null);
+  const [customToDate, setCustomToDate] = useState<string | null>(null);
+  const [pickerOpen, setPickerOpen] = useState<'caregiver' | 'period' | null>(null);
   const [reasonEntry, setReasonEntry] = useState<TimeEntryView | null>(null);
 
-  const caregiverOptions = useMemo<SelectOption[]>(
+  const caregiverOptions = useMemo(
     () => [
       { value: 'ALL', label: t('careHours.allCaregivers') },
       ...caregivers.map((item) => ({
@@ -83,15 +103,48 @@ export function CareHoursScreen() {
     [caregivers, t],
   );
 
+  const periodOptions = useMemo<{ value: PeriodPreset; label: string }[]>(
+    () => [
+      { value: 'thisMonth', label: t('careHours.presets.thisMonth') },
+      { value: 'thisWeek', label: t('careHours.presets.thisWeek') },
+      { value: 'all', label: t('careHours.presets.all') },
+      { value: 'custom', label: t('careHours.presets.custom') },
+    ],
+    [t],
+  );
+
+  const effectiveRange = useMemo(() => {
+    const now = new Date();
+    if (periodPreset === 'thisMonth') {
+      const range = getMonthRangeLocal(now);
+      return { fromDate: range.startDate, toDate: range.endDate };
+    }
+    if (periodPreset === 'thisWeek') {
+      const range = getIsoWeekRangeLocal(now);
+      return { fromDate: range.startDate, toDate: range.endDate };
+    }
+    if (periodPreset === 'custom') {
+      return { fromDate: customFromDate, toDate: customToDate };
+    }
+    return { fromDate: null, toDate: null };
+  }, [periodPreset, customFromDate, customToDate]);
+
   const filtered = useMemo(
     () =>
       filterCareHours(entries, {
         caregiverId: selectedCaregiverId,
-        fromDate,
-        toDate,
+        fromDate: effectiveRange.fromDate,
+        toDate: effectiveRange.toDate,
       }),
-    [entries, selectedCaregiverId, fromDate, toDate],
+    [entries, selectedCaregiverId, effectiveRange.fromDate, effectiveRange.toDate],
   );
+
+  const selectedCaregiverLabel =
+    caregiverOptions.find((opt) => opt.value === selectedCaregiverId)?.label ??
+    t('careHours.allCaregivers');
+  const selectedPeriodLabel =
+    periodOptions.find((opt) => opt.value === periodPreset)?.label ??
+    t('careHours.presets.thisMonth');
 
   function handleBack() {
     if (router.canGoBack()) {
@@ -99,23 +152,6 @@ export function CareHoursScreen() {
       return;
     }
     router.replace('/');
-  }
-
-  function applyWeekPreset() {
-    const range = getIsoWeekRangeLocal(new Date());
-    setFromDate(range.startDate);
-    setToDate(range.endDate);
-  }
-
-  function applyMonthPreset() {
-    const range = getMonthRangeLocal(new Date());
-    setFromDate(range.startDate);
-    setToDate(range.endDate);
-  }
-
-  function clearDateFilters() {
-    setFromDate(null);
-    setToDate(null);
   }
 
   const elderlyName = activeElderly
@@ -133,11 +169,37 @@ export function CareHoursScreen() {
       })
     : t('careHours.neverSynced');
 
+  function renderStatusCell(entry: TimeEntryView, showEmptyDash: boolean) {
+    if (entry.status === 'OPEN') {
+      return <Badge label={t('badges.inProgress')} tone="brand" />;
+    }
+    if (entry.status === 'CORRECTED') {
+      return (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('actions.viewReason')}
+          onPress={() => setReasonEntry(entry)}
+          className="flex-row items-center gap-1 self-start active:opacity-75"
+        >
+          <Badge label={t('badges.corrected')} tone="warning" />
+          <Info size={14} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+        </Pressable>
+      );
+    }
+    if (entry.isPendingSync) {
+      return <Badge label={t('badges.pendingSync')} tone="neutral" />;
+    }
+    if (showEmptyDash) {
+      return <Text className="font-sans text-[13px] text-ink-muted">—</Text>;
+    }
+    return null;
+  }
+
   return (
     <View className="flex-1 bg-surface">
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerClassName="w-full max-w-4xl self-center gap-5 px-5 pt-3"
+        contentContainerClassName="w-full max-w-4xl self-center gap-4 px-5 pt-3"
         contentContainerStyle={{ paddingBottom: FLOATING_TAB_BAR_CLEARANCE + insets.bottom }}
       >
         <View className="flex-row items-center">
@@ -195,78 +257,63 @@ export function CareHoursScreen() {
               />
             ) : null}
 
-            <Card variant="outlined" className="gap-3.5 p-4">
-              <View className="gap-1.5">
+            <View className="flex-row flex-wrap gap-2.5">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('careHours.caregiverFilterChip', {
+                  value: selectedCaregiverLabel,
+                })}
+                onPress={() => setPickerOpen('caregiver')}
+                className="min-h-[42px] flex-row items-center gap-1.5 rounded-compact border border-brand-border bg-brand-soft/45 px-3.5 py-2 active:opacity-80"
+              >
                 <Text className="font-sans-medium text-[13px] text-ink">
-                  {t('careHours.caregiverFilter')}
+                  {t('careHours.caregiverFilterChip', { value: selectedCaregiverLabel })}
                 </Text>
-                <SelectField
-                  label={t('careHours.caregiverFilter')}
-                  options={caregiverOptions}
-                  value={selectedCaregiverId}
-                  onChange={setSelectedCaregiverId}
-                />
-              </View>
+                <ChevronDown size={15} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              </Pressable>
 
-              <View className="flex-row flex-wrap gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  label={t('careHours.presets.thisWeek')}
-                  onPress={applyWeekPreset}
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  label={t('careHours.presets.thisMonth')}
-                  onPress={applyMonthPreset}
-                />
-                <Button
-                  variant={!fromDate && !toDate ? 'brand' : 'outline'}
-                  size="sm"
-                  label={t('careHours.presets.all')}
-                  onPress={clearDateFilters}
-                />
-              </View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('careHours.periodFilterChip', {
+                  value: selectedPeriodLabel,
+                })}
+                onPress={() => setPickerOpen('period')}
+                className="min-h-[42px] flex-row items-center gap-1.5 rounded-compact border border-brand-border bg-brand-soft/45 px-3.5 py-2 active:opacity-80"
+              >
+                <Text className="font-sans-medium text-[13px] text-ink">
+                  {t('careHours.periodFilterChip', { value: selectedPeriodLabel })}
+                </Text>
+                <ChevronDown size={15} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+              </Pressable>
+            </View>
 
-              <View className="flex-row gap-3">
+            {periodPreset === 'custom' ? (
+              <Card variant="outlined" className="flex-row gap-3 p-3.5">
                 <View className="flex-1 gap-1.5">
-                  <Text className="font-sans-medium text-[13px] text-ink">
+                  <Text className="font-sans-medium text-[12px] text-ink">
                     {t('careHours.fromDate')}
                   </Text>
                   <DatePickerField
-                    value={fromDate}
+                    value={customFromDate}
                     placeholder={t('careHours.datePlaceholder')}
-                    onChange={setFromDate}
-                    onClear={() => setFromDate(null)}
+                    onChange={setCustomFromDate}
+                    onClear={() => setCustomFromDate(null)}
                   />
                 </View>
                 <View className="flex-1 gap-1.5">
-                  <Text className="font-sans-medium text-[13px] text-ink">
+                  <Text className="font-sans-medium text-[12px] text-ink">
                     {t('careHours.toDate')}
                   </Text>
                   <DatePickerField
-                    value={toDate}
+                    value={customToDate}
                     placeholder={t('careHours.datePlaceholder')}
-                    minimumDate={fromDate ?? undefined}
-                    onChange={setToDate}
-                    onClear={() => setToDate(null)}
+                    minimumDate={customFromDate ?? undefined}
+                    onChange={setCustomToDate}
+                    onClear={() => setCustomToDate(null)}
                   />
                 </View>
-              </View>
-            </Card>
-
-            <Card variant="soft" className="flex-row items-center justify-between gap-3 p-4">
-              <View className="gap-0.5">
-                <Text className="font-sans text-[13px] text-ink-muted">
-                  {t('careHours.periodTotal')}
-                </Text>
-                <Text className="font-serif-semibold text-[26px] leading-[32px] text-brand-dark">
-                  {formatDurationCompact(filtered.totalMs)}
-                </Text>
-              </View>
-              <Clock size={26} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
-            </Card>
+              </Card>
+            ) : null}
 
             {filtered.openCount > 0 ? (
               <NoticeBanner
@@ -284,113 +331,242 @@ export function CareHoursScreen() {
                   {t('careHours.emptyBody')}
                 </AppText>
               </Card>
+            ) : isWide ? (
+              <Card variant="outlined" className="overflow-hidden p-0">
+                <View className="flex-row items-center border-b border-brand-border bg-brand-soft/60 px-4 py-3">
+                  <Text className="flex-[1.5] font-sans-semibold text-[11px] uppercase tracking-wider text-brand-dark">
+                    {t('careHours.columns.caregiver')}
+                  </Text>
+                  <Text className="flex-[1.1] font-sans-semibold text-[11px] uppercase tracking-wider text-brand-dark">
+                    {t('careHours.columns.day')}
+                  </Text>
+                  <Text className="flex-[0.8] font-sans-semibold text-[11px] uppercase tracking-wider text-brand-dark">
+                    {t('careHours.columns.in')}
+                  </Text>
+                  <Text className="flex-1 font-sans-semibold text-[11px] uppercase tracking-wider text-brand-dark">
+                    {t('careHours.columns.out')}
+                  </Text>
+                  <Text className="flex-1 font-sans-semibold text-[11px] uppercase tracking-wider text-brand-dark">
+                    {t('careHours.columns.duration')}
+                  </Text>
+                  <Text className="flex-[1.1] font-sans-semibold text-[11px] uppercase tracking-wider text-brand-dark">
+                    {t('careHours.columns.status')}
+                  </Text>
+                </View>
+
+                {filtered.rows.map((entry, idx) => {
+                  const caregiverName =
+                    caregiverNameById.get(entry.caregiverId) ?? entry.caregiverId.slice(0, 8);
+                  const dayLabel = formatShortDay(entry.clockInAt, localeTag);
+                  const inLabel = formatClockTime(entry.clockInAt, localeTag);
+                  const outTime = entry.clockOutAt
+                    ? formatClockTime(entry.clockOutAt, localeTag)
+                    : null;
+                  const outLabel =
+                    outTime &&
+                    entry.clockOutAt &&
+                    crossesLocalMidnight(entry.clockInAt, entry.clockOutAt)
+                      ? t('clockIn.receiptNextDay', { time: outTime })
+                      : (outTime ?? t('careHours.inProgressValue'));
+                  const durationLabel =
+                    entry.status === 'OPEN'
+                      ? '—'
+                      : formatDurationCompact(computeDurationMs(entry.clockInAt, entry.clockOutAt));
+
+                  return (
+                    <View
+                      key={entry.id}
+                      className={`flex-row items-center px-4 py-3 ${
+                        idx > 0 ? 'border-t border-brand-border/50' : ''
+                      }`}
+                    >
+                      <Text
+                        numberOfLines={1}
+                        className="flex-[1.5] pr-2 font-sans-medium text-[13px] text-ink"
+                      >
+                        {caregiverName}
+                      </Text>
+                      <Text className="flex-[1.1] font-sans text-[13px] text-ink">{dayLabel}</Text>
+                      <Text className="flex-[0.8] font-sans text-[13px] text-ink">{inLabel}</Text>
+                      <Text className="flex-1 font-sans text-[13px] text-ink">{outLabel}</Text>
+                      <Text className="flex-1 font-sans-semibold text-[13px] text-brand-dark">
+                        {durationLabel}
+                      </Text>
+                      <View className="flex-[1.1] flex-row flex-wrap items-center gap-1">
+                        {renderStatusCell(entry, true)}
+                      </View>
+                    </View>
+                  );
+                })}
+
+                <View className="flex-row items-center border-t border-brand-border bg-brand-soft/45 px-4 py-3.5">
+                  <Text className="flex-[4.4] font-sans-semibold text-[13px] text-ink">
+                    {t('careHours.periodTotal')}
+                  </Text>
+                  <Text className="flex-[2.1] font-serif-semibold text-[16px] text-brand-dark">
+                    {formatDurationCompact(filtered.totalMs)}
+                  </Text>
+                </View>
+              </Card>
             ) : (
               <Card variant="outlined" className="overflow-hidden p-0">
-                <ScrollView horizontal showsHorizontalScrollIndicator>
-                  <View className="min-w-[600px]">
-                    <View className="flex-row border-b border-brand-border bg-brand-soft/60 px-3.5 py-2.5">
-                      <Text className="w-[150px] font-sans-semibold text-[12px] text-brand-dark">
-                        {t('careHours.columns.caregiver')}
-                      </Text>
-                      <Text className="w-[100px] font-sans-semibold text-[12px] text-brand-dark">
-                        {t('careHours.columns.day')}
-                      </Text>
-                      <Text className="w-[80px] font-sans-semibold text-[12px] text-brand-dark">
-                        {t('careHours.columns.in')}
-                      </Text>
-                      <Text className="w-[110px] font-sans-semibold text-[12px] text-brand-dark">
-                        {t('careHours.columns.out')}
-                      </Text>
-                      <Text className="w-[100px] font-sans-semibold text-[12px] text-brand-dark">
-                        {t('careHours.columns.duration')}
-                      </Text>
-                    </View>
+                <View className="flex-row items-center justify-between border-b border-brand-border bg-brand-soft/60 px-3.5 py-2.5">
+                  <Text className="font-sans-semibold text-[11px] uppercase tracking-wider text-brand-dark">
+                    {t('careHours.columns.caregiver')} · {t('careHours.columns.schedule')}
+                  </Text>
+                  <Text className="font-sans-semibold text-[11px] uppercase tracking-wider text-brand-dark">
+                    {t('careHours.columns.duration')} · {t('careHours.columns.status')}
+                  </Text>
+                </View>
 
-                    {filtered.rows.map((entry, idx) => {
-                      const caregiverName =
-                        caregiverNameById.get(entry.caregiverId) ?? entry.caregiverId.slice(0, 8);
-                      const dayLabel = formatIsoDate(toLocalIsoDate(entry.clockInAt));
-                      const inLabel = formatClockTime(entry.clockInAt, localeTag);
-                      const outTime = entry.clockOutAt
-                        ? formatClockTime(entry.clockOutAt, localeTag)
-                        : null;
-                      const outLabel =
-                        outTime &&
-                        entry.clockOutAt &&
-                        crossesLocalMidnight(entry.clockInAt, entry.clockOutAt)
-                          ? t('clockIn.receiptNextDay', { time: outTime })
-                          : (outTime ?? t('careHours.inProgressValue'));
-                      const durationLabel = formatDurationCompact(
-                        computeDurationMs(entry.clockInAt, entry.clockOutAt, nowMs),
-                      );
-                      const hasBadges =
-                        entry.status === 'OPEN' ||
-                        entry.status === 'CORRECTED' ||
-                        entry.isPendingSync;
+                {filtered.rows.map((entry, idx) => {
+                  const caregiverName =
+                    caregiverNameById.get(entry.caregiverId) ?? entry.caregiverId.slice(0, 8);
+                  const dayLabel = formatShortDay(entry.clockInAt, localeTag);
+                  const inLabel = formatClockTime(entry.clockInAt, localeTag);
+                  const outTime = entry.clockOutAt
+                    ? formatClockTime(entry.clockOutAt, localeTag)
+                    : null;
+                  const outLabel =
+                    outTime &&
+                    entry.clockOutAt &&
+                    crossesLocalMidnight(entry.clockInAt, entry.clockOutAt)
+                      ? t('clockIn.receiptNextDay', { time: outTime })
+                      : (outTime ?? t('careHours.inProgressValue'));
+                  const durationLabel =
+                    entry.status === 'OPEN'
+                      ? '—'
+                      : formatDurationCompact(computeDurationMs(entry.clockInAt, entry.clockOutAt));
+                  const statusNode = renderStatusCell(entry, false);
 
-                      return (
-                        <View
-                          key={entry.id}
-                          className={`px-3.5 py-3 ${
-                            idx > 0 ? 'border-t border-brand-border/50' : ''
-                          }`}
+                  return (
+                    <View
+                      key={entry.id}
+                      className={`gap-1.5 px-3.5 py-3 ${
+                        idx > 0 ? 'border-t border-brand-border/50' : ''
+                      }`}
+                    >
+                      <View className="flex-row items-center justify-between gap-2">
+                        <Text
+                          numberOfLines={1}
+                          className="min-w-0 flex-1 font-sans-semibold text-[14px] text-ink"
                         >
-                          <View className="flex-row items-center">
-                            <Text
-                              numberOfLines={1}
-                              className="w-[150px] pr-2 font-sans-medium text-[13px] text-ink"
-                            >
-                              {caregiverName}
-                            </Text>
-                            <Text className="w-[100px] font-sans text-[13px] text-ink">
-                              {dayLabel}
-                            </Text>
-                            <Text className="w-[80px] font-sans text-[13px] text-ink">
-                              {inLabel}
-                            </Text>
-                            <Text className="w-[110px] font-sans text-[13px] text-ink">
-                              {outLabel}
-                            </Text>
-                            <Text className="w-[100px] font-sans-semibold text-[13px] text-brand-dark">
-                              {durationLabel}
-                            </Text>
-                          </View>
+                          {caregiverName}
+                        </Text>
+                        <Text className="font-sans-semibold text-[14px] text-brand-dark">
+                          {durationLabel}
+                        </Text>
+                      </View>
 
-                          {hasBadges ? (
-                            <View className="mt-2 flex-row flex-wrap items-center gap-1.5">
-                              {entry.status === 'OPEN' ? (
-                                <Badge label={t('badges.inProgress')} tone="warning" />
-                              ) : null}
-                              {entry.status === 'CORRECTED' ? (
-                                <Pressable
-                                  accessibilityRole="button"
-                                  accessibilityLabel={t('actions.viewReason')}
-                                  onPress={() => setReasonEntry(entry)}
-                                  className="flex-row items-center gap-1 active:opacity-75"
-                                >
-                                  <Badge label={t('badges.corrected')} tone="brand" />
-                                  <Info
-                                    size={14}
-                                    color={theme.brand.dark}
-                                    strokeWidth={iconStrokes.regular}
-                                  />
-                                </Pressable>
-                              ) : null}
-                              {entry.isPendingSync ? (
-                                <Badge label={t('badges.pendingSync')} tone="neutral" />
-                              ) : null}
-                            </View>
-                          ) : null}
-                        </View>
-                      );
-                    })}
-                  </View>
-                </ScrollView>
+                      <View className="flex-row flex-wrap items-center justify-between gap-2">
+                        <Text className="font-sans text-[13px] text-ink-muted">
+                          {dayLabel} · {inLabel} → {outLabel}
+                        </Text>
+                        {statusNode}
+                      </View>
+                    </View>
+                  );
+                })}
+
+                <View className="flex-row items-center justify-between gap-3 border-t border-brand-border bg-brand-soft/45 px-3.5 py-3.5">
+                  <Text className="min-w-0 flex-1 font-sans-semibold text-[13px] text-ink">
+                    {t('careHours.periodTotal')}
+                  </Text>
+                  <Text className="font-serif-semibold text-[18px] text-brand-dark">
+                    {formatDurationCompact(filtered.totalMs)}
+                  </Text>
+                </View>
               </Card>
             )}
           </>
         )}
       </ScrollView>
+
+      <BottomSheetModal
+        visible={pickerOpen === 'caregiver'}
+        onClose={() => setPickerOpen(null)}
+        dismissLabel={t('actions.close')}
+        keyboardAvoiding={false}
+      >
+        <View className="gap-3">
+          <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
+            {t('careHours.caregiverFilter')}
+          </AppText>
+          <View className="gap-1.5">
+            {caregiverOptions.map((option) => {
+              const selected = option.value === selectedCaregiverId;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    setSelectedCaregiverId(option.value);
+                    setPickerOpen(null);
+                  }}
+                  className={`min-h-[46px] flex-row items-center justify-between rounded-compact px-3.5 py-2.5 ${
+                    selected ? 'bg-brand-soft' : 'bg-surface active:bg-card-gray'
+                  }`}
+                >
+                  <Text
+                    className={`font-sans-medium text-[14px] ${
+                      selected ? 'text-brand-dark' : 'text-ink'
+                    }`}
+                  >
+                    {option.label}
+                  </Text>
+                  {selected ? (
+                    <Check size={16} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      </BottomSheetModal>
+
+      <BottomSheetModal
+        visible={pickerOpen === 'period'}
+        onClose={() => setPickerOpen(null)}
+        dismissLabel={t('actions.close')}
+        keyboardAvoiding={false}
+      >
+        <View className="gap-3">
+          <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
+            {t('careHours.periodFilter')}
+          </AppText>
+          <View className="gap-1.5">
+            {periodOptions.map((option) => {
+              const selected = option.value === periodPreset;
+              return (
+                <Pressable
+                  key={option.value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => {
+                    setPeriodPreset(option.value);
+                    setPickerOpen(null);
+                  }}
+                  className={`min-h-[46px] flex-row items-center justify-between rounded-compact px-3.5 py-2.5 ${
+                    selected ? 'bg-brand-soft' : 'bg-surface active:bg-card-gray'
+                  }`}
+                >
+                  <Text
+                    className={`font-sans-medium text-[14px] ${
+                      selected ? 'text-brand-dark' : 'text-ink'
+                    }`}
+                  >
+                    {option.label}
+                  </Text>
+                  {selected ? (
+                    <Check size={16} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+                  ) : null}
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+      </BottomSheetModal>
 
       <BottomSheetModal
         visible={Boolean(reasonEntry)}
