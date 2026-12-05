@@ -14,7 +14,6 @@ import {
   IconBadge,
   NoticeBanner,
   SegmentedControl,
-  SelectField,
   type SegmentedControlOption,
 } from '@/components/ds';
 import { BottomSheetModal } from '@/components/ui/BottomSheetModal';
@@ -88,16 +87,10 @@ export function ClockInScreen() {
       setTab(paramTab);
     }
   }
-  const [selectedElderlyId, setSelectedElderlyId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [confirmOutOpen, setConfirmOutOpen] = useState(false);
   const [receiptEntry, setReceiptEntry] = useState<TimeEntryView | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const caregiverElderlies = useMemo(() => {
-    const allowed = new Set(caregiverElderlyIds);
-    return elderlies.filter((item) => allowed.has(item.id));
-  }, [elderlies, caregiverElderlyIds]);
 
   const elderlyNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -107,18 +100,10 @@ export function ClockInScreen() {
     return map;
   }, [elderlies]);
 
-  const effectiveTargetElderlyId = useMemo(() => {
-    if (caregiverElderlyIds.length === 1) {
-      return caregiverElderlyIds[0];
-    }
-    if (selectedElderlyId && caregiverElderlyIds.includes(selectedElderlyId)) {
-      return selectedElderlyId;
-    }
-    if (activeElderlyId && caregiverElderlyIds.includes(activeElderlyId)) {
-      return activeElderlyId;
-    }
-    return null;
-  }, [caregiverElderlyIds, selectedElderlyId, activeElderlyId]);
+  const canClockInActive = Boolean(
+    activeElderlyId && caregiverElderlyIds.includes(activeElderlyId),
+  );
+  const activeElderlyName = activeElderlyId ? (elderlyNameById.get(activeElderlyId) ?? '') : '';
 
   const segmentOptions = useMemo<SegmentedControlOption<TabKey>[]>(
     () => [
@@ -126,15 +111,6 @@ export function ClockInScreen() {
       { key: 'hours', label: t('tabs.myHours') },
     ],
     [t],
-  );
-
-  const caregiverOptions = useMemo(
-    () =>
-      caregiverElderlies.map((item) => ({
-        value: item.id,
-        label: `${item.firstName} ${item.lastName}`.trim(),
-      })),
-    [caregiverElderlies],
   );
 
   function handleBack() {
@@ -146,19 +122,16 @@ export function ClockInScreen() {
   }
 
   async function handleClockIn() {
-    if (!user || !effectiveTargetElderlyId || submitting) {
+    if (!user || !activeElderlyId || !canClockInActive || submitting) {
       return;
     }
     setErrorMessage(null);
     setSubmitting(true);
     try {
-      const token =
-        activeElderlyId && activeElderlyId === effectiveTargetElderlyId
-          ? captureLocalWriteToken(user.userId, activeElderlyId)
-          : null;
+      const token = captureLocalWriteToken(user.userId, activeElderlyId);
       await clockIn({
         user,
-        elderlyId: effectiveTargetElderlyId,
+        elderlyId: activeElderlyId,
         token,
       });
       void runSyncSafe();
@@ -197,6 +170,10 @@ export function ClockInScreen() {
 
   const openElderlyName = openEntry ? (elderlyNameById.get(openEntry.elderlyId) ?? '') : '';
   const openElapsedMs = openEntry ? computeDurationMs(openEntry.clockInAt, null, nowMs) : 0;
+  const liveReceiptPending = receiptEntry
+    ? (myEntries.find((entry) => entry.id === receiptEntry.id)?.isPendingSync ??
+      receiptEntry.isPendingSync)
+    : false;
 
   return (
     <View className="flex-1 bg-surface">
@@ -286,15 +263,10 @@ export function ClockInScreen() {
                           />
                         }
                       />
-                      <View>
+                      <View className="min-w-0 flex-1">
                         <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-                          {t('clockIn.inProgressTitle')}
+                          {t('clockIn.inProgressTitle', { name: openElderlyName })}
                         </AppText>
-                        {openElderlyName ? (
-                          <Text className="font-sans-medium text-[14px] text-ink">
-                            {openElderlyName}
-                          </Text>
-                        ) : null}
                       </View>
                     </View>
 
@@ -342,46 +314,34 @@ export function ClockInScreen() {
                   />
 
                   <AppText variant="body2" tone="muted" className="text-center">
-                    {t('clockIn.cannotDoubleOpenHint')}
+                    {t('clockIn.cannotDoubleOpenHint', { name: openElderlyName })}
                   </AppText>
                 </Card>
               ) : (
                 <Card variant="outlined" className="gap-5 p-5">
-                  <View className="gap-1">
-                    <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
-                      {t('clockIn.readyToStart')}
-                    </AppText>
-                    <AppText variant="body2" tone="muted">
-                      {caregiverElderlyIds.length > 1
-                        ? t('clockIn.readySubtitleMulti')
-                        : t('clockIn.readySubtitleSingle')}
-                    </AppText>
-                  </View>
-
-                  {caregiverElderlyIds.length > 1 ? (
-                    <View className="gap-2">
-                      <Text className="font-sans-medium text-[13px] text-ink">
-                        {t('clockIn.selectElderlyLabel')}
-                      </Text>
-                      <SelectField
-                        label={t('clockIn.selectElderlyLabel')}
-                        options={caregiverOptions}
-                        value={effectiveTargetElderlyId}
-                        placeholder={t('clockIn.selectElderlyPlaceholder')}
-                        onChange={(value) => {
-                          setSelectedElderlyId(value);
-                          setErrorMessage(null);
-                        }}
-                      />
+                  {canClockInActive ? (
+                    <View className="gap-1.5">
+                      <AppText variant="subtitle" tone="brandDark" accessibilityRole="header">
+                        {t('clockIn.readyToStartWith', { name: activeElderlyName })}
+                      </AppText>
+                      <AppText variant="body2" tone="muted">
+                        {caregiverElderlyIds.length > 1
+                          ? t('clockIn.readySubtitleHeaderHint')
+                          : t('clockIn.readySubtitleSingle')}
+                      </AppText>
                     </View>
-                  ) : null}
+                  ) : (
+                    <NoticeBanner
+                      message={t('clockIn.cannotClockInCurrentCircle', { name: activeElderlyName })}
+                    />
+                  )}
 
                   <Button
                     variant="primary"
                     size="lg"
                     fullWidth
                     loading={submitting}
-                    disabled={!effectiveTargetElderlyId}
+                    disabled={!canClockInActive}
                     className="min-h-[68px]"
                     leftIcon={
                       <LogIn
@@ -418,10 +378,10 @@ export function ClockInScreen() {
       >
         <View className="gap-4">
           <AppText variant="subtitle" tone="ink" accessibilityRole="header">
-            {t('clockIn.confirmOutTitle')}
+            {t('clockIn.confirmOutTitle', { name: openElderlyName })}
           </AppText>
           <AppText variant="body2" tone="muted">
-            {t('clockIn.confirmOutBody', { name: openElderlyName })}
+            {t('clockIn.confirmOutBody')}
           </AppText>
           {openEntry ? (
             <Card variant="soft" className="p-3.5">
@@ -535,9 +495,11 @@ export function ClockInScreen() {
 
             <NoticeBanner
               message={
-                isOffline || receiptEntry.isPendingSync
+                isOffline
                   ? t('clockIn.receiptSavedOffline')
-                  : t('clockIn.receiptSavedSynced')
+                  : liveReceiptPending
+                    ? t('badges.pendingSync')
+                    : t('clockIn.receiptSavedSynced')
               }
             />
 
