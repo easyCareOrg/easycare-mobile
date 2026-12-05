@@ -274,6 +274,8 @@ test('SessionManager increments signInCount only on explicit signIn, not restore
   assert.equal(fresh.getSnapshot().signInCount, 1);
   await fresh.logout();
   assert.equal(fresh.getSnapshot().signInCount, 0);
+  await fresh.signIn({ accessToken: 'tok-3', refreshToken: 'ref-3', ...user });
+  assert.equal(fresh.getSnapshot().signInCount, 2);
 });
 
 test('repository enforces single OPEN entry across circles, active CAREGIVER role, and >12h correction', async () => {
