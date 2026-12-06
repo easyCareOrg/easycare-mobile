@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Q } from '@nozbe/watermelondb';
 import {
   ArrowRight,
+  Clock,
   KeyRound,
   Pencil,
   Plus,
@@ -39,6 +40,7 @@ import { DoseRecordSheet } from '@/components/screens/medication/DoseRecordSheet
 import { TaskActionSheet } from '@/components/tasks/TaskActionSheet';
 import { ElderlyFormModal } from '@/components/ui/ElderlyFormModal';
 import { JoinCircleModal } from '@/components/ui/JoinCircleModal';
+import { useCurrentElderlyPermissions } from '@/context/ActiveElderlyContext';
 import { database } from '@/database';
 import { writeLocal } from '@/database/localWrites';
 import type { Elderly, HandoverAudio } from '@/database/models';
@@ -50,6 +52,7 @@ import { createCustomVitalType } from '@/database/repositories/customVitalTypes'
 import { fetchElderlyIds } from '@/database/scope';
 import type { DraftAttachment } from '@/domain/attachments';
 import { caregiverHomeSummary } from '@/domain/caregiverHome';
+import { computeDurationMs, formatElapsedTimer } from '@/domain/timeEntries';
 import { parseList } from '@/domain/textList';
 import { useAvailableElderlies } from '@/hooks/useAvailableElderlies';
 import { useCaregiverReminderSync } from '@/hooks/useCaregiverReminderSync';
@@ -58,6 +61,7 @@ import { useDoseRecording } from '@/hooks/useDoseRecording';
 import { usePantryItems } from '@/hooks/usePantryItems';
 import { useLatestVitalSigns } from '@/hooks/useLatestVitalSigns';
 import { useTaskResolution } from '@/hooks/useTaskResolution';
+import { useActiveOpenTimeEntry, useLiveClock } from '@/hooks/useTimeEntries';
 import { useTodayDoses } from '@/hooks/useTodayDoses';
 import { useTodayTasks } from '@/hooks/useTodayTasks';
 import { getDateBcp47Tag } from '@/i18n/dateLocale';
@@ -100,10 +104,18 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const theme = useRoleTheme();
-  const { t } = useTranslation(['home', 'common', 'errors', 'pantry', 'logbook']);
+  const { t } = useTranslation(['home', 'common', 'errors', 'pantry', 'logbook', 'timeEntries']);
   const isDualRole = canCoordinate && canCaregive;
 
-  const { activeElderly, activeElderlyId, isLoading: elderlyLoading } = useAvailableElderlies();
+  const { caregiverElderlyIds } = useCurrentElderlyPermissions();
+  const {
+    elderlies,
+    activeElderly,
+    activeElderlyId,
+    isLoading: elderlyLoading,
+  } = useAvailableElderlies();
+  const { openEntry: openTimeEntry } = useActiveOpenTimeEntry(user?.userId ?? null);
+  const timeClockNow = useLiveClock(Boolean(openTimeEntry));
   const { customVitalTypes } = useCustomVitalTypes(activeElderly?.id ?? null);
   const pantry = usePantryItems(activeElderly?.id ?? null);
   const pantryPendingCount = pantry.items.filter((item) => item.status === 'PENDING').length;
@@ -599,6 +611,101 @@ export default function AdditiveHomeScreen({ canCoordinate, canCaregive }: Props
                   <ArrowRight
                     size={iconSizes.sm - 1}
                     color={palette.status.danger}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                </View>
+              </Pressable>
+            ) : null}
+
+            {caregiverElderlyIds.length > 0 || Boolean(openTimeEntry) ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  openTimeEntry
+                    ? t('timeEntries:clockIn.homeCardShiftTitle', {
+                        elderly: (() => {
+                          const target = elderlies.find((e) => e.id === openTimeEntry.elderlyId);
+                          return target ? fullName(target) : '';
+                        })(),
+                      })
+                    : t('timeEntries:clockIn.homeCardTitle')
+                }
+                onPress={() => router.push('/clock-in' as Href)}
+                style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
+                className={`flex-row items-center gap-3 rounded-card border-[1.5px] px-4 py-3.5 ${
+                  openTimeEntry
+                    ? 'border-amber-300 bg-amber-50/80'
+                    : 'border-brand-border bg-brand-soft/60'
+                }`}
+              >
+                <View
+                  className={`h-9 w-9 items-center justify-center rounded-full ${
+                    openTimeEntry ? 'bg-amber-100' : 'bg-brand-soft'
+                  }`}
+                >
+                  <Clock size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+                </View>
+                <View className="min-w-0 flex-1">
+                  <Text
+                    numberOfLines={1}
+                    className="font-sans-semibold text-[15px] leading-[20px] text-brand-dark"
+                  >
+                    {openTimeEntry
+                      ? t('timeEntries:clockIn.homeCardShiftTitle', {
+                          elderly: (() => {
+                            const target = elderlies.find((e) => e.id === openTimeEntry.elderlyId);
+                            return target ? fullName(target) : '';
+                          })(),
+                        })
+                      : t('timeEntries:clockIn.homeCardTitle')}
+                  </Text>
+                  <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
+                    {openTimeEntry
+                      ? t('timeEntries:clockIn.homeCardShiftMeta', {
+                          time: new Date(openTimeEntry.clockInAt).toLocaleTimeString(
+                            getDateBcp47Tag(),
+                            { hour: '2-digit', minute: '2-digit' },
+                          ),
+                          elapsed: formatElapsedTimer(
+                            computeDurationMs(openTimeEntry.clockInAt, null, timeClockNow),
+                          ),
+                        })
+                      : t('timeEntries:clockIn.homeCardIdle')}
+                  </Text>
+                </View>
+                <View className="h-7 w-7 items-center justify-center rounded-full bg-brand-soft">
+                  <ArrowRight
+                    size={iconSizes.sm - 1}
+                    color={theme.brand.dark}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                </View>
+              </Pressable>
+            ) : null}
+
+            {canCoordinate ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={t('timeEntries:careHours.homeCardTitle')}
+                onPress={() => router.push('/care-hours' as Href)}
+                style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.985 : 1 }] }]}
+                className="flex-row items-center gap-3 rounded-card border-[1.5px] border-brand-border bg-brand-soft/60 px-4 py-3.5"
+              >
+                <View className="h-9 w-9 items-center justify-center rounded-full bg-brand-soft">
+                  <Clock size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
+                </View>
+                <View className="min-w-0 flex-1">
+                  <Text className="font-sans-semibold text-[15px] leading-[20px] text-brand-dark">
+                    {t('timeEntries:careHours.homeCardTitle')}
+                  </Text>
+                  <Text className="mt-0.5 font-sans text-[12px] leading-[16px] text-ink-muted">
+                    {t('timeEntries:careHours.homeCardSubtitle')}
+                  </Text>
+                </View>
+                <View className="h-7 w-7 items-center justify-center rounded-full bg-brand-soft">
+                  <ArrowRight
+                    size={iconSizes.sm - 1}
+                    color={theme.brand.dark}
                     strokeWidth={iconStrokes.regular}
                   />
                 </View>

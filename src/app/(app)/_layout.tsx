@@ -4,6 +4,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/auth/AuthContext';
 import { FloatingTabBar } from '@/components/ds';
+import { OverdueTimeEntryModal } from '@/components/timeEntries/OverdueTimeEntryModal';
 import { AppHeader } from '@/components/ui/AppHeader';
 import {
   NavCalendarIcon,
@@ -154,7 +155,22 @@ export default function AppLayout() {
             title: t('shell.titles.pantry'),
           }}
         />
+        <Tabs.Screen
+          name="clock-in"
+          options={{
+            href: null,
+            title: t('shell.titles.clockIn'),
+          }}
+        />
+        <Tabs.Screen
+          name="care-hours"
+          options={{
+            href: null,
+            title: t('shell.titles.careHours'),
+          }}
+        />
       </Tabs>
+      <OverdueTimeEntryModal />
     </>
   );
 }

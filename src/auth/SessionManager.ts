@@ -10,6 +10,8 @@ export type SessionSnapshot = {
   isLoading: boolean;
   isLoggingOut: boolean;
   message: string | null;
+  /** Incremented only on explicit signIn(), never on session restore/refresh. */
+  signInCount: number;
 };
 
 export type LogoutOutcome =
@@ -93,6 +95,7 @@ export class SessionManager {
     isLoading: true,
     isLoggingOut: false,
     message: null,
+    signInCount: 0,
   };
   private listeners = new Set<() => void>();
   private hidden: (() => void) | null = null;
@@ -100,6 +103,8 @@ export class SessionManager {
   private refreshInFlight: Promise<string | null> | null = null;
   /** Serializes invalidate so signIn cannot race clearSession/setLocked. */
   private invalidation: Promise<void> | null = null;
+  /** Monotonic counter so a second explicit signIn after logout never reuses a confirmed id. */
+  private signInSequence = 0;
 
   constructor(private readonly dependencies: Dependencies) {}
   getSnapshot = () => this.snapshot;
@@ -219,12 +224,14 @@ export class SessionManager {
       await this.dependencies.setLocked(false);
       await this.dependencies.saveSession(response.accessToken, user, refreshToken);
       this.dependencies.allowWrites(true);
+      this.signInSequence += 1;
       this.update({
         phase: 'authenticated',
         user,
         accessToken: response.accessToken,
         refreshToken,
         message: null,
+        signInCount: this.signInSequence,
       });
     });
   }
@@ -348,6 +355,7 @@ export class SessionManager {
       user: null,
       isLoggingOut: false,
       message: t('auth:session.expired'),
+      signInCount: 0,
     });
     await this.dependencies.setLocked(true);
     await this.dependencies.clearSession();
@@ -398,6 +406,7 @@ export class SessionManager {
       refreshToken: null,
       isLoggingOut: false,
       message: null,
+      signInCount: 0,
     });
     return { status: 'completed' };
   }

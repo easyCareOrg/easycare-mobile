@@ -188,3 +188,21 @@ export function observeElderlyIds(user: AuthUser, onChange: (ids: string[]) => v
     onChange(memberships.map((membership) => membership.elderlyId));
   });
 }
+
+const selectedElderlyKey = (userId: string) => `easycare.selectedElderlyId:${userId}`;
+
+export async function loadPersistedSelectedElderlyId(userId: string): Promise<string | null> {
+  const value = await database.localStorage.get<string>(selectedElderlyKey(userId));
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+export async function savePersistedSelectedElderlyId(
+  userId: string,
+  elderlyId: string | null,
+): Promise<void> {
+  if (!elderlyId) {
+    await database.localStorage.remove(selectedElderlyKey(userId));
+    return;
+  }
+  await database.localStorage.set(selectedElderlyKey(userId), elderlyId);
+}

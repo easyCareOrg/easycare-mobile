@@ -16,6 +16,7 @@ import esPantry from './locales/es/pantry.json';
 import esOnboarding from './locales/es/onboarding.json';
 import esProfile from './locales/es/profile.json';
 import esShifts from './locales/es/shifts.json';
+import esTimeEntries from './locales/es/timeEntries.json';
 import esWeeklyReport from './locales/es/weeklyReport.json';
 
 import caActivities from './locales/ca/activities.json';
@@ -34,6 +35,7 @@ import caPantry from './locales/ca/pantry.json';
 import caOnboarding from './locales/ca/onboarding.json';
 import caProfile from './locales/ca/profile.json';
 import caShifts from './locales/ca/shifts.json';
+import caTimeEntries from './locales/ca/timeEntries.json';
 import caWeeklyReport from './locales/ca/weeklyReport.json';
 
 import enActivities from './locales/en/activities.json';
@@ -52,6 +54,7 @@ import enPantry from './locales/en/pantry.json';
 import enOnboarding from './locales/en/onboarding.json';
 import enProfile from './locales/en/profile.json';
 import enShifts from './locales/en/shifts.json';
+import enTimeEntries from './locales/en/timeEntries.json';
 import enWeeklyReport from './locales/en/weeklyReport.json';
 
 type NamespaceResources = Record<AppNamespace, Record<string, unknown>>;
@@ -66,6 +69,7 @@ export const resources = {
     activities: esActivities,
     logbook: esLogbook,
     shifts: esShifts,
+    timeEntries: esTimeEntries,
     careCircle: esCareCircle,
     familyChat: esFamilyChat,
     emergencyCard: esEmergencyCard,
@@ -85,6 +89,7 @@ export const resources = {
     activities: caActivities,
     logbook: caLogbook,
     shifts: caShifts,
+    timeEntries: caTimeEntries,
     careCircle: caCareCircle,
     familyChat: caFamilyChat,
     emergencyCard: caEmergencyCard,
@@ -104,6 +109,7 @@ export const resources = {
     activities: enActivities,
     logbook: enLogbook,
     shifts: enShifts,
+    timeEntries: enTimeEntries,
     careCircle: enCareCircle,
     familyChat: enFamilyChat,
     emergencyCard: enEmergencyCard,
