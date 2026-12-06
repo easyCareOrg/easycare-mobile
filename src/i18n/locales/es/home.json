@@ -129,7 +129,9 @@
       "prescriptionScan": "Escaneo de receta",
       "weeklyReport": "Informes semanales",
       "shifts": "Visitas y turnos",
-      "pantry": "Lista de despensa"
+      "pantry": "Lista de despensa",
+      "clockIn": "Fichaje",
+      "careHours": "Horas de cuidado"
     },
     "switcher": {
       "dismiss": "Cerrar selector de adulto mayor",

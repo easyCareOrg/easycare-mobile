@@ -129,7 +129,9 @@
       "prescriptionScan": "Escaneig de recepta",
       "weeklyReport": "Informes setmanals",
       "shifts": "Visites i torns",
-      "pantry": "Llista de despensa"
+      "pantry": "Llista de despensa",
+      "clockIn": "Fitxatge",
+      "careHours": "Hores de cura"
     },
     "switcher": {
       "dismiss": "Tancar el selector de persona major",

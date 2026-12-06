@@ -10,7 +10,12 @@ import React, {
 import type { Role } from '@/api/types';
 import { useAuth } from '@/auth/AuthContext';
 import { setLocalWriteContext } from '@/database/localWrites';
-import { type ElderlyMembershipScope, observeElderlyMemberships } from '@/database/scope';
+import {
+  loadPersistedSelectedElderlyId,
+  observeElderlyMemberships,
+  savePersistedSelectedElderlyId,
+  type ElderlyMembershipScope,
+} from '@/database/scope';
 import { isElderlyOnlyRoles, isElderlyRole } from '@/domain/roles';
 
 export interface ActiveElderlyContextType {
@@ -20,6 +25,14 @@ export interface ActiveElderlyContextType {
   setActiveElderlyId: (elderlyId: string | null) => void;
   /** All elderly IDs the signed-in user has active membership for. */
   availableElderlyIds: string[];
+  /** Elderly IDs where the user holds an active CAREGIVER role. */
+  caregiverElderlyIds: string[];
+  /** Elderly IDs where the user holds an active FAMILY_COORDINATOR role. */
+  coordinatorElderlyIds: string[];
+  /** True right after explicit sign-in when an operational user belongs to >1 circles. */
+  needsCircleSelection: boolean;
+  /** Confirm initial circle selection after sign-in and persist the choice. */
+  confirmCircleSelection: (elderlyId: string) => void;
   /** Active memberships of the signed-in user with their contextual roles per elderly. */
   memberships: ElderlyMembershipScope[];
   /** Roles granted to the user on the active elderly person. */
@@ -42,7 +55,7 @@ export interface ActiveElderlyContextType {
 const ActiveElderlyContext = createContext<ActiveElderlyContextType | undefined>(undefined);
 
 export function ActiveElderlyProvider({ children }: { children: React.ReactNode }) {
-  const { user, phase, isLoggingOut } = useAuth();
+  const { user, phase, isLoggingOut, signInCount = 0 } = useAuth();
   const [loadedState, setLoadedState] = useState<{
     userId: string;
     memberships: ElderlyMembershipScope[];
@@ -51,6 +64,11 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
     userId: string;
     elderlyId: string | null;
   } | null>(null);
+  const [persistedByUser, setPersistedByUser] = useState<{
+    userId: string;
+    elderlyId: string | null;
+  } | null>(null);
+  const [confirmedSignInCount, setConfirmedSignInCount] = useState(0);
 
   useEffect(() => {
     if (!user || phase !== 'authenticated' || isLoggingOut) {
@@ -110,6 +128,30 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
     [scopedMemberships],
   );
 
+  const userId = user?.userId ?? null;
+
+  useEffect(() => {
+    if (
+      typeof loadPersistedSelectedElderlyId !== 'function' ||
+      !userId ||
+      phase !== 'authenticated' ||
+      isLoggingOut
+    ) {
+      return undefined;
+    }
+    let cancelled = false;
+    void loadPersistedSelectedElderlyId(userId)
+      .then((elderlyId) => {
+        if (!cancelled) {
+          setPersistedByUser({ userId, elderlyId });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [userId, phase, isLoggingOut]);
+
   const activeElderlyId = useMemo(() => {
     if (!user || availableElderlyIds.length === 0) {
       return null;
@@ -122,8 +164,13 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
     if (manualId && availableElderlyIds.includes(manualId)) {
       return manualId;
     }
+    const persistedId =
+      persistedByUser && persistedByUser.userId === user.userId ? persistedByUser.elderlyId : null;
+    if (persistedId && availableElderlyIds.includes(persistedId)) {
+      return persistedId;
+    }
     return availableElderlyIds[0] ?? null;
-  }, [user, availableElderlyIds, selectedByUser, isElderlyProfile]);
+  }, [user, availableElderlyIds, selectedByUser, persistedByUser, isElderlyProfile]);
 
   const setActiveElderlyId = useCallback(
     (elderlyId: string | null) => {
@@ -131,8 +178,50 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
         return;
       }
       setSelectedByUser({ userId: user.userId, elderlyId });
+      setPersistedByUser({ userId: user.userId, elderlyId });
+      if (typeof savePersistedSelectedElderlyId === 'function') {
+        void savePersistedSelectedElderlyId(user.userId, elderlyId).catch(() => {});
+      }
     },
     [user, isElderlyProfile],
+  );
+
+  const caregiverElderlyIds = useMemo(
+    () =>
+      isElderlyProfile
+        ? []
+        : scopedMemberships
+            .filter((membership) => membership.roles.includes('CAREGIVER'))
+            .map((membership) => membership.elderlyId),
+    [scopedMemberships, isElderlyProfile],
+  );
+
+  const coordinatorElderlyIds = useMemo(
+    () =>
+      isElderlyProfile
+        ? []
+        : scopedMemberships
+            .filter((membership) => membership.roles.includes('FAMILY_COORDINATOR'))
+            .map((membership) => membership.elderlyId),
+    [scopedMemberships, isElderlyProfile],
+  );
+
+  const needsCircleSelection = Boolean(
+    user &&
+    phase === 'authenticated' &&
+    !isLoggingOut &&
+    signInCount > 0 &&
+    !isElderlyProfile &&
+    availableElderlyIds.length > 1 &&
+    confirmedSignInCount !== signInCount,
+  );
+
+  const confirmCircleSelection = useCallback(
+    (elderlyId: string) => {
+      setActiveElderlyId(elderlyId);
+      setConfirmedSignInCount(signInCount);
+    },
+    [setActiveElderlyId, signInCount],
   );
 
   const roles = useMemo<Role[]>(() => {
@@ -170,7 +259,6 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
 
   // Depend on userId scalar, not the AuthUser object: refresh/profile updates replace `user`
   // with the same id and must not cleanup→null→republish (that bumps contextGeneration).
-  const userId = user?.userId ?? null;
   useLayoutEffect(() => {
     if (!userId || phase !== 'authenticated' || isLoggingOut || !activeElderlyId) {
       setLocalWriteContext(null);
@@ -185,6 +273,10 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
       activeElderlyId,
       setActiveElderlyId,
       availableElderlyIds,
+      caregiverElderlyIds,
+      coordinatorElderlyIds,
+      needsCircleSelection,
+      confirmCircleSelection,
       memberships: scopedMemberships,
       roles,
       canCoordinate,
@@ -197,6 +289,10 @@ export function ActiveElderlyProvider({ children }: { children: React.ReactNode 
       activeElderlyId,
       setActiveElderlyId,
       availableElderlyIds,
+      caregiverElderlyIds,
+      coordinatorElderlyIds,
+      needsCircleSelection,
+      confirmCircleSelection,
       scopedMemberships,
       roles,
       canCoordinate,
@@ -228,6 +324,11 @@ export function useOptionalActiveElderly(): ActiveElderlyContextType | undefined
 export function useCurrentElderlyPermissions() {
   const {
     activeElderlyId,
+    availableElderlyIds,
+    caregiverElderlyIds,
+    coordinatorElderlyIds,
+    needsCircleSelection,
+    confirmCircleSelection,
     roles,
     canCoordinate,
     canCaregive,
@@ -237,6 +338,11 @@ export function useCurrentElderlyPermissions() {
   } = useActiveElderly();
   return {
     activeElderlyId,
+    availableElderlyIds,
+    caregiverElderlyIds,
+    coordinatorElderlyIds,
+    needsCircleSelection,
+    confirmCircleSelection,
     roles,
     canCoordinate,
     canCaregive,

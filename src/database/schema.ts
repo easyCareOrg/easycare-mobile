@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const schema = appSchema({
-  version: 17,
+  version: 18,
   tables: [
     tableSchema({
       name: 'users',
@@ -55,6 +55,20 @@ export const schema = appSchema({
         { name: 'start_time', type: 'string' },
         { name: 'end_time', type: 'string' },
         { name: 'notes', type: 'string', isOptional: true },
+        { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+    tableSchema({
+      name: 'time_entries',
+      columns: [
+        { name: 'elderly_id', type: 'string', isIndexed: true },
+        { name: 'caregiver_id', type: 'string', isIndexed: true },
+        { name: 'clock_in_at', type: 'number', isIndexed: true },
+        { name: 'clock_out_at', type: 'number', isOptional: true },
+        { name: 'status', type: 'string', isIndexed: true },
+        { name: 'correction_reason', type: 'string', isOptional: true },
+        { name: 'corrected_at', type: 'number', isOptional: true },
         { name: 'created_at', type: 'number' },
         { name: 'updated_at', type: 'number' },
       ],

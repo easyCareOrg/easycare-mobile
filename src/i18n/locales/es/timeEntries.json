@@ -1,0 +1,142 @@
+{
+  "selectCircle": {
+    "title": "Elige un círculo familiar",
+    "subtitle": "Selecciona con qué adulto mayor vas a trabajar ahora. Podrás cambiar en cualquier momento desde la cabecera.",
+    "chooseA11y": "Entrar en el círculo de {{name}}, {{roles}}"
+  },
+  "tabs": {
+    "clockIn": "Fichaje",
+    "myHours": "Mis horas"
+  },
+  "actions": {
+    "back": "Volver",
+    "backA11y": "Volver a la pantalla anterior",
+    "clockIn": "Fichar entrada",
+    "clockOut": "Fichar salida",
+    "confirmClockOut": "Confirmar salida",
+    "cancel": "Cancelar",
+    "close": "Cerrar",
+    "changeElderly": "Cambiar",
+    "saveCorrection": "Guardar corrección",
+    "clearFilters": "Limpiar",
+    "viewReason": "Ver motivo"
+  },
+  "badges": {
+    "inProgress": "En curso",
+    "corrected": "Corregido",
+    "pendingSync": "Pendiente de sincronizar",
+    "closed": "Completado"
+  },
+  "clockIn": {
+    "title": "Fichaje",
+    "subtitle": "Control de entrada y salida de tu turno",
+    "homeCardTitle": "Fichaje",
+    "homeCardIdle": "Fichar entrada o consultar Mis horas",
+    "homeCardShiftTitle": "Turno con {{elderly}}",
+    "homeCardShiftMeta": "Entrada {{time}} · {{elapsed}}",
+    "readyToStartWith": "Vas a iniciar tu turno con {{name}}",
+    "readySubtitleSingle": "Pulsa el botón cuando comiences tu turno de cuidado.",
+    "readySubtitleHeaderHint": "Si vas a atender a otra persona, cámbiala desde la cabecera.",
+    "cannotClockInCurrentCircle": "En el círculo de {{name}} no tienes rol Cuidador. Cambia de persona desde la cabecera para fichar.",
+    "attendingTo": "Atendiendo a",
+    "inProgressTitle": "Turno con {{name}}",
+    "startedAt": "Hora de entrada",
+    "elapsedLabel": "Tiempo transcurrido",
+    "cannotDoubleOpenHint": "Si cambias de persona en la cabecera, este turno seguirá vinculado a {{name}} hasta que fiches salida.",
+    "offlineHint": "Sin conexión: el fichaje se guarda con la hora real y se enviará solo al recuperar la red.",
+    "confirmOutTitle": "¿Terminar tu turno con {{name}}?",
+    "confirmOutBody": "Se registrará la hora de salida y la duración total del turno.",
+    "confirmOutElapsed": "Entrada a las {{time}} · Duración actual: {{duration}}",
+    "receiptTitle": "Justificante de fichaje",
+    "receiptSubtitle": "Turno registrado correctamente con {{name}}.",
+    "receiptDate": "Fecha",
+    "receiptIn": "Entrada",
+    "receiptOut": "Salida",
+    "receiptNextDay": "{{time}} (+1 día)",
+    "receiptDuration": "Duración total",
+    "receiptSavedOffline": "Guardado sin conexión como pendiente de sincronizar.",
+    "receiptSavedSynced": "Sincronizado con el servidor.",
+    "noCaregiverAccessTitle": "Acceso solo para cuidadores",
+    "noCaregiverAccessBody": "Solo las personas con rol Cuidador activo en algún círculo familiar pueden fichar entrada y salida."
+  },
+  "myHours": {
+    "weekTotal": "Total esta semana",
+    "monthTotal": "Total este mes",
+    "includesOpenNote": "Tienes un fichaje en curso que se sumará al finalizarlo.",
+    "emptyTitle": "Aún no tienes fichajes",
+    "emptyBody": "Cuando fiches tu entrada y salida aparecerán aquí tus jornadas agrupadas por día.",
+    "reasonLabel": "Motivo: {{reason}}",
+    "entryCount_one": "{{count}} fichaje",
+    "entryCount_other": "{{count}} fichajes"
+  },
+  "careHours": {
+    "title": "Horas de cuidado",
+    "subtitle": "Registro de entradas, salidas y duración de {{name}}",
+    "homeCardTitle": "Horas de cuidado",
+    "homeCardSubtitle": "Consultar fichajes y totales del equipo",
+    "noCoordinatorAccessTitle": "Solo para el Responsable",
+    "noCoordinatorAccessBody": "Esta vista está reservada al Responsable familiar del círculo activo.",
+    "caregiverFilter": "Cuidador",
+    "caregiverFilterChip": "Cuidador: {{value}}",
+    "allCaregivers": "Todos",
+    "periodFilter": "Periodo",
+    "periodFilterChip": "Periodo: {{value}}",
+    "fromDate": "Desde",
+    "toDate": "Hasta",
+    "datePlaceholder": "AAAA-MM-DD",
+    "presets": {
+      "thisWeek": "Esta semana",
+      "thisMonth": "Este mes",
+      "all": "Todo",
+      "custom": "Personalizado"
+    },
+    "periodTotal": "Total del periodo (fichajes cerrados)",
+    "openIncludedNote": "Hay {{count}} fichaje en curso que no se suma al total hasta su cierre.",
+    "lastSynced": "Última actualización: {{time}}",
+    "neverSynced": "Pendiente de primera descarga del servidor",
+    "offlineNotice": "Sin conexión: mostrando los fichajes guardados en el dispositivo.",
+    "columns": {
+      "caregiver": "Cuidador",
+      "day": "Día",
+      "in": "Entrada",
+      "out": "Salida",
+      "duration": "Duración",
+      "status": "Estado",
+      "schedule": "Horario"
+    },
+    "emptyTitle": "Sin fichajes en este periodo",
+    "emptyBody": "Prueba a cambiar el cuidador seleccionado o ampliar el rango de fechas.",
+    "reasonModalTitle": "Motivo de corrección",
+    "correctedAtLabel": "Corregido el {{date}}",
+    "inProgressValue": "En curso"
+  },
+  "overdue": {
+    "title": "Fichaje abierto desde hace más de 12 h",
+    "subtitle": "Parece que olvidaste fichar la salida. Indica la hora real en que terminó tu turno y el motivo para regularizarlo.",
+    "elderlyLabel": "Adulto mayor",
+    "startedAtLabel": "Entrada registrada",
+    "exitDateLabel": "Fecha real de salida",
+    "exitTimeLabel": "Hora real de salida",
+    "reasonLabel": "Motivo de la corrección",
+    "reasonPlaceholder": "Ej. Olvidé pulsar salida al terminar la guardia",
+    "hint": "El fichaje quedará marcado como «Corregido» y se conservará siempre en el historial.",
+    "savedToast": "Fichaje corregido y guardado."
+  },
+  "errors": {
+    "caregiverRoleRequired": "Necesitas tener el rol Cuidador activo en ese círculo para fichar.",
+    "elderlyRequired": "Selecciona antes a qué adulto mayor vas a atender.",
+    "alreadyOpen": "Ya tienes un fichaje en curso. Ficha la salida antes de abrir otro.",
+    "alreadyClosed": "Este fichaje ya estaba cerrado.",
+    "notOverdue": "Este fichaje aún no supera las 12 horas en curso.",
+    "generic": "No se pudo guardar el fichaje.",
+    "validation": {
+      "NOT_OPEN": "El fichaje ya no está en curso.",
+      "NOT_OVERDUE": "El fichaje no supera las 12 horas en curso.",
+      "INVALID_CLOCK_OUT": "Introduce una fecha y hora de salida válidas.",
+      "CLOCK_OUT_BEFORE_IN": "La hora real de salida debe ser posterior a la entrada.",
+      "CLOCK_OUT_FUTURE": "La hora real de salida no puede estar en el futuro.",
+      "REASON_REQUIRED": "Debes indicar un motivo para corregir el fichaje.",
+      "REASON_TOO_LONG": "El motivo no puede superar los 500 caracteres."
+    }
+  }
+}
