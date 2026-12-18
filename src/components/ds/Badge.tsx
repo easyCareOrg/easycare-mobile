@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { AlertCircle } from 'lucide-react-native';
 import { iconSizes, iconStrokes, useRoleTheme } from '@/theme';
 import { BADGE_CONTAINER_CLASSES, BADGE_TEXT_CLASSES, type BadgeTone } from './variants';
@@ -12,12 +12,20 @@ export type BadgeProps = {
 };
 
 export function Badge({ label, tone = 'warning', className, textClassName }: BadgeProps) {
+  const displayLabel = Platform.OS === 'android' ? ` ${label} ` : label;
+
   return (
     <View
       className={[BADGE_CONTAINER_CLASSES[tone], 'self-start', className].filter(Boolean).join(' ')}
     >
-      <Text className={[BADGE_TEXT_CLASSES[tone], textClassName].filter(Boolean).join(' ')}>
-        {label}
+      <Text
+        accessibilityLabel={label}
+        textBreakStrategy="simple"
+        className={[BADGE_TEXT_CLASSES[tone], 'text-center', textClassName]
+          .filter(Boolean)
+          .join(' ')}
+      >
+        {displayLabel}
       </Text>
     </View>
   );

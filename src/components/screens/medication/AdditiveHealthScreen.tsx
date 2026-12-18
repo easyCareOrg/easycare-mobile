@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -139,14 +139,17 @@ function buildMetadataParts(
 
 function MetadataPipeRow({ parts }: { parts: string[] }) {
   return (
-    <View className="flex-row flex-wrap items-center gap-y-1">
+    <Text
+      textBreakStrategy="simple"
+      className="w-full font-sans text-[11px] leading-[16px] text-ink"
+    >
       {parts.map((part, partIndex) => (
-        <View key={`${part}-${partIndex}`} className="flex-row items-center">
-          {partIndex > 0 ? <View className="mx-2 h-3 w-px bg-brand-border" /> : null}
-          <Text className="font-sans text-[11px] leading-[15px] text-ink">{part}</Text>
-        </View>
+        <Fragment key={`${part}-${partIndex}`}>
+          {partIndex > 0 ? <Text className="text-brand-border">{'  |  '}</Text> : null}
+          {part}
+        </Fragment>
       ))}
-    </View>
+    </Text>
   );
 }
 
