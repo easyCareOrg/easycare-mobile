@@ -92,10 +92,13 @@ export const BUTTON_TEXT_CLASSES: Record<ButtonVariant, string> = {
 };
 
 export const BUTTON_SIZE_CLASSES: Record<ButtonSize, { container: string; text: string }> = {
-  sm: { container: 'min-h-[34px] px-3.5 py-1.5 gap-1.5', text: 'text-[13px]' },
-  md: { container: 'min-h-[44px] px-4 py-2.5 gap-2', text: 'text-[15px]' },
-  lg: { container: 'min-h-[50px] px-5 py-3 gap-2.5', text: 'text-[16px]' },
+  sm: { container: 'min-h-[34px] px-3.5 py-1.5 gap-1.5', text: 'text-[13px] leading-[18px]' },
+  md: { container: 'min-h-[44px] px-4 py-2.5 gap-2', text: 'text-[15px] leading-[20px]' },
+  lg: { container: 'min-h-[50px] px-5 py-3 gap-2.5', text: 'text-[16px] leading-[22px]' },
 };
+
+const EXPLICIT_SELF_ALIGN_RE = /(?:^|\s)self-(?:auto|start|end|center|stretch|baseline)(?=\s|$)/;
+const FLEX_GROW_RE = /(?:^|\s)(?:flex-1|flex-auto|flex-\[[^\]]+\]|grow)(?=\s|$)/;
 
 export function getButtonContainerClassName(
   variant: ButtonVariant,
@@ -103,11 +106,19 @@ export function getButtonContainerClassName(
   fullWidth = false,
   extra?: string,
 ): string {
+  const alignmentClass = fullWidth
+    ? 'w-full'
+    : extra && EXPLICIT_SELF_ALIGN_RE.test(extra)
+      ? ''
+      : extra && FLEX_GROW_RE.test(extra)
+        ? 'self-stretch'
+        : 'self-start';
+
   return [
     'flex-row items-center justify-center disabled:opacity-50',
     BUTTON_CONTAINER_CLASSES[variant],
     BUTTON_SIZE_CLASSES[size].container,
-    fullWidth ? 'w-full' : 'self-start',
+    alignmentClass,
     extra,
   ]
     .filter(Boolean)
@@ -119,7 +130,7 @@ export function getButtonTextClassName(
   size: ButtonSize,
   extra?: string,
 ): string {
-  return [BUTTON_TEXT_CLASSES[variant], BUTTON_SIZE_CLASSES[size].text, extra]
+  return ['shrink text-center', BUTTON_TEXT_CLASSES[variant], BUTTON_SIZE_CLASSES[size].text, extra]
     .filter(Boolean)
     .join(' ');
 }
@@ -134,8 +145,8 @@ export const BADGE_CONTAINER_CLASSES: Record<BadgeTone, string> = {
 };
 
 export const BADGE_TEXT_CLASSES: Record<BadgeTone, string> = {
-  warning: 'font-sans-medium text-[12px] text-ink',
-  brand: 'font-sans-medium text-[12px] text-brand-dark',
-  neutral: 'font-sans-medium text-[12px] text-ink-muted',
-  danger: 'font-sans-medium text-[12px] text-red-700',
+  warning: 'font-sans-medium text-[12px] leading-[16px] text-ink',
+  brand: 'font-sans-medium text-[12px] leading-[16px] text-brand-dark',
+  neutral: 'font-sans-medium text-[12px] leading-[16px] text-ink-muted',
+  danger: 'font-sans-medium text-[12px] leading-[16px] text-red-700',
 };

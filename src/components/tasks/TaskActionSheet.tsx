@@ -95,13 +95,14 @@ export function TaskActionSheet({
             disabled={isSaving}
             onPress={() => switchOutcome('COMPLETED')}
             className={[
-              'flex-1 items-center justify-center rounded-pill py-2',
+              'flex-1 items-center justify-center rounded-pill px-2 py-2',
               selectedOutcome === 'COMPLETED' ? 'bg-brand-border' : 'bg-transparent',
             ].join(' ')}
           >
             <Text
+              textBreakStrategy="simple"
               className={[
-                'font-sans-medium text-[14px]',
+                'text-center font-sans-medium text-[14px] leading-[18px]',
                 selectedOutcome === 'COMPLETED' ? 'text-brand-dark' : 'text-ink-muted',
               ].join(' ')}
             >
@@ -115,13 +116,14 @@ export function TaskActionSheet({
             disabled={isSaving}
             onPress={() => switchOutcome('SKIPPED')}
             className={[
-              'flex-1 items-center justify-center rounded-pill py-2',
+              'flex-1 items-center justify-center rounded-pill px-2 py-2',
               selectedOutcome === 'SKIPPED' ? 'bg-red-100' : 'bg-transparent',
             ].join(' ')}
           >
             <Text
+              textBreakStrategy="simple"
               className={[
-                'font-sans-medium text-[14px]',
+                'text-center font-sans-medium text-[14px] leading-[18px]',
                 selectedOutcome === 'SKIPPED' ? 'text-red-700' : 'text-ink-muted',
               ].join(' ')}
             >
@@ -173,7 +175,7 @@ export function TaskActionSheet({
           loading={isSaving}
           disabled={!canSubmit}
           onPress={() => onSubmit(note, selectedOutcome)}
-          className="flex-1"
+          className="flex-[1.4]"
         />
       </View>
     </BottomSheetModal>

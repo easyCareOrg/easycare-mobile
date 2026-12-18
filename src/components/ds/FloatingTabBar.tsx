@@ -17,7 +17,7 @@ export type FloatingTabBarProps = BaseTabBarProps & {
 const PRIMARY_TAB_NAMES = new Set(['index', 'activities', 'medication', 'logbook', 'profile']);
 
 /** Recommended bottom clearance for ScrollViews so content is never hidden behind FloatingTabBar. */
-export const FLOATING_TAB_BAR_CLEARANCE = 96;
+export const FLOATING_TAB_BAR_CLEARANCE = 108;
 
 /**
  * Floating pill navigation bar from Figma (`Tarjetas 6`, node 664:960 & `nav bar`, 628:3567):
@@ -62,7 +62,7 @@ export function FloatingTabBar({
   });
 
   const barHeight = showLabels ? 64 : 56;
-  const bottomOffset = Math.max(insets.bottom, 12);
+  const bottomOffset = insets.bottom + 16;
   const fadeHeight = bottomOffset + (showLabels ? 92 : 84);
 
   return (

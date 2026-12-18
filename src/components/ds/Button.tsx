@@ -76,7 +76,12 @@ export function Button({
       ) : (
         <>
           {leftIcon}
-          <Text className={getButtonTextClassName(variant, size, textClassName)}>{label}</Text>
+          <Text
+            textBreakStrategy="simple"
+            className={getButtonTextClassName(variant, size, textClassName)}
+          >
+            {label}
+          </Text>
           {rightIcon}
         </>
       )}

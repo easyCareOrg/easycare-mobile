@@ -53,9 +53,25 @@ test('getCardClassName maps all four Figma card surfaces', () => {
 test('Button and Badge variant helpers produce expected classes', () => {
   assert.match(getButtonContainerClassName('brand', 'md', false), /rounded-pill/);
   assert.match(getButtonContainerClassName('brand', 'md', false), /bg-brand-border/);
+  assert.match(getButtonContainerClassName('brand', 'md', false), /\bself-start\b/);
   assert.match(getButtonContainerClassName('accent', 'sm', true), /bg-accent-yellow-soft/);
   assert.match(getButtonContainerClassName('accent', 'sm', true), /w-full/);
+  assert.match(getButtonContainerClassName('primary', 'md', false, 'flex-1'), /\bself-stretch\b/);
+  assert.doesNotMatch(
+    getButtonContainerClassName('primary', 'md', false, 'flex-1'),
+    /\bself-start\b/,
+  );
+  assert.match(
+    getButtonContainerClassName('primary', 'md', false, 'flex-[1.4]'),
+    /\bself-stretch\b/,
+  );
+  assert.doesNotMatch(
+    getButtonContainerClassName('outline', 'md', false, 'mt-1 self-center'),
+    /\bself-start\b/,
+  );
   assert.match(getButtonTextClassName('brand', 'md'), /text-brand-dark/);
+  assert.match(getButtonTextClassName('brand', 'md'), /\btext-center\b/);
+  assert.match(getButtonTextClassName('brand', 'md'), /\bshrink\b/);
   assert.match(getButtonTextClassName('primary', 'lg'), /text-white/);
 
   assert.match(BADGE_CONTAINER_CLASSES.warning, /bg-accent-yellow-soft/);
