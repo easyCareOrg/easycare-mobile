@@ -13,23 +13,23 @@ const {
 } = loadTypescript('src/domain/profile.ts');
 
 test('getUserInitials derives two-letter initials with clean fallbacks', () => {
-  assert.equal(getUserInitials({ firstName: 'Maria', lastName: 'Leles' }), 'ML');
+  assert.equal(getUserInitials({ firstName: 'Lucia', lastName: 'Gomez' }), 'LG');
   assert.equal(getUserInitials({ firstName: '  ana  ', lastName: '  perez ' }), 'AP');
   assert.equal(getUserInitials({ firstName: 'Ana María', lastName: '' }), 'AM');
   assert.equal(getUserInitials({ firstName: 'Ana', lastName: '' }), 'AN');
   assert.equal(
-    getUserInitials({ firstName: '', lastName: '', email: 'marialele@easycare.com' }),
-    'M',
+    getUserInitials({ firstName: '', lastName: '', email: 'lucia.gomez@example.com' }),
+    'L',
   );
   assert.equal(getUserInitials(null), '?');
 });
 
 test('getUserFullName trims names and handles loading/fallback states', () => {
-  assert.equal(getUserFullName({ firstName: 'Maria', lastName: 'Leles' }), 'Maria Leles');
-  assert.equal(getUserFullName({ firstName: '  Maria  ', lastName: '' }), 'Maria');
+  assert.equal(getUserFullName({ firstName: 'Lucia', lastName: 'Gomez' }), 'Lucia Gomez');
+  assert.equal(getUserFullName({ firstName: '  Lucia  ', lastName: '' }), 'Lucia');
   assert.equal(
-    getUserFullName({ firstName: '', lastName: '', email: 'marialele@easycare.com' }),
-    'marialele@easycare.com',
+    getUserFullName({ firstName: '', lastName: '', email: 'lucia.gomez@example.com' }),
+    'lucia.gomez@example.com',
   );
   assert.equal(getUserFullName(null), 'Cargando perfil…');
 });

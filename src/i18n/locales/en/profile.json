@@ -21,8 +21,7 @@
     "joinCircle": "Join another circle",
     "logout": "Sign out",
     "loggingOut": "Checking changes…",
-    "deleteAccount": "Delete account",
-    "deleteAccountTesting": "Delete account (onboarding testing)"
+    "deleteAccount": "Delete account"
   },
   "toasts": {
     "joinedCircle": "You've joined {{name}}'s circle."

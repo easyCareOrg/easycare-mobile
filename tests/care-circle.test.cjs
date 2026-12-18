@@ -84,7 +84,7 @@ test('getMemberStatusMeta and empty filter messages map all statuses cleanly', (
 
 test('buildRoleChangeCopy produces accurate copy for self and other members', () => {
   const enableSelfCaregiver = buildRoleChangeCopy(
-    { fullName: 'Maria Leles', isCurrentUser: true },
+    { fullName: 'Lucia Gomez', isCurrentUser: true },
     'CAREGIVER',
     true,
   );
