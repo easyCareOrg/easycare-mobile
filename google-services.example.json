@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "70603313961",
-    "project_id": "easycare-d25aa",
-    "storage_bucket": "easycare-d25aa.firebasestorage.app"
+    "project_number": "000000000000",
+    "project_id": "your-firebase-project-id",
+    "storage_bucket": "your-firebase-project-id.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:70603313961:android:e9b7a14b60eea23b941d38",
+        "mobilesdk_app_id": "1:000000000000:android:0000000000000000000000",
         "android_client_info": {
           "package_name": "com.jbdev23.easycare"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBv30MqItQfztT2euM7piTTFj2NjF6v7Pc"
+          "current_key": "YOUR_FIREBASE_ANDROID_API_KEY"
         }
       ],
       "services": {

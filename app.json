@@ -19,7 +19,7 @@
       "package": "com.jbdev23.easycare",
       "versionCode": 4,
       "googleServicesFile": "./google-services.json",
-      "usesCleartextTraffic": true,
+      "usesCleartextTraffic": false,
       "permissions": [
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
@@ -60,7 +60,7 @@
         "expo-build-properties",
         {
           "android": {
-            "usesCleartextTraffic": true,
+            "usesCleartextTraffic": false,
             "packagingOptions": {
               "pickFirst": [
                 "**/libc++_shared.so"

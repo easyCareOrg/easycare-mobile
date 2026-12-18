@@ -1,4 +1,4 @@
-# i18n (kedeia-mobile)
+# i18n (easycare-mobile)
 
 Offline-first internationalization with `i18next` + `react-i18next` + `expo-localization`.
 

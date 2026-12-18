@@ -7,14 +7,21 @@ dist/
 web-build/
 expo-env.d.ts
 
-# Native
+# Native & signing credentials
 .kotlin/
 *.orig.*
 *.jks
+*.keystore
+*.pem
 *.p8
 *.p12
 *.key
 *.mobileprovision
+
+# Artefactos de compilación móvil
+*.apk
+*.aab
+*.ipa
 
 # Metro
 .metro-health-check*
@@ -31,11 +38,12 @@ Thumbs.db
 
 # variables de entorno locales
 .env
-.env*.local
-.env.development
-.env.production
+.env.*
+!.env.example
 
-# Firebase Admin / FCM V1 private key (never commit)
+# Firebase / FCM (never commit real client or admin configs)
+google-services.json
+GoogleService-Info.plist
 *-firebase-adminsdk-*.json
 firebase-service-account*.json
 fcm-service-account*.json
@@ -54,9 +62,10 @@ fcm-service-account*.json
 *.sqlite3
 
 # IA configs
-claude/
+.claude/
 AGENTS.md
 CLAUDE.md
+CLAUDE.local.md
 
 # IDE
 .vscode/
@@ -64,10 +73,6 @@ CLAUDE.md
 .cursor/
 .cursorrules
 .cursorignore
-.cursorignorerules
-.cursorignorerulesrules
-.cursorignorerulesrulesrules
-.cursorignorerulesrulesrulesrules
 
 # Ignorar archivos de pnpm si se usa npm
 pnpm-lock.yaml
