@@ -67,15 +67,22 @@ export function AccordionCard({
         {leading ? <View className="shrink-0">{leading}</View> : null}
         <Text
           numberOfLines={1}
+          ellipsizeMode="tail"
           className="flex-1 font-sans-medium text-[16px] leading-[22px] text-ink"
         >
           {title}
         </Text>
       </View>
 
-      <View className="shrink-0 flex-row items-center gap-2.5">
+      <View className="shrink-0 flex-row items-center gap-2">
         {trailingText ? (
-          <Text className="font-sans-medium text-[16px] text-ink">{trailingText}</Text>
+          <Text
+            numberOfLines={1}
+            textBreakStrategy="simple"
+            className="min-w-[56px] shrink-0 text-right font-sans-medium text-[16px] leading-[22px] text-ink"
+          >
+            {trailingText}
+          </Text>
         ) : null}
         {trailingAction}
         {isExpanded ? (

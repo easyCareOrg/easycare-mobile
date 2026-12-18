@@ -82,12 +82,20 @@ function resolveApiUrl(): string {
     return fromEnv.replace(/\/+$/, '');
   }
 
-  // 3c. Fallback por defecto si no hay Metro y en .env venía 10.0.2.2 o estaba vacío
-  const fallbackLanUrl = (fromEnv || 'http://192.168.1.131:8090').replace(/\/+$/, '');
-  if (__DEV__) {
-    console.warn(`[env] Dispositivo físico sin Metro. Usando IP LAN fallback: ${fallbackLanUrl}`);
+  // 3c. Sin Metro ni URL válida configurada para dispositivo físico
+  const fallbackUrl = (fromEnv || '').replace(/\/+$/, '');
+  if (!fallbackUrl) {
+    const message =
+      '[env] EXPO_PUBLIC_API_URL no está configurada para dispositivo físico sin Metro.';
+    if (__DEV__) {
+      console.warn(message);
+    } else {
+      console.error(message);
+    }
+  } else if (__DEV__) {
+    console.warn(`[env] Dispositivo físico sin Metro. Usando URL configurada: ${fallbackUrl}`);
   }
-  return fallbackLanUrl;
+  return fallbackUrl;
 }
 
 /**

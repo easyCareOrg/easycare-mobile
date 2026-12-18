@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle } from 'lucide-react-native';
@@ -196,7 +197,7 @@ export function HomeMedicationSection({
                   label={statusLabel}
                   tone={badgeToneForStatus(dose.status)}
                   className="px-2.5 py-0.5"
-                  textClassName="text-[11px]"
+                  textClassName="text-[11px] leading-[15px]"
                 />
               </View>
             ) : undefined;
@@ -211,14 +212,17 @@ export function HomeMedicationSection({
                 defaultExpanded={isPending || index < 2}
                 dualRole={isDualRole}
               >
-                <View className="flex-row flex-wrap items-center gap-y-1">
+                <Text
+                  textBreakStrategy="simple"
+                  className="w-full font-sans text-[11px] leading-[16px] text-ink"
+                >
                   {metadata.map((part, partIndex) => (
-                    <View key={`${part}-${partIndex}`} className="flex-row items-center">
-                      {partIndex > 0 ? <View className="mx-2 h-3 w-px bg-brand-border" /> : null}
-                      <Text className="font-sans text-[11px] leading-[15px] text-ink">{part}</Text>
-                    </View>
+                    <Fragment key={`${part}-${partIndex}`}>
+                      {partIndex > 0 ? <Text className="text-brand-border">{'  |  '}</Text> : null}
+                      {part}
+                    </Fragment>
                   ))}
-                </View>
+                </Text>
 
                 {note ? (
                   <Text className="font-sans text-[12px] leading-[18px] text-ink">

@@ -281,7 +281,7 @@ export default function FamilyChatScreen() {
   const keyboardVerticalOffset = measuredTopOffset ?? insets.top + FALLBACK_HEADER_HEIGHT;
   const composerBottomPadding = isKeyboardVisible
     ? 10
-    : Math.max(insets.bottom, 12) + (FLOATING_TAB_BAR_CLEARANCE - 16);
+    : insets.bottom + (FLOATING_TAB_BAR_CLEARANCE - 16);
 
   const elderlyName = activeElderly
     ? `${activeElderly.firstName} ${activeElderly.lastName}`.trim()

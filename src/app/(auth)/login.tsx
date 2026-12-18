@@ -35,9 +35,13 @@ import { ColdStartNotice } from '@/components/ui/ColdStartNotice';
 import { env } from '@/config/env';
 import { iconSizes, iconStrokes, palette, useRoleTheme } from '@/theme';
 
-/** Built-in local demo account (seeded by spring-boot:run against loopback Postgres). */
-const DEV_ELDERLY_DEMO_EMAIL = 'adulto.mayor.demo@easycare.test';
-const DEV_ELDERLY_DEMO_PASSWORD = 'EasyCareLocalDemo-AdultoMayor';
+/** Optional local dev quick-access credentials (configured via local .env only). */
+const DEV_CAREGIVER_EMAIL = process.env.EXPO_PUBLIC_DEV_CAREGIVER_EMAIL?.trim() || '';
+const DEV_CAREGIVER_PASSWORD = process.env.EXPO_PUBLIC_DEV_CAREGIVER_PASSWORD || '';
+const DEV_COORDINATOR_EMAIL = process.env.EXPO_PUBLIC_DEV_COORDINATOR_EMAIL?.trim() || '';
+const DEV_COORDINATOR_PASSWORD = process.env.EXPO_PUBLIC_DEV_COORDINATOR_PASSWORD || '';
+const DEV_ELDERLY_EMAIL = process.env.EXPO_PUBLIC_DEV_ELDERLY_EMAIL?.trim() || '';
+const DEV_ELDERLY_PASSWORD = process.env.EXPO_PUBLIC_DEV_ELDERLY_PASSWORD || '';
 
 export default function LoginScreen() {
   const { t } = useTranslation('auth');
@@ -87,9 +91,15 @@ export default function LoginScreen() {
 
   const busy = submitting || googleSubmitting;
   const canSubmit = Boolean(email || password);
-  const showDevQuickAccess = env.isDev;
+  const hasDevCaregiver = Boolean(DEV_CAREGIVER_EMAIL && DEV_CAREGIVER_PASSWORD);
+  const hasDevCoordinator = Boolean(DEV_COORDINATOR_EMAIL && DEV_COORDINATOR_PASSWORD);
   const showElderlyQuickAccess =
-    showDevQuickAccess && phase !== 'reauthRequired' && env.isLocalBackend;
+    env.isDev &&
+    phase !== 'reauthRequired' &&
+    env.isLocalBackend &&
+    Boolean(DEV_ELDERLY_EMAIL && DEV_ELDERLY_PASSWORD);
+  const showDevQuickAccess =
+    env.isDev && (hasDevCaregiver || hasDevCoordinator || showElderlyQuickAccess);
 
   return (
     <SafeAreaView edges={['top', 'bottom', 'left', 'right']} className="flex-1 bg-surface">
@@ -222,51 +232,59 @@ export default function LoginScreen() {
                 <Wrench size={18} color={theme.brand.dark} strokeWidth={iconStrokes.regular} />
               }
             >
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('login.devAsCaregiver')}
-                disabled={busy}
-                onPress={() => {
-                  void handleSubmit('carlos.care@easycare.com', 'password123');
-                }}
-                style={({ pressed }) => [{ transform: [{ scale: pressed && !busy ? 0.985 : 1 }] }]}
-                className="min-h-[46px] flex-row items-center justify-between gap-3 rounded-compact border border-caregiver-border bg-caregiver-soft px-3.5 py-2.5 disabled:opacity-50"
-              >
-                <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
-                  <CaregiverHandIcon size={18} color={palette.caregiver.dark} />
-                  <Text className="flex-1 font-sans-medium text-[14px] text-caregiver-dark">
-                    {t('login.devAsCaregiver')}
-                  </Text>
-                </View>
-                <ArrowRight
-                  size={iconSizes.sm}
-                  color={palette.caregiver.dark}
-                  strokeWidth={iconStrokes.regular}
-                />
-              </Pressable>
+              {hasDevCaregiver ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('login.devAsCaregiver')}
+                  disabled={busy}
+                  onPress={() => {
+                    void handleSubmit(DEV_CAREGIVER_EMAIL, DEV_CAREGIVER_PASSWORD);
+                  }}
+                  style={({ pressed }) => [
+                    { transform: [{ scale: pressed && !busy ? 0.985 : 1 }] },
+                  ]}
+                  className="min-h-[46px] flex-row items-center justify-between gap-3 rounded-compact border border-caregiver-border bg-caregiver-soft px-3.5 py-2.5 disabled:opacity-50"
+                >
+                  <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
+                    <CaregiverHandIcon size={18} color={palette.caregiver.dark} />
+                    <Text className="flex-1 font-sans-medium text-[14px] text-caregiver-dark">
+                      {t('login.devAsCaregiver')}
+                    </Text>
+                  </View>
+                  <ArrowRight
+                    size={iconSizes.sm}
+                    color={palette.caregiver.dark}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                </Pressable>
+              ) : null}
 
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={t('login.devAsCoordinator')}
-                disabled={busy}
-                onPress={() => {
-                  void handleSubmit('ana.coord@easycare.com', 'password123');
-                }}
-                style={({ pressed }) => [{ transform: [{ scale: pressed && !busy ? 0.985 : 1 }] }]}
-                className="min-h-[46px] flex-row items-center justify-between gap-3 rounded-compact border border-coordinator-border bg-coordinator-soft px-3.5 py-2.5 disabled:opacity-50"
-              >
-                <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
-                  <CareCircleIcon size={18} color={palette.coordinator.dark} />
-                  <Text className="flex-1 font-sans-medium text-[14px] text-coordinator-dark">
-                    {t('login.devAsCoordinator')}
-                  </Text>
-                </View>
-                <ArrowRight
-                  size={iconSizes.sm}
-                  color={palette.coordinator.dark}
-                  strokeWidth={iconStrokes.regular}
-                />
-              </Pressable>
+              {hasDevCoordinator ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={t('login.devAsCoordinator')}
+                  disabled={busy}
+                  onPress={() => {
+                    void handleSubmit(DEV_COORDINATOR_EMAIL, DEV_COORDINATOR_PASSWORD);
+                  }}
+                  style={({ pressed }) => [
+                    { transform: [{ scale: pressed && !busy ? 0.985 : 1 }] },
+                  ]}
+                  className="min-h-[46px] flex-row items-center justify-between gap-3 rounded-compact border border-coordinator-border bg-coordinator-soft px-3.5 py-2.5 disabled:opacity-50"
+                >
+                  <View className="min-w-0 flex-1 flex-row items-center gap-2.5">
+                    <CareCircleIcon size={18} color={palette.coordinator.dark} />
+                    <Text className="flex-1 font-sans-medium text-[14px] text-coordinator-dark">
+                      {t('login.devAsCoordinator')}
+                    </Text>
+                  </View>
+                  <ArrowRight
+                    size={iconSizes.sm}
+                    color={palette.coordinator.dark}
+                    strokeWidth={iconStrokes.regular}
+                  />
+                </Pressable>
+              ) : null}
 
               {showElderlyQuickAccess ? (
                 <Pressable
@@ -274,7 +292,7 @@ export default function LoginScreen() {
                   accessibilityLabel={t('login.devAsElderly')}
                   disabled={busy}
                   onPress={() => {
-                    void handleSubmit(DEV_ELDERLY_DEMO_EMAIL, DEV_ELDERLY_DEMO_PASSWORD);
+                    void handleSubmit(DEV_ELDERLY_EMAIL, DEV_ELDERLY_PASSWORD);
                   }}
                   style={({ pressed }) => [
                     { transform: [{ scale: pressed && !busy ? 0.985 : 1 }] },

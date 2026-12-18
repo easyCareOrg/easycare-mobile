@@ -37,7 +37,10 @@ export function ProgressBar({
         >
           {t('progress.completedShort', { completed, total })}
         </Text>
-        <Text className="font-sans-medium text-[12px] leading-[16px] text-ink">
+        <Text
+          textBreakStrategy="simple"
+          className="min-w-[36px] shrink-0 text-right font-sans-medium text-[12px] leading-[16px] text-ink"
+        >
           {clampedPercent}%
         </Text>
       </View>

@@ -21,8 +21,7 @@
     "joinCircle": "Unir-me a un altre cercle",
     "logout": "Tancar la sessió",
     "loggingOut": "Comprovant canvis…",
-    "deleteAccount": "Esborrar el compte",
-    "deleteAccountTesting": "Esborrar el compte (proves d'incorporació)"
+    "deleteAccount": "Esborrar compte"
   },
   "toasts": {
     "joinedCircle": "T'has unit al cercle de {{name}}."

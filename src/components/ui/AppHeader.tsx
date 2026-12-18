@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -132,8 +132,8 @@ export function AppHeader({ variant }: AppHeaderProps) {
       onPress={() => setSwitcherOpen(true)}
       style={({ pressed }) => [{ transform: [{ scale: pressed ? 0.98 : 1 }] }]}
       className={[
-        'relative h-[38px] flex-row items-center gap-2 overflow-hidden rounded-pill bg-brand-soft px-3',
-        fullWidthRow ? 'self-center max-w-full' : 'max-w-[230px]',
+        'relative min-h-[38px] flex-row items-center gap-2 overflow-hidden rounded-pill bg-brand-soft px-3 py-1.5',
+        fullWidthRow ? 'self-center max-w-full' : 'min-w-0 max-w-full shrink',
       ].join(' ')}
     >
       {/* TODO(dual-role-gradient): provisional, revisar estilo final para usuarios con rol combinado */}
@@ -162,9 +162,13 @@ export function AppHeader({ variant }: AppHeaderProps) {
 
       <Text
         numberOfLines={1}
+        ellipsizeMode="tail"
+        textBreakStrategy="simple"
         className="shrink font-serif-medium text-[14px] leading-[18px] text-ink"
       >
-        {activeFullName ?? t('header.addCircle')}
+        {Platform.OS === 'android'
+          ? `${activeFullName ?? t('header.addCircle')} `
+          : (activeFullName ?? t('header.addCircle'))}
       </Text>
 
       {elderlies.length > 1 ? (
@@ -202,8 +206,11 @@ export function AppHeader({ variant }: AppHeaderProps) {
             strokeWidth={iconStrokes.regular}
           />
           {chatUnreadCount > 0 ? (
-            <View className="absolute -right-1 -top-1 min-w-4 items-center justify-center rounded-full bg-red-600 px-1">
-              <Text className="font-sans-bold text-[10px] leading-4 text-white">
+            <View className="absolute -right-1 -top-1 min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1">
+              <Text
+                textBreakStrategy="simple"
+                className="text-center font-sans-bold text-[10px] leading-4 text-white"
+              >
                 {chatUnreadBadgeLabel}
               </Text>
             </View>
@@ -232,8 +239,11 @@ export function AppHeader({ variant }: AppHeaderProps) {
             strokeWidth={iconStrokes.regular}
           />
           {unreadCount > 0 ? (
-            <View className="absolute -right-1 -top-1 min-w-4 items-center justify-center rounded-full bg-red-600 px-1">
-              <Text className="font-sans-bold text-[10px] leading-4 text-white">
+            <View className="absolute -right-1 -top-1 min-w-[18px] items-center justify-center rounded-full bg-red-600 px-1">
+              <Text
+                textBreakStrategy="simple"
+                className="text-center font-sans-bold text-[10px] leading-4 text-white"
+              >
                 {unreadBadgeLabel}
               </Text>
             </View>
@@ -254,14 +264,16 @@ export function AppHeader({ variant }: AppHeaderProps) {
       >
         {activeVariant === 'compact' ? (
           <View className="flex-row items-center justify-between gap-3">
-            {renderCirclePill(false)}
+            <View className="min-w-0 flex-1 flex-row items-center">{renderCirclePill(false)}</View>
             {actionIcons}
           </View>
         ) : activeVariant === 'centered-brand' ? (
           <View className="gap-2.5">
             <View className="items-center justify-center">{brandIdentity}</View>
             <View className="flex-row items-center justify-between gap-3">
-              {renderCirclePill(false)}
+              <View className="min-w-0 flex-1 flex-row items-center">
+                {renderCirclePill(false)}
+              </View>
               {actionIcons}
             </View>
           </View>

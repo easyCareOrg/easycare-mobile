@@ -298,9 +298,7 @@ export default function ProfileScreen() {
 
             <ActionRowCard
               tone="danger"
-              label={
-                isDeletingAccount ? t('deleteAccount.deleting') : t('rows.deleteAccountTesting')
-              }
+              label={isDeletingAccount ? t('deleteAccount.deleting') : t('rows.deleteAccount')}
               accessibilityLabel={t('rows.deleteAccount')}
               disabled={busy}
               leadingIcon={
